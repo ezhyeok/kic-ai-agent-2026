@@ -265,8 +265,19 @@ def screen_flags(
         add("OPTIONS_USAGE", "옵션 포지션 비중(기초자산 기준) 높음", "medium",
             option_value_share=m_new["option_value_share"], option_rows=m_new["option_rows"])
     if mandate:
+        # 같은 사실을 일반 신호와 가이드라인 위반으로 두 번 세지 않는다 → 일반 신호를 위반 신호에 합친다.
+        merge_into = {"max_position_weight": "SINGLE_NAME_HEAVY", "allow_options": "OPTIONS_USAGE"}
         for b in check_mandate(m_new, to, mandate):
-            add("MANDATE_BREACH", f"위탁 가이드라인 위반 소지: {b['rule']}", "high", **b)
+            facts = dict(b)
+            if b["rule"] == "max_position_weight" and mp:
+                facts.update(issuer=mp["issuer"], cusip=mp["cusip"])
+            if b["rule"] == "allow_options":
+                facts.update(option_value_share=m_new["option_value_share"])
+            dup = merge_into.get(b["rule"])
+            if dup and any(f["code"] == dup for f in flags):
+                flags[:] = [f for f in flags if f["code"] != dup]
+                facts["merged_from"] = dup
+            add("MANDATE_BREACH", f"위탁 가이드라인 위반 소지: {b['rule']}", "high", **facts)
     for period, info in (quarter_info or {}).items():
         if info.get("amendments"):
             add("AMENDED_FILING", f"{period} 분기 13F 정정 공시 존재", "low",

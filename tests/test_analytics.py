@@ -70,9 +70,14 @@ def test_mandate_and_flags(q1, q2):
     breaches = check_mandate(c["metrics_new"], c["turnover_estimate"],
                              {"max_position_weight": 0.30, "allow_options": False, "min_positions": 5})
     assert {b["rule"] for b in breaches} == {"max_position_weight", "allow_options", "min_positions"}
+    codes_plain = [f["code"] for f in screen_flags(c)]
+    assert "OPTIONS_USAGE" in codes_plain and "LARGE_EXIT" in codes_plain
     flags = screen_flags(c, mandate={"allow_options": False})
     codes = [f["code"] for f in flags]
-    assert "OPTIONS_USAGE" in codes and "MANDATE_BREACH" in codes and "LARGE_EXIT" in codes
+    # 같은 사실(옵션 보유)은 가이드라인 위반 신호 하나로 합친다
+    assert "OPTIONS_USAGE" not in codes and "MANDATE_BREACH" in codes and "LARGE_EXIT" in codes
+    breach = next(f for f in flags if f["code"] == "MANDATE_BREACH")
+    assert breach["facts"]["merged_from"] == "OPTIONS_USAGE"
     assert all(f["id"].startswith("F") for f in flags)
 
 
