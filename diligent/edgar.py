@@ -32,6 +32,7 @@ class Filing13F:
     accession: str
     filing_date: str
     period: str  # reportDate (분기말)
+    accepted: str = ""  # SEC 접수 시각(ISO, UTC) — 과거 시점(as_of) 필터 기준
 
     @property
     def is_amendment(self) -> bool:
@@ -93,9 +94,17 @@ def list_13f_filings(client: SecClient, cik: int) -> list[Filing13F]:
                     accession=r["accessionNumber"][i],
                     filing_date=r["filingDate"][i],
                     period=r["reportDate"][i],
+                    accepted=r.get("acceptanceDateTime", [""] * len(r["form"]))[i],
                 )
             )
     return out
+
+
+def filter_as_of(filings: list[Filing13F], as_of: date | None) -> list[Filing13F]:
+    """as_of 날짜 당일까지 SEC에 접수된 공시만 남긴다(미래 정보 차단)."""
+    if as_of is None:
+        return filings
+    return [f for f in filings if date.fromisoformat((f.accepted or f.filing_date)[:10]) <= as_of]
 
 
 def select_quarter_filings(filings: list[Filing13F]) -> dict[str, dict]:

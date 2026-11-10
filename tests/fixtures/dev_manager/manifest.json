@@ -1,0 +1,91 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 데이터. 실존 기업·운용사와 무관.",
+ "generated_at": "2026-11-10T00:00:00+00:00",
+ "entities": [
+  {
+   "cik": 9990001,
+   "name": "SAMPLE VALUE PARTNERS LLC"
+  },
+  {
+   "cik": 9990002,
+   "name": "SAMPLE VALUE PARTNERS FUNDS TRUST"
+  }
+ ],
+ "filings": [
+  {
+   "cik": 9990001,
+   "form": "13F-HR",
+   "accession": "0009990001-25-000003",
+   "filing_date": "2025-11-13",
+   "period": "2025-09-30",
+   "accepted": "2025-11-13T21:00:00.000Z"
+  },
+  {
+   "cik": 9990001,
+   "form": "13F-HR",
+   "accession": "0009990001-26-000001",
+   "filing_date": "2026-02-12",
+   "period": "2025-12-31",
+   "accepted": "2026-02-12T21:00:00.000Z"
+  },
+  {
+   "cik": 9990001,
+   "form": "13F-HR",
+   "accession": "0009990001-26-000002",
+   "filing_date": "2026-05-14",
+   "period": "2026-03-31",
+   "accepted": "2026-05-14T21:00:00.000Z"
+  },
+  {
+   "cik": 9990001,
+   "form": "13F-HR",
+   "accession": "0009990001-26-000004",
+   "filing_date": "2026-08-20",
+   "period": "2026-06-30",
+   "accepted": "2026-08-20T21:00:00.000Z"
+  },
+  {
+   "cik": 9990001,
+   "form": "13F-HR/A",
+   "accession": "0009990001-26-000003",
+   "filing_date": "2026-06-02",
+   "period": "2026-03-31",
+   "accepted": "2026-06-02T21:00:00.000Z"
+  }
+ ],
+ "firms": [
+  {
+   "crd": 999001,
+   "name": "SAMPLE VALUE PARTNERS LLC",
+   "sec_number": "801-99999",
+   "scope": "ACTIVE",
+   "has_disclosures": false
+  }
+ ],
+ "profiles": {
+  "999001": {
+   "crd": 999001,
+   "name": "SAMPLE VALUE PARTNERS LLC",
+   "scope": "ACTIVE",
+   "sec_registered": true,
+   "registration": [
+    {
+     "secJurisdiction": "SEC",
+     "status": "Approved",
+     "effectiveDate": "6/1/2009"
+    }
+   ],
+   "adv_filing_date": "2026-03-28",
+   "latest_brochure_date": "2026-03-28",
+   "office": {
+    "city": "SAMPLE CITY",
+    "country": "United States"
+   },
+   "has_disclosures": false,
+   "source_url": "fixture://dev_manager/iapd",
+   "public_url": "fixture://dev_manager/iapd",
+   "fetched_at": "2026-11-10T00:00:00+00:00"
+  }
+ }
+}
