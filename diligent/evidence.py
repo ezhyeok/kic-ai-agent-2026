@@ -41,6 +41,26 @@ class EvidenceStore:
     def all(self) -> list[dict]:
         return [asdict(e) for e in self._items.values()]
 
+    def strings(self) -> list[str]:
+        """숫자가 들어 있는 근거 속 문자열(종목명, 공시 번호 등) — 문장에 그대로 인용되면 수치 대조에서 제외."""
+        out: set[str] = set()
+
+        def walk(v):
+            if isinstance(v, str):
+                if len(v) >= 4 and any(ch.isdigit() for ch in v):
+                    out.add(v)
+            elif isinstance(v, dict):
+                for x in v.values():
+                    walk(x)
+            elif isinstance(v, (list, tuple)):
+                for x in v:
+                    walk(x)
+
+        for e in self._items.values():
+            walk(e.data)
+            walk(e.title)
+        return sorted(out, key=len, reverse=True)
+
     def numbers(self) -> list[float]:
         out: list[float] = []
 

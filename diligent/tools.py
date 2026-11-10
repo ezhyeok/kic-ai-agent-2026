@@ -410,7 +410,7 @@ class Investigation:
             fields[f"signal[{t['signal_id']}].redteam_note"] = t.get("redteam_note", "")
         for d in a["discarded"]:
             fields[f"discarded[{d['signal_id']}]"] = d["reason"]
-        g = check_texts(fields, self.store.numbers())
+        g = check_texts(fields, self.store.numbers(), self.store.strings())
         self.brief_attempts += 1
         if not g["pass"] and self.brief_attempts < 3:
             raise ToolInputError(

@@ -125,3 +125,9 @@ def test_assumption_fail_links_to_existing_signal_instead_of_duplicating(inv):
 
 def test_form_names_are_not_numbers():
     assert extract_numbers("13F-HR과 13(f) 증권, Form ADV Part 2 기준 보유 71종목") == [("71", 71.0, "")]
+
+
+def test_quoted_evidence_strings_are_not_checked():
+    g = check_texts({"a": "FICTIONAL HOLDINGS 48 INC 비중 4.9%"}, [0.049], ["FICTIONAL HOLDINGS 48 INC"])
+    assert g["pass"] and g["numbers_checked"] == 1
+    assert not check_texts({"a": "FICTIONAL HOLDINGS 48 INC 비중 4.9%"}, [0.049])["pass"]

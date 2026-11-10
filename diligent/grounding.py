@@ -33,9 +33,12 @@ def _matches(x: float, pool: list[float]) -> bool:
     return False
 
 
-def extract_numbers(text: str) -> list[tuple[str, float, str]]:
-    """문장에서 (원문 조각, 값, 단위) 추출. 날짜·연도·ID 숫자는 제외."""
-    masked = _DATE.sub(lambda m: " " * len(m.group()), text)
+def extract_numbers(text: str, quoted: list[str] | None = None) -> list[tuple[str, float, str]]:
+    """문장에서 (원문 조각, 값, 단위) 추출. 날짜·연도·ID 숫자, 근거 속 문자열(종목명 등)을 그대로 인용한 부분은 제외."""
+    masked = text
+    for q in quoted or []:
+        masked = re.sub(re.escape(q), lambda m: " " * len(m.group()), masked, flags=re.IGNORECASE)
+    masked = _DATE.sub(lambda m: " " * len(m.group()), masked)
     out = []
     for m in _NUM.finditer(masked):
         raw, unit = m.group(1), (m.group(2) or "")
@@ -46,13 +49,13 @@ def extract_numbers(text: str) -> list[tuple[str, float, str]]:
     return out
 
 
-def check_texts(fields: dict[str, str], evidence_numbers: list[float]) -> dict:
+def check_texts(fields: dict[str, str], evidence_numbers: list[float], quoted: list[str] | None = None) -> dict:
     pool: list[float] = []
     for v in evidence_numbers:
         pool.extend(_candidates(v))
     checked, unmatched = 0, []
     for field, text in fields.items():
-        for raw, value, unit in extract_numbers(text or ""):
+        for raw, value, unit in extract_numbers(text or "", quoted):
             scaled = value * _SCALE.get(unit, 1.0)
             # 금액은 반올림 표현(예: 24.6억 달러, $2.46B)을 허용하기 위해 상대오차 기준으로 대조
             ok = _matches(value, pool) or _matches(scaled, pool) or (
