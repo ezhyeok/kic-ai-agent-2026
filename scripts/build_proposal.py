@@ -660,7 +660,7 @@ def s_tech(s):
         ("Agent Framework", "Claude Agent SDK(Python). 도구를 프로세스 안 MCP 서버로 제공하고, 단계·종료·재요청은 자체 하네스가 관리"),
         ("검색 구조", "벡터 RAG 대신 도구 기반 조회. 공시 원문을 구조화해 필요한 분기·종목만 정확히 가져온다(숫자는 유사도 검색보다 정확 조회가 맞다)"),
         ("Memory", "실행 안: 근거 저장소(E#). 실행 간: 실행 기록 JSON 저장. 본선: 같은 운용사의 이전 브리프를 불러와 변화 추적"),
-        ("실행 환경", "현재 서버의 Claude Code 로그인으로 구동(시연). 본선은 Anthropic API 키 방식으로 바꿔 Vercel에 배포(LLM 계층만 교체)"),
+        ("실행 환경", "현재 서버의 Claude Code 로그인으로 구동(개발·시연). 공개 시연은 API 키 인증으로 바꾸고, 화면은 Vercel에서 제공해 분석 서버로 요청을 전달"),
     ]
     y = Y0
     ih = (Y1 - Y0 + 0.08) / len(items)
@@ -766,7 +766,7 @@ def s_mvp(s, m):
     tx = X0 + lw + 0.22
     tw = X1 - tx
     text(s, tx, Y0 - 0.02, tw, 0.28, [{"t": [("개발 일정과 완료 기준", {}), ("   본선 제출 12/22. 배포는 예선 심사 기간에 먼저 끝낸다", {"b": False, "c": INK3, "s": 9})], "size": 11, "bold": True, "color": BRAND}])
-    weeks = [("~12/2", "공개 배포", "Anthropic API 키 백엔드로 전환, 스냅샷 데이터 모드, Vercel 배포(FastAPI 함수, 실시간 스트리밍)",
+    weeks = [("~12/2", "공개 배포", "API 키 인증으로 전환, 스냅샷 데이터 모드, Vercel에 화면 배포 후 분석 서버로 요청 전달",
               "외부 네트워크에서 데모 URL로 전체 실행"),
              ("12/3~9", "평가", "운용사 10곳 이상 × 과거 시점 실행, 단일 LLM 기준선과 같은 조건으로 비교", "수치 일치율·판정 차이 보고서"),
              ("12/10~16", "일괄 점검", "여러 운용사 동시 점검, 이전 실행 대비 변화 표시, 질의서 내보내기", "운용사 10곳 일괄 실행"),
@@ -797,7 +797,7 @@ def s_mvp(s, m):
             ["LLM 비용·지연", f"실측 실행당 약 {m['cost']}·{m['dur']}, 결과 캐시"],
             ["환각·과잉 판정", "세 겹 검증 + 반대 측 + 담당자"],
             ["13F 한계로 인한 오판", "측정 불가 → 질의서, 한계 명시"],
-            ["배포 환경 제약", "스트리밍 응답, 실행 기록은 외부 저장소"]]
+            ["프록시 응답 제한(120초)", "실행 기록 스트림 이어받기(구현 완료)"]]
     table(s, tx + half + 0.15, ry, half, [1.35, 1.9], rows, size=8.5, head_size=9, row_h=(rh) / 6)
 
 
@@ -889,7 +889,7 @@ def main():
     ap.add_argument("--n-top", default="3")
     ap.add_argument("--n-ddq", default="6")
     ap.add_argument("--inv-calls", default="9")
-    ap.add_argument("--tests", default="25")
+    ap.add_argument("--tests", default="26")
     a = ap.parse_args()
     m = {"dur": a.dur, "cost": a.cost, "gnd": a.gnd, "n_asm": a.n_asm, "n_top": a.n_top, "n_ddq": a.n_ddq,
          "inv_calls": a.inv_calls, "tests": a.tests}

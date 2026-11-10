@@ -12,7 +12,7 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -105,14 +105,19 @@ async def start_run(req: RunRequest):
 
 
 @app.get("/api/runs/{run_id}/events")
-async def stream(run_id: str):
+async def stream(run_id: str, request: Request):
+    # 프록시(예: 120초 제한)나 네트워크가 스트림을 끊으면 브라우저가 Last-Event-ID 와 함께 다시 연결한다.
+    # 그 번호 다음 이벤트부터 이어 보내 중복 없이 계속한다.
+    last = request.headers.get("last-event-id", "")
+    start = int(last) + 1 if last.isdigit() else 0
+
     async def gen():
-        sent = 0
+        sent = start
         while True:
             rec = ACTIVE.get(run_id)
             events = rec.events if rec else json.loads(_path(run_id).read_text(encoding="utf-8"))["events"]
             while sent < len(events):
-                yield f"data: {json.dumps(events[sent], ensure_ascii=False, default=str)}\n\n"
+                yield f"id: {sent}\ndata: {json.dumps(events[sent], ensure_ascii=False, default=str)}\n\n"
                 sent += 1
             if rec is None:
                 yield "event: end\ndata: {}\n\n"
