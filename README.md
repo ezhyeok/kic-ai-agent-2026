@@ -49,7 +49,17 @@ uv run uvicorn diligent.server:app --host 0.0.0.0 --port 8000
 # 명령줄 실행 (개발용 가상 데이터)
 uv run python -m diligent.run --source fixture --manager "Sample Value Partners" \
   --thesis-file examples/sample_thesis.txt --mandate '{"max_position_weight":0.10,"allow_options":false}'
+
+# 명령줄 실행 (SEC 실데이터, .env 의 SEC_USER_AGENT 필요). 선정 논리는 시연용 가상
+uv run python -m diligent.run --source sec --manager "Akre Capital Management" \
+  --thesis-file examples/akre_thesis_hypothetical.txt --mandate '{"max_position_weight":0.20,"allow_options":false}'
 ```
+
+시연용 실행 결과는 `demo_runs/`에 있습니다. `20261110-111535-5208ab`는 SEC 실데이터 실행
+(Akre Capital Management, 2026-03-31→2026-06-30, 2분 8초, 브리프 숫자 38/38 근거 일치)입니다.
+
+예선 기획서: `docs/proposal/` (공식 양식 기반). 다시 만들려면
+`scripts/build_proposal.py`(양식 채우기) → `scripts/pptx_to_pdf.py`(PDF 변환, LibreOffice)를 차례로 실행합니다.
 
 LLM 실행: 현재는 서버에 설치된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동합니다(`diligent/llm.py`).
 공개 데모 배포 전 API 키 기반 백엔드로 교체합니다. 에이전트·도구 코드는 이 계층에만 의존합니다.
