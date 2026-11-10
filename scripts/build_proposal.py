@@ -315,39 +315,74 @@ def s_cover(s, team, leader):
                                        "align": PP_ALIGN.CENTER}], anchor="m")
 
 
-def s_summary(s, m):
-    tbl = next(sh for sh in s.shapes if sh.has_table).table
+def s_summary(s, m, shots):
+    gf = next(sh for sh in s.shapes if sh.has_table)
+    tbl = gf.table
     rows = [
         [("DiliGent", {"b": True, "c": BRAND, "s": 14}),
          ("  —  반대 측 검증을 거친 위탁운용사 실사(Manager Due Diligence) 에이전트", {"b": True, "s": 12})],
-        ["국부펀드·연기금의 ",
+        ["KIC의 위탁운용 자산은 745.8억 달러이고 약 98%를 해외 운용사가 맡는다(2025년 8월, 부록 출처). ",
          ("위탁운용 담당자", {"b": True}),
-         "는 분기마다 \"이 운용사를 고른 이유가 아직 유효한가\"를 점검한다. 그러나 공시는 흩어져 있고, 보유액 변화를 "
-         "주가 효과와 매매로 나누지 않으면 결론이 뒤집히며, 선정한 쪽의 확증 편향과 판단 근거 기록 부재가 남는다."],
-        ["선정 논리를 ", ("점검 가능한 가정", {"b": True}), "으로 분해 → SEC 공시를 조사해 신호가 어떤 가정을 건드리는지 판정 → ",
+         "는 분기마다 \"이 운용사를 고른 이유가 아직 유효한가\"를 점검해야 하지만, 공시는 흩어져 있고 숫자 해석에는 함정이 있으며, "
+         "선정한 쪽의 확증 편향과 판단 근거의 기록 부재가 남는다."],
+        ["선정 논리를 ", ("점검 가능한 가정", {"b": True}), "으로 분해 → SEC 공시를 스스로 조사해 신호가 어느 가정을 건드리는지 판정 → ",
          ("별도 컨텍스트의 반대 측 에이전트가 반박", {"b": True}),
-         " → 살아남은 신호·버린 신호·운용사 질의서(DDQ) 초안을 근거 ID와 함께 브리프로 제출, 담당자가 승인·기각. "
+         " → 살아남은 신호·버린 신호·운용사 질의서(DDQ) 초안을 근거 ID와 함께 제출, 담당자가 승인·기각. "
          "숫자는 코드가 계산하고, 판단은 에이전트가 하며, 그 판단은 반대 측이 검증한다."],
         "__DATA_TECH__",
-        [("SEC 실데이터 실측", {"b": True}),
-         f"(Akre Capital Management): 실행 {m['dur']}·약 {m['cost']}(정가 환산)로 가정 {m['n_asm']}개 상태, 핵심 신호 {m['n_top']}건, "
-         f"질의서 {m['n_ddq']}문항, 브리프 숫자 {m['gnd']} 근거 일치. 분기 점검을 '자료 수집'에서 '반박을 거친 판단 검토'로 바꾸고 "
-         "전 과정을 기록한다. 확장: 위탁운용사 전체 일괄 점검, 사내 문서·사내 모델 연동."],
+        [("SEC 실데이터로 동작(실측)", {"b": True}),
+         f": Akre Capital Management 1건에 {m['dur']}·약 {m['cost']}, 브리프 숫자 {m['gnd']} 근거 일치. "
+         "같은 모델의 단일 호출과 비교하면, 스스로 12개 분기와 IAPD까지 조사해 회전율 기준 초과와 옵션 사용 시작 시점을 더 찾았다. "
+         "확장: 위탁운용사 전체 일괄 점검, 수탁 보유내역·사내 문서 연동."],
     ]
     data_tech = [{"t": [("데이터  ", {"b": True}), "SEC EDGAR(13F 보유내역·공시 목록·접수 시각), SEC IAPD(등록·징계 공시)"]},
                  {"t": [("기술  ", {"b": True}), "Claude Opus 5.5 + Claude Agent SDK, 도구 12종(조회 8·제출 4), "
                                                "근거 저장소(E# ID 인용), 제출 구조 검증, 브리프 수치 대조기, 과거 시점(as_of) 필터"]}]
+    row_h = 0.71
     for i, segs in enumerate(rows):
+        tbl.rows[i].height = Inches(row_h)
         cell = tbl.cell(i, 1)
         cell.margin_left = Inches(0.15)
         cell.margin_right = Inches(0.12)
+        cell.margin_top = cell.margin_bottom = Inches(0.03)
         paras = data_tech if segs == "__DATA_TECH__" else [{"t": segs}]
-        fill_tf(cell.text_frame, paras, size=11.5, color=INK, spacing=1.15, after=1)
+        fill_tf(cell.text_frame, paras, size=10.5, color=INK, spacing=1.12, after=1)
     for i in range(5):
         c0 = tbl.cell(i, 0)
         for p in c0.text_frame.paragraphs:
             for r in p.runs:
                 set_font(r, size=13, bold=True, color=BRAND)
+    # 표 아래: 흐름 + 실측 수치 + 실제 화면
+    x0 = gf.left / 914400
+    w_all = gf.width / 914400
+    y = gf.top / 914400 + row_h * 5 + 0.12
+    y_end = 6.36
+    pw = 3.0
+    lw = w_all - pw - 0.2
+    flow = [("선정 논리", BG, INK), ("① 가정 분해", BRAND, WHITE), ("② 조사·판정", BRAND, WHITE), ("③ 반대 측 검증", VIOLET, WHITE),
+            ("④ 브리프·수치 대조", BRAND, WHITE), ("담당자 승인", GREEN_SOFT, GREEN)]
+    gap = 0.2
+    fw = (lw - gap * (len(flow) - 1)) / len(flow)
+    for i, (t, f, c) in enumerate(flow):
+        cx = x0 + i * (fw + gap)
+        box(s, cx, y, fw, 0.36, fill=f, radius=0.05, anchor="m", pad=(0.02, 0, 0.02, 0),
+            paras=[{"t": t, "align": PP_ALIGN.CENTER}], size=9.5, bold=True, color=c, after=0)
+        if i < len(flow) - 1:
+            arrow(s, cx + fw + 0.03, y + 0.18, cx + fw + gap - 0.03, y + 0.18, color=INK3, w=1.25)
+    kp = [(m["dur"], "운용사 1곳 실사 브리프"), (m["gnd"], "브리프 숫자 근거 일치"), ("12개 분기", "에이전트가 스스로 넓힌 조사 범위"),
+          (m["cost"], "실행당 모델 비용(정가 환산)")]
+    ky = y + 0.46
+    kh = y_end - ky
+    kw = (lw - 0.1 * 3) / 4
+    for i, (v, l) in enumerate(kp):
+        cx = x0 + i * (kw + 0.1)
+        box(s, cx, ky, kw, kh, fill=BRAND_SOFT, radius=0.06)
+        text(s, cx + 0.12, ky + 0.04, kw - 0.2, kh * 0.55, [{"t": v, "size": 17, "bold": True, "color": BRAND}], anchor="m")
+        text(s, cx + 0.12, ky + kh * 0.56, kw - 0.2, kh * 0.4, [{"t": l, "size": 8.5, "color": INK2}], anchor="m")
+    px = x0 + lw + 0.2
+    pic = picture(s, shots / "p4_brief_composite.png", px, y, w=pw)
+    ph = pic.height / 914400
+    caption(s, px, y + ph + 0.01, pw, "실제 화면: SEC 실데이터 실행 결과(선정 논리는 시연용 가상)", size=7.5)
 
 
 def s_problem(s):
@@ -355,14 +390,17 @@ def s_problem(s):
     headline(s, "운용사 점검의 본질은 숫자 수집이 아니라 '선정 논리가 아직 맞는가'를 판단하는 일입니다")
     # 업무 상황 띠
     y = Y0
-    box(s, X0, y, W_ALL, 0.5, fill=BRAND_SOFT, radius=0.06, anchor="m", pad=(0.18, 0.04, 0.18, 0.04), paras=[{"t": [
-        ("사용자  ", {"b": True, "c": BRAND}), "위탁운용 담당자·리스크 담당      ",
-        ("시점  ", {"b": True, "c": BRAND}), "분기 13F 공개 직후(분기말 후 45일 내), 운용사 미팅·계약 갱신 전      ",
-        ("질문  ", {"b": True, "c": BRAND}), "이 운용사를 고른 이유가 이번 분기에도 유효한가?"]}], size=10.5, after=0)
+    box(s, X0, y, W_ALL, 0.7, fill=BRAND_SOFT, radius=0.06, anchor="m", pad=(0.18, 0.04, 0.18, 0.04), paras=[
+        {"t": [("규모  ", {"b": True, "c": BRAND}),
+               "KIC 운용자산 2,320억 달러(2025년 말). 위탁운용 자산 745.8억 달러, 그중 약 98%가 해외 운용사(2025년 8월, 부록 출처)."],
+         "after": 4},
+        {"t": [("사용자  ", {"b": True, "c": BRAND}), "위탁운용 담당자·리스크 담당      ",
+               ("시점  ", {"b": True, "c": BRAND}), "분기 13F 공개 직후, 운용사 미팅·계약 갱신 전      ",
+               ("질문  ", {"b": True, "c": BRAND}), "이 운용사를 고른 이유가 이번 분기에도 유효한가?"]}], size=10.5, after=0)
     # 문제 카드 2x2
     probs = [
-        ("1", "흩어진 공시", "13F 보유내역(XML), 공시 목록·정정 공시, IAPD 등록 정보가 서로 다른 곳에 다른 형식으로 있다. "
-                         "분기마다 내려받아 엑셀로 맞춘다."),
+        ("1", "흩어진 공시", "미국 주식을 1억 달러 이상 운용하는 기관은 분기마다 SEC에 13F를 공시한다. 그러나 보유내역(XML), "
+                         "정정 공시, IAPD 등록 정보가 서로 다른 곳에 다른 형식으로 있어 분기마다 내려받아 엑셀로 맞춘다."),
         ("2", "숫자 해석의 함정", "보유액 감소가 주가 하락인지 순매도인지, 주식 수 증가가 매수인지 분할인지 나누지 않으면 결론이 뒤집힌다. "
                             "실례: Booking Holdings 25:1 분할(2026년 2분기)을 보정하지 않으면 Dodge & Cox의 순매수가 "
                             "약 1억 달러가 아닌 44억 달러로 계산된다."),
@@ -370,11 +408,13 @@ def s_problem(s):
         ("4", "판단 근거 기록 부재", "어떤 데이터에서 어떤 판단을 거쳐 결론이 나왔는지 남지 않아 재검토·감사·인수인계가 어렵다."),
     ]
     cw, gx, gy = 3.42, 0.18, 0.16
-    top = y + 0.66
-    ch = (Y1 - top - gy) / 2
+    top = y + 0.86
+    ch_top = 1.62
+    ch_bot = Y1 - top - gy - ch_top
     for i, (n, t, d) in enumerate(probs):
         cx = X0 + (i % 2) * (cw + gx)
-        cy = top + (i // 2) * (ch + gy)
+        cy = top if i < 2 else top + ch_top + gy
+        ch = ch_top if i < 2 else ch_bot
         box(s, cx, cy, cw, ch, fill=BG, radius=0.08)
         badge(s, cx + 0.14, cy + 0.14, 0.32, n, fill=RED, size=10.5)
         text(s, cx + 0.55, cy + 0.13, cw - 0.65, 0.34, [{"t": t, "size": 12.5, "bold": True}], anchor="m")
@@ -388,7 +428,7 @@ def s_problem(s):
              ("이상치 해석·판단", "담당자 혼자, 반대 논리 없이", "3"),
              ("메모·보고, 운용사 질의", "근거 연결 없이 결론만 남음", "4")]
     sy = top + 0.34
-    sh_h, sgap = 0.56, 0.17
+    sh_h, sgap = 0.5, 0.15
     for i, (t, d, n) in enumerate(steps):
         yy = sy + i * (sh_h + sgap)
         box(s, fx, yy, fw - 0.5, sh_h, fill=WHITE, line=LINE, radius=0.06, pad=(0.14, 0.05, 0.1, 0.05), anchor="m",
@@ -457,66 +497,76 @@ def s_service(s):
     ], anchor="m")
 
 
-def s_diff(s, shots):
+def s_diff(s, shots, m):
     remove_guide(s)
-    set_section_title(s, "② 서비스 제안 및 차별성 — 차별점과 실제 실행 결과")
-    headline(s, "숫자는 코드가, 판단은 에이전트가, 그 판단의 검증은 반대 측이 맡습니다")
+    set_section_title(s, "② 서비스 제안 및 차별성 — 단일 LLM 호출과의 실측 비교")
+    headline(s, "같은 모델에 같은 자료를 주고 비교했습니다. 차이는 스스로 넓혀 조사하는 것과 검증 가능성입니다")
     rows = [
-        ["구분", "일반 LLM 챗봇", "13F 조회·경보 도구", "DiliGent"],
-        ["수치 정확성", "계산·인용 오류 가능", "정확(단순 비교)", "코드 계산, 주가·매매 효과 분해, 분할 보정"],
-        ["선정 논리 반영", "프롬프트에 의존", "없음(고정 임계값)", "가정별 지표·기준으로 판정"],
-        ["반대 논리 검토", "없음", "없음", "별도 컨텍스트의 반대 측 에이전트"],
-        ["근거·출처", "불분명", "원문 링크", "문장마다 근거 ID, 원문 URL·수집 시각"],
-        ["측정 불가 항목", "추측으로 채움", "표시 안 함", "운용사 질의서(DDQ)로 전환"],
-        ["과거 시점 재현", "불가", "제한적", "SEC 접수 시각 기준 as_of 필터"],
+        ["구분", "단일 LLM 호출 (도구 없음)", "DiliGent"],
+        ["입력 준비", "두 분기 보유내역 표를 사람이 구해 붙여 넣음", "운용사명과 선정 논리만 입력"],
+        ["조사 범위", "붙여 넣은 2개 분기", "스스로 12개 분기와 IAPD로 확대. 보유액이 18개월 사이 절반 이하로 준 것까지 확인"],
+        ["회전율 20% 이하", "'유지' (이번 분기 4.4%)", "'약화' (직전 3개 분기 20.8·25.5·25.1%로 기준 초과)"],
+        ["옵션 사용 시점", "\"선정 실사 때 누락됐을 수 있다\"고 추정", "2026-03-31 첫 등장, 그 전 9개 분기는 0건 → 행동 변화로 판정"],
+        ["규제 이력", "확인 불가", "IAPD 징계·분쟁 공시 0건 확인"],
+        ["숫자·근거 검증", "대조 수단 없음. 기억에 의존한 서술 1건", f"브리프 숫자 {m['gnd']} 자동 대조, 문장마다 근거 ID·원문 URL"],
     ]
-    tw = 6.0
-    table(s, X0, Y0, tw, [1.2, 1.3, 1.4, 2.3], rows, size=9, head_size=9, row_h=0.34, hi_col=3)
+    tw = 6.75
+    rh = 0.42
+    table(s, X0, Y0, tw, [1.15, 2.55, 3.05], rows, size=9, head_size=9, row_h=rh, hi_col=2)
+    ny = Y0 + rh * len(rows) + 0.12
+    box(s, X0, ny, tw, Y1 - ny, fill=BG, radius=0.07, pad=(0.16, 0.06, 0.16, 0.06), anchor="m", paras=[
+        {"t": [("비교 조건  ", {"b": True, "c": BRAND}),
+               ("같은 모델(Claude Opus 5.5), 같은 SEC 원자료, 각 1회 실행(Akre Capital Management). ", {}),
+               ("이번 분기의 핵심 결론 세 가지(순매도, 옵션 보유, Mastercard 한도 경계)는 단일 호출도 같게 냈다. ", {"b": True}),
+               ("차이는 붙여 준 자료 밖을 스스로 조사하는 것과, 결과를 사람이 다시 계산하지 않아도 되는 검증 장치에서 났다. "
+                "고정 임계값 경보 도구는 선정 논리를 모르므로 앞 장의 -16.5%를 놓친다.", {"c": INK2})]}],
+        size=9, spacing=1.13)
     px = X0 + tw + 0.2
     pw = X1 - px
     pic = picture(s, shots / "p4_brief_composite.png", px, Y0, w=pw)
     ph = pic.height / 914400
-    caption(s, px, Y0 + ph + 0.02, pw, "실제 화면 — Akre Capital Management, SEC 13F 2026-03-31→06-30 (선정 논리는 시연용 가상)",
-            size=8)
-    cy = max(Y0 + 0.34 * 7, Y0 + ph + 0.24) + 0.08
-    text(s, X0, cy, W_ALL, 0.24, [{"t": "실제 실행에서 반대 측 에이전트가 한 일", "size": 10.5, "bold": True, "color": VIOLET}])
+    caption(s, px, Y0 + ph + 0.02, pw, "실제 화면: Akre Capital Management, SEC 13F 2026-03-31→06-30 (선정 논리는 시연용 가상)",
+            size=7.5)
+    cy = Y0 + ph + 0.3
+    text(s, px, cy, pw, 0.24, [{"t": "이 실행에서 반대 측 에이전트가 한 일", "size": 10, "bold": True, "color": VIOLET}])
     cards = [
         ("하향", AMBER, AMBER_SOFT, "Mastercard 20.01% 한도 초과",
-         "오히려 1.5억 달러 순매도. 콜옵션 기초자산을 분모에 넣으면 19.95% → '확정 위반'이 아니라 '한도 근접'"),
+         "1.5억 달러 순매도 중이고 콜옵션을 분모에 넣으면 19.95% → '한도 근접'"),
         ("유지", RED, RED_SOFT, "두 분기 연속 순매도",
-         "스스로 12분기 추이를 조회해 11개 분기 중 10개 분기 순매도를 확인, 유출 가속 판단을 보강"),
-        ("유지", RED, RED_SOFT, "Salesforce 콜옵션 신규 보유",
-         "13F에는 매수 옵션만 보고된다는 한계를 짚고, 매도 옵션 여부는 질의서로 넘김"),
+         "12개 분기를 조회해 11개 분기 중 10개가 순매도임을 확인"),
+        ("유지", RED, RED_SOFT, "Salesforce 콜옵션 보유",
+         "13F는 매수 옵션만 보여 준다는 한계를 짚고 매도 옵션은 질의서로"),
     ]
-    cw = (W_ALL - 0.3) / 3
     ty = cy + 0.28
-    th = Y1 - ty
+    gap = 0.07
+    ch = (Y1 - ty - gap * 2) / 3
     for i, (v, c, cs, t, d) in enumerate(cards):
-        cx = X0 + i * (cw + 0.15)
-        box(s, cx, ty, cw, th, fill=VIOLET_SOFT, radius=0.07)
-        box(s, cx + 0.12, ty + 0.09, 0.46, 0.24, fill=cs, radius=0.05, paras=[{"t": v, "align": PP_ALIGN.CENTER}],
+        yy = ty + i * (ch + gap)
+        box(s, px, yy, pw, ch, fill=VIOLET_SOFT, radius=0.06)
+        box(s, px + 0.1, yy + (ch - 0.24) / 2, 0.44, 0.24, fill=cs, radius=0.05, paras=[{"t": v, "align": PP_ALIGN.CENTER}],
             anchor="m", pad=(0, 0, 0, 0), size=9, bold=True, color=c, after=0)
-        text(s, cx + 0.66, ty + 0.07, cw - 0.75, 0.28, [{"t": t, "size": 10, "bold": True}], anchor="m")
-        text(s, cx + 0.12, ty + 0.38, cw - 0.22, th - 0.42, [{"t": d, "size": 9, "color": INK2}], spacing=1.1)
+        text(s, px + 0.62, yy + 0.02, pw - 0.7, ch - 0.04, [
+            {"t": t, "size": 9.5, "bold": True, "after": 1}, {"t": d, "size": 8.5, "color": INK2}], anchor="m", spacing=1.05)
 
 
 def s_workflow(s):
     remove_guide(s)
-    headline(s, "역할이 다른 세 에이전트와 코드 검증기가 정해진 순서로 일하고, 단계마다 제출 검증을 통과해야 넘어갑니다")
+    headline(s, "단계 사이의 관문만 코드가 지키고, 각 단계에서 무엇을 조회하고 어떻게 판정할지는 에이전트가 정합니다")
     cols = [
         ("①", "가정 분해", "Decomposer", BRAND,
          [("목표", "선정 논리 → 측정 가능한 가정"), ("도구", "가정 제출"), ("산출", "가정 10개 이내(지표·기준·중요도·확인 필요 항목)"),
-          ("종료", "지표 목록·형식 검증 통과")]),
+          ("자율", "사유를 몇 개 가정으로 나눌지, 어떤 지표와 기준을 쓸지"), ("종료", "지표 목록·형식 검증 통과")]),
         ("②", "조사·판정", "Investigator", BRAND,
          [("목표", "신호를 찾아 가정에 연결"), ("도구", "운용사 검색, 분기 목록·비교, 종목 상세, 추이, IAPD, 가정 점검, 신호 선별"),
-          ("산출", "(신호 × 가정) 판정: 지지·반박·무관·불확실, 크기·확신도, 근거 ID"), ("종료", "모든 후보 신호 판정, 근거 ID 유효")]),
+          ("산출", "(신호 × 가정) 판정: 지지·반박·무관·불확실, 크기·확신도, 근거 ID"),
+          ("자율", "도구 순서와 횟수, 비교 범위, 확대 조사 대상"), ("종료", "모든 후보 신호 판정, 근거 ID 유효")]),
         ("③", "반대 측 검증", "Red Team · 별도 컨텍스트", VIOLET,
          [("목표", "판정을 깨는 다른 설명 찾기"), ("도구", "같은 조회 도구(가정 점검·신호 선별 제외)"),
           ("점검", "①주가 효과 ②분할 ③정정 공시 ④13F 한계 ⑤일시 현상 ⑥가정 관련성 ⑦크기 과장"),
-          ("종료", "관련 신호 전부 유지·하향·기각·추가조사 판정")]),
+          ("자율", "어느 점검을 어떤 추가 조회로 확인할지"), ("종료", "관련 신호 전부 유지·하향·기각·추가조사 판정")]),
         ("④", "브리프", "Investigator · 같은 세션", BRAND,
          [("목표", "반박을 반영한 최종 판단"), ("도구", "브리프 제출"), ("산출", "가정별 상태, 핵심·버린 신호, 질의서"),
-          ("종료", "구조 검증 + 수치 대조 통과(불일치 시 반려, 최대 2회 재작성)")]),
+          ("자율", "반박을 받아들일지, 가정 상태, 질의 문항"), ("종료", "구조 검증과 수치 대조 통과. 불일치하면 반려(최대 2회)")]),
     ]
     n = len(cols)
     gap = 0.34
@@ -532,11 +582,12 @@ def s_workflow(s):
         if i < n - 1:
             arrow(s, cx + cw + 0.04, hy + 0.31, cx + cw + gap - 0.04, hy + 0.31, color=INK3, w=1.5)
         by = hy + 0.74
-        box(s, cx, by, cw, 2.12, fill=BG if col == BRAND else VIOLET_SOFT, radius=0.07)
+        box(s, cx, by, cw, 2.22, fill=BG if col == BRAND else VIOLET_SOFT, radius=0.07)
         paras = []
         for k, v in items:
-            paras.append({"t": [(k + "  ", {"b": True, "c": col}), (v, {})], "size": 9.5, "after": 5})
-        text(s, cx + 0.12, by + 0.1, cw - 0.22, 1.95, paras, spacing=1.1)
+            kc = AMBER if k == "자율" else col
+            paras.append({"t": [(k + "  ", {"b": True, "c": kc}), (v, {})], "size": 9.5, "after": 3})
+        text(s, cx + 0.12, by + 0.1, cw - 0.22, 2.05, paras, spacing=1.1)
     # 오른쪽 끝: 수치 대조 → 담당자
     rx = X0 + n * (cw + gap) - gap + 0.22
     rw = X1 - rx
@@ -553,7 +604,7 @@ def s_workflow(s):
     text(s, rx, hy + 1.48, rw, 1.6, [{"t": "불일치하면 ④로 반려, 에이전트가 고쳐 다시 제출", "size": 8.5, "color": INK3}],
          spacing=1.1)
     # 하단: 메모리와 종료 조건
-    ly = hy + 0.74 + 2.12 + 0.18
+    ly = hy + 0.74 + 2.22 + 0.16
     lh = Y1 - ly
     half = (W_ALL - 0.2) / 2
     box(s, X0, ly, half, lh, fill=WHITE, line=LINE, radius=0.07, pad=(0.16, 0.08, 0.16, 0.06), anchor="m", paras=[
@@ -609,7 +660,7 @@ def s_tech(s):
         ("Agent Framework", "Claude Agent SDK(Python). 도구를 프로세스 안 MCP 서버로 제공하고, 단계·종료·재요청은 자체 하네스가 관리"),
         ("검색 구조", "벡터 RAG 대신 도구 기반 조회. 공시 원문을 구조화해 필요한 분기·종목만 정확히 가져온다(숫자는 유사도 검색보다 정확 조회가 맞다)"),
         ("Memory", "실행 안: 근거 저장소(E#). 실행 간: 실행 기록 JSON 저장. 본선: 같은 운용사의 이전 브리프를 불러와 변화 추적"),
-        ("실행 환경", "현재 서버의 Claude Code 로그인으로 구동(시연). 공개 배포 때 API 키 방식으로 교체(LLM 계층만 교체)"),
+        ("실행 환경", "현재 서버의 Claude Code 로그인으로 구동(시연). 본선은 Anthropic API 키 방식으로 바꿔 Vercel에 배포(LLM 계층만 교체)"),
     ]
     y = Y0
     ih = (Y1 - Y0 + 0.08) / len(items)
@@ -652,7 +703,7 @@ def s_tech(s):
 
 def s_data(s):
     remove_guide(s)
-    headline(s, "SEC 공개 공시만 쓰고, 13F의 한계를 먼저 밝힌 뒤 그 한계를 검증 절차에 넣었습니다")
+    headline(s, "SEC 공개 공시로 시작하고, 13F의 한계를 먼저 밝힌 뒤 그 한계를 검증 절차에 넣었습니다")
     rows = [
         ["데이터", "출처 · 수집 방법", "활용 목적", "갱신 · 전처리"],
         ["13F 보유내역", "SEC EDGAR Archives(Information Table XML)", "분기 보유 종목·금액·주식 수, 옵션",
@@ -664,57 +715,62 @@ def s_data(s):
          "실행 시 수집. 현재 시점 정보만 제공"],
         ["선정 논리·가이드라인", "담당자 입력", "가정과 한도 기준", "실행마다"],
     ]
-    table(s, X0, Y0, W_ALL, [1.6, 2.9, 3.0, 3.8], rows, size=9.5, head_size=9.5, row_h=0.345)
-    by = Y0 + 0.345 * 6 + 0.18
+    table(s, X0, Y0, W_ALL, [1.6, 2.9, 3.0, 3.8], rows, size=9.5, head_size=9.5, row_h=0.325)
+    by = Y0 + 0.325 * 6 + 0.16
     bh = Y1 - by
-    lw = 4.0
-    box(s, X0, by, lw, bh, fill=BG, radius=0.07, pad=(0.16, 0.1, 0.14, 0.08), paras=[
-        {"t": "이용 조건과 수집 원칙", "size": 10.5, "bold": True, "color": BRAND, "after": 4},
-        {"t": "SEC 웹사이트 정보는 공공 정보로, 허가 없이 복제·배포할 수 있다.", "bullet": True},
-        {"t": "EDGAR 공정 접근 정책 준수: User-Agent에 연락처 선언, 초당 10회 미만(요청 간격 0.15초).", "bullet": True},
-        {"t": "모든 응답 원문을 URL·수집 시각과 함께 캐시 → 재현성, 스냅샷 시연, 근거 표시.", "bullet": True},
+    lw = 5.05
+    box(s, X0, by, lw, bh, fill=BG, radius=0.07, pad=(0.16, 0.08, 0.14, 0.06), paras=[
+        {"t": "왜 공개 공시인가, 어떻게 수집하나", "size": 10.5, "bold": True, "color": BRAND, "after": 4},
+        {"t": [("선정 전  ", {"b": True}), "후보 운용사는 계좌 자료가 없다. 공개 공시가 유일한 정량 근거다."], "bullet": True},
+        {"t": [("선정 후  ", {"b": True}), "계좌 자료에 보이지 않는 운용사 전체의 변화(자금 유출, 다른 계좌의 옵션 사용)를 본다."],
+         "bullet": True},
+        {"t": [("운영 단계  ", {"b": True}), "수탁 보유내역과 DDQ 답변을 같은 도구 구조에 연결해 계좌 단위로 넓힌다."], "bullet": True},
+        {"t": [("이용 조건  ", {"b": True}), "SEC 공시는 공공 정보다. 공정 접근 정책(연락처 선언, 초당 10회 미만)을 지키고 "
+                                         "원문을 URL·수집 시각과 함께 보관한다."], "bullet": True},
     ], size=9.5, after=3, spacing=1.12)
     rx = X0 + lw + 0.2
     rw = X1 - rx
     box(s, rx, by, rw, bh, fill=WHITE, line=LINE, radius=0.07)
     text(s, rx + 0.16, by + 0.1, rw - 0.3, 0.26, [{"t": "13F의 한계 → 대응", "size": 10.5, "bold": True, "color": BRAND}])
-    lim = [("롱 포지션만 공개: 현금·공매도·채권·매도 옵션 없음", "반대 측 점검 항목 + 질의서"),
+    lim = [("롱 포지션만 공개(현금·공매도·매도 옵션 없음)", "반대 측 점검 항목 + 질의서"),
            ("운용사 전체 계좌 합산(위탁 계좌 단위 아님)", "위탁 계좌 기준 수치를 질의"),
            ("분기말 후 최대 45일 뒤에 공개", "기준 시점 표시, 지연 제출 신호"),
            ("IAPD는 현재 시점 정보만 제공", "과거 시점 분석 시 경고 표시")]
     yy = by + 0.42
     rh = (bh - 0.5) / len(lim)
-    for a, b in lim:
-        text(s, rx + 0.16, yy, 3.95, rh, [{"t": a, "size": 9.5}], anchor="m")
-        arrow(s, rx + 4.15, yy + rh / 2, rx + 4.45, yy + rh / 2, color=INK3)
-        text(s, rx + 4.52, yy, rw - 4.62, rh, [{"t": b, "size": 9.5, "color": GREEN, "bold": True}], anchor="m")
+    for a_, b_ in lim:
+        text(s, rx + 0.16, yy, 3.3, rh, [{"t": a_, "size": 9.5}], anchor="m")
+        arrow(s, rx + 3.5, yy + rh / 2, rx + 3.78, yy + rh / 2, color=INK3)
+        text(s, rx + 3.85, yy, rw - 3.93, rh, [{"t": b_, "size": 9.5, "color": GREEN, "bold": True}], anchor="m")
         yy += rh
 
 
 def s_mvp(s, m):
     remove_guide(s)
-    headline(s, "핵심 기능은 이미 SEC 실데이터로 동작합니다. 본선에서는 공개 배포·평가·일괄 점검을 완성합니다")
+    headline(s, "핵심 기능은 이미 SEC 실데이터로 동작합니다. 남은 일은 공개 배포·평가·일괄 점검입니다")
     lw = 4.0
     box(s, X0, Y0, lw, Y1 - Y0, fill=GREEN_SOFT, radius=0.08)
-    text(s, X0 + 0.16, Y0 + 0.1, lw - 0.3, 0.3, [{"t": "지금 동작하는 범위 (2026-11-10)", "size": 11, "bold": True, "color": GREEN}])
+    text(s, X0 + 0.16, Y0 + 0.1, lw - 0.3, 0.3, [{"t": "지금 동작하는 범위 (2026-11-11)", "size": 11, "bold": True, "color": GREEN}])
     done = ["4단계 에이전트(가정 분해·조사·반대 측·브리프)와 하네스",
             "도구 12종, 근거 저장소, 제출 검증, 수치 대조",
             "SEC EDGAR·IAPD 수집, 원문 캐시, as_of 필터",
             "13F 분석: 주가·매매 효과 분해, 분할 보정, 집중도·회전율",
             "웹 화면: 브리프·가정 점검·실시간 실행 기록·근거·담당자 승인/기각",
             f"단위 테스트 {m['tests']}개, 실데이터 실행 검증(Akre: {m['dur']}, 숫자 {m['gnd']} 일치)",
-            "실데이터로 찾아 고친 오류: 분할 비율 반올림, 병합 오탐, 징계 공시 누락, 중복 신호"]
+            "실데이터로 찾아 고친 오류: 분할 비율 반올림, 병합 오탐, 징계 공시 누락, 중복 신호",
+            "단일 LLM 호출 기준선 스크립트와 비교 1건"]
     text(s, X0 + 0.16, Y0 + 0.46, lw - 0.3, Y1 - Y0 - 0.55,
-         [{"t": d, "bullet": True, "char": "✓", "bcolor": GREEN, "indent": 0.2} for d in done], size=9.5, after=5,
+         [{"t": d, "bullet": True, "char": "✓", "bcolor": GREEN, "indent": 0.2} for d in done], size=9.5, after=4,
          spacing=1.12)
     # 일정
     tx = X0 + lw + 0.22
     tw = X1 - tx
-    text(s, tx, Y0 - 0.02, tw, 0.28, [{"t": "본선 개발 일정과 완료 기준", "size": 11, "bold": True, "color": BRAND}])
-    weeks = [("1주", "공개 배포", "API 키 백엔드 전환, 스냅샷 데이터 모드, 데모 URL", "외부 네트워크에서 데모 실행"),
-             ("2주", "평가", "운용사 10곳 이상 × 과거 시점 실행, 단일 LLM 기준선과 비교", "수치 오류율·근거 인용률 보고"),
-             ("3주", "일괄 점검", "여러 운용사 동시 점검, 이전 실행 대비 변화, 질의서 내보내기", "운용사 10곳 일괄 실행"),
-             ("4주", "시연 완성", "시연 시나리오·영상, 발표 자료, 안정화", "시연 3회 연속 무중단")]
+    text(s, tx, Y0 - 0.02, tw, 0.28, [{"t": [("개발 일정과 완료 기준", {}), ("   본선 제출 12/22. 배포는 예선 심사 기간에 먼저 끝낸다", {"b": False, "c": INK3, "s": 9})], "size": 11, "bold": True, "color": BRAND}])
+    weeks = [("~12/2", "공개 배포", "Anthropic API 키 백엔드로 전환, 스냅샷 데이터 모드, Vercel 배포(FastAPI 함수, 실시간 스트리밍)",
+              "외부 네트워크에서 데모 URL로 전체 실행"),
+             ("12/3~9", "평가", "운용사 10곳 이상 × 과거 시점 실행, 단일 LLM 기준선과 같은 조건으로 비교", "수치 일치율·판정 차이 보고서"),
+             ("12/10~16", "일괄 점검", "여러 운용사 동시 점검, 이전 실행 대비 변화 표시, 질의서 내보내기", "운용사 10곳 일괄 실행"),
+             ("12/17~22", "시연 완성", "시연 시나리오와 영상, 발표 자료, 안정화", "시연 3회 연속 무중단")]
     ww = (tw - 0.3) / 4
     wy = Y0 + 0.3
     for i, (w, t, d, c) in enumerate(weeks):
@@ -734,13 +790,15 @@ def s_mvp(s, m):
         {"t": "브리프: 순매도·옵션 유지, Mastercard 하향", "bullet": True},
         {"t": "담당자 승인·기각과 메모, 질의서 내보내기", "bullet": True},
         {"t": "기준 시점을 과거로 돌려 '그때 알 수 있었던 것' 비교", "bullet": True},
+        {"t": "같은 과제를 단일 LLM 호출에 시킨 결과와 나란히 비교", "bullet": True},
     ], size=9, after=2, spacing=1.1)
     rows = [["리스크", "대응"],
             ["SEC 접속 제한·지연", "원문 캐시, 스냅샷 모드"],
             ["LLM 비용·지연", f"실측 실행당 약 {m['cost']}·{m['dur']}, 결과 캐시"],
             ["환각·과잉 판정", "세 겹 검증 + 반대 측 + 담당자"],
-            ["13F 한계로 인한 오판", "측정 불가 → 질의서, 한계 명시"]]
-    table(s, tx + half + 0.15, ry, half, [1.35, 1.9], rows, size=8.5, head_size=9, row_h=(rh) / 5)
+            ["13F 한계로 인한 오판", "측정 불가 → 질의서, 한계 명시"],
+            ["배포 환경 제약", "스트리밍 응답, 실행 기록은 외부 저장소"]]
+    table(s, tx + half + 0.15, ry, half, [1.35, 1.9], rows, size=8.5, head_size=9, row_h=(rh) / 6)
 
 
 def s_effect(s, m):
@@ -761,10 +819,11 @@ def s_effect(s, m):
     ey = Y0 + 1.33
     eh = 1.55
     ew = (W_ALL - 0.3) / 3
-    eff = [("시간", "공시 수집·엑셀 비교·메모를 사람이 하던 일을 에이전트가 2~5분에 끝내고, 담당자는 근거 링크를 따라 결론을 검토한다.",
-            "수작업 대비 절감 폭은 본선에서 담당자 작업 시간으로 측정(추정치를 미리 쓰지 않음)"),
+    eff = [("시간·비용", "공시 수집·엑셀 비교·메모를 에이전트가 약 2분에 끝내고, 담당자는 근거 링크를 따라 결론을 검토한다. "
+            "실측을 그대로 환산하면 운용사 50곳 일괄 점검의 모델 비용은 약 40달러다.",
+            "수작업 대비 절감 폭은 본선 평가에서 측정(추정치를 미리 쓰지 않음)"),
            ("품질", "반대 측 반박을 통과한 신호만 상단에 올리고, 버린 신호도 이유와 함께 공개해 과잉 경보와 놓친 신호를 함께 줄인다.",
-            "실례: 한도 '위반' 1건을 '근접'으로 바로잡음"),
+            "실례: 한도 '위반' 1건을 '근접'으로 바로잡음. 단일 호출이 못 본 회전율 초과 3개 분기 발견"),
            ("신뢰성·감사", "모든 문장이 근거 ID로 원문 URL·수집 시각에 연결되고, 판단 과정이 실행 기록으로 남아 감사·인수인계에 쓰인다.",
             "담당자 승인·기각과 메모도 함께 저장")]
     for i, (t, d, note) in enumerate(eff):
@@ -778,7 +837,7 @@ def s_effect(s, m):
     text(s, X0, ry, W_ALL, 0.26, [{"t": "운영 적용과 확장 경로", "size": 11, "bold": True, "color": BRAND}])
     road = [("파일럿", "담당 팀의 위탁운용사 10~20곳 분기 점검에 병행 적용, 담당자 승인·기각 기록으로 정밀도 측정"),
             ("정례화", "13F 공개 시점(분기말 후 45일)에 위탁운용사 전체 일괄 실행, 변화가 큰 운용사만 알림"),
-            ("확장", "사내 문서(DDQ 답변·미팅 메모·성과 보고서) 연동, 펀드 공시(N-PORT) 추가, 사내 모델로 교체")]
+            ("확장", "수탁 보유내역·사내 문서(DDQ 답변·미팅 메모) 연동, 펀드 공시(N-PORT) 추가, 사내 모델로 교체")]
     rw = (W_ALL - 0.6) / 3
     yy = ry + 0.32
     rh = Y1 - yy
@@ -801,15 +860,17 @@ def s_appendix(s):
         ["오픈소스", "FastAPI, Pydantic, pytest, python-pptx (MIT) · Uvicorn, httpx, lxml (BSD-3) · Playwright (Apache-2.0, 화면 캡처) · "
                    "Pretendard 글꼴 (SIL OFL 1.1)", "각 라이선스 고지 준수, 외부 코드 복제 없음"],
         ["이미지·도표", "기획서의 화면은 모두 본 MVP 실행 결과, 도표는 직접 작성", "외부 이미지 없음"],
-        ["시연 사례", "Akre Capital Management 사례는 SEC 공개 공시 실데이터에 시연용 가상의 선정 논리를 적용한 결과",
-         "실제 기관의 선정 사유나 투자 의견이 아님"],
+        ["시연 사례", "Akre Capital Management 사례는 SEC 공개 공시 실데이터에 시연용 가상의 선정 논리를 적용한 결과. "
+                   "단일 LLM 비교는 같은 모델·같은 원자료로 각 1회 실행", "실제 기관의 선정 사유나 투자 의견이 아님"],
+        ["참고자료", "KIC 운용자산 2,320억 달러(2025년 말): 아시아경제 2026-02-23 보도 · 위탁운용 자산 745.8억 달러, 국내 운용사 비중 1.6%"
+                   "(2025년 8월): 조세금융신문 2025-10-27 보도(국회 제출 자료 인용)", "언론 보도 인용. 두 수치의 기준 시점이 다름"],
         ["기존·신규 구분", "기존 공개 서비스를 기반으로 하지 않음. 에이전트·도구·분석·화면은 대회 기간 신규 개발",
          "모델·SDK·공개 API는 기존 서비스 활용"],
         ["생성형 AI 활용", "Claude Code(Claude Opus 5.5): 코드 작성·리뷰·테스트, 설계 문서와 기획서 초안, 화면 캡처 자동화",
          "주제 선정·최종 판단·검수는 참가자"],
         ["민감정보", "API 키·개인정보 미포함. SEC 연락처는 환경변수로만 관리하고 저장소·기획서에 넣지 않음", "—"],
     ]
-    table(s, X0, 1.86, W_ALL, [1.35, 6.3, 3.6], rows, size=9, head_size=9.5, row_h=0.49)
+    table(s, X0, 1.86, W_ALL, [1.35, 6.3, 3.6], rows, size=9, head_size=9.5, row_h=0.44)
 
 
 # ---------------------------------------------------------------- 실행
@@ -837,10 +898,10 @@ def main():
     sl = list(prs.slides)
     assert len(sl) == 12, len(sl)
     s_cover(sl[0], a.team, a.leader)
-    s_summary(sl[1], m)
+    s_summary(sl[1], m, shots)
     s_problem(sl[2])
     s_service(sl[3])
-    s_diff(sl[4], shots)
+    s_diff(sl[4], shots, m)
     s_workflow(sl[5])
     s_judgment(sl[6], shots, m)
     s_tech(sl[7])

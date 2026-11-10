@@ -58,6 +58,8 @@ uv run python -m diligent.run --source sec --manager "Akre Capital Management" \
 시연용 실행 결과는 `demo_runs/`에 있습니다. `20261110-111535-5208ab`는 SEC 실데이터 실행
 (Akre Capital Management, 2026-03-31→2026-06-30, 2분 8초, 브리프 숫자 38/38 근거 일치)입니다.
 
+단일 LLM 기준선: `scripts/baseline_single_llm.py`는 같은 모델에 선정 논리와 두 분기 13F 원자료만 붙여 넣어 한 번 호출합니다(도구·반대 측 검증·수치 대조 없음). Akre 사례 결과는 `docs/eval/baseline_akre_single_llm.json`에 있고, 기획서 5쪽 비교표의 근거입니다.
+
 예선 기획서: `docs/proposal/` (공식 양식 기반). 다시 만들려면
 `scripts/build_proposal.py`(양식 채우기) → `scripts/pptx_to_pdf.py`(PDF 변환, LibreOffice)를 차례로 실행합니다.
 
