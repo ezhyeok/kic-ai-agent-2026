@@ -758,9 +758,10 @@ def s_mvp(s, m):
             "웹 화면: 브리프·가정 점검·실시간 실행 기록·근거·담당자 승인/기각",
             f"단위 테스트 {m['tests']}개, 실데이터 실행 검증(Akre: {m['dur']}, 숫자 {m['gnd']} 일치)",
             "실데이터로 찾아 고친 오류: 분할 비율 반올림, 병합 오탐, 징계 공시 누락, 중복 신호",
-            "단일 LLM 호출 기준선 스크립트와 비교 1건"]
+            "단일 LLM 호출 기준선 스크립트와 비교 1건",
+            "공개 연결 준비: 고정 HTTPS 주소, 비밀 헤더 검사, 동시 실행 제한"]
     text(s, X0 + 0.16, Y0 + 0.46, lw - 0.3, Y1 - Y0 - 0.55,
-         [{"t": d, "bullet": True, "char": "✓", "bcolor": GREEN, "indent": 0.2} for d in done], size=9.5, after=4,
+         [{"t": d, "bullet": True, "char": "✓", "bcolor": GREEN, "indent": 0.2} for d in done], size=9.5, after=3,
          spacing=1.12)
     # 일정
     tx = X0 + lw + 0.22
@@ -889,7 +890,7 @@ def main():
     ap.add_argument("--n-top", default="3")
     ap.add_argument("--n-ddq", default="6")
     ap.add_argument("--inv-calls", default="9")
-    ap.add_argument("--tests", default="26")
+    ap.add_argument("--tests", default="30")
     a = ap.parse_args()
     m = {"dur": a.dur, "cost": a.cost, "gnd": a.gnd, "n_asm": a.n_asm, "n_top": a.n_top, "n_ddq": a.n_ddq,
          "inv_calls": a.inv_calls, "tests": a.tests}

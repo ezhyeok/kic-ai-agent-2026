@@ -179,7 +179,10 @@ document.getElementById('runs').addEventListener('click', e => { const it = e.ta
 
 async function openRun(id){
   if (state.es) { state.es.close(); state.es = null; }
-  state.doc = await (await fetch('/api/runs/'+id)).json();
+  const res = await fetch('/api/runs/'+id);
+  if (!res.ok) { history.replaceState(null, '', location.pathname); return; }
+  state.doc = await res.json();
+  if (location.hash !== '#run=' + id) history.replaceState(null, '', '#run=' + id);  // 실행별 바로가기 주소
   state.review = JSON.parse(JSON.stringify(state.doc.review || {}));
   if (state.doc.result.status === 'running') { state.tab = 'trace'; follow(id); }
   render(); loadRuns();
@@ -351,6 +354,7 @@ function bindBody(){
 }
 
 loadRuns();
+{ const m = location.hash.match(/^#run=([\w-]+)$/); if (m) openRun(m[1]); }
 </script>
 </body>
 </html>
