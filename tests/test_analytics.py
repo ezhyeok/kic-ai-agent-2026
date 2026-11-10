@@ -96,3 +96,13 @@ def test_split_adjusted_decomposition_is_not_a_buy(q1, q2):
     assert beta["trade_effect_usd"] == pytest.approx(0)
     assert beta["price_effect_usd"] == pytest.approx(2_100_000 - 2_000_000)
     assert c["identity_residual_usd"] == pytest.approx(0, abs=1e-6)
+
+
+def test_split_guess_snaps_to_standard_ratio_when_shares_also_traded():
+    from diligent.analytics import _split_guess
+
+    # 실제 사례 형태: 25:1 분할과 함께 약 2.4% 추가 매수 → 주식 수 비율 25.6
+    assert _split_guess(997_498, 25_536_950, 4210.32, 178.24) == 25
+    assert _split_guess(1_000, 2_000, 100.0, 51.0) == 2
+    assert _split_guess(10_000, 1_000, 5.0, 49.0) == 1 / 10
+    assert _split_guess(1_000, 1_500, 100.0, 70.0) is None

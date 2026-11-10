@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import math
+
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -83,6 +85,9 @@ def portfolio_metrics(h: Holdings, top_n: int = 10) -> dict:
     }
 
 
+_SPLIT_RATIOS = (2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100)
+
+
 def _split_guess(sa: float, sb: float, pa: float | None, pb: float | None) -> float | None:
     """주식분할(또는 병합) 의심 비율. 주식 수 비율 × 가격 비율 ≈ 1 이면 분할로 본다."""
     if not (sa and sb and pa and pb):
@@ -90,10 +95,14 @@ def _split_guess(sa: float, sb: float, pa: float | None, pb: float | None) -> fl
     r = sb / sa
     if 0.55 < r < 1.8:
         return None
-    if abs(r * (pb / pa) - 1) < 0.25:
-        k = round(r) if r >= 1 else 1 / round(1 / r)
-        return k
-    return None
+    if abs(r * (pb / pa) - 1) >= 0.25:
+        return None
+    # 주식 수 비율에는 매매가, 가격 비율에는 주가 변동이 섞여 있다 → 두 추정의 기하평균을 표준 분할 비율에 맞춘다.
+    # (예: 25:1 분할 + 2.4% 추가 매수 → 주식 수 비율 25.6, 이를 반올림해 26으로 보면 매수가 매도로 뒤집힌다)
+    est = math.sqrt(r * pa / pb)
+    if est >= 1:
+        return min(_SPLIT_RATIOS, key=lambda k: abs(math.log(est / k)))
+    return 1 / min(_SPLIT_RATIOS, key=lambda k: abs(math.log(1 / est / k)))
 
 
 def compare(h_old: Holdings, h_new: Holdings, top_k: int = 15) -> dict:
