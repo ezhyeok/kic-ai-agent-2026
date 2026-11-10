@@ -1,0 +1,5007 @@
+{
+ "result": {
+  "run_id": "20261110-111535-5208ab",
+  "created_at": "2026-11-10T02:17:44+00:00",
+  "status": "completed",
+  "error": null,
+  "backend": "claude-code (Claude Agent SDK)",
+  "source": {
+   "name": "SEC EDGAR / IAPD",
+   "synthetic": false
+  },
+  "input": {
+   "manager": "Akre Capital Management",
+   "thesis": "Akre Capital Management는 미국 퀄리티 성장주 집중형 위탁운용사로 선정되었다. 선정 사유는 다음과 같다.\n(1) 15~25개 종목에 집중하는 확신형 포트폴리오\n(2) 연 회전율 20% 이하의 장기 보유(\"복리 기계\" 기업을 오래 보유)\n(3) 운용 규모가 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮음\n(4) 옵션·레버리지를 쓰지 않는 단순한 롱온리 운용\n(5) 규제·법률 이슈가 없는 깨끗한 이력\n(6) 창업자 시절부터 이어진 운용 철학과 핵심 운용역의 연속성\n",
+   "as_of": null,
+   "mandate": {
+    "max_position_weight": 0.2,
+    "allow_options": false
+   }
+  },
+  "assumptions": [
+   {
+    "id": "A1",
+    "statement": "보유 주식 종목 수가 15~25개 범위에 있다.",
+    "metric": "n_equity_positions",
+    "operator": "between",
+    "threshold": 15,
+    "threshold_high": 25,
+    "importance": 5,
+    "evidence_needed": "최근 분기 13F의 주식 종목 수(옵션 제외)와 지난 분기들의 추이"
+   },
+   {
+    "id": "A2",
+    "statement": "단일 종목 최대 비중이 위탁 가이드라인 한도 20% 이하다.",
+    "metric": "max_position_weight",
+    "operator": "<=",
+    "threshold": 0.2,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "13F 기준 최대 비중 종목과 그 비중, 한도에 얼마나 가까운지"
+   },
+   {
+    "id": "A3",
+    "statement": "연환산 회전율이 20% 이하로 장기 보유 운용을 하고 있다.",
+    "metric": "annualized_turnover",
+    "operator": "<=",
+    "threshold": 0.2,
+    "threshold_high": null,
+    "importance": 5,
+    "evidence_needed": "최근 여러 분기의 13F 보유 내역 변화로 추정한 연환산 회전율"
+   },
+   {
+    "id": "A4",
+    "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+    "metric": "net_flow_ratio",
+    "operator": ">=",
+    "threshold": -0.05,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "최근 4~8개 분기 net_flow_ratio 추이, 연속 순매도가 있었는지"
+   },
+   {
+    "id": "A5",
+    "statement": "13F에 옵션(Put/Call) 포지션이 없다. 가이드라인상 옵션 사용은 허용되지 않는다.",
+    "metric": "option_rows",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "13F의 Put/Call 표기 행 수"
+   },
+   {
+    "id": "A6",
+    "statement": "레버리지, 장외파생, 공매도를 쓰지 않는 롱온리 운용이다.",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "importance": 3,
+    "evidence_needed": "운용사 질의서: 차입·레버리지 정책, 장외파생·공매도 사용 여부, 펀드 약관상 제한 조항"
+   },
+   {
+    "id": "A7",
+    "statement": "IAPD에 징계·분쟁 공시가 없다.",
+    "metric": "adv_disclosures",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "IAPD/Form ADV의 Disclosure 항목"
+   },
+   {
+    "id": "A8",
+    "statement": "SEC에 등록된 투자자문사다.",
+    "metric": "sec_registered",
+    "operator": "==",
+    "threshold": 1,
+    "threshold_high": null,
+    "importance": 2,
+    "evidence_needed": "IAPD 등록 상태와 CRD 번호"
+   },
+   {
+    "id": "A9",
+    "statement": "창업자 시절부터 이어진 운용 철학과 핵심 운용역이 지금도 유지되고 있다.",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "운용사 질의서: 창업자 은퇴 이후 승계 구조, 핵심 PM의 재직 기간과 지분, 최근 인력 이탈, 투자 철학 문서의 변경 여부"
+   }
+  ],
+  "checks": [
+   {
+    "assumption_id": "A1",
+    "metric": "n_equity_positions",
+    "operator": "between",
+    "threshold": 15,
+    "threshold_high": 25,
+    "value": 19.0,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A2",
+    "metric": "max_position_weight",
+    "operator": "<=",
+    "threshold": 0.2,
+    "threshold_high": null,
+    "value": 0.2001,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A3",
+    "metric": "annualized_turnover",
+    "operator": "<=",
+    "threshold": 0.2,
+    "threshold_high": null,
+    "value": 0.0379,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A4",
+    "metric": "net_flow_ratio",
+    "operator": ">=",
+    "threshold": -0.05,
+    "threshold_high": null,
+    "value": -0.1651,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A5",
+    "metric": "option_rows",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "value": 1.0,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A6",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE"
+   },
+   {
+    "assumption_id": "A7",
+    "metric": "adv_disclosures",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "value": 0.0,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A8",
+    "metric": "sec_registered",
+    "operator": "==",
+    "threshold": 1,
+    "threshold_high": null,
+    "value": 1.0,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A9",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE"
+   }
+  ],
+  "focus": {
+   "cik": 1112520,
+   "period_old": "2026-03-31",
+   "period_new": "2026-06-30",
+   "crd": 109242
+  },
+  "signals": [
+   {
+    "id": "S1",
+    "code": "MANDATE_BREACH",
+    "title": "위탁 가이드라인 위반 소지: max_position_weight",
+    "severity_hint": "high",
+    "facts": {
+     "rule": "max_position_weight",
+     "limit": 0.2,
+     "actual": 0.2001,
+     "issuer": "MASTERCARD INCORPORATED",
+     "cusip": "57636Q104",
+     "merged_from": "SINGLE_NAME_HEAVY",
+     "breached_assumptions": [
+      "A2"
+     ]
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S2",
+    "code": "MANDATE_BREACH",
+    "title": "위탁 가이드라인 위반 소지: allow_options",
+    "severity_hint": "high",
+    "facts": {
+     "rule": "allow_options",
+     "limit": false,
+     "actual": 1,
+     "option_value_share": 0.0031,
+     "breached_assumptions": [
+      "A5"
+     ]
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S3",
+    "code": "ASSUMPTION_CHECK_FAIL",
+    "title": "가정 A4 수치 기준 이탈: 분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+    "severity_hint": "high",
+    "facts": {
+     "metric": "net_flow_ratio",
+     "value": -0.1651,
+     "operator": ">=",
+     "threshold": -0.05,
+     "threshold_high": null,
+     "assumption_id": "A4"
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "assumption"
+   }
+  ],
+  "assessment": {
+   "judgments": [
+    {
+     "signal_id": "S1",
+     "assumption_ids": [
+      "A2"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.5,
+     "confidence": 0.8,
+     "rationale": "2026-06-30 기준 Mastercard 비중이 20.0%(0.2001)로 한도 20%를 넘었다(E7, E8). 이 종목도 2,281,106주에서 1,989,906주로 줄었고 매매 효과는 -149,560,320달러였다(E22). 따라서 의도적으로 더 사들인 결과가 아니다. 순매도가 진행되는 동안 다른 종목을 상대적으로 더 많이 팔았고 주가 효과(+31,798,618달러)가 더해져 비중이 올랐다. 초과 폭은 아주 작지만, 직전 분기에도 18.6%로 한도에 붙어 있었다. 유출이 이어지면 같은 일이 다시 생길 수 있는 구조라서 반박으로 판정한다. 13F는 운용사 전체 계좌를 합친 수치라 위탁 계좌 단위의 비중과는 다를 수 있다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E22"
+     ]
+    },
+    {
+     "signal_id": "S2",
+     "assumption_ids": [
+      "A5"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.4,
+     "confidence": 0.85,
+     "rationale": "2026-03-31부터 두 분기 연속으로 Salesforce 콜옵션 1행(기초자산 100,000주)이 공시됐다. 그 전 분기들에는 옵션 행이 0이었다(E7, E21). 기초자산 기준 비중은 0.3%(0.0031)로 작다. Salesforce 현물 717,799주를 함께 보유하고 있다(E23). 금액은 작지만 옵션 금지 가이드라인을 형식상 위반했고, 새로 생긴 행동 변화이므로 반박으로 판정한다. 어느 계좌에서 무슨 목적으로 쓰는지는 질의서로 확인해야 한다.",
+     "evidence_ids": [
+      "E7",
+      "E21",
+      "E23"
+     ]
+    },
+    {
+     "signal_id": "S3",
+     "assumption_ids": [
+      "A4",
+      "A3"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.8,
+     "confidence": 0.85,
+     "rationale": "2026-06-30 순매매 비율은 -16.5%로, 직전 분기 -15.8%에 이어 두 분기 연속 -5% 기준을 크게 밑돌았다. 2025-03-31에도 -12.0%였다(E21). 주가 효과는 936,359달러로 거의 없고 매매 효과는 -1,009,936,876달러다(E7). 보유액 감소는 대부분 매도에서 나왔다. 주식 보유액은 2024-12-31 11,561,087,092달러에서 2026-06-30 5,106,870,308달러로 줄었다(E21). 이는 지속적인 자금 유출을 시사한다. 연환산 회전율도 최신 분기만 3.8%이고, 2025-09-30부터 2026-03-31까지 세 분기는 20.8%, 25.5%, 25.1%로 기준 20%를 넘었다(E21). 따라서 A3도 최신 분기 수치만으로 유지된다고 보기 어렵다.",
+     "evidence_ids": [
+      "E7",
+      "E21"
+     ]
+    }
+   ],
+   "investigation_summary": "운용사는 CIK 1112520(13F 126건)과 CRD 109242(SEC 등록, ACTIVE)로 매칭했다. 이름이 정확히 일치하는 후보가 각각 하나뿐이어서 확신은 높다(E2). 비교 분기는 as_of 기준 최신 두 분기인 2026-03-31과 2026-06-30이다. 2026-09-30 분기는 제출 기한 전이라 아직 공시되지 않았다(E3). A1(종목 수 19개), A7(공시 0건), A8(SEC 등록)은 기준을 통과했다(E4, E8). A2는 Mastercard 비중 20.0%로 한도를 조금 넘었다. 다만 매수가 아니라 순매도 과정에서 생긴 비중 상승이다(E22). A5는 2026-03-31부터 Salesforce 콜옵션 1행이 새로 공시되어 형식상 위반이다(E7, E23). A4는 두 분기 연속 약 -16% 순매도가 나왔고, 보유액이 18개월 사이 절반 이하로 줄어 가장 큰 신호다(E21). A3는 최신 분기 기준으로는 통과했지만 직전 세 분기 회전율이 20%를 넘어 약화로 본다(E21). A6과 A9는 13F와 IAPD로 측정할 수 없어 질의서 항목으로 남긴다. 특히 자금 유출과 옵션 사용 시작이 같은 시기에 나타났으므로, A9(운용역·승계 변화)를 우선 확인해야 한다."
+  },
+  "verdicts": {
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "DOWNGRADE",
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑦"
+     ],
+     "argument": "정정 공시는 없고(E3) 분할 보정도 없다(E22). Mastercard 비중이 오른 것은 매수 때문이 아니다. 매매 효과는 -149,560,320달러로 오히려 팔았고, 주가 효과 +31,798,618달러와 다른 종목을 더 많이 판 결과다(E7, E22). 초과 폭이 0.01%p밖에 안 돼서 분모를 어떻게 잡느냐에 따라 결론이 뒤집힌다. 1,022,015,722달러를 주식 보유액 5,106,870,308달러로 나누면 0.2001이다. 하지만 Salesforce 콜옵션의 기초자산 금액 15,666,000달러를 분모에 넣으면 약 0.1995로 한도 이내다(E7). 13F는 운용사 전체 계좌를 합친 수치라 위탁 계좌 단위 비중과 다를 수 있고, 6월 30일 하루 기준이다. 한도에 붙어 있는 구조(직전 18.6%)는 점검할 가치가 있다. 다만 확정된 위반으로 보기는 어려워 magnitude 0.5는 과장이다. 0.2~0.3 정도의 '한도 근접'으로 낮추는 게 맞다.",
+     "evidence_ids": [
+      "E7",
+      "E22",
+      "E3"
+     ]
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "정정 공시는 없다(E3). 2023-12-31부터 2025-12-31까지는 옵션 행이 계속 0이었다. 2026-03-31부터 Salesforce 콜옵션 1행이 두 분기 연속 공시됐다(E32, E7). 일시적인 현상이 아니라 행동이 바뀐 것이다. 13F에는 롱 콜만 보이므로, 현물 717,799주를 보유한 상태에서 커버드콜처럼 매도한 옵션이 따로 있는지는 13F로 알 수 없다(E23). 기초자산 기준 비중이 0.31%로 작아서 magnitude 0.4는 적정하다. 옵션 금지 가이드라인을 형식상 위반한 것은 반박되지 않는다.",
+     "evidence_ids": [
+      "E7",
+      "E32",
+      "E23",
+      "E3"
+     ]
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "UPHOLD",
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "주가 효과는 936,359달러로 거의 없고, 매매 효과 -1,009,936,876달러가 보유액 감소를 대부분 설명한다(E7). 신규 편입이나 완전 매도가 하나도 없고 여러 종목을 함께 줄였다. 운용 판단에 따른 교체 매매보다는 자금 유출에 따른 매도로 보는 쪽이 자연스럽다(E7). 12분기 추이를 보면 순매매 비율이 11개 분기 중 10개 분기에서 음수였다. 2023-12-31에도 -7.4%, 2024-09-30에도 -6.7%로 -5% 기준을 밑돌았다. 최근 두 분기는 -15.8%, -16.5%로 유출이 빨라지고 있다(E32). 정정 공시와 분할 보정 문제는 없다(E3). A3를 함께 문제 삼은 것도 근거가 있다. 2025-09-30부터 2026-03-31까지 세 분기 회전율이 20%를 넘었다(E32). magnitude 0.8은 과장이 아니다.",
+     "evidence_ids": [
+      "E7",
+      "E32",
+      "E3"
+     ]
+    }
+   ]
+  },
+  "brief": {
+   "overall": {
+    "recommendation": "REVIEW",
+    "summary": "최신 13F(2026-06-30)를 보면 장기 보유와 안정적 자금 기반이라는 선정 논리의 핵심이 흔들리고 있다. 순매매 비율은 두 분기 연속 -15.8%, -16.5%다. 주식 보유액은 2024-12-31 11,561,087,092달러에서 5,106,870,308달러로 줄었고, 감소분은 대부분 매도에서 나왔다(E7, E21). 2026-03-31부터 Salesforce 콜옵션이 공시되어 옵션 금지 가이드라인을 형식상 위반했다(E7). 회전율은 직전 세 분기 동안 20%를 넘었다(E21). Mastercard 비중 20.0%는 순매도 과정에서 생긴 한도 근접으로 본다(E22). 등록 상태, 징계 공시, 종목 수는 정상이다(E4, E8). 선정 재검토를 권고하며, 최종 결정은 담당자가 질의서 답변을 받은 뒤 내린다."
+   },
+   "assumption_status": [
+    {
+     "assumption_id": "A1",
+     "status": "HOLDS",
+     "summary": "주식 종목 수는 19개로 15~25개 범위 안에 있다. 최근 분기 추이도 18~19개로 안정적이다(E8, E21).",
+     "evidence_ids": [
+      "E8",
+      "E21"
+     ]
+    },
+    {
+     "assumption_id": "A2",
+     "status": "WEAKENED",
+     "summary": "Mastercard 비중이 20.0%로 한도를 아주 조금 넘었다. 다만 이 종목도 매매 효과가 -149,560,320달러로 순매도였다. 다른 종목을 더 많이 팔면서 비중이 오른 것이다(E22). 직전 분기도 18.6%로 한도에 붙어 있었다(E7). 계좌 단위 비중은 확인해야 한다.",
+     "evidence_ids": [
+      "E7",
+      "E22"
+     ]
+    },
+    {
+     "assumption_id": "A3",
+     "status": "WEAKENED",
+     "summary": "최신 분기 연환산 회전율은 3.8%로 기준을 통과했다. 그러나 2025-09-30부터 2026-03-31까지는 20.8%, 25.5%, 25.1%로 세 분기 연속 기준 20%를 넘었다(E7, E21).",
+     "evidence_ids": [
+      "E7",
+      "E21"
+     ]
+    },
+    {
+     "assumption_id": "A4",
+     "status": "BROKEN",
+     "summary": "순매매 비율이 -15.8%, -16.5%로 두 분기 연속 기준 -5%를 크게 밑돌았다. 이번 분기 주가 효과는 936,359달러로 거의 없었고, 매매 효과 -1,009,936,876달러가 감소를 대부분 설명한다(E7, E21).",
+     "evidence_ids": [
+      "E7",
+      "E21"
+     ]
+    },
+    {
+     "assumption_id": "A5",
+     "status": "BROKEN",
+     "summary": "2026-03-31부터 두 분기 연속 Salesforce 콜옵션 1행(기초자산 100,000주)이 공시됐다. 기초자산 기준 비중은 0.3%로 작지만 옵션 금지 가이드라인을 형식상 위반한다(E7, E21).",
+     "evidence_ids": [
+      "E7",
+      "E21"
+     ]
+    },
+    {
+     "assumption_id": "A6",
+     "status": "UNVERIFIABLE",
+     "summary": "13F에는 롱 포지션만 나오므로 레버리지, 장외파생, 공매도, 매도 옵션은 확인할 수 없다. 콜옵션 사용이 시작된 만큼 질의서로 확인해야 한다(E7, E23).",
+     "evidence_ids": [
+      "E7",
+      "E23"
+     ]
+    },
+    {
+     "assumption_id": "A7",
+     "status": "HOLDS",
+     "summary": "IAPD 징계·분쟁 공시는 0건이다. IAPD 정보는 현재 시점 기준이다(E4).",
+     "evidence_ids": [
+      "E4"
+     ]
+    },
+    {
+     "assumption_id": "A8",
+     "status": "HOLDS",
+     "summary": "CRD 109242, SEC 등록 상태다. Form ADV는 2026-06-04에 제출됐다(E4).",
+     "evidence_ids": [
+      "E4"
+     ]
+    },
+    {
+     "assumption_id": "A9",
+     "status": "UNVERIFIABLE",
+     "summary": "공개 13F와 IAPD로는 운용역 승계와 철학 유지 여부를 확인할 수 없다. 대규모 유출과 옵션 사용 시작이 같은 시기에 나타났으므로 우선 확인해야 한다(E21).",
+     "evidence_ids": [
+      "E21"
+     ]
+    }
+   ],
+   "top_signals": [
+    {
+     "signal_id": "S3",
+     "headline": "두 분기 연속 약 -16% 순매도, 보유액이 18개월 사이 절반 이하로 감소",
+     "assumption_ids": [
+      "A4",
+      "A3"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "순매매 비율은 -15.8%, -16.5%다. 신규 편입이나 완전 매도 없이 여러 종목을 함께 줄였다(E7, E21). 운용 판단보다는 자금 유출에 따른 매도로 보인다. 이런 유출은 자금 기반을 약하게 하고 남은 투자자의 매도 비용 부담을 키울 수 있다. 직전 세 분기 회전율도 20%를 넘어 장기 보유 가정도 약해졌다.",
+     "evidence_ids": [
+      "E7",
+      "E21"
+     ],
+     "redteam": "UPHOLD",
+     "redteam_note": "주가 효과가 거의 없고 매매 효과가 감소를 대부분 설명한다. 유출이 빨라지고 있다는 판단과 A3를 함께 문제 삼은 것 모두 유지됐다."
+    },
+    {
+     "signal_id": "S2",
+     "headline": "2026-03-31부터 Salesforce 콜옵션 공시, 옵션 금지 가이드라인 형식상 위반",
+     "assumption_ids": [
+      "A5",
+      "A6"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "그 전 분기들에는 옵션 행이 없었으므로 행동이 바뀐 것이다(E21). 금액은 기초자산 기준 0.3%로 작다(E7). 그러나 위탁 계좌에도 쓰였는지, 매도 옵션이 따로 있는지는 13F로 알 수 없다(E23).",
+     "evidence_ids": [
+      "E7",
+      "E21",
+      "E23"
+     ],
+     "redteam": "UPHOLD",
+     "redteam_note": "두 분기 연속 공시된 행동 변화다. magnitude 0.4가 적정하다는 판단이 유지됐다."
+    },
+    {
+     "signal_id": "S1",
+     "headline": "Mastercard 비중 20.0%로 한도 근접(순매도 과정에서 비중 상승)",
+     "assumption_ids": [
+      "A2"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "Mastercard도 매매 효과 -149,560,320달러로 순매도였다. 다른 종목을 더 많이 팔고 주가가 올라 비중이 오른 것이다(E22). 유출이 계속되면 같은 구조로 한도를 다시 넘을 수 있다. 다만 초과 폭이 아주 작고 분모 정의나 계좌 단위에 따라 결론이 바뀔 수 있어 확정 위반이 아닌 한도 근접으로 본다.",
+     "evidence_ids": [
+      "E7",
+      "E22"
+     ],
+     "redteam": "DOWNGRADE",
+     "redteam_note": "초과 폭이 아주 작다. 분모에 옵션 기초자산을 넣으면 한도 이내가 되고, 13F는 계좌를 합친 수치다. 그래서 확정 위반이 아니라 한도 근접으로 하향했다."
+    }
+   ],
+   "discarded": [],
+   "ddq_questions": [
+    {
+     "assumption_id": "A4",
+     "question": "2026년 상반기 대규모 순매도의 원인은 무엇입니까? 상환 규모, 상환을 요청한 투자자 유형, 남은 AUM 전망을 알려 주십시오.",
+     "reason": "두 분기 연속 순매매 비율이 -15.8%, -16.5%였고 보유액이 크게 줄었습니다(E21)."
+    },
+    {
+     "assumption_id": "A5",
+     "question": "Salesforce 콜옵션의 목적은 무엇입니까? 이 옵션을 담은 계좌와 당사 위탁 계좌 포함 여부, 앞으로 옵션을 쓸 계획을 알려 주십시오.",
+     "reason": "2026-03-31부터 옵션 행이 새로 공시됐습니다. 가이드라인은 옵션을 금지합니다(E7)."
+    },
+    {
+     "assumption_id": "A6",
+     "question": "차입·레버리지 정책, 장외파생과 공매도 사용 여부, 매도 옵션(커버드콜 등) 포지션 여부, 펀드 약관상 제한 조항을 알려 주십시오.",
+     "reason": "13F는 롱 포지션만 공개하므로 매도 옵션이나 공매도를 확인할 수 없습니다(E23)."
+    },
+    {
+     "assumption_id": "A2",
+     "question": "위탁 계좌 기준 Mastercard 비중이 얼마입니까? 상환에 따른 매도 중에 단일 종목 한도를 어떻게 관리합니까?",
+     "reason": "13F 기준 비중이 20.0%로 한도에 붙어 있습니다. 직전 분기도 18.6%였습니다(E7, E22)."
+    },
+    {
+     "assumption_id": "A3",
+     "question": "2025년 하반기부터 2026년 1분기까지 회전율이 높았던 이유는 무엇입니까? 상환 대응 매도와 운용 판단에 따른 교체를 나누어 설명해 주십시오.",
+     "reason": "세 분기 연환산 회전율이 20.8%, 25.5%, 25.1%로 기준 20%를 넘었습니다(E21)."
+    },
+    {
+     "assumption_id": "A9",
+     "question": "창업자 은퇴 이후 승계 구조, 핵심 PM의 재직 기간과 지분, 최근 인력 이탈, 투자 철학 문서 변경 여부를 알려 주십시오.",
+     "reason": "공개 자료로 확인할 수 없습니다. 대규모 유출과 옵션 사용 시작이 같은 시기에 나타나 조직 변화 여부를 확인해야 합니다(E21)."
+    }
+   ]
+  },
+  "grounding": {
+   "numbers_checked": 38,
+   "numbers_unmatched": 0,
+   "unmatched": [],
+   "pass": true
+  },
+  "evidence": [
+   {
+    "id": "E1",
+    "kind": "computed",
+    "title": "선정 논리에서 분해한 가정",
+    "data": {
+     "assumptions": [
+      {
+       "id": "A1",
+       "statement": "보유 주식 종목 수가 15~25개 범위에 있다.",
+       "metric": "n_equity_positions",
+       "operator": "between",
+       "threshold": 15,
+       "threshold_high": 25,
+       "importance": 5,
+       "evidence_needed": "최근 분기 13F의 주식 종목 수(옵션 제외)와 지난 분기들의 추이"
+      },
+      {
+       "id": "A2",
+       "statement": "단일 종목 최대 비중이 위탁 가이드라인 한도 20% 이하다.",
+       "metric": "max_position_weight",
+       "operator": "<=",
+       "threshold": 0.2,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "13F 기준 최대 비중 종목과 그 비중, 한도에 얼마나 가까운지"
+      },
+      {
+       "id": "A3",
+       "statement": "연환산 회전율이 20% 이하로 장기 보유 운용을 하고 있다.",
+       "metric": "annualized_turnover",
+       "operator": "<=",
+       "threshold": 0.2,
+       "threshold_high": null,
+       "importance": 5,
+       "evidence_needed": "최근 여러 분기의 13F 보유 내역 변화로 추정한 연환산 회전율"
+      },
+      {
+       "id": "A4",
+       "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+       "metric": "net_flow_ratio",
+       "operator": ">=",
+       "threshold": -0.05,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "최근 4~8개 분기 net_flow_ratio 추이, 연속 순매도가 있었는지"
+      },
+      {
+       "id": "A5",
+       "statement": "13F에 옵션(Put/Call) 포지션이 없다. 가이드라인상 옵션 사용은 허용되지 않는다.",
+       "metric": "option_rows",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "13F의 Put/Call 표기 행 수"
+      },
+      {
+       "id": "A6",
+       "statement": "레버리지, 장외파생, 공매도를 쓰지 않는 롱온리 운용이다.",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "importance": 3,
+       "evidence_needed": "운용사 질의서: 차입·레버리지 정책, 장외파생·공매도 사용 여부, 펀드 약관상 제한 조항"
+      },
+      {
+       "id": "A7",
+       "statement": "IAPD에 징계·분쟁 공시가 없다.",
+       "metric": "adv_disclosures",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "IAPD/Form ADV의 Disclosure 항목"
+      },
+      {
+       "id": "A8",
+       "statement": "SEC에 등록된 투자자문사다.",
+       "metric": "sec_registered",
+       "operator": "==",
+       "threshold": 1,
+       "threshold_high": null,
+       "importance": 2,
+       "evidence_needed": "IAPD 등록 상태와 CRD 번호"
+      },
+      {
+       "id": "A9",
+       "statement": "창업자 시절부터 이어진 운용 철학과 핵심 운용역이 지금도 유지되고 있다.",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "운용사 질의서: 창업자 은퇴 이후 승계 구조, 핵심 PM의 재직 기간과 지분, 최근 인력 이탈, 투자 철학 문서의 변경 여부"
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E2",
+    "kind": "search",
+    "title": "운용사 검색: Akre Capital Management",
+    "data": {
+     "edgar_entities": [
+      {
+       "cik": 1112520,
+       "name": "AKRE CAPITAL MANAGEMENT LLC",
+       "filings_13f": 126
+      }
+     ],
+     "iapd_firms": [
+      {
+       "crd": 109242,
+       "name": "AKRE CAPITAL MANAGEMENT, LLC",
+       "sec_number": "801-57156",
+       "scope": "ACTIVE"
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E3",
+    "kind": "computed",
+    "title": "CIK 1112520 13F 분기 목록 (as_of 현재)",
+    "data": {
+     "quarters": [
+      {
+       "period": "2026-06-30",
+       "accession": "0001112520-26-000014",
+       "filing_date": "2026-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2026-03-31",
+       "accession": "0001112520-26-000009",
+       "filing_date": "2026-05-14",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2025-12-31",
+       "accession": "0001112520-26-000008",
+       "filing_date": "2026-02-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2025-09-30",
+       "accession": "0001112520-25-000029",
+       "filing_date": "2025-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2025-06-30",
+       "accession": "0001112520-25-000019",
+       "filing_date": "2025-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2025-03-31",
+       "accession": "0001112520-25-000015",
+       "filing_date": "2025-05-13",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2024-12-31",
+       "accession": "0001112520-25-000003",
+       "filing_date": "2025-02-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2024-09-30",
+       "accession": "0001112520-24-000025",
+       "filing_date": "2024-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2024-06-30",
+       "accession": "0001112520-24-000014",
+       "filing_date": "2024-08-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2024-03-31",
+       "accession": "0001112520-24-000010",
+       "filing_date": "2024-05-13",
+       "filing_lag_days": 43,
+       "amendments": [
+        "0001112520-24-000012"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2023-12-31",
+       "accession": "0001112520-24-000006",
+       "filing_date": "2024-02-09",
+       "filing_lag_days": 40,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2023-09-30",
+       "accession": "0001112520-23-000019",
+       "filing_date": "2023-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2023-06-30",
+       "accession": "0001112520-23-000013",
+       "filing_date": "2023-08-11",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2023-03-31",
+       "accession": "0001112520-23-000008",
+       "filing_date": "2023-05-12",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2022-12-31",
+       "accession": "0001112520-23-000006",
+       "filing_date": "2023-02-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2022-09-30",
+       "accession": "0001112520-22-000015",
+       "filing_date": "2022-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2022-06-30",
+       "accession": "0001112520-22-000013",
+       "filing_date": "2022-08-11",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2022-03-31",
+       "accession": "0001112520-22-000009",
+       "filing_date": "2022-05-13",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2021-12-31",
+       "accession": "0001112520-22-000005",
+       "filing_date": "2022-02-11",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2021-09-30",
+       "accession": "0001112520-21-000023",
+       "filing_date": "2021-11-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2021-06-30",
+       "accession": "0001112520-21-000020",
+       "filing_date": "2021-08-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2021-03-31",
+       "accession": "0001112520-21-000012",
+       "filing_date": "2021-05-13",
+       "filing_lag_days": 43,
+       "amendments": [
+        "0001112520-21-000016"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2020-12-31",
+       "accession": "0001112520-21-000003",
+       "filing_date": "2021-02-10",
+       "filing_lag_days": 41,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2020-09-30",
+       "accession": "0001112520-20-000024",
+       "filing_date": "2020-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2020-06-30",
+       "accession": "0001112520-20-000022",
+       "filing_date": "2020-08-11",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2020-03-31",
+       "accession": "0001112520-20-000016",
+       "filing_date": "2020-05-11",
+       "filing_lag_days": 41,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2019-12-31",
+       "accession": "0001112520-20-000010",
+       "filing_date": "2020-02-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2019-09-30",
+       "accession": "0001112520-19-000024",
+       "filing_date": "2019-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2019-06-30",
+       "accession": "0001112520-19-000017",
+       "filing_date": "2019-08-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2019-03-31",
+       "accession": "0001112520-19-000015",
+       "filing_date": "2019-05-13",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2018-12-31",
+       "accession": "0001112520-19-000005",
+       "filing_date": "2019-02-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2018-09-30",
+       "accession": "0001112520-18-000020",
+       "filing_date": "2018-11-15",
+       "filing_lag_days": 46,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2018-06-30",
+       "accession": "0001112520-18-000015",
+       "filing_date": "2018-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2018-03-31",
+       "accession": "0001112520-18-000013",
+       "filing_date": "2018-05-15",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2017-12-31",
+       "accession": "0001112520-18-000007",
+       "filing_date": "2018-02-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2017-09-30",
+       "accession": "0001112520-17-000030",
+       "filing_date": "2017-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2017-06-30",
+       "accession": "0001112520-17-000024",
+       "filing_date": "2017-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2017-03-31",
+       "accession": "0001112520-17-000019",
+       "filing_date": "2017-05-15",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2016-12-31",
+       "accession": "0001112520-17-000007",
+       "filing_date": "2017-02-13",
+       "filing_lag_days": 44,
+       "amendments": [
+        "0001112520-17-000015"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2016-09-30",
+       "accession": "0001112520-16-000057",
+       "filing_date": "2016-11-15",
+       "filing_lag_days": 46,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2016-06-30",
+       "accession": "0001112520-16-000050",
+       "filing_date": "2016-08-12",
+       "filing_lag_days": 43,
+       "amendments": [
+        "0001112520-17-000026"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2016-03-31",
+       "accession": "0001112520-16-000045",
+       "filing_date": "2016-05-13",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2015-12-31",
+       "accession": "0001112520-16-000026",
+       "filing_date": "2016-02-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2015-09-30",
+       "accession": "0001112520-15-000023",
+       "filing_date": "2015-11-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2015-06-30",
+       "accession": "0001112520-15-000015",
+       "filing_date": "2015-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2015-03-31",
+       "accession": "0001112520-15-000011",
+       "filing_date": "2015-05-14",
+       "filing_lag_days": 44,
+       "amendments": [
+        "0001112520-17-000028"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2014-12-31",
+       "accession": "0001112520-15-000004",
+       "filing_date": "2015-02-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2014-09-30",
+       "accession": "0001112520-14-000027",
+       "filing_date": "2014-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2014-06-30",
+       "accession": "0001112520-14-000023",
+       "filing_date": "2014-08-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2014-03-31",
+       "accession": "0001112520-14-000020",
+       "filing_date": "2014-05-13",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2013-12-31",
+       "accession": "0001112520-14-000003",
+       "filing_date": "2014-02-12",
+       "filing_lag_days": 43,
+       "amendments": [
+        "0001112520-14-000011"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2013-09-30",
+       "accession": "0001112520-13-000017",
+       "filing_date": "2013-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2013-06-30",
+       "accession": "0000919574-13-004807",
+       "filing_date": "2013-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2013-03-31",
+       "accession": "0000919574-13-003515",
+       "filing_date": "2013-05-15",
+       "filing_lag_days": 45,
+       "amendments": [
+        "0000919574-13-004202"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2012-12-31",
+       "accession": "0001112520-13-000005",
+       "filing_date": "2013-02-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2012-09-30",
+       "accession": "0000919574-12-006509",
+       "filing_date": "2012-11-15",
+       "filing_lag_days": 46,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2012-06-30",
+       "accession": "0001112520-12-000011",
+       "filing_date": "2012-08-14",
+       "filing_lag_days": 45,
+       "amendments": [
+        "0001112520-12-000016"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2012-03-31",
+       "accession": "0001112520-12-000007",
+       "filing_date": "2012-05-15",
+       "filing_lag_days": 45,
+       "amendments": [
+        "0001112520-12-000020",
+        "0001112520-12-000014"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2011-12-31",
+       "accession": "0001112520-12-000003",
+       "filing_date": "2012-02-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2011-09-30",
+       "accession": "0001112520-11-000018",
+       "filing_date": "2011-11-14",
+       "filing_lag_days": 45,
+       "amendments": [
+        "0001112520-11-000024"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2011-06-30",
+       "accession": "0001112520-11-000015",
+       "filing_date": "2011-08-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2011-03-31",
+       "accession": "0001112520-11-000008",
+       "filing_date": "2011-05-13",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2010-12-31",
+       "accession": "0001112520-11-000004",
+       "filing_date": "2011-02-11",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2010-09-30",
+       "accession": "0001112520-10-000024",
+       "filing_date": "2010-11-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2010-06-30",
+       "accession": "0001112520-10-000018",
+       "filing_date": "2010-08-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2010-03-31",
+       "accession": "0001112520-10-000010",
+       "filing_date": "2010-05-17",
+       "filing_lag_days": 47,
+       "amendments": [
+        "0001112520-10-000021"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2009-12-31",
+       "accession": "0001112520-10-000004",
+       "filing_date": "2010-02-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2009-09-30",
+       "accession": "0001112520-09-000067",
+       "filing_date": "2009-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2009-06-30",
+       "accession": "0001112520-09-000045",
+       "filing_date": "2009-08-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2009-03-31",
+       "accession": "0001112520-09-000041",
+       "filing_date": "2009-05-14",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2008-12-31",
+       "accession": "0001112520-09-000020",
+       "filing_date": "2009-02-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2008-09-30",
+       "accession": "0001112520-08-000068",
+       "filing_date": "2008-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2008-06-30",
+       "accession": "0001112520-08-000052",
+       "filing_date": "2008-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2008-03-31",
+       "accession": "0001112520-08-000032",
+       "filing_date": "2008-05-15",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2007-12-31",
+       "accession": "0001112520-08-000013",
+       "filing_date": "2008-02-14",
+       "filing_lag_days": 45,
+       "amendments": [
+        "0001112520-08-000020",
+        "0001112520-08-000019"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2007-09-30",
+       "accession": "0001112520-07-000027",
+       "filing_date": "2007-11-15",
+       "filing_lag_days": 46,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2007-06-30",
+       "accession": "0001112520-07-000023",
+       "filing_date": "2007-08-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2007-03-31",
+       "accession": "0001112520-07-000021",
+       "filing_date": "2007-05-11",
+       "filing_lag_days": 41,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2006-12-31",
+       "accession": "0001112520-07-000002",
+       "filing_date": "2007-02-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2006-09-30",
+       "accession": "0001112520-06-000020",
+       "filing_date": "2006-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2006-06-30",
+       "accession": "0001112520-06-000018",
+       "filing_date": "2006-08-10",
+       "filing_lag_days": 41,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2006-03-31",
+       "accession": "0001112520-06-000016",
+       "filing_date": "2006-05-12",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2005-12-31",
+       "accession": "0001112520-06-000009",
+       "filing_date": "2006-02-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2005-09-30",
+       "accession": "0001112520-05-000023",
+       "filing_date": "2005-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2005-06-30",
+       "accession": "0001112520-05-000020",
+       "filing_date": "2005-08-17",
+       "filing_lag_days": 48,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2005-03-31",
+       "accession": "0001112520-05-000018",
+       "filing_date": "2005-05-27",
+       "filing_lag_days": 57,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2004-12-31",
+       "accession": "0001112520-05-000004",
+       "filing_date": "2005-02-11",
+       "filing_lag_days": 42,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2004-09-30",
+       "accession": "0001112520-04-000019",
+       "filing_date": "2004-10-14",
+       "filing_lag_days": 14,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2004-06-30",
+       "accession": "0001112520-04-000014",
+       "filing_date": "2004-07-14",
+       "filing_lag_days": 14,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2004-03-31",
+       "accession": "0001112520-04-000006",
+       "filing_date": "2004-04-22",
+       "filing_lag_days": 22,
+       "amendments": [
+        "0001112520-04-000012"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2003-12-31",
+       "accession": "0001112520-04-000004",
+       "filing_date": "2004-01-16",
+       "filing_lag_days": 16,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2003-09-30",
+       "accession": "0001112520-03-000016",
+       "filing_date": "2003-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2003-06-30",
+       "accession": "0001112520-03-000014",
+       "filing_date": "2003-08-06",
+       "filing_lag_days": 37,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2003-03-31",
+       "accession": "0001112520-03-000011",
+       "filing_date": "2003-05-16",
+       "filing_lag_days": 46,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2002-12-31",
+       "accession": "0001112520-03-000007",
+       "filing_date": "2003-03-20",
+       "filing_lag_days": 79,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2002-09-30",
+       "accession": "0001112520-02-000009",
+       "filing_date": "2002-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2002-06-30",
+       "accession": "0001112520-02-000006",
+       "filing_date": "2002-08-14",
+       "filing_lag_days": 45,
+       "amendments": [
+        "0001112520-02-000008"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2002-03-31",
+       "accession": "0001112520-02-000005",
+       "filing_date": "2002-05-24",
+       "filing_lag_days": 54,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2001-12-31",
+       "accession": "0001112520-02-000004",
+       "filing_date": "2002-02-28",
+       "filing_lag_days": 59,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2001-09-30",
+       "accession": "0001112520-01-500017",
+       "filing_date": "2001-11-14",
+       "filing_lag_days": 45,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2001-06-30",
+       "accession": "0001112520-01-500010",
+       "filing_date": "2001-08-13",
+       "filing_lag_days": 44,
+       "amendments": [
+        "0001112520-01-500016",
+        "0001112520-01-500015",
+        "0001112520-01-500014",
+        "0001112520-01-500013",
+        "0001112520-01-500012"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2001-03-31",
+       "accession": "0001112520-01-500009",
+       "filing_date": "2001-08-13",
+       "filing_lag_days": 135,
+       "amendments": [
+        "0001112520-01-500011"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2000-12-31",
+       "accession": "0001112520-01-500008",
+       "filing_date": "2001-08-09",
+       "filing_lag_days": 221,
+       "amendments": [],
+       "notice_filing": false
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E4",
+    "kind": "adviser",
+    "title": "IAPD 등록 정보 AKRE CAPITAL MANAGEMENT, LLC (CRD 109242)",
+    "data": {
+     "crd": 109242,
+     "name": "AKRE CAPITAL MANAGEMENT, LLC",
+     "sec_registered": 1,
+     "adv_filing_date": "2026-06-04",
+     "latest_brochure_date": "2026-03-31",
+     "adv_disclosures": 0,
+     "point_in_time": false
+    },
+    "url": "https://adviserinfo.sec.gov/firm/summary/109242",
+    "fetched_at": "2026-11-10T02:10:05+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E5",
+    "kind": "filing",
+    "title": "13F-HR 2026-03-31 보유내역 (0001112520-26-000009)",
+    "data": {
+     "period": "2026-03-31",
+     "filing_date": "2026-05-14",
+     "rows": 20,
+     "total_reported_value_usd": 6134537825
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252026000009/0001112520-26-000009-index.htm",
+    "fetched_at": "2026-11-10T02:08:51+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E6",
+    "kind": "filing",
+    "title": "13F-HR 2026-06-30 보유내역 (0001112520-26-000014)",
+    "data": {
+     "period": "2026-06-30",
+     "filing_date": "2026-08-14",
+     "rows": 20,
+     "total_reported_value_usd": 5122536308
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252026000014/0001112520-26-000014-index.htm",
+    "fetched_at": "2026-11-10T02:08:51+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E7",
+    "kind": "computed",
+    "title": "2026-03-31 → 2026-06-30 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "equity_value_usd": {
+      "old": 6115870825,
+      "new": 5106870308
+     },
+     "equity_value_change_pct": -0.165,
+     "price_effect_usd": 936359,
+     "trade_effect_usd": -1009936876,
+     "net_flow_ratio": -0.1651,
+     "quarterly_turnover": 0.0095,
+     "annualized_turnover": 0.0379,
+     "n_equity_positions": {
+      "old": 19,
+      "new": 19
+     },
+     "top10_weight": {
+      "old": 0.8771,
+      "new": 0.8785
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1864
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.2001
+      }
+     },
+     "option_rows": 1,
+     "option_value_share": 0.0031,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "FAIR ISAAC CORP",
+       "cusip": "303250104",
+       "status": "held",
+       "weight_old": 0.0635,
+       "weight_new": 0.0847,
+       "price_effect_usd": 46285458.4185,
+       "trade_effect_usd": -2316678.4185,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "cusip": "67103H107",
+       "status": "held",
+       "weight_old": 0.0587,
+       "weight_new": 0.039,
+       "price_effect_usd": -854878.147,
+       "trade_effect_usd": -158762699.853,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "status": "held",
+       "weight_old": 0.1864,
+       "weight_new": 0.2001,
+       "price_effect_usd": 31798618.0585,
+       "trade_effect_usd": -149560320.0585,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MOODYS CORP",
+       "cusip": "615369105",
+       "status": "held",
+       "weight_old": 0.0889,
+       "weight_new": 0.1026,
+       "price_effect_usd": 20772721.3539,
+       "trade_effect_usd": -40409975.3539,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "KKR & CO L P DEL",
+       "cusip": "48251W104",
+       "status": "held",
+       "weight_old": 0.1016,
+       "weight_new": 0.0895,
+       "price_effect_usd": -4837029.2123,
+       "trade_effect_usd": -159384399.7877,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": -0.0,
+     "option_positions_old": [
+      {
+       "issuer": "SALESFORCE INC",
+       "cusip": "79466L302",
+       "put_call": "Call",
+       "underlying_value_usd": 18667000,
+       "shares_underlying": 100000.0
+      }
+     ],
+     "option_positions_new": [
+      {
+       "issuer": "SALESFORCE INC",
+       "cusip": "79466L302",
+       "put_call": "Call",
+       "underlying_value_usd": 15666000,
+       "shares_underlying": 100000.0
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E5",
+     "E6"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E8",
+    "kind": "computed",
+    "title": "가정 수치 점검 2026-03-31→2026-06-30 (코드 계산)",
+    "data": {
+     "checks": [
+      {
+       "assumption_id": "A1",
+       "metric": "n_equity_positions",
+       "operator": "between",
+       "threshold": 15,
+       "threshold_high": 25,
+       "value": 19.0,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A2",
+       "metric": "max_position_weight",
+       "operator": "<=",
+       "threshold": 0.2,
+       "threshold_high": null,
+       "value": 0.2001,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A3",
+       "metric": "annualized_turnover",
+       "operator": "<=",
+       "threshold": 0.2,
+       "threshold_high": null,
+       "value": 0.0379,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A4",
+       "metric": "net_flow_ratio",
+       "operator": ">=",
+       "threshold": -0.05,
+       "threshold_high": null,
+       "value": -0.1651,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A5",
+       "metric": "option_rows",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "value": 1.0,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A6",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE"
+      },
+      {
+       "assumption_id": "A7",
+       "metric": "adv_disclosures",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "value": 0.0,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A8",
+       "metric": "sec_registered",
+       "operator": "==",
+       "threshold": 1,
+       "threshold_high": null,
+       "value": 1.0,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A9",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE"
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7",
+     "E4"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E9",
+    "kind": "filing",
+    "title": "13F-HR 2024-09-30 보유내역 (0001112520-24-000025)",
+    "data": {
+     "period": "2024-09-30",
+     "filing_date": "2024-11-13",
+     "rows": 18,
+     "total_reported_value_usd": 12017990024
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252024000025/0001112520-24-000025-index.htm",
+    "fetched_at": "2026-11-10T02:11:38+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E10",
+    "kind": "filing",
+    "title": "13F-HR 2024-12-31 보유내역 (0001112520-25-000003)",
+    "data": {
+     "period": "2024-12-31",
+     "filing_date": "2025-02-13",
+     "rows": 18,
+     "total_reported_value_usd": 11561087092
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252025000003/0001112520-25-000003-index.htm",
+    "fetched_at": "2026-11-10T02:11:38+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E11",
+    "kind": "computed",
+    "title": "2024-09-30 → 2024-12-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2024-09-30",
+     "period_new": "2024-12-31",
+     "equity_value_usd": {
+      "old": 12017990024,
+      "new": 11561087092
+     },
+     "equity_value_change_pct": -0.038,
+     "price_effect_usd": 122970584,
+     "trade_effect_usd": -579873516,
+     "net_flow_ratio": -0.0483,
+     "quarterly_turnover": 0.0025,
+     "annualized_turnover": 0.0098,
+     "n_equity_positions": {
+      "old": 18,
+      "new": 18
+     },
+     "top10_weight": {
+      "old": 0.9481,
+      "new": 0.9487
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1611
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1687
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "AMERICAN TOWER CORP NEW",
+       "cusip": "03027X100",
+       "status": "held",
+       "weight_old": 0.1171,
+       "weight_new": 0.0873,
+       "price_effect_usd": -297481948.2429,
+       "trade_effect_usd": -100713915.7571,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "VISA INC",
+       "cusip": "92826C839",
+       "status": "held",
+       "weight_old": 0.0749,
+       "weight_new": 0.0894,
+       "price_effect_usd": 134435797.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "BROOKFIELD CORP",
+       "cusip": "11271J107",
+       "status": "held",
+       "weight_old": 0.0838,
+       "weight_new": 0.0943,
+       "price_effect_usd": 81435277.3539,
+       "trade_effect_usd": 1766472.6461,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "KKR & CO L P DEL",
+       "cusip": "48251W104",
+       "status": "held",
+       "weight_old": 0.1238,
+       "weight_new": 0.1316,
+       "price_effect_usd": 197455163.4763,
+       "trade_effect_usd": -164220324.4763,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "status": "held",
+       "weight_old": 0.1611,
+       "weight_new": 0.1687,
+       "price_effect_usd": 128477799.1965,
+       "trade_effect_usd": -114188284.1965,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": -0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E9",
+     "E10"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E12",
+    "kind": "filing",
+    "title": "13F-HR 2025-03-31 보유내역 (0001112520-25-000015)",
+    "data": {
+     "period": "2025-03-31",
+     "filing_date": "2025-05-13",
+     "rows": 18,
+     "total_reported_value_usd": 10400552669
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252025000015/0001112520-25-000015-index.htm",
+    "fetched_at": "2026-11-10T02:11:38+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E13",
+    "kind": "computed",
+    "title": "2024-12-31 → 2025-03-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2024-12-31",
+     "period_new": "2025-03-31",
+     "equity_value_usd": {
+      "old": 11561087092,
+      "new": 10400552669
+     },
+     "equity_value_change_pct": -0.1004,
+     "price_effect_usd": 222070531,
+     "trade_effect_usd": -1382604954,
+     "net_flow_ratio": -0.1196,
+     "quarterly_turnover": 0.0056,
+     "annualized_turnover": 0.0223,
+     "n_equity_positions": {
+      "old": 18,
+      "new": 18
+     },
+     "top10_weight": {
+      "old": 0.9487,
+      "new": 0.9474
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1687
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1756
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "KKR & CO L P DEL",
+       "cusip": "48251W104",
+       "status": "held",
+       "weight_old": 0.1316,
+       "weight_new": 0.0983,
+       "price_effect_usd": -332159111.284,
+       "trade_effect_usd": -166015951.716,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AMERICAN TOWER CORP NEW",
+       "cusip": "03027X100",
+       "status": "held",
+       "weight_old": 0.0873,
+       "weight_new": 0.0542,
+       "price_effect_usd": 188161690.3749,
+       "trade_effect_usd": -634134489.3749,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "cusip": "67103H107",
+       "status": "held",
+       "weight_old": 0.0918,
+       "weight_new": 0.119,
+       "price_effect_usd": 220937198.6073,
+       "trade_effect_usd": -44940034.6073,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "VISA INC",
+       "cusip": "92826C839",
+       "status": "held",
+       "weight_old": 0.0894,
+       "weight_new": 0.107,
+       "price_effect_usd": 112613289.9878,
+       "trade_effect_usd": -33819389.9878,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MOODYS CORP",
+       "cusip": "615369105",
+       "status": "held",
+       "weight_old": 0.1261,
+       "weight_new": 0.109,
+       "price_effect_usd": -23646159.3953,
+       "trade_effect_usd": -299657078.6047,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E10",
+     "E12"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E14",
+    "kind": "filing",
+    "title": "13F-HR 2025-06-30 보유내역 (0001112520-25-000019)",
+    "data": {
+     "period": "2025-06-30",
+     "filing_date": "2025-08-14",
+     "rows": 19,
+     "total_reported_value_usd": 10210810464
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252025000019/0001112520-25-000019-index.htm",
+    "fetched_at": "2026-11-10T02:10:03+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E15",
+    "kind": "computed",
+    "title": "2025-03-31 → 2025-06-30 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2025-03-31",
+     "period_new": "2025-06-30",
+     "equity_value_usd": {
+      "old": 10400552669,
+      "new": 10210810464
+     },
+     "equity_value_change_pct": -0.0182,
+     "price_effect_usd": -669050648,
+     "trade_effect_usd": 479308443,
+     "net_flow_ratio": 0.0461,
+     "quarterly_turnover": 0.0453,
+     "annualized_turnover": 0.1814,
+     "n_equity_positions": {
+      "old": 18,
+      "new": 19
+     },
+     "top10_weight": {
+      "old": 0.9474,
+      "new": 0.9523
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1756
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1814
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 2,
+     "new_positions_total_weight": 0.0074,
+     "new_positions_top5": [
+      {
+       "issuer": "COPART INC",
+       "cusip": "217204106",
+       "weight_new": 0.0058
+      },
+      {
+       "issuer": "FAIR ISAAC CORP",
+       "cusip": "303250104",
+       "weight_new": 0.0016
+      }
+     ],
+     "exited_positions_count": 1,
+     "exited_positions_top5": [
+      {
+       "issuer": "DIGITALBRIDGE GROUP INC",
+       "cusip": "25401T603",
+       "weight_old": 0.0001
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "cusip": "67103H107",
+       "status": "held",
+       "weight_old": 0.119,
+       "weight_new": 0.0831,
+       "price_effect_usd": -1159755979.6835,
+       "trade_effect_usd": 770323444.6835,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AMERICAN TOWER CORP NEW",
+       "cusip": "03027X100",
+       "status": "held",
+       "weight_old": 0.0542,
+       "weight_new": 0.0198,
+       "price_effect_usd": 8855036.8966,
+       "trade_effect_usd": -369974881.8966,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "BROOKFIELD CORP",
+       "cusip": "11271J107",
+       "status": "held",
+       "weight_old": 0.0962,
+       "weight_new": 0.1164,
+       "price_effect_usd": 180247569.425,
+       "trade_effect_usd": 7747887.575,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "KKR & CO L P DEL",
+       "cusip": "48251W104",
+       "status": "held",
+       "weight_old": 0.0983,
+       "weight_new": 0.1153,
+       "price_effect_usd": 154124557.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AIRBNB INC",
+       "cusip": "009066101",
+       "status": "held",
+       "weight_old": 0.0335,
+       "weight_new": 0.045,
+       "price_effect_usd": 37580401.5392,
+       "trade_effect_usd": 73516193.4608,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": -0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E12",
+     "E14"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E16",
+    "kind": "filing",
+    "title": "13F-HR 2025-09-30 보유내역 (0001112520-25-000029)",
+    "data": {
+     "period": "2025-09-30",
+     "filing_date": "2025-11-13",
+     "rows": 19,
+     "total_reported_value_usd": 10030655183
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252025000029/0001112520-25-000029-index.htm",
+    "fetched_at": "2026-11-10T02:10:03+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E17",
+    "kind": "computed",
+    "title": "2025-06-30 → 2025-09-30 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2025-06-30",
+     "period_new": "2025-09-30",
+     "equity_value_usd": {
+      "old": 10210810464,
+      "new": 10030655183
+     },
+     "equity_value_change_pct": -0.0176,
+     "price_effect_usd": 44524032,
+     "trade_effect_usd": -224679313,
+     "net_flow_ratio": -0.022,
+     "quarterly_turnover": 0.0521,
+     "annualized_turnover": 0.2082,
+     "n_equity_positions": {
+      "old": 19,
+      "new": 19
+     },
+     "top10_weight": {
+      "old": 0.9523,
+      "new": 0.9344
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1814
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1789
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "FAIR ISAAC CORP",
+       "cusip": "303250104",
+       "status": "held",
+       "weight_old": 0.0016,
+       "weight_new": 0.0389,
+       "price_effect_usd": -3031921.5589,
+       "trade_effect_usd": 376678097.5589,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "ROPER TECHNOLOGIES INC",
+       "cusip": "776696106",
+       "status": "held",
+       "weight_old": 0.0799,
+       "weight_new": 0.0575,
+       "price_effect_usd": -98099744.5405,
+       "trade_effect_usd": -141027038.4595,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "DANAHER CORPORATION",
+       "cusip": "235851102",
+       "status": "held",
+       "weight_old": 0.0343,
+       "weight_new": 0.0173,
+       "price_effect_usd": 1278287.8782,
+       "trade_effect_usd": -178546809.8782,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "BROOKFIELD CORP",
+       "cusip": "11271J107",
+       "status": "held",
+       "weight_old": 0.1164,
+       "weight_new": 0.1314,
+       "price_effect_usd": 129345829.4193,
+       "trade_effect_usd": -229674.4193,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "COPART INC",
+       "cusip": "217204106",
+       "status": "held",
+       "weight_old": 0.0058,
+       "weight_new": 0.019,
+       "price_effect_usd": -4920000.0566,
+       "trade_effect_usd": 136563097.0566,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E14",
+     "E16"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E18",
+    "kind": "filing",
+    "title": "13F-HR 2025-12-31 보유내역 (0001112520-26-000008)",
+    "data": {
+     "period": "2025-12-31",
+     "filing_date": "2026-02-13",
+     "rows": 18,
+     "total_reported_value_usd": 9120742965
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252026000008/0001112520-26-000008-index.htm",
+    "fetched_at": "2026-11-10T02:10:04+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E19",
+    "kind": "computed",
+    "title": "2025-09-30 → 2025-12-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2025-09-30",
+     "period_new": "2025-12-31",
+     "equity_value_usd": {
+      "old": 10030655183,
+      "new": 9120742965
+     },
+     "equity_value_change_pct": -0.0907,
+     "price_effect_usd": -640150878,
+     "trade_effect_usd": -269761340,
+     "net_flow_ratio": -0.0269,
+     "quarterly_turnover": 0.0637,
+     "annualized_turnover": 0.2547,
+     "n_equity_positions": {
+      "old": 19,
+      "new": 18
+     },
+     "top10_weight": {
+      "old": 0.9344,
+      "new": 0.9317
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1789
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1881
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 1,
+     "exited_positions_top5": [
+      {
+       "issuer": "VERISK ANALYTICS INC",
+       "cusip": "92345Y106",
+       "weight_old": 0.0002
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "cusip": "67103H107",
+       "status": "held",
+       "weight_old": 0.0926,
+       "weight_new": 0.0672,
+       "price_effect_usd": -142966305.1072,
+       "trade_effect_usd": -172624866.8928,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "DANAHER CORPORATION",
+       "cusip": "235851102",
+       "status": "held",
+       "weight_old": 0.0173,
+       "weight_new": 0.0017,
+       "price_effect_usd": 26822322.0437,
+       "trade_effect_usd": -184352713.0437,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "COPART INC",
+       "cusip": "217204106",
+       "status": "held",
+       "weight_old": 0.019,
+       "weight_new": 0.0338,
+       "price_effect_usd": -24657943.0269,
+       "trade_effect_usd": 142161754.0269,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FAIR ISAAC CORP",
+       "cusip": "303250104",
+       "status": "held",
+       "weight_old": 0.0389,
+       "weight_new": 0.0514,
+       "price_effect_usd": 50628182.474,
+       "trade_effect_usd": 28057529.526,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AIRBNB INC",
+       "cusip": "009066101",
+       "status": "held",
+       "weight_old": 0.042,
+       "weight_new": 0.0517,
+       "price_effect_usd": 49667375.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E16",
+     "E18"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E20",
+    "kind": "computed",
+    "title": "2025-12-31 → 2026-03-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2025-12-31",
+     "period_new": "2026-03-31",
+     "equity_value_usd": {
+      "old": 9120742965,
+      "new": 6115870825
+     },
+     "equity_value_change_pct": -0.3295,
+     "price_effect_usd": -1566862593,
+     "trade_effect_usd": -1438009547,
+     "net_flow_ratio": -0.1577,
+     "quarterly_turnover": 0.0627,
+     "annualized_turnover": 0.2508,
+     "n_equity_positions": {
+      "old": 18,
+      "new": 19
+     },
+     "top10_weight": {
+      "old": 0.9317,
+      "new": 0.8771
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1881
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1864
+      }
+     },
+     "option_rows": 1,
+     "option_value_share": 0.003,
+     "new_positions_count": 3,
+     "new_positions_total_weight": 0.0416,
+     "new_positions_top5": [
+      {
+       "issuer": "SALESFORCE INC",
+       "cusip": "79466L302",
+       "weight_new": 0.0219
+      },
+      {
+       "issuer": "SERVICENOW INC",
+       "cusip": "81762P102",
+       "weight_new": 0.0187
+      },
+      {
+       "issuer": "PERIMETER SOLUTIONS INC",
+       "cusip": "71385M107",
+       "weight_new": 0.001
+      }
+     ],
+     "exited_positions_count": 2,
+     "exited_positions_top5": [
+      {
+       "issuer": "DANAHER CORPORATION",
+       "cusip": "235851102",
+       "weight_old": 0.0017
+      },
+      {
+       "issuer": "CARMAX INC",
+       "cusip": "143130102",
+       "weight_old": 0.0006
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "BROOKFIELD CORP",
+       "cusip": "11271J107",
+       "status": "held",
+       "weight_old": 0.1351,
+       "weight_new": 0.1127,
+       "price_effect_usd": -145492483.9886,
+       "trade_effect_usd": -397276031.0114,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "VISA INC",
+       "cusip": "92826C839",
+       "status": "held",
+       "weight_old": 0.1029,
+       "weight_new": 0.081,
+       "price_effect_usd": -129736158.496,
+       "trade_effect_usd": -313673739.504,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "SALESFORCE INC",
+       "cusip": "79466L302",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0219,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 133991539.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "ROPER TECHNOLOGIES INC",
+       "cusip": "776696106",
+       "status": "held",
+       "weight_old": 0.0539,
+       "weight_new": 0.0727,
+       "price_effect_usd": -100867313.9981,
+       "trade_effect_usd": 53814674.9981,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "SERVICENOW INC",
+       "cusip": "81762P102",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0187,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 114597150.0,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": [
+      {
+       "issuer": "SALESFORCE INC",
+       "cusip": "79466L302",
+       "put_call": "Call",
+       "underlying_value_usd": 18667000,
+       "shares_underlying": 100000.0
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E18",
+     "E5"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E21",
+    "kind": "computed",
+    "title": "CIK 1112520 최근 8개 분기 추이",
+    "data": {
+     "rows": [
+      {
+       "period": "2024-12-31",
+       "equity_value_usd": 11561087092,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9487,
+       "annualized_turnover": 0.0098,
+       "net_flow_ratio": -0.0483,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-03-31",
+       "equity_value_usd": 10400552669,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9474,
+       "annualized_turnover": 0.0223,
+       "net_flow_ratio": -0.1196,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-06-30",
+       "equity_value_usd": 10210810464,
+       "n_equity_positions": 19,
+       "top10_weight": 0.9523,
+       "annualized_turnover": 0.1814,
+       "net_flow_ratio": 0.0461,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-09-30",
+       "equity_value_usd": 10030655183,
+       "n_equity_positions": 19,
+       "top10_weight": 0.9344,
+       "annualized_turnover": 0.2082,
+       "net_flow_ratio": -0.022,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-12-31",
+       "equity_value_usd": 9120742965,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9317,
+       "annualized_turnover": 0.2547,
+       "net_flow_ratio": -0.0269,
+       "option_rows": 0
+      },
+      {
+       "period": "2026-03-31",
+       "equity_value_usd": 6115870825,
+       "n_equity_positions": 19,
+       "top10_weight": 0.8771,
+       "annualized_turnover": 0.2508,
+       "net_flow_ratio": -0.1577,
+       "option_rows": 1
+      },
+      {
+       "period": "2026-06-30",
+       "equity_value_usd": 5106870308,
+       "n_equity_positions": 19,
+       "top10_weight": 0.8785,
+       "annualized_turnover": 0.0379,
+       "net_flow_ratio": -0.1651,
+       "option_rows": 1
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E11",
+     "E13",
+     "E15",
+     "E17",
+     "E19",
+     "E20",
+     "E7"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E22",
+    "kind": "computed",
+    "title": "종목 상세 MASTERCARD INCORPORATED (2026-03-31→2026-06-30)",
+    "data": {
+     "cusip": "57636Q104",
+     "issuer": "MASTERCARD INCORPORATED",
+     "status": "held",
+     "weight_old": 0.1864,
+     "weight_new": 0.2001,
+     "weight_change_pp": 0.0138,
+     "value_old_usd": 1139777424.0,
+     "value_new_usd": 1022015722.0,
+     "shares_old": 2281106.0,
+     "shares_new": 1989906.0,
+     "price_effect_usd": 31798618.0585,
+     "trade_effect_usd": -149560320.0585,
+     "split_ratio_guess": null,
+     "split_adjusted": false
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E23",
+    "kind": "computed",
+    "title": "종목 상세 SALESFORCE INC (2026-03-31→2026-06-30)",
+    "data": {
+     "cusip": "79466L302",
+     "issuer": "SALESFORCE INC",
+     "status": "held",
+     "weight_old": 0.0219,
+     "weight_new": 0.022,
+     "weight_change_pp": 0.0001,
+     "value_old_usd": 133991539.0,
+     "value_new_usd": 112450391.0,
+     "shares_old": 717799.0,
+     "shares_new": 717799.0,
+     "price_effect_usd": -21541148.0,
+     "trade_effect_usd": 0.0,
+     "split_ratio_guess": null,
+     "split_adjusted": false
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E24",
+    "kind": "filing",
+    "title": "13F-HR 2023-09-30 보유내역 (0001112520-23-000019)",
+    "data": {
+     "period": "2023-09-30",
+     "filing_date": "2023-11-13",
+     "rows": 18,
+     "total_reported_value_usd": 11515409077
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252023000019/0001112520-23-000019-index.htm",
+    "fetched_at": "2026-11-10T02:16:50+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E25",
+    "kind": "filing",
+    "title": "13F-HR 2023-12-31 보유내역 (0001112520-24-000006)",
+    "data": {
+     "period": "2023-12-31",
+     "filing_date": "2024-02-09",
+     "rows": 18,
+     "total_reported_value_usd": 11884542493
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252024000006/0001112520-24-000006-index.htm",
+    "fetched_at": "2026-11-10T02:16:50+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E26",
+    "kind": "computed",
+    "title": "2023-09-30 → 2023-12-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2023-09-30",
+     "period_new": "2023-12-31",
+     "equity_value_usd": {
+      "old": 10891946241,
+      "new": 11884542493
+     },
+     "equity_value_change_pct": 0.0911,
+     "price_effect_usd": 1798865059,
+     "trade_effect_usd": -806268807,
+     "net_flow_ratio": -0.074,
+     "quarterly_turnover": 0.0048,
+     "annualized_turnover": 0.0191,
+     "n_equity_positions": {
+      "old": 17,
+      "new": 18
+     },
+     "top10_weight": {
+      "old": 0.9616,
+      "new": 0.9577
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.2127
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1817
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 1,
+     "new_positions_total_weight": 0.0039,
+     "new_positions_top5": [
+      {
+       "issuer": "SBA COMMUNICATIONS CORP NEW",
+       "cusip": "78410G104",
+       "weight_new": 0.0039
+      }
+     ],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "status": "held",
+       "weight_old": 0.2127,
+       "weight_new": 0.1817,
+       "price_effect_usd": 179033285.717,
+       "trade_effect_usd": -336485254.717,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "VISA INC",
+       "cusip": "92826C839",
+       "status": "held",
+       "weight_old": 0.1014,
+       "weight_new": 0.0769,
+       "price_effect_usd": 145660943.9,
+       "trade_effect_usd": -336427914.9,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AMERICAN TOWER CORP NEW",
+       "cusip": "03027X100",
+       "status": "held",
+       "weight_old": 0.1022,
+       "weight_new": 0.1236,
+       "price_effect_usd": 348089760.0006,
+       "trade_effect_usd": 7852634.9994,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "KKR & CO L P DEL",
+       "cusip": "48251W104",
+       "status": "held",
+       "weight_old": 0.0956,
+       "weight_new": 0.1161,
+       "price_effect_usd": 359350370.2302,
+       "trade_effect_usd": -21738845.2302,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MOODYS CORP",
+       "cusip": "615369105",
+       "status": "held",
+       "weight_old": 0.1479,
+       "weight_new": 0.157,
+       "price_effect_usd": 378990715.3334,
+       "trade_effect_usd": -124083255.3334,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "put_call": "Call",
+       "underlying_value_usd": 623462836,
+       "shares_underlying": 10000.0
+      }
+     ],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E24",
+     "E25"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E27",
+    "kind": "filing",
+    "title": "13F-HR 2024-03-31 보유내역 (0001112520-24-000010)",
+    "data": {
+     "period": "2024-03-31",
+     "filing_date": "2024-05-13",
+     "rows": 20,
+     "total_reported_value_usd": 12087745994
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252024000010/0001112520-24-000010-index.htm",
+    "fetched_at": "2026-11-10T02:16:51+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E28",
+    "kind": "computed",
+    "title": "2023-12-31 → 2024-03-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2023-12-31",
+     "period_new": "2024-03-31",
+     "equity_value_usd": {
+      "old": 11884542493,
+      "new": 12087745994
+     },
+     "equity_value_change_pct": 0.0171,
+     "price_effect_usd": 899161404,
+     "trade_effect_usd": -695957903,
+     "net_flow_ratio": -0.0586,
+     "quarterly_turnover": 0.0184,
+     "annualized_turnover": 0.0737,
+     "n_equity_positions": {
+      "old": 18,
+      "new": 20
+     },
+     "top10_weight": {
+      "old": 0.9577,
+      "new": 0.95
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1817
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1837
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 2,
+     "new_positions_total_weight": 0.0182,
+     "new_positions_top5": [
+      {
+       "issuer": "UBER TECHNOLOGIES INC",
+       "cusip": "90353T100",
+       "weight_new": 0.0113
+      },
+      {
+       "issuer": "CCC INTELLIGENT SOLUTIONS HL",
+       "cusip": "12510Q100",
+       "weight_new": 0.0069
+      }
+     ],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "AMERICAN TOWER CORP NEW",
+       "cusip": "03027X100",
+       "status": "held",
+       "weight_old": 0.1236,
+       "weight_new": 0.1013,
+       "price_effect_usd": -124456115.3155,
+       "trade_effect_usd": -119892474.6845,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MOODYS CORP",
+       "cusip": "615369105",
+       "status": "held",
+       "weight_old": 0.157,
+       "weight_new": 0.1448,
+       "price_effect_usd": 11799042.1893,
+       "trade_effect_usd": -127331108.1893,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "BROOKFIELD ASSET MANAGMT LTD",
+       "cusip": "113004105",
+       "status": "held",
+       "weight_old": 0.0117,
+       "weight_new": 0.0002,
+       "price_effect_usd": 6393537.32,
+       "trade_effect_usd": -142572431.32,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "UBER TECHNOLOGIES INC",
+       "cusip": "90353T100",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0113,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 136657250.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "cusip": "67103H107",
+       "status": "held",
+       "weight_old": 0.0815,
+       "weight_new": 0.0923,
+       "price_effect_usd": 182351682.9898,
+       "trade_effect_usd": -35503275.9898,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": -0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E25",
+     "E27"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E29",
+    "kind": "filing",
+    "title": "13F-HR 2024-06-30 보유내역 (0001112520-24-000014)",
+    "data": {
+     "period": "2024-06-30",
+     "filing_date": "2024-08-13",
+     "rows": 19,
+     "total_reported_value_usd": 11366082231
+    },
+    "url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252024000014/0001112520-24-000014-index.htm",
+    "fetched_at": "2026-11-10T02:16:51+00:00",
+    "derived_from": [],
+    "synthetic": false
+   },
+   {
+    "id": "E30",
+    "kind": "computed",
+    "title": "2024-03-31 → 2024-06-30 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2024-03-31",
+     "period_new": "2024-06-30",
+     "equity_value_usd": {
+      "old": 12087745994,
+      "new": 11366082231
+     },
+     "equity_value_change_pct": -0.0597,
+     "price_effect_usd": -374979276,
+     "trade_effect_usd": -346684487,
+     "net_flow_ratio": -0.0287,
+     "quarterly_turnover": 0.0309,
+     "annualized_turnover": 0.1236,
+     "n_equity_positions": {
+      "old": 20,
+      "new": 19
+     },
+     "top10_weight": {
+      "old": 0.95,
+      "new": 0.9494
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1837
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1568
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 2,
+     "new_positions_total_weight": 0.0133,
+     "new_positions_top5": [
+      {
+       "issuer": "AIRBNB INC",
+       "cusip": "009066101",
+       "weight_new": 0.0125
+      },
+      {
+       "issuer": "SOPHIA GENETICS SA",
+       "cusip": "H82027105",
+       "weight_new": 0.0008
+      }
+     ],
+     "exited_positions_count": 3,
+     "exited_positions_top5": [
+      {
+       "issuer": "UBER TECHNOLOGIES INC",
+       "cusip": "90353T100",
+       "weight_old": 0.0113
+      },
+      {
+       "issuer": "BROOKFIELD ASSET MANAGMT LTD",
+       "cusip": "113004105",
+       "weight_old": 0.0002
+      },
+      {
+       "issuer": "DOLLAR TREE INC",
+       "cusip": "256746108",
+       "weight_old": 0.0
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "status": "held",
+       "weight_old": 0.1837,
+       "weight_new": 0.1568,
+       "price_effect_usd": -186301899.0974,
+       "trade_effect_usd": -251877213.9026,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AIRBNB INC",
+       "cusip": "009066101",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0125,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 141906878.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "MOODYS CORP",
+       "cusip": "615369105",
+       "status": "held",
+       "weight_old": 0.1448,
+       "weight_new": 0.1563,
+       "price_effect_usd": 124237779.6054,
+       "trade_effect_usd": -97598092.6054,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "UBER TECHNOLOGIES INC",
+       "cusip": "90353T100",
+       "status": "exited",
+       "weight_old": 0.0113,
+       "weight_new": 0.0,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": -136657250.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "CARMAX INC",
+       "cusip": "143130102",
+       "status": "held",
+       "weight_old": 0.0195,
+       "weight_new": 0.0138,
+       "price_effect_usd": -37204185.2156,
+       "trade_effect_usd": -40800508.7844,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E27",
+     "E29"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E31",
+    "kind": "computed",
+    "title": "2024-06-30 → 2024-09-30 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2024-06-30",
+     "period_new": "2024-09-30",
+     "equity_value_usd": {
+      "old": 11366082231,
+      "new": 12017990024
+     },
+     "equity_value_change_pct": 0.0574,
+     "price_effect_usd": 1414316671,
+     "trade_effect_usd": -762408878,
+     "net_flow_ratio": -0.0671,
+     "quarterly_turnover": 0.0246,
+     "annualized_turnover": 0.0984,
+     "n_equity_positions": {
+      "old": 19,
+      "new": 18
+     },
+     "top10_weight": {
+      "old": 0.9494,
+      "new": 0.9481
+     },
+     "max_position": {
+      "old": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1568
+      },
+      "new": {
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "weight": 0.1611
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 1,
+     "exited_positions_top5": [
+      {
+       "issuer": "SBA COMMUNICATIONS CORP NEW",
+       "cusip": "78410G104",
+       "weight_old": 0.0086
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "MOODYS CORP",
+       "cusip": "615369105",
+       "status": "held",
+       "weight_old": 0.1563,
+       "weight_new": 0.1328,
+       "price_effect_usd": 226504440.109,
+       "trade_effect_usd": -407304528.109,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "BROOKFIELD CORP",
+       "cusip": "11271J107",
+       "status": "held",
+       "weight_old": 0.0675,
+       "weight_new": 0.0838,
+       "price_effect_usd": 214388894.5415,
+       "trade_effect_usd": 25115979.4585,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AIRBNB INC",
+       "cusip": "009066101",
+       "status": "held",
+       "weight_old": 0.0125,
+       "weight_new": 0.028,
+       "price_effect_usd": -23228442.5742,
+       "trade_effect_usd": 217291724.5742,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "AMERICAN TOWER CORP NEW",
+       "cusip": "03027X100",
+       "status": "held",
+       "weight_old": 0.1049,
+       "weight_new": 0.1171,
+       "price_effect_usd": 234207841.0011,
+       "trade_effect_usd": -19017594.0011,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "SBA COMMUNICATIONS CORP NEW",
+       "cusip": "78410G104",
+       "status": "exited",
+       "weight_old": 0.0086,
+       "weight_new": 0.0,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": -98150000.0,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E29",
+     "E9"
+    ],
+    "synthetic": false
+   },
+   {
+    "id": "E32",
+    "kind": "computed",
+    "title": "CIK 1112520 최근 12개 분기 추이",
+    "data": {
+     "rows": [
+      {
+       "period": "2023-12-31",
+       "equity_value_usd": 11884542493,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9577,
+       "annualized_turnover": 0.0191,
+       "net_flow_ratio": -0.074,
+       "option_rows": 0
+      },
+      {
+       "period": "2024-03-31",
+       "equity_value_usd": 12087745994,
+       "n_equity_positions": 20,
+       "top10_weight": 0.95,
+       "annualized_turnover": 0.0737,
+       "net_flow_ratio": -0.0586,
+       "option_rows": 0
+      },
+      {
+       "period": "2024-06-30",
+       "equity_value_usd": 11366082231,
+       "n_equity_positions": 19,
+       "top10_weight": 0.9494,
+       "annualized_turnover": 0.1236,
+       "net_flow_ratio": -0.0287,
+       "option_rows": 0
+      },
+      {
+       "period": "2024-09-30",
+       "equity_value_usd": 12017990024,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9481,
+       "annualized_turnover": 0.0984,
+       "net_flow_ratio": -0.0671,
+       "option_rows": 0
+      },
+      {
+       "period": "2024-12-31",
+       "equity_value_usd": 11561087092,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9487,
+       "annualized_turnover": 0.0098,
+       "net_flow_ratio": -0.0483,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-03-31",
+       "equity_value_usd": 10400552669,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9474,
+       "annualized_turnover": 0.0223,
+       "net_flow_ratio": -0.1196,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-06-30",
+       "equity_value_usd": 10210810464,
+       "n_equity_positions": 19,
+       "top10_weight": 0.9523,
+       "annualized_turnover": 0.1814,
+       "net_flow_ratio": 0.0461,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-09-30",
+       "equity_value_usd": 10030655183,
+       "n_equity_positions": 19,
+       "top10_weight": 0.9344,
+       "annualized_turnover": 0.2082,
+       "net_flow_ratio": -0.022,
+       "option_rows": 0
+      },
+      {
+       "period": "2025-12-31",
+       "equity_value_usd": 9120742965,
+       "n_equity_positions": 18,
+       "top10_weight": 0.9317,
+       "annualized_turnover": 0.2547,
+       "net_flow_ratio": -0.0269,
+       "option_rows": 0
+      },
+      {
+       "period": "2026-03-31",
+       "equity_value_usd": 6115870825,
+       "n_equity_positions": 19,
+       "top10_weight": 0.8771,
+       "annualized_turnover": 0.2508,
+       "net_flow_ratio": -0.1577,
+       "option_rows": 1
+      },
+      {
+       "period": "2026-06-30",
+       "equity_value_usd": 5106870308,
+       "n_equity_positions": 19,
+       "top10_weight": 0.8785,
+       "annualized_turnover": 0.0379,
+       "net_flow_ratio": -0.1651,
+       "option_rows": 1
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E26",
+     "E28",
+     "E30",
+     "E31",
+     "E11",
+     "E13",
+     "E15",
+     "E17",
+     "E19",
+     "E20",
+     "E7"
+    ],
+    "synthetic": false
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "decompose",
+   "title": "① 선정 논리 → 가정 분해"
+  },
+  {
+   "t": 14.69,
+   "agent": "decomposer",
+   "kind": "tool_call",
+   "tool": "submit_assumptions",
+   "input": {
+    "assumptions": [
+     {
+      "id": "A1",
+      "statement": "보유 주식 종목 수가 15~25개 범위에 있다.",
+      "metric": "n_equity_positions",
+      "operator": "between",
+      "threshold": 15,
+      "threshold_high": 25,
+      "importance": 5,
+      "evidence_needed": "최근 분기 13F의 주식 종목 수(옵션 제외)와 지난 분기들의 추이"
+     },
+     {
+      "id": "A2",
+      "statement": "단일 종목 최대 비중이 위탁 가이드라인 한도 20% 이하다.",
+      "metric": "max_position_weight",
+      "operator": "<=",
+      "threshold": 0.2,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "13F 기준 최대 비중 종목과 그 비중, 한도에 얼마나 가까운지"
+     },
+     {
+      "id": "A3",
+      "statement": "연환산 회전율이 20% 이하로 장기 보유 운용을 하고 있다.",
+      "metric": "annualized_turnover",
+      "operator": "<=",
+      "threshold": 0.2,
+      "threshold_high": null,
+      "importance": 5,
+      "evidence_needed": "최근 여러 분기의 13F 보유 내역 변화로 추정한 연환산 회전율"
+     },
+     {
+      "id": "A4",
+      "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+      "metric": "net_flow_ratio",
+      "operator": ">=",
+      "threshold": -0.05,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "최근 4~8개 분기 net_flow_ratio 추이, 연속 순매도가 있었는지"
+     },
+     {
+      "id": "A5",
+      "statement": "13F에 옵션(Put/Call) 포지션이 없다. 가이드라인상 옵션 사용은 허용되지 않는다.",
+      "metric": "option_rows",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "13F의 Put/Call 표기 행 수"
+     },
+     {
+      "id": "A6",
+      "statement": "레버리지, 장외파생, 공매도를 쓰지 않는 롱온리 운용이다.",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "importance": 3,
+      "evidence_needed": "운용사 질의서: 차입·레버리지 정책, 장외파생·공매도 사용 여부, 펀드 약관상 제한 조항"
+     },
+     {
+      "id": "A7",
+      "statement": "IAPD에 징계·분쟁 공시가 없다.",
+      "metric": "adv_disclosures",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "IAPD/Form ADV의 Disclosure 항목"
+     },
+     {
+      "id": "A8",
+      "statement": "SEC에 등록된 투자자문사다.",
+      "metric": "sec_registered",
+      "operator": "==",
+      "threshold": 1,
+      "threshold_high": null,
+      "importance": 2,
+      "evidence_needed": "IAPD 등록 상태와 CRD 번호"
+     },
+     {
+      "id": "A9",
+      "statement": "창업자 시절부터 이어진 운용 철학과 핵심 운용역이 지금도 유지되고 있다.",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "운용사 질의서: 창업자 은퇴 이후 승계 구조, 핵심 PM의 재직 기간과 지분, 최근 인력 이탈, 투자 철학 문서의 변경 여부"
+     }
+    ]
+   }
+  },
+  {
+   "t": 14.72,
+   "agent": "decomposer",
+   "kind": "tool_result",
+   "tool": "submit_assumptions",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "accepted": true,
+    "evidence_id": "E1",
+    "count": 9
+   }
+  },
+  {
+   "t": 20.31,
+   "agent": "decomposer",
+   "kind": "text",
+   "text": "선정 논리를 점검용 가정 9개로 나눠 제출했고, 오류 없이 접수됐습니다.\n\n| id | 가정 | 기준 | 중요도 |\n|---|---|---|---|\n| A1 | 보유 종목 수 | 15~25개 | 5 |\n| A2 | 단일 종목 최대 비중 | ≤ 20% (위탁 가이드라인) | 4 |\n| A3 | 연환산 회전율 | ≤ 20% | 5 |\n| A4 | 분기 순매매 비율 (순매도 = 자금 유출 신호) | ≥ -5% | 4 |\n| A5 | 옵션 포지션 수 | = 0 (가이드라인) | 4 |\n| A6 | 레버리지·장외파생·공매도 미사용 | 운용사 질의 | 3 |\n| A7 | IAPD 징계·분쟁 공시 | = 0 | 4 |\n| A8 | SEC 등록 투자자문사 | = 1 | 2 |\n| A9 | 운용 철학과 핵심 운용역 연속성 | 운용사 질의 | 4 |\n\n**확인이 필요한 사항**\n- **A4 기준(-5%)은 제가 정한 값입니다.** 선정 논리에 수치가 없어 보수적인 기준을 제안했습니다. 맞는지 확인해 주세요.\n- **A6과 A9는 공개 데이터로 잴 수 없습니다.** 운용사 질의서로 확인해야 하고, 확인할 내용은 각 가정에 적어 두었습니다."
+  },
+  {
+   "t": 20.32,
+   "agent": "decomposer",
+   "kind": "usage",
+   "turns": 2,
+   "duration_ms": 19618,
+   "cost_usd_list_price": 0.0697593,
+   "input_tokens": 4,
+   "output_tokens": 2153,
+   "cache_read_input_tokens": 6270,
+   "cache_creation_input_tokens": 3158,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 20.32,
+   "agent": "decomposer",
+   "kind": "session_end",
+   "calls": 1
+  },
+  {
+   "t": 20.73,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "investigate",
+   "title": "② 조사·판정"
+  },
+  {
+   "t": 23.34,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "운용사 법인 식별을 위해 이름으로 CIK와 CRD를 검색한다."
+  },
+  {
+   "t": 23.64,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "search_manager",
+   "input": {
+    "name": "Akre Capital Management"
+   }
+  },
+  {
+   "t": 23.66,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "search_manager",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "evidence_id": "E2",
+    "edgar_entities": [
+     {
+      "cik": 1112520,
+      "name": "AKRE CAPITAL MANAGEMENT LLC",
+      "filings_13f": 126
+     }
+    ],
+    "iapd_firms": [
+     {
+      "crd": 109242,
+      "name": "AKRE CAPITAL MANAGEMENT, LLC",
+      "sec_number": "801-57156",
+      "scope": "ACTIVE"
+     }
+    ],
+    "hint": "13F를 실제로 제출하는 법인(filings_13f>0)과 IAPD 등록 법인을 이름으로 매칭하세요."
+   }
+  },
+  {
+   "t": 25.73,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "단일 후보끼리 이름이 일치하므로 CIK 1112520, CRD 109242로 확정하고 분기 목록과 등록 정보를 함께 확인한다."
+  },
+  {
+   "t": 26.07,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "list_quarters",
+   "input": {
+    "cik": 1112520
+   }
+  },
+  {
+   "t": 26.08,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "list_quarters",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "evidence_id": "E3",
+    "as_of": null,
+    "quarters": [
+     {
+      "period": "2026-06-30",
+      "accession": "0001112520-26-000014",
+      "filing_date": "2026-08-14",
+      "filing_lag_days": 45,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2026-03-31",
+      "accession": "0001112520-26-000009",
+      "filing_date": "2026-05-14",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-12-31",
+      "accession": "0001112520-26-000008",
+      "filing_date": "2026-02-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-09-30",
+      "accession": "0001112520-25-000029",
+      "filing_date": "2025-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-06-30",
+      "accession": "0001112520-25-000019",
+      "filing_date": "2025-08-14",
+      "filing_lag_days": 45,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-03-31",
+      "accession": "0001112520-25-000015",
+      "filing_date": "2025-05-13",
+      "filing_lag_days": 43,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-12-31",
+      "accession": "0001112520-25-000003",
+      "filing_date": "2025-02-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-09-30",
+      "accession": "0001112520-24-000025",
+      "filing_date": "2024-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-06-30",
+      "accession": "0001112520-24-000014",
+      "filing_date": "2024-08-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-03-31",
+      "accession": "0001112520-24-000010",
+      "filing_date": "2024-05-13",
+      "filing_lag_days": 43,
+      "amendments": [
+       "0001112520-24-000012"
+      ],
+      "notice_filing": false
+     },
+     {
+      "period": "2023-12-31",
+      "accession": "0001112520-24-000006",
+      "filing_date": "2024-02-09",
+      "filing_lag_days": 40,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2023-09-30",
+      "accession": "0001112520-23-000019",
+      "filing_date": "2023-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     }
+    ]
+   }
+  },
+  {
+   "t": 26.3,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "adviser_profile",
+   "input": {
+    "crd": 109242
+   }
+  },
+  {
+   "t": 26.31,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "adviser_profile",
+   "ok": true,
+   "ms": 2,
+   "output": {
+    "evidence_id": "E4",
+    "crd": 109242,
+    "name": "AKRE CAPITAL MANAGEMENT, LLC",
+    "sec_registered": 1,
+    "adv_filing_date": "2026-06-04",
+    "latest_brochure_date": "2026-03-31",
+    "adv_disclosures": 0,
+    "point_in_time": false,
+    "note": null
+   }
+  },
+  {
+   "t": 28.77,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "최신 두 분기(2026-03-31 → 2026-06-30)를 비교하고, 가정 측정·신호 선별·8분기 추이를 함께 확인한다."
+  },
+  {
+   "t": 29.47,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 1112520,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 29.48,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 5,
+   "output": {
+    "evidence_id": "E7",
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "equity_value_usd": {
+     "old": 6115870825,
+     "new": 5106870308
+    },
+    "equity_value_change_pct": -0.165,
+    "price_effect_usd": 936359,
+    "trade_effect_usd": -1009936876,
+    "net_flow_ratio": -0.1651,
+    "quarterly_turnover": 0.0095,
+    "annualized_turnover": 0.0379,
+    "n_equity_positions": {
+     "old": 19,
+     "new": 19
+    },
+    "top10_weight": {
+     "old": 0.8771,
+     "new": 0.8785
+    },
+    "max_position": {
+     "old": {
+      "issuer": "MASTERCARD INCORPORATED",
+      "cusip": "57636Q104",
+      "weight": 0.1864
+     },
+     "new": {
+      "issuer": "MASTERCARD INCORPORATED",
+      "cusip": "57636Q104",
+      "weight": 0.2001
+     }
+    },
+    "option_rows": 1,
+    "option_value_share": 0.0031,
+    "new_positions_count": 0,
+    "new_positions_total_weight": 0.0,
+    "new_positions_top5": [],
+    "exited_positions_count": 0,
+    "exited_positions_top5": [],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "FAIR ISAAC CORP",
+      "cusip": "303250104",
+      "status": "held",
+      "weight_old": 0.0635,
+      "weight_new": 0.0847,
+      "price_effect_usd": 46285458.4185,
+      "trade_effect_usd": -2316678.4185,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "OREILLY AUTOMOTIVE INC",
+      "cusip": "67103H107",
+      "status": "held",
+      "weight_old": 0.0587,
+      "weight_new": 0.039,
+      "price_effect_usd": -854878.147,
+      "trade_effect_usd": -158762699.853,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "MASTERCARD INCORPORATED",
+      "cusip": "57636Q104",
+      "status": "held",
+      "weight_old": 0.1864,
+      "weight_new": 0.2001,
+      "price_effect_usd": 31798618.0585,
+      "trade_effect_usd": -149560320.0585,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "MOODYS CORP",
+      "cusip": "615369105",
+      "status": "held",
+      "weight_old": 0.0889,
+      "weight_new": 0.1026,
+      "price_effect_usd": 20772721.3539,
+      "trade_effect_usd": -40409975.3539,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "KKR & CO L P DEL",
+      "cusip": "48251W104",
+      "status": "held",
+      "weight_old": 0.1016,
+      "weight_new": 0.0895,
+      "price_effect_usd": -4837029.2123,
+      "trade_effect_usd": -159384399.7877,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [],
+    "identity_residual_usd": -0.0,
+    "option_positions_old": [
+     {
+      "issuer": "SALESFORCE INC",
+      "cusip": "79466L302",
+      "put_call": "Call",
+      "underlying_value_usd": 18667000,
+      "shares_underlying": 100000.0
+     }
+    ],
+    "option_positions_new": [
+     {
+      "issuer": "SALESFORCE INC",
+      "cusip": "79466L302",
+      "put_call": "Call",
+      "underlying_value_usd": 15666000,
+      "shares_underlying": 100000.0
+     }
+    ]
+   }
+  },
+  {
+   "t": 30.32,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "evaluate_assumptions",
+   "input": {
+    "cik": 1112520,
+    "crd": 109242,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 30.33,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "evaluate_assumptions",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E8",
+    "checks": [
+     {
+      "assumption_id": "A1",
+      "metric": "n_equity_positions",
+      "operator": "between",
+      "threshold": 15,
+      "threshold_high": 25,
+      "value": 19.0,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A2",
+      "metric": "max_position_weight",
+      "operator": "<=",
+      "threshold": 0.2,
+      "threshold_high": null,
+      "value": 0.2001,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A3",
+      "metric": "annualized_turnover",
+      "operator": "<=",
+      "threshold": 0.2,
+      "threshold_high": null,
+      "value": 0.0379,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A4",
+      "metric": "net_flow_ratio",
+      "operator": ">=",
+      "threshold": -0.05,
+      "threshold_high": null,
+      "value": -0.1651,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A5",
+      "metric": "option_rows",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "value": 1.0,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A6",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE"
+     },
+     {
+      "assumption_id": "A7",
+      "metric": "adv_disclosures",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "value": 0.0,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A8",
+      "metric": "sec_registered",
+      "operator": "==",
+      "threshold": 1,
+      "threshold_high": null,
+      "value": 1.0,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A9",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE"
+     }
+    ]
+   }
+  },
+  {
+   "t": 31.17,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "screen_signals",
+   "input": {
+    "cik": 1112520,
+    "crd": 109242,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 31.18,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "screen_signals",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "signals": [
+     {
+      "id": "S1",
+      "code": "MANDATE_BREACH",
+      "title": "위탁 가이드라인 위반 소지: max_position_weight",
+      "severity_hint": "high",
+      "facts": {
+       "rule": "max_position_weight",
+       "limit": 0.2,
+       "actual": 0.2001,
+       "issuer": "MASTERCARD INCORPORATED",
+       "cusip": "57636Q104",
+       "merged_from": "SINGLE_NAME_HEAVY",
+       "breached_assumptions": [
+        "A2"
+       ]
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "MANDATE_BREACH|위탁 가이드라인 위반 소지: max_position_weight"
+     },
+     {
+      "id": "S2",
+      "code": "MANDATE_BREACH",
+      "title": "위탁 가이드라인 위반 소지: allow_options",
+      "severity_hint": "high",
+      "facts": {
+       "rule": "allow_options",
+       "limit": false,
+       "actual": 1,
+       "option_value_share": 0.0031,
+       "breached_assumptions": [
+        "A5"
+       ]
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "MANDATE_BREACH|위탁 가이드라인 위반 소지: allow_options"
+     },
+     {
+      "id": "S3",
+      "code": "ASSUMPTION_CHECK_FAIL",
+      "title": "가정 A4 수치 기준 이탈: 분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+      "severity_hint": "high",
+      "facts": {
+       "metric": "net_flow_ratio",
+       "value": -0.1651,
+       "operator": ">=",
+       "threshold": -0.05,
+       "threshold_high": null,
+       "assumption_id": "A4"
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "assumption",
+      "_key": "ASSUMPTION_CHECK_FAIL|가정 A4 수치 기준 이탈: 분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)"
+     }
+    ],
+    "thresholds": {
+     "aum_drop_pct": -0.25,
+     "aum_surge_pct": 0.4,
+     "top10_up_pp": 0.08,
+     "max_position_weight": 0.1,
+     "quarterly_turnover": 0.35,
+     "position_count_shift": 0.25,
+     "large_new_position": 0.03,
+     "large_exit": 0.03,
+     "option_value_share": 0.05,
+     "filing_grace_days": 47,
+     "adv_stale_days": 400
+    },
+    "note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요."
+   }
+  },
+  {
+   "t": 31.56,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "trend",
+   "input": {
+    "cik": 1112520,
+    "n_quarters": 8
+   }
+  },
+  {
+   "t": 31.58,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "trend",
+   "ok": true,
+   "ms": 14,
+   "output": {
+    "evidence_id": "E21",
+    "rows": [
+     {
+      "period": "2024-12-31",
+      "equity_value_usd": 11561087092,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9487,
+      "annualized_turnover": 0.0098,
+      "net_flow_ratio": -0.0483,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-03-31",
+      "equity_value_usd": 10400552669,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9474,
+      "annualized_turnover": 0.0223,
+      "net_flow_ratio": -0.1196,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-06-30",
+      "equity_value_usd": 10210810464,
+      "n_equity_positions": 19,
+      "top10_weight": 0.9523,
+      "annualized_turnover": 0.1814,
+      "net_flow_ratio": 0.0461,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-09-30",
+      "equity_value_usd": 10030655183,
+      "n_equity_positions": 19,
+      "top10_weight": 0.9344,
+      "annualized_turnover": 0.2082,
+      "net_flow_ratio": -0.022,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-12-31",
+      "equity_value_usd": 9120742965,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9317,
+      "annualized_turnover": 0.2547,
+      "net_flow_ratio": -0.0269,
+      "option_rows": 0
+     },
+     {
+      "period": "2026-03-31",
+      "equity_value_usd": 6115870825,
+      "n_equity_positions": 19,
+      "top10_weight": 0.8771,
+      "annualized_turnover": 0.2508,
+      "net_flow_ratio": -0.1577,
+      "option_rows": 1
+     },
+     {
+      "period": "2026-06-30",
+      "equity_value_usd": 5106870308,
+      "n_equity_positions": 19,
+      "top10_weight": 0.8785,
+      "annualized_turnover": 0.0379,
+      "net_flow_ratio": -0.1651,
+      "option_rows": 1
+     }
+    ]
+   }
+  },
+  {
+   "t": 36.58,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "Mastercard 비중 상승이 주가 효과인지 상대적 매도 차이인지, Salesforce 콜옵션의 규모와 기초자산 보유 여부를 확인한다."
+  },
+  {
+   "t": 37.43,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 1112520,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "MASTERCARD"
+   }
+  },
+  {
+   "t": 37.44,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E22",
+    "cusip": "57636Q104",
+    "issuer": "MASTERCARD INCORPORATED",
+    "status": "held",
+    "weight_old": 0.1864,
+    "weight_new": 0.2001,
+    "weight_change_pp": 0.0138,
+    "value_old_usd": 1139777424.0,
+    "value_new_usd": 1022015722.0,
+    "shares_old": 2281106.0,
+    "shares_new": 1989906.0,
+    "price_effect_usd": 31798618.0585,
+    "trade_effect_usd": -149560320.0585,
+    "split_ratio_guess": null,
+    "split_adjusted": false,
+    "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."
+   }
+  },
+  {
+   "t": 38.21,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 1112520,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "SALESFORCE"
+   }
+  },
+  {
+   "t": 38.21,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E23",
+    "cusip": "79466L302",
+    "issuer": "SALESFORCE INC",
+    "status": "held",
+    "weight_old": 0.0219,
+    "weight_new": 0.022,
+    "weight_change_pp": 0.0001,
+    "value_old_usd": 133991539.0,
+    "value_new_usd": 112450391.0,
+    "shares_old": 717799.0,
+    "shares_new": 717799.0,
+    "price_effect_usd": -21541148.0,
+    "trade_effect_usd": 0.0,
+    "split_ratio_guess": null,
+    "split_adjusted": false,
+    "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."
+   }
+  },
+  {
+   "t": 42.02,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "근거가 모두 모였으므로 신호 3개에 대한 판정을 제출한다."
+  },
+  {
+   "t": 57.66,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_assessment",
+   "input": {
+    "judgments": [
+     {
+      "signal_id": "S1",
+      "assumption_ids": [
+       "A2"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.5,
+      "confidence": 0.8,
+      "rationale": "2026-06-30 기준 Mastercard 비중이 20.0%(0.2001)로 한도 20%를 넘었다(E7, E8). 이 종목도 2,281,106주에서 1,989,906주로 줄었고 매매 효과는 -149,560,320달러였다(E22). 따라서 의도적으로 더 사들인 결과가 아니다. 순매도가 진행되는 동안 다른 종목을 상대적으로 더 많이 팔았고 주가 효과(+31,798,618달러)가 더해져 비중이 올랐다. 초과 폭은 아주 작지만, 직전 분기에도 18.6%로 한도에 붙어 있었다. 유출이 이어지면 같은 일이 다시 생길 수 있는 구조라서 반박으로 판정한다. 13F는 운용사 전체 계좌를 합친 수치라 위탁 계좌 단위의 비중과는 다를 수 있다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E22"
+      ]
+     },
+     {
+      "signal_id": "S2",
+      "assumption_ids": [
+       "A5"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.4,
+      "confidence": 0.85,
+      "rationale": "2026-03-31부터 두 분기 연속으로 Salesforce 콜옵션 1행(기초자산 100,000주)이 공시됐다. 그 전 분기들에는 옵션 행이 0이었다(E7, E21). 기초자산 기준 비중은 0.3%(0.0031)로 작다. Salesforce 현물 717,799주를 함께 보유하고 있다(E23). 금액은 작지만 옵션 금지 가이드라인을 형식상 위반했고, 새로 생긴 행동 변화이므로 반박으로 판정한다. 어느 계좌에서 무슨 목적으로 쓰는지는 질의서로 확인해야 한다.",
+      "evidence_ids": [
+       "E7",
+       "E21",
+       "E23"
+      ]
+     },
+     {
+      "signal_id": "S3",
+      "assumption_ids": [
+       "A4",
+       "A3"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.8,
+      "confidence": 0.85,
+      "rationale": "2026-06-30 순매매 비율은 -16.5%로, 직전 분기 -15.8%에 이어 두 분기 연속 -5% 기준을 크게 밑돌았다. 2025-03-31에도 -12.0%였다(E21). 주가 효과는 936,359달러로 거의 없고 매매 효과는 -1,009,936,876달러다(E7). 보유액 감소는 대부분 매도에서 나왔다. 주식 보유액은 2024-12-31 11,561,087,092달러에서 2026-06-30 5,106,870,308달러로 줄었다(E21). 이는 지속적인 자금 유출을 시사한다. 연환산 회전율도 최신 분기만 3.8%이고, 2025-09-30부터 2026-03-31까지 세 분기는 20.8%, 25.5%, 25.1%로 기준 20%를 넘었다(E21). 따라서 A3도 최신 분기 수치만으로 유지된다고 보기 어렵다.",
+      "evidence_ids": [
+       "E7",
+       "E21"
+      ]
+     }
+    ],
+    "investigation_summary": "운용사는 CIK 1112520(13F 126건)과 CRD 109242(SEC 등록, ACTIVE)로 매칭했다. 이름이 정확히 일치하는 후보가 각각 하나뿐이어서 확신은 높다(E2). 비교 분기는 as_of 기준 최신 두 분기인 2026-03-31과 2026-06-30이다. 2026-09-30 분기는 제출 기한 전이라 아직 공시되지 않았다(E3). A1(종목 수 19개), A7(공시 0건), A8(SEC 등록)은 기준을 통과했다(E4, E8). A2는 Mastercard 비중 20.0%로 한도를 조금 넘었다. 다만 매수가 아니라 순매도 과정에서 생긴 비중 상승이다(E22). A5는 2026-03-31부터 Salesforce 콜옵션 1행이 새로 공시되어 형식상 위반이다(E7, E23). A4는 두 분기 연속 약 -16% 순매도가 나왔고, 보유액이 18개월 사이 절반 이하로 줄어 가장 큰 신호다(E21). A3는 최신 분기 기준으로는 통과했지만 직전 세 분기 회전율이 20%를 넘어 약화로 본다(E21). A6과 A9는 13F와 IAPD로 측정할 수 없어 질의서 항목으로 남긴다. 특히 자금 유출과 옵션 사용 시작이 같은 시기에 나타났으므로, A9(운용역·승계 변화)를 우선 확인해야 한다."
+   }
+  },
+  {
+   "t": 57.67,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_assessment",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "accepted": true,
+    "judged": 3
+   }
+  },
+  {
+   "t": 61.86,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "후보 신호 3개(S1~S3)를 모두 \"가정을 흔듦(CONTRADICTS)\"으로 판정해 제출했고, 정상 접수됐습니다. 가장 큰 문제는 두 분기 연속 약 -16% 순매도(A4)로, 주식 보유액이 18개월 사이 절반 이하로 줄었습니다. Mastercard 비중은 20.0%로 한도를 근소하게 넘었고(A2), 2026-03-31부터 13F에 Salesforce 콜옵션이 1행 나타났습니다(A5). 회전율(A3)은 최신 분기만 3.8%이고 직전 세 분기는 20%를 넘었습니다. 2026-09-30 분기는 아직 공시 전입니다. A6·A9는 공개 자료로 측정할 수 없어 질의서 항목으로 남겼습니다."
+  },
+  {
+   "t": 61.87,
+   "agent": "investigator",
+   "kind": "usage",
+   "turns": 11,
+   "duration_ms": 40417,
+   "cost_usd_list_price": 0.1908194,
+   "input_tokens": 12,
+   "output_tokens": 3769,
+   "cache_read_input_tokens": 51109,
+   "cache_creation_input_tokens": 13095,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 61.87,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "redteam",
+   "title": "③ 반대 측 검증"
+  },
+  {
+   "t": 64.83,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "정정 공시로 수치가 바뀌었을 가능성을 확인하려고 분기 목록부터 조회한다."
+  },
+  {
+   "t": 65.22,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "list_quarters",
+   "input": {
+    "cik": 1112520
+   }
+  },
+  {
+   "t": 65.24,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "list_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E3",
+    "as_of": null,
+    "quarters": [
+     {
+      "period": "2026-06-30",
+      "accession": "0001112520-26-000014",
+      "filing_date": "2026-08-14",
+      "filing_lag_days": 45,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2026-03-31",
+      "accession": "0001112520-26-000009",
+      "filing_date": "2026-05-14",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-12-31",
+      "accession": "0001112520-26-000008",
+      "filing_date": "2026-02-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-09-30",
+      "accession": "0001112520-25-000029",
+      "filing_date": "2025-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-06-30",
+      "accession": "0001112520-25-000019",
+      "filing_date": "2025-08-14",
+      "filing_lag_days": 45,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-03-31",
+      "accession": "0001112520-25-000015",
+      "filing_date": "2025-05-13",
+      "filing_lag_days": 43,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-12-31",
+      "accession": "0001112520-25-000003",
+      "filing_date": "2025-02-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-09-30",
+      "accession": "0001112520-24-000025",
+      "filing_date": "2024-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-06-30",
+      "accession": "0001112520-24-000014",
+      "filing_date": "2024-08-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2024-03-31",
+      "accession": "0001112520-24-000010",
+      "filing_date": "2024-05-13",
+      "filing_lag_days": 43,
+      "amendments": [
+       "0001112520-24-000012"
+      ],
+      "notice_filing": false
+     },
+     {
+      "period": "2023-12-31",
+      "accession": "0001112520-24-000006",
+      "filing_date": "2024-02-09",
+      "filing_lag_days": 40,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2023-09-30",
+      "accession": "0001112520-23-000019",
+      "filing_date": "2023-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     }
+    ]
+   }
+  },
+  {
+   "t": 73.67,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "정정 공시는 최근 분기에 없다. 순매도가 추세인지 더 긴 기간으로 확인한다."
+  },
+  {
+   "t": 74.01,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "trend",
+   "input": {
+    "cik": 1112520,
+    "n_quarters": 12
+   }
+  },
+  {
+   "t": 75.73,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "trend",
+   "ok": true,
+   "ms": 1711,
+   "output": {
+    "evidence_id": "E32",
+    "rows": [
+     {
+      "period": "2023-12-31",
+      "equity_value_usd": 11884542493,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9577,
+      "annualized_turnover": 0.0191,
+      "net_flow_ratio": -0.074,
+      "option_rows": 0
+     },
+     {
+      "period": "2024-03-31",
+      "equity_value_usd": 12087745994,
+      "n_equity_positions": 20,
+      "top10_weight": 0.95,
+      "annualized_turnover": 0.0737,
+      "net_flow_ratio": -0.0586,
+      "option_rows": 0
+     },
+     {
+      "period": "2024-06-30",
+      "equity_value_usd": 11366082231,
+      "n_equity_positions": 19,
+      "top10_weight": 0.9494,
+      "annualized_turnover": 0.1236,
+      "net_flow_ratio": -0.0287,
+      "option_rows": 0
+     },
+     {
+      "period": "2024-09-30",
+      "equity_value_usd": 12017990024,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9481,
+      "annualized_turnover": 0.0984,
+      "net_flow_ratio": -0.0671,
+      "option_rows": 0
+     },
+     {
+      "period": "2024-12-31",
+      "equity_value_usd": 11561087092,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9487,
+      "annualized_turnover": 0.0098,
+      "net_flow_ratio": -0.0483,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-03-31",
+      "equity_value_usd": 10400552669,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9474,
+      "annualized_turnover": 0.0223,
+      "net_flow_ratio": -0.1196,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-06-30",
+      "equity_value_usd": 10210810464,
+      "n_equity_positions": 19,
+      "top10_weight": 0.9523,
+      "annualized_turnover": 0.1814,
+      "net_flow_ratio": 0.0461,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-09-30",
+      "equity_value_usd": 10030655183,
+      "n_equity_positions": 19,
+      "top10_weight": 0.9344,
+      "annualized_turnover": 0.2082,
+      "net_flow_ratio": -0.022,
+      "option_rows": 0
+     },
+     {
+      "period": "2025-12-31",
+      "equity_value_usd": 9120742965,
+      "n_equity_positions": 18,
+      "top10_weight": 0.9317,
+      "annualized_turnover": 0.2547,
+      "net_flow_ratio": -0.0269,
+      "option_rows": 0
+     },
+     {
+      "period": "2026-03-31",
+      "equity_value_usd": 6115870825,
+      "n_equity_positions": 19,
+      "top10_weight": 0.8771,
+      "annualized_turnover": 0.2508,
+      "net_flow_ratio": -0.1577,
+      "option_rows": 1
+     },
+     {
+      "period": "2026-06-30",
+      "equity_value_usd": 5106870308,
+      "n_equity_positions": 19,
+      "top10_weight": 0.8785,
+      "annualized_turnover": 0.0379,
+      "net_flow_ratio": -0.1651,
+      "option_rows": 1
+     }
+    ]
+   }
+  },
+  {
+   "t": 89.8,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "submit_verdicts",
+   "input": {
+    "verdicts": [
+     {
+      "signal_id": "S1",
+      "verdict": "DOWNGRADE",
+      "checks_performed": [
+       "①",
+       "②",
+       "③",
+       "④",
+       "⑤",
+       "⑦"
+      ],
+      "argument": "정정 공시는 없고(E3) 분할 보정도 없다(E22). Mastercard 비중이 오른 것은 매수 때문이 아니다. 매매 효과는 -149,560,320달러로 오히려 팔았고, 주가 효과 +31,798,618달러와 다른 종목을 더 많이 판 결과다(E7, E22). 초과 폭이 0.01%p밖에 안 돼서 분모를 어떻게 잡느냐에 따라 결론이 뒤집힌다. 1,022,015,722달러를 주식 보유액 5,106,870,308달러로 나누면 0.2001이다. 하지만 Salesforce 콜옵션의 기초자산 금액 15,666,000달러를 분모에 넣으면 약 0.1995로 한도 이내다(E7). 13F는 운용사 전체 계좌를 합친 수치라 위탁 계좌 단위 비중과 다를 수 있고, 6월 30일 하루 기준이다. 한도에 붙어 있는 구조(직전 18.6%)는 점검할 가치가 있다. 다만 확정된 위반으로 보기는 어려워 magnitude 0.5는 과장이다. 0.2~0.3 정도의 '한도 근접'으로 낮추는 게 맞다.",
+      "evidence_ids": [
+       "E7",
+       "E22",
+       "E3"
+      ]
+     },
+     {
+      "signal_id": "S2",
+      "verdict": "UPHOLD",
+      "checks_performed": [
+       "③",
+       "④",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "정정 공시는 없다(E3). 2023-12-31부터 2025-12-31까지는 옵션 행이 계속 0이었다. 2026-03-31부터 Salesforce 콜옵션 1행이 두 분기 연속 공시됐다(E32, E7). 일시적인 현상이 아니라 행동이 바뀐 것이다. 13F에는 롱 콜만 보이므로, 현물 717,799주를 보유한 상태에서 커버드콜처럼 매도한 옵션이 따로 있는지는 13F로 알 수 없다(E23). 기초자산 기준 비중이 0.31%로 작아서 magnitude 0.4는 적정하다. 옵션 금지 가이드라인을 형식상 위반한 것은 반박되지 않는다.",
+      "evidence_ids": [
+       "E7",
+       "E32",
+       "E23",
+       "E3"
+      ]
+     },
+     {
+      "signal_id": "S3",
+      "verdict": "UPHOLD",
+      "checks_performed": [
+       "①",
+       "②",
+       "③",
+       "④",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "주가 효과는 936,359달러로 거의 없고, 매매 효과 -1,009,936,876달러가 보유액 감소를 대부분 설명한다(E7). 신규 편입이나 완전 매도가 하나도 없고 여러 종목을 함께 줄였다. 운용 판단에 따른 교체 매매보다는 자금 유출에 따른 매도로 보는 쪽이 자연스럽다(E7). 12분기 추이를 보면 순매매 비율이 11개 분기 중 10개 분기에서 음수였다. 2023-12-31에도 -7.4%, 2024-09-30에도 -6.7%로 -5% 기준을 밑돌았다. 최근 두 분기는 -15.8%, -16.5%로 유출이 빨라지고 있다(E32). 정정 공시와 분할 보정 문제는 없다(E3). A3를 함께 문제 삼은 것도 근거가 있다. 2025-09-30부터 2026-03-31까지 세 분기 회전율이 20%를 넘었다(E32). magnitude 0.8은 과장이 아니다.",
+      "evidence_ids": [
+       "E7",
+       "E32",
+       "E3"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "t": 89.81,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "submit_verdicts",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "accepted": true,
+    "reviewed": 3
+   }
+  },
+  {
+   "t": 91.47,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "S1은 DOWNGRADE, S2와 S3는 UPHOLD로 3건 모두 제출해 접수됐습니다."
+  },
+  {
+   "t": 91.48,
+   "agent": "redteam",
+   "kind": "usage",
+   "turns": 4,
+   "duration_ms": 28927,
+   "cost_usd_list_price": 0.172623,
+   "input_tokens": 8,
+   "output_tokens": 2451,
+   "cache_read_input_tokens": 36445,
+   "cache_creation_input_tokens": 14431,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 91.48,
+   "agent": "redteam",
+   "kind": "session_end",
+   "calls": 1
+  },
+  {
+   "t": 91.81,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "brief",
+   "title": "④ 반박 반영 · 최종 브리프"
+  },
+  {
+   "t": 96.72,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "반대 측 판정(S1 하향, S2·S3 유지)을 반영해 최종 브리프를 제출한다."
+  },
+  {
+   "t": 125.0,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_brief",
+   "input": {
+    "overall": {
+     "recommendation": "REVIEW",
+     "summary": "최신 13F(2026-06-30)를 보면 장기 보유와 안정적 자금 기반이라는 선정 논리의 핵심이 흔들리고 있다. 순매매 비율은 두 분기 연속 -15.8%, -16.5%다. 주식 보유액은 2024-12-31 11,561,087,092달러에서 5,106,870,308달러로 줄었고, 감소분은 대부분 매도에서 나왔다(E7, E21). 2026-03-31부터 Salesforce 콜옵션이 공시되어 옵션 금지 가이드라인을 형식상 위반했다(E7). 회전율은 직전 세 분기 동안 20%를 넘었다(E21). Mastercard 비중 20.0%는 순매도 과정에서 생긴 한도 근접으로 본다(E22). 등록 상태, 징계 공시, 종목 수는 정상이다(E4, E8). 선정 재검토를 권고하며, 최종 결정은 담당자가 질의서 답변을 받은 뒤 내린다."
+    },
+    "assumption_status": [
+     {
+      "assumption_id": "A1",
+      "status": "HOLDS",
+      "summary": "주식 종목 수는 19개로 15~25개 범위 안에 있다. 최근 분기 추이도 18~19개로 안정적이다(E8, E21).",
+      "evidence_ids": [
+       "E8",
+       "E21"
+      ]
+     },
+     {
+      "assumption_id": "A2",
+      "status": "WEAKENED",
+      "summary": "Mastercard 비중이 20.0%로 한도를 아주 조금 넘었다. 다만 이 종목도 매매 효과가 -149,560,320달러로 순매도였다. 다른 종목을 더 많이 팔면서 비중이 오른 것이다(E22). 직전 분기도 18.6%로 한도에 붙어 있었다(E7). 계좌 단위 비중은 확인해야 한다.",
+      "evidence_ids": [
+       "E7",
+       "E22"
+      ]
+     },
+     {
+      "assumption_id": "A3",
+      "status": "WEAKENED",
+      "summary": "최신 분기 연환산 회전율은 3.8%로 기준을 통과했다. 그러나 2025-09-30부터 2026-03-31까지는 20.8%, 25.5%, 25.1%로 세 분기 연속 기준 20%를 넘었다(E7, E21).",
+      "evidence_ids": [
+       "E7",
+       "E21"
+      ]
+     },
+     {
+      "assumption_id": "A4",
+      "status": "BROKEN",
+      "summary": "순매매 비율이 -15.8%, -16.5%로 두 분기 연속 기준 -5%를 크게 밑돌았다. 이번 분기 주가 효과는 936,359달러로 거의 없었고, 매매 효과 -1,009,936,876달러가 감소를 대부분 설명한다(E7, E21).",
+      "evidence_ids": [
+       "E7",
+       "E21"
+      ]
+     },
+     {
+      "assumption_id": "A5",
+      "status": "BROKEN",
+      "summary": "2026-03-31부터 두 분기 연속 Salesforce 콜옵션 1행(기초자산 100,000주)이 공시됐다. 기초자산 기준 비중은 0.3%로 작지만 옵션 금지 가이드라인을 형식상 위반한다(E7, E21).",
+      "evidence_ids": [
+       "E7",
+       "E21"
+      ]
+     },
+     {
+      "assumption_id": "A6",
+      "status": "UNVERIFIABLE",
+      "summary": "13F에는 롱 포지션만 나오므로 레버리지, 장외파생, 공매도, 매도 옵션은 확인할 수 없다. 콜옵션 사용이 시작된 만큼 질의서로 확인해야 한다(E7, E23).",
+      "evidence_ids": [
+       "E7",
+       "E23"
+      ]
+     },
+     {
+      "assumption_id": "A7",
+      "status": "HOLDS",
+      "summary": "IAPD 징계·분쟁 공시는 0건이다. IAPD 정보는 현재 시점 기준이다(E4).",
+      "evidence_ids": [
+       "E4"
+      ]
+     },
+     {
+      "assumption_id": "A8",
+      "status": "HOLDS",
+      "summary": "CRD 109242, SEC 등록 상태다. Form ADV는 2026-06-04에 제출됐다(E4).",
+      "evidence_ids": [
+       "E4"
+      ]
+     },
+     {
+      "assumption_id": "A9",
+      "status": "UNVERIFIABLE",
+      "summary": "공개 13F와 IAPD로는 운용역 승계와 철학 유지 여부를 확인할 수 없다. 대규모 유출과 옵션 사용 시작이 같은 시기에 나타났으므로 우선 확인해야 한다(E21).",
+      "evidence_ids": [
+       "E21"
+      ]
+     }
+    ],
+    "top_signals": [
+     {
+      "signal_id": "S3",
+      "headline": "두 분기 연속 약 -16% 순매도, 보유액이 18개월 사이 절반 이하로 감소",
+      "assumption_ids": [
+       "A4",
+       "A3"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "순매매 비율은 -15.8%, -16.5%다. 신규 편입이나 완전 매도 없이 여러 종목을 함께 줄였다(E7, E21). 운용 판단보다는 자금 유출에 따른 매도로 보인다. 이런 유출은 자금 기반을 약하게 하고 남은 투자자의 매도 비용 부담을 키울 수 있다. 직전 세 분기 회전율도 20%를 넘어 장기 보유 가정도 약해졌다.",
+      "evidence_ids": [
+       "E7",
+       "E21"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "주가 효과가 거의 없고 매매 효과가 감소를 대부분 설명한다. 유출이 빨라지고 있다는 판단과 A3를 함께 문제 삼은 것 모두 유지됐다."
+     },
+     {
+      "signal_id": "S2",
+      "headline": "2026-03-31부터 Salesforce 콜옵션 공시, 옵션 금지 가이드라인 형식상 위반",
+      "assumption_ids": [
+       "A5",
+       "A6"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "그 전 분기들에는 옵션 행이 없었으므로 행동이 바뀐 것이다(E21). 금액은 기초자산 기준 0.3%로 작다(E7). 그러나 위탁 계좌에도 쓰였는지, 매도 옵션이 따로 있는지는 13F로 알 수 없다(E23).",
+      "evidence_ids": [
+       "E7",
+       "E21",
+       "E23"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "두 분기 연속 공시된 행동 변화다. magnitude 0.4가 적정하다는 판단이 유지됐다."
+     },
+     {
+      "signal_id": "S1",
+      "headline": "Mastercard 비중 20.0%로 한도 근접(순매도 과정에서 비중 상승)",
+      "assumption_ids": [
+       "A2"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "Mastercard도 매매 효과 -149,560,320달러로 순매도였다. 다른 종목을 더 많이 팔고 주가가 올라 비중이 오른 것이다(E22). 유출이 계속되면 같은 구조로 한도를 다시 넘을 수 있다. 다만 초과 폭이 아주 작고 분모 정의나 계좌 단위에 따라 결론이 바뀔 수 있어 확정 위반이 아닌 한도 근접으로 본다.",
+      "evidence_ids": [
+       "E7",
+       "E22"
+      ],
+      "redteam": "DOWNGRADE",
+      "redteam_note": "초과 폭이 아주 작다. 분모에 옵션 기초자산을 넣으면 한도 이내가 되고, 13F는 계좌를 합친 수치다. 그래서 확정 위반이 아니라 한도 근접으로 하향했다."
+     }
+    ],
+    "discarded": [],
+    "ddq_questions": [
+     {
+      "assumption_id": "A4",
+      "question": "2026년 상반기 대규모 순매도의 원인은 무엇입니까? 상환 규모, 상환을 요청한 투자자 유형, 남은 AUM 전망을 알려 주십시오.",
+      "reason": "두 분기 연속 순매매 비율이 -15.8%, -16.5%였고 보유액이 크게 줄었습니다(E21)."
+     },
+     {
+      "assumption_id": "A5",
+      "question": "Salesforce 콜옵션의 목적은 무엇입니까? 이 옵션을 담은 계좌와 당사 위탁 계좌 포함 여부, 앞으로 옵션을 쓸 계획을 알려 주십시오.",
+      "reason": "2026-03-31부터 옵션 행이 새로 공시됐습니다. 가이드라인은 옵션을 금지합니다(E7)."
+     },
+     {
+      "assumption_id": "A6",
+      "question": "차입·레버리지 정책, 장외파생과 공매도 사용 여부, 매도 옵션(커버드콜 등) 포지션 여부, 펀드 약관상 제한 조항을 알려 주십시오.",
+      "reason": "13F는 롱 포지션만 공개하므로 매도 옵션이나 공매도를 확인할 수 없습니다(E23)."
+     },
+     {
+      "assumption_id": "A2",
+      "question": "위탁 계좌 기준 Mastercard 비중이 얼마입니까? 상환에 따른 매도 중에 단일 종목 한도를 어떻게 관리합니까?",
+      "reason": "13F 기준 비중이 20.0%로 한도에 붙어 있습니다. 직전 분기도 18.6%였습니다(E7, E22)."
+     },
+     {
+      "assumption_id": "A3",
+      "question": "2025년 하반기부터 2026년 1분기까지 회전율이 높았던 이유는 무엇입니까? 상환 대응 매도와 운용 판단에 따른 교체를 나누어 설명해 주십시오.",
+      "reason": "세 분기 연환산 회전율이 20.8%, 25.5%, 25.1%로 기준 20%를 넘었습니다(E21)."
+     },
+     {
+      "assumption_id": "A9",
+      "question": "창업자 은퇴 이후 승계 구조, 핵심 PM의 재직 기간과 지분, 최근 인력 이탈, 투자 철학 문서 변경 여부를 알려 주십시오.",
+      "reason": "공개 자료로 확인할 수 없습니다. 대규모 유출과 옵션 사용 시작이 같은 시기에 나타나 조직 변화 여부를 확인해야 합니다(E21)."
+     }
+    ]
+   }
+  },
+  {
+   "t": 125.06,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_brief",
+   "ok": true,
+   "ms": 40,
+   "output": {
+    "accepted": true,
+    "grounding": {
+     "numbers_checked": 38,
+     "numbers_unmatched": 0,
+     "pass": true
+    }
+   }
+  },
+  {
+   "t": 127.97,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "최종 브리프를 '선정 재검토(REVIEW)' 권고로 제출했고, 정상 접수됐으며 문장 속 숫자 대조에서도 불일치가 없었습니다."
+  },
+  {
+   "t": 127.98,
+   "agent": "investigator",
+   "kind": "usage",
+   "turns": 2,
+   "duration_ms": 36159,
+   "cost_usd_list_price": 0.3788304,
+   "input_tokens": 6,
+   "output_tokens": 4207,
+   "cache_read_input_tokens": 36595,
+   "cache_creation_input_tokens": 12066,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 127.98,
+   "agent": "investigator",
+   "kind": "session_end",
+   "calls": 2
+  },
+  {
+   "t": 128.26,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "done",
+   "title": "완료"
+  }
+ ]
+}
