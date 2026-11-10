@@ -79,9 +79,15 @@ def get_firm_profile(client: SecClient, crd: int, has_disclosures: bool | None =
     brochures = (c.get("brochures") or {}).get("brochuredetails") or []
     brochure_dates = sorted(filter(None, (_iso(b.get("dateSubmitted")) for b in brochures)))
     flags = c.get("orgScopeStatusFlags", {})
+    name = basic.get("firmName", "")
+    if has_disclosures is None and name:
+        # 상세 응답에는 징계·분쟁 공시 여부가 없다 → 검색 응답(firm_ia_disclosure_fl)에서 같은 CRD를 찾아 채운다.
+        match = next((h for h in search_firms(client, name, n=10) if h.crd == crd), None)
+        if match is not None:
+            has_disclosures = match.has_disclosures
     return FirmProfile(
         crd=crd,
-        name=basic.get("firmName", ""),
+        name=name,
         scope=basic.get("iaScope", ""),
         sec_registered=flags.get("isSECRegistered") == "Y",
         registration=c.get("registrationStatus", []),
