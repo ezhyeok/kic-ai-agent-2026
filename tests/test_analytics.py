@@ -86,3 +86,13 @@ def test_select_quarter_filings_groups_amendments():
     assert list(q) == ["2026-06-30", "2026-03-31"]
     assert q["2026-06-30"]["original"].accession == "a-2"
     assert [f.accession for f in q["2026-06-30"]["amendments"]] == ["a-3"]
+
+
+def test_split_adjusted_decomposition_is_not_a_buy(q1, q2):
+    c = compare(q1, q2)
+    beta = position_detail(c, "BETA INC")
+    # 분할 보정: 20,000주@100 → 40,000주@50 기준, 실제 주식 수 변화 0 → 매매효과 0, 가치 변화는 전부 주가효과
+    assert beta["split_adjusted"] is True
+    assert beta["trade_effect_usd"] == pytest.approx(0)
+    assert beta["price_effect_usd"] == pytest.approx(2_100_000 - 2_000_000)
+    assert c["identity_residual_usd"] == pytest.approx(0, abs=1e-6)

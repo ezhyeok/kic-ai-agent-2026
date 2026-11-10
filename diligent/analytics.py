@@ -108,11 +108,15 @@ def compare(h_old: Holdings, h_new: Holdings, top_k: int = 15) -> dict:
         vb = pb.value_usd if pb else 0.0
         sa = pa.shares if pa else 0.0
         sb = pb.shares if pb else 0.0
+        split = _split_guess(sa, sb, pa.price if pa else None, pb.price if pb else None)
         if pa and pb and pa.price is not None and pb.price is not None:
-            price_eff = sa * (pb.price - pa.price)
-            trade_eff = (sb - sa) * pb.price
-            buys += max(0.0, sb - sa) * pb.price
-            sells += max(0.0, sa - sb) * pb.price
+            # 분할 의심 시 직전 분기 주식 수·가격을 분할 기준으로 보정 (s·p = V 는 그대로)
+            sa_adj = sa * split if split else sa
+            pa_adj = pa.price / split if split else pa.price
+            price_eff = sa_adj * (pb.price - pa_adj)
+            trade_eff = (sb - sa_adj) * pb.price
+            buys += max(0.0, sb - sa_adj) * pb.price
+            sells += max(0.0, sa_adj - sb) * pb.price
             status = "held"
         elif pb:
             price_eff, trade_eff = 0.0, vb
@@ -138,7 +142,8 @@ def compare(h_old: Holdings, h_new: Holdings, top_k: int = 15) -> dict:
                 "shares_new": sb,
                 "price_effect_usd": price_eff,
                 "trade_effect_usd": trade_eff,
-                "split_ratio_guess": _split_guess(sa, sb, pa.price if pa else None, pb.price if pb else None),
+                "split_ratio_guess": split,
+                "split_adjusted": bool(split),
             }
         )
     m_old, m_new = portfolio_metrics(h_old), portfolio_metrics(h_new)
