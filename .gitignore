@@ -7,3 +7,5 @@ data/cache/
 
 # 대회 분석 자료(전략 메모 포함) — 본선에서 심사위원에게 저장소가 공개되므로 커밋하지 않음
 KIC_AI_Agent_*.zip
+runs/
+data/agent_cwd/
