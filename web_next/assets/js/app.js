@@ -1,0 +1,148 @@
+// 앱 뼈대: 주소(해시) 라우팅, 실행 목록·실행 문서 불러오기, 실시간 구독, 근거 서랍, 담당자 검토 상태.
+// 각 화면은 views/ 아래 모듈이 그리고, 여기서는 ctx 로 필요한 동작만 넘겨준다.
+import { html, render, useState, useEffect, useRef, useMemo, useCallback } from './lib.js';
+import * as api from './api.js';
+import { buildModel } from './model.js';
+import { parseHash, runPath } from './routes.js';
+import { Shell } from './views/shell.js';
+import { Home } from './views/home.js';
+import { NewRun } from './views/newrun.js';
+import { RunView } from './views/run.js';
+import { EvidenceDrawer } from './views/evidence.js';
+
+/** 다른 화면에서 건너온 자리(신호 카드, 가정 줄, 질문)를 찾아 화면에 올리고 잠깐 짚어 준다.
+ *  탭이 막 바뀐 뒤라 아직 그려지지 않았을 수 있어 잠시 기다리며 찾는다. 접힌 묶음 안에 있으면 펼친다. */
+function revealAnchor(id, tries = 30) {
+  const el = document.getElementById(id);
+  if (!el) { if (tries > 0) setTimeout(() => revealAnchor(id, tries - 1), 40); return; }
+  for (let p = el.parentElement; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+  el.scrollIntoView({ block: 'start', behavior: 'auto' });
+  el.classList.remove('is-flash');
+  void el.offsetWidth;                                   // 같은 자리를 다시 짚을 때도 움직임이 다시 시작되게
+  el.classList.add('is-flash');
+  setTimeout(() => el.classList.remove('is-flash'), 1900);
+}
+
+function App() {
+  const [route, setRoute] = useState(parseHash());
+  const [runs, setRuns] = useState(null);          // null = 불러오는 중
+  const [doc, setDoc] = useState(null);            // 현재 실행 문서
+  const [loadError, setLoadError] = useState(null);
+  const [evidenceId, setEvidenceId] = useState(null);
+  const [review, setReview] = useState({});
+  const [toast, setToast] = useState(null);
+  const [anchor, setAnchor] = useState(null);      // { id, seq } 탭을 옮기며 가리킨 자리
+  const stopFollow = useRef(null);
+  const docRef = useRef(null);
+  docRef.current = doc;
+
+  useEffect(() => {
+    const on = () => setRoute(parseHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+
+  const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])), []);
+  useEffect(() => { refreshRuns(); }, []);
+
+  const notify = useCallback((text, tone = 'neutral') => {
+    setToast({ text, tone, at: Date.now() });
+    setTimeout(() => setToast(t => (t && Date.now() - t.at >= 2600 ? null : t)), 2700);
+  }, []);
+
+  // 실행 불러오기 + 실행 중이면 실시간 구독
+  const runId = route.name === 'run' ? route.id : null;
+  useEffect(() => {
+    if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; }
+    setEvidenceId(null);
+    setAnchor(null);
+    if (!runId) { setDoc(null); setLoadError(null); return; }
+    let alive = true;
+    setDoc(d => (d?.result?.run_id === runId ? d : null));
+    setLoadError(null);
+    const load = () => api.getRun(runId).then(d => {
+      if (!alive) return;
+      setReview(JSON.parse(JSON.stringify(d.review || {})));
+      if (d.result.status !== 'running') { setDoc(d); return; }
+      const events = [];
+      setDoc({ ...d, events });
+      let scheduled = false;
+      stopFollow.current = api.followRun(runId, {
+        onEvent: e => {
+          events.push(e);
+          if (scheduled) return;                       // 한 화면 갱신에 여러 이벤트를 묶는다
+          scheduled = true;
+          requestAnimationFrame(() => { scheduled = false; if (alive) setDoc(prev => ({ ...prev, events: events.slice() })); });
+        },
+        onEnd: () => { stopFollow.current = null; if (alive) { load(); refreshRuns(); } },
+      });
+    }).catch(err => { if (alive) setLoadError(err.message || '실행을 불러오지 못했습니다'); });
+    load();
+    return () => { alive = false; if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; } };
+  }, [runId]);
+
+  const model = useMemo(() => (doc ? buildModel(doc) : null), [doc]);
+
+  // 가리킨 자리로 이동(탭이 그려진 뒤)
+  useEffect(() => { if (anchor?.id) revealAnchor(anchor.id); }, [anchor]);
+
+  const ctx = useMemo(() => ({
+    route, runs, refreshRuns, notify, anchor,
+    go: path => { location.hash = path; },
+    openRun: (id, tab) => { location.hash = runPath(id, tab); },
+    /** 탭을 바꾼다. anchorId 를 주면 그 탭 안의 해당 자리(sig-S2, asm-A3, q-A3)로 이동해 잠깐 짚어 준다. */
+    setTab: (tab, anchorId) => {
+      if (!runId) return;
+      location.hash = runPath(runId, tab);
+      setAnchor(anchorId ? { id: anchorId, seq: Date.now() } : null);
+    },
+    openEvidence: id => setEvidenceId(id),
+    closeEvidence: () => setEvidenceId(null),
+    review,
+    setDecision: (signalId, patch) => setReview(r => ({ ...r, [signalId]: { ...(r[signalId] || {}), ...patch } })),
+    /** 담당자 검토를 저장한다. 저장했으면 true, 저장할 것이 없거나 실패했으면 false 로 끝난다(오류를 던지지 않는다). */
+    saveReview: async () => {
+      if (!runId) return false;
+      const saved = docRef.current?.review || {};
+      const payload = {};
+      for (const [signalId, d] of Object.entries(review)) {
+        const decision = d?.decision === 'approve' || d?.decision === 'reject' ? d.decision : null;
+        const memo = String(d?.memo || '').trim();
+        if (decision) payload[signalId] = { decision, memo };
+        // 결정을 거뒀으면 결정 없이 메모만 보낸다. 저장돼 있던 결정도 이것으로 지워진다.
+        else if (memo || saved[signalId]?.decision || saved[signalId]?.memo) payload[signalId] = { memo };
+      }
+      if (!Object.keys(payload).length) { notify('저장할 검토 내용이 없습니다'); return false; }
+      try {
+        await api.saveReview(runId, payload);
+        const at = new Date().toISOString();
+        setDoc(d => (d && d.result?.run_id === runId
+          ? { ...d, review: { ...(d.review || {}), ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, { ...v, at }])) } } : d));
+        notify('검토 내용을 저장했습니다', 'good');
+        return true;
+      } catch (e) {
+        notify(typeof e?.status === 'number' && e.message ? e.message : '검토 내용을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.', 'bad');
+        return false;
+      }
+    },
+    startRun: async payload => {
+      const r = await api.startRun(payload);
+      await refreshRuns();
+      location.hash = runPath(r.run_id, 'activity');
+      return r;
+    },
+  }), [route, runs, review, runId, anchor]);
+
+  let page;
+  if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;
+  else if (route.name === 'new') page = html`<${NewRun} ctx=${ctx} />`;
+  else page = html`<${RunView} m=${model} tab=${route.tab} error=${loadError} ctx=${ctx} />`;
+
+  const evidence = evidenceId && model ? model.evidence[evidenceId] : null;
+  return html`
+    <${Shell} ctx=${ctx} currentRunId=${runId}>${page}<//>
+    <${EvidenceDrawer} e=${evidence} missingId=${evidenceId && !evidence ? evidenceId : null} m=${model} ctx=${ctx} />
+    ${toast && html`<div class=${'toast tone-' + toast.tone} role="status">${toast.text}</div>`}`;
+}
+
+render(html`<${App} />`, document.getElementById('app'));

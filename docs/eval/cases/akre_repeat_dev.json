@@ -1,0 +1,33 @@
+{
+ "name": "akre_repeat_dev",
+ "description": "개발 중 같은 입력(Akre, 최신 공시)으로 돌린 실데이터 실행 6건. 실행 사이에 코드가 바뀌었다.",
+ "defaults": {
+  "source": "sec",
+  "manager": "Akre Capital Management",
+  "thesis_file": "examples/akre_thesis_hypothetical.txt",
+  "mandate": {
+   "max_position_weight": 0.2,
+   "allow_options": false
+  }
+ },
+ "cases": [
+  {
+   "id": "r1"
+  },
+  {
+   "id": "r2"
+  },
+  {
+   "id": "r3"
+  },
+  {
+   "id": "r4"
+  },
+  {
+   "id": "r5"
+  },
+  {
+   "id": "r6"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+/* 차트 */
+.spark { display: block; overflow: visible; }
+.spark-threshold { stroke: var(--n-400); stroke-width: 1; stroke-dasharray: 3 3; }
+/* 세로 막대: 놓인 칸의 너비에 맞춰 그리므로 글자 크기는 어디서나 10.5px 이다. 글자 뒤의 바탕색 테두리는 선과 겹칠 때 읽히게 한다. */
+.bars-wrap { min-width: 0; }
+.bars { display: block; overflow: visible; }
+.bars-zero { stroke: var(--n-300); stroke-width: 1; }
+.bars-threshold { stroke: var(--n-500); stroke-width: 1; stroke-dasharray: 4 3; }
+.bars-band { fill: var(--viz-band); }
+.bars-band-edge { stroke: var(--n-300); stroke-width: 1; stroke-dasharray: 2 3; }
+.bars text { font-size: 10.5px; paint-order: stroke; stroke: var(--chart-bg, var(--surface)); stroke-width: 3px; stroke-linejoin: round; }
+.bars-threshold-label { fill: var(--text-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.bars-label { fill: var(--text-3); }
+.bars-value { fill: var(--text-2); font-variant-numeric: tabular-nums; }
+.bars-value.is-last { fill: var(--text); font-weight: 700; }
+/* 범례 조각: 기준선(점선), 기준 범위(띠) */
+.chart-key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.chart-key i { flex: none; width: 14px; border-top: 1px dashed var(--n-500); }
+.chart-key i.is-band { height: 8px; border: 0; border-radius: 2px; background: var(--viz-band); box-shadow: inset 0 0 0 1px var(--n-200); }
+.chart-empty { color: var(--text-3); font-size: var(--fs-12); padding: var(--s-4) 0; }
+.bullet { display: block; overflow: visible; }
+.bullet-track { fill: var(--n-150); }
+.bullet-ok { fill: var(--good-border); }
+.bullet-threshold { stroke: var(--n-700); stroke-width: 1.5; }
+.splitbar { display: flex; flex-direction: column; gap: 8px; }
+.splitbar-row { display: grid; grid-template-columns: 92px 1fr 110px; gap: 12px; align-items: center; font-size: var(--fs-13); }
+.splitbar-label { color: var(--text-2); }
+.splitbar-track { position: relative; height: 12px; background: var(--n-100); border-radius: 6px; }
+.splitbar-zero { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--n-400); }
+.splitbar-fill { position: absolute; top: 0; bottom: 0; min-width: 2px; }
+.splitbar-fill.pos { left: 50%; border-radius: 0 6px 6px 0; }
+.splitbar-fill.neg { right: 50%; border-radius: 6px 0 0 6px; }
+.splitbar-value { text-align: right; font-weight: 600; }
+.segbar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.segbar-track { display: flex; gap: 2px; border-radius: 999px; overflow: hidden; }
+.segbar-track span { min-width: 6px; }
+.segbar-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-12); color: var(--text-2); }
+.segbar-key { display: inline-flex; align-items: center; gap: 5px; }
+.segbar-key b { color: var(--text); font-weight: 700; }
+.weightbar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--n-100); overflow: hidden; vertical-align: middle; }
+.weightbar span { display: block; height: 100%; border-radius: 3px; }

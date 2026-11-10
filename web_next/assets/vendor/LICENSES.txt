@@ -1,0 +1,1 @@
+htm 3.1.1 (Apache-2.0, https://github.com/developit/htm) + Preact (MIT, https://github.com/preactjs/preact), standalone ES module build from https://unpkg.com/htm@3.1.1/preact/standalone.module.js

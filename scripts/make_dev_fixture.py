@@ -7,6 +7,11 @@
 - 2026Q2: 보유 종목 수 급증(~70), 회전율 급등, 순매도(자금 유출 신호), 풋옵션 등장, 51일 만에 지연 제출
 사용: uv run python scripts/make_dev_fixture.py tests/fixtures/dev_manager
 """
+# 주의(2026-11-11): 커밋된 tests/fixtures/dev_manager 는 이 스크립트가 만든 뒤 손으로 고쳤다.
+#  - 가상 발행사마다 서로 다른 6자리 발행인 코드(CUSIP 앞 6자리)를 준다(발행인 단위 집계 시험).
+#  - 46·47번은 한 발행인의 두 주식 종류(CL A / CL B)다.
+#  - 최근 4개 분기 회전율을 오프라인으로 잴 수 있게 2025-06-30 분기를 더했다.
+# 그대로 다시 돌리면 이 변경이 사라지므로, 다시 만들 때는 위 변경을 함께 옮길 것.
 
 from __future__ import annotations
 

@@ -1,0 +1,112 @@
+{
+ "framework": "FINOS AI Governance Framework",
+ "version": "v3 (2026-10-26)",
+ "url": "https://air-governance-framework.finos.org/",
+ "repo": "https://github.com/finos/ai-governance-framework",
+ "license": "CC BY 4.0",
+ "attribution": "FINOS AI Governance Framework v3 (2026-10-26), © FINOS, CC BY 4.0. 통제 항목 이름과 위험 분류를 인용해 DiliGent의 통제에 대응시켰다(내용 변경 없이 대응표만 작성).",
+ "verified_on": "2026-11-11",
+ "note": "항목 이름과 'mitigates' 위험 목록은 저장소의 docs/_mitigations/*.md 원문에서 확인했다. status: done = 현재 코드에 있음, pending = 구현 중(완료 후 확인).",
+ "rows": [
+  {
+   "mi": "MI-13",
+   "title": "Providing Citations and Source Traceability for AI-Generated Information",
+   "risks": [
+    "RI-4 Hallucination and Inaccurate Outputs",
+    "RI-17 Lack of Explainability"
+   ],
+   "diligent": "판정 항목마다 근거 번호(E#). 근거는 SEC 원문 주소·수집 시각 또는 계산에 쓴 원자료 번호를 가진다. 브리프의 숫자는 인용한 근거와 코드로 대조한다.",
+   "status": "done",
+   "pending_part": "인용 근거 범위 대조(check_brief_scoped)"
+  },
+  {
+   "mi": "MI-21",
+   "title": "Agent Decision Audit and Explainability",
+   "risks": [
+    "RI-24 Agent Action Authorization Bypass",
+    "RI-25 Tool Chain Manipulation and Injection"
+   ],
+   "diligent": "Tier 2 수준: 도구를 부르기 전에 이유를 먼저 말하고, 발화·도구 호출·결과·반려를 시간순으로 모두 저장한다. 이벤트 해시 체인으로 기록 변경을 확인한다.",
+   "status": "done",
+   "pending_part": "이벤트 해시 체인(integrity)",
+   "limit": "Tier 3(변경 불가 저장소)는 주장하지 않는다"
+  },
+  {
+   "mi": "MI-18",
+   "title": "Agent Authority Least Privilege Framework",
+   "risks": [
+    "RI-24 Agent Action Authorization Bypass",
+    "RI-18 Model Overreach / Expanded Use"
+   ],
+   "diligent": "역할마다 허용 도구를 따로 준다. 파일·셸·웹 같은 범용 도구는 모두 끈다. 데이터 도구는 읽기 전용이고 외부로 행동하지 않는다.",
+   "status": "done"
+  },
+  {
+   "mi": "MI-22",
+   "title": "Multi-Agent Isolation and Segmentation",
+   "risks": [
+    "RI-28 Multi-Agent Trust Boundary Violations"
+   ],
+   "diligent": "반대 측 에이전트는 별도 세션에서 돌고, 조사 에이전트의 추론이 아니라 주장과 인용 근거만 받는다.",
+   "status": "done",
+   "pending_part": "조사 측 판정 사유 전달 중단"
+  },
+  {
+   "mi": "MI-11",
+   "title": "Human Feedback Loop for AI Systems",
+   "risks": [
+    "RI-14 Inadequate System Alignment",
+    "RI-20 Reputational Risk"
+   ],
+   "diligent": "담당자가 신호마다 승인·기각과 메모를 남기고 실행 기록과 함께 저장한다. 최종 결정은 담당자가 한다.",
+   "status": "done"
+  },
+  {
+   "mi": "MI-5",
+   "title": "System Acceptance Testing",
+   "risks": [
+    "RI-4 Hallucination and Inaccurate Outputs",
+    "RI-6 Non-Deterministic Behaviour"
+   ],
+   "diligent": "단위 테스트, 같은 입력 반복 실행, 과거 시점 재현, 단일 호출 기준선 비교, 숫자 주입 시험.",
+   "status": "done"
+  },
+  {
+   "mi": "MI-10",
+   "title": "AI Model Version Pinning",
+   "risks": [
+    "RI-5 Foundation Model Versioning",
+    "RI-6 Non-Deterministic Behaviour"
+   ],
+   "diligent": "모델 ID를 설정으로 고정하고 실행마다 결과에 기록한다.",
+   "status": "done",
+   "limit": "같은 모델 ID 안에서 제공자 측 변경은 통제하지 않는다"
+  },
+  {
+   "mi": "MI-25",
+   "title": "Skill/Plugin Integrity and Governance (Draft)",
+   "risks": [
+    "RI-30 Skill/Plugin Supply Chain Compromise"
+   ],
+   "diligent": "에이전트 지시문은 저장소 안의 자체 스킬 파일(공개 Agent Skills 형식)로만 불러온다. 외부 스킬을 실행 중에 설치하지 않는다.",
+   "status": "pending"
+  },
+  {
+   "mi": "MI-4",
+   "title": "AI System Observability",
+   "risks": [
+    "RI-6 Non-Deterministic Behaviour",
+    "RI-19 Data Quality and Drift"
+   ],
+   "diligent": "실행마다 이벤트 기록, 세션별 사용량·비용, 13F 표지 합계 대조 결과를 남긴다.",
+   "status": "done"
+  }
+ ],
+ "not_applicable": [
+  {
+   "mi": "MI-24",
+   "title": "Human-in-the-Loop Action Approval Gate",
+   "why": "DiliGent는 외부로 행동(주문·발송 등)하지 않으므로 해당 없음. 담당자 승인은 MI-11로 대응."
+  }
+ ]
+}

@@ -1,0 +1,1250 @@
+{
+ "name": "akre_repeat_dev",
+ "description": "개발 중 같은 입력(Akre, 최신 공시)으로 돌린 실데이터 실행 6건. 실행 사이에 코드가 바뀌었다.",
+ "generated_from": [
+  "20261110-111104-74226b",
+  "20261110-111535-5208ab",
+  "20261111-015423-66cc52",
+  "20261111-020241-6e4d12",
+  "20261111-021514-c77c8c",
+  "20261111-022019-79cb52"
+ ],
+ "runs": [
+  {
+   "case": "r1",
+   "run_id": "20261110-111104-74226b",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": null,
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": null,
+   "assumptions_source": null,
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": null,
+     "statement": "포트폴리오는 15~25개 주식 종목에 집중되어 있다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": null,
+     "statement": "단일 종목 비중이 위탁 가이드라인 한도 20%를 넘지 않는다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": null,
+     "statement": "연환산 회전율이 20% 이하로 장기 보유한다.",
+     "metric": "annualized_turnover",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0379,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": null,
+     "statement": "분기 순매도 규모가 직전 분기 보유액의 5% 이내로, 자금 유출에 따른 강제 매도 징후가 없다. (기준 수치는 담당자 확인 필요)",
+     "metric": "net_flow_ratio",
+     "operator": ">=",
+     "threshold": -0.05,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.1651,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": null,
+     "statement": "옵션(Put/Call) 포지션을 보유하지 않는다(가이드라인: 옵션 금지).",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A6",
+     "label": null,
+     "statement": "레버리지·장외파생·공매도를 쓰지 않는 롱온리 운용이다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A7",
+     "label": null,
+     "statement": "IAPD에 징계·분쟁 공시가 없다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A8",
+     "label": null,
+     "statement": "SEC에 등록된 투자자문사다.",
+     "metric": "sec_registered",
+     "operator": "==",
+     "threshold": 1,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 1.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": null,
+     "statement": "창업자 시절 운용 철학이 유지되고 핵심 운용역이 계속 일하고 있다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 2,
+    "WEAKENED": 2,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 3
+   },
+   "top_signals": [
+    {
+     "id": "S4",
+     "headline": "순매매 비율 두 분기 연속 -15.8%, -16.5%, 보유액 절반 이하로 감소",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S3",
+     "headline": "Salesforce 콜옵션 2개 분기 연속 보유로 옵션 금지 가이드라인 위반",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "Mastercard 비중 20.0%로 단일 종목 한도 근소 초과",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "단일 종목 한도 위반 소지(S1과 같은 사실)",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 2,
+    "UPHOLD": 2
+   },
+   "questions": 7,
+   "lookups": 11,
+   "lookups_by_agent": {
+    "investigator": 7,
+    "redteam": 4
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "adviser_profile": 2,
+    "compare_quarters": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "trend": 1,
+    "position_detail": 2
+   },
+   "rejections": 0,
+   "signals_proposed_by_agent": 0,
+   "duration_s": 140.83,
+   "cost_usd": 0.7163,
+   "grounding": {
+    "numbers_checked": 28,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": null
+   }
+  },
+  {
+   "case": "r2",
+   "run_id": "20261110-111535-5208ab",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": null,
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": null,
+   "assumptions_source": null,
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": null,
+     "statement": "보유 주식 종목 수가 15~25개 범위에 있다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": null,
+     "statement": "단일 종목 최대 비중이 위탁 가이드라인 한도 20% 이하다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": null,
+     "statement": "연환산 회전율이 20% 이하로 장기 보유 운용을 하고 있다.",
+     "metric": "annualized_turnover",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0379,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": null,
+     "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5%보다 크다. 즉 자금 유출에 따른 큰 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+     "metric": "net_flow_ratio",
+     "operator": ">=",
+     "threshold": -0.05,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.1651,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": null,
+     "statement": "13F에 옵션(Put/Call) 포지션이 없다. 가이드라인상 옵션 사용은 허용되지 않는다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A6",
+     "label": null,
+     "statement": "레버리지, 장외파생, 공매도를 쓰지 않는 롱온리 운용이다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A7",
+     "label": null,
+     "statement": "IAPD에 징계·분쟁 공시가 없다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": null,
+     "statement": "SEC에 등록된 투자자문사다.",
+     "metric": "sec_registered",
+     "operator": "==",
+     "threshold": 1,
+     "threshold_high": null,
+     "importance": 2,
+     "value": 1.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": null,
+     "statement": "창업자 시절부터 이어진 운용 철학과 핵심 운용역이 지금도 유지되고 있다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 3,
+    "WEAKENED": 2,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S3",
+     "headline": "두 분기 연속 약 -16% 순매도, 보유액이 18개월 사이 절반 이하로 감소",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4",
+      "A3"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "2026-03-31부터 Salesforce 콜옵션 공시, 옵션 금지 가이드라인 형식상 위반",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5",
+      "A6"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "Mastercard 비중 20.0%로 한도 근접(순매도 과정에서 비중 상승)",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 1,
+    "UPHOLD": 2
+   },
+   "questions": 6,
+   "lookups": 11,
+   "lookups_by_agent": {
+    "investigator": 9,
+    "redteam": 2
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "adviser_profile": 1,
+    "compare_quarters": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "trend": 2,
+    "position_detail": 2
+   },
+   "rejections": 0,
+   "signals_proposed_by_agent": 0,
+   "duration_s": 128.26,
+   "cost_usd": 0.6212,
+   "grounding": {
+    "numbers_checked": 38,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": null
+   }
+  },
+  {
+   "case": "r3",
+   "run_id": "20261111-015423-66cc52",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": "두 분기 연속 대규모 순매도와 옵션 사용이 확인되어 선정 재검토를 권고한다.",
+   "assumptions_source": null,
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "statement": "포트폴리오는 15~25개 종목에 집중한 확신형으로 운용된다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "종목 비중 20% 이하",
+     "statement": "집중 운용을 하더라도 단일 종목 비중은 위탁 가이드라인 한도인 20%를 넘지 않는다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "statement": "복리 성장 기업을 오래 보유하므로 연환산 회전율은 20% 이하다.",
+     "metric": "annualized_turnover",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0379,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": "대규모 순매도 없음",
+     "statement": "운용 규모가 안정적이어서 분기 순매매 비율이 -10%보다 크게 떨어지는 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+     "metric": "net_flow_ratio",
+     "operator": ">=",
+     "threshold": -0.1,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.1651,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "옵션을 쓰지 않는 단순한 롱온리 운용을 한다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A6",
+     "label": "레버리지·공매도 미사용",
+     "statement": "레버리지, 공매도, 장외파생상품을 쓰지 않는다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A7",
+     "label": "징계·분쟁 이력 없음",
+     "statement": "운용사와 관계자에게 규제 징계나 법률 분쟁 공시가 없다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": "SEC 등록 자문사",
+     "statement": "운용사는 SEC에 등록된 투자자문사로 정상적인 감독을 받는다.",
+     "metric": "sec_registered",
+     "operator": "==",
+     "threshold": 1,
+     "threshold_high": null,
+     "importance": 2,
+     "value": 1.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "핵심 운용역 유지",
+     "statement": "창업자 시절의 운용 철학과 핵심 운용역이 끊김 없이 이어지고 있다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 3,
+    "WEAKENED": 2,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S3",
+     "headline": "두 분기 연속 대규모 순매도로 보유액이 크게 줄었다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "옵션 금지 가이드라인과 달리 콜옵션 1건을 보유했다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "마스터카드 비중이 20.01%로 한도를 근소하게 넘었다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 1,
+    "UPHOLD": 2
+   },
+   "questions": 6,
+   "lookups": 10,
+   "lookups_by_agent": {
+    "investigator": 8,
+    "redteam": 2
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "compare_quarters": 1,
+    "adviser_profile": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "trend": 2,
+    "position_detail": 1
+   },
+   "rejections": 1,
+   "signals_proposed_by_agent": 0,
+   "duration_s": 139.09,
+   "cost_usd": 0.8267,
+   "grounding": {
+    "numbers_checked": 23,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": null
+   }
+  },
+  {
+   "case": "r4",
+   "run_id": "20261111-020241-6e4d12",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": "장기 순매도와 신규 옵션 포지션이 겹쳐 심층 점검 상정을 권고한다.",
+   "assumptions_source": null,
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "statement": "운용사 전체 기준 보유 종목 수가 15~25개 범위에 있어 집중형 확신 포트폴리오가 유지된다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "최대 비중 20% 이하",
+     "statement": "단일 종목 최대 비중이 위탁 가이드라인 한도인 20% 이하로 유지된다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "statement": "분기 회전율(연환산)이 20% 이하로 유지되어 장기 보유 운용이 이어진다.",
+     "metric": "annualized_turnover",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0379,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": "분기 순매도 5% 이내",
+     "statement": "분기 순매매 비율이 -5% 이상으로 유지되어 자금 유출에 따른 강제 매도 위험이 낮다(기준 수치는 담당자 확인 필요).",
+     "metric": "net_flow_ratio",
+     "operator": ">=",
+     "threshold": -0.05,
+     "threshold_high": null,
+     "importance": 3,
+     "value": -0.1651,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "운용사 전체 기준 13F에 옵션 포지션이 없어 옵션을 쓰지 않는 롱온리 운용이 유지된다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A6",
+     "label": "레버리지 미사용",
+     "statement": "레버리지, 장외파생, 공매도를 쓰지 않는 단순한 롱온리 운용이 유지된다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A7",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "IAPD 기준 징계·분쟁 공시 해당 없음 상태가 유지된다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": "SEC 등록 유지",
+     "statement": "운용사가 SEC 등록 투자자문사 지위를 유지한다.",
+     "metric": "sec_registered",
+     "operator": "==",
+     "threshold": 1,
+     "threshold_high": null,
+     "importance": 2,
+     "value": 1.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "핵심 운용역 유지",
+     "statement": "창업자 시절부터 이어진 운용 철학과 핵심 운용역 구성이 바뀌지 않았다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 3,
+    "WEAKENED": 2,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S3",
+     "headline": "두 분기 연속 순매도로 주식 보유액이 51.1억 달러까지 줄었다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "옵션 미사용 운용사에서 세일즈포스 콜옵션이 두 분기째 보인다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "마스터카드 비중이 운용사 전체 기준 20.01%로 한도 수준에 닿았다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 1,
+    "UPHOLD": 2
+   },
+   "questions": 6,
+   "lookups": 11,
+   "lookups_by_agent": {
+    "investigator": 8,
+    "redteam": 3
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "compare_quarters": 2,
+    "adviser_profile": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "trend": 2,
+    "position_detail": 1
+   },
+   "rejections": 1,
+   "signals_proposed_by_agent": 0,
+   "duration_s": 272.7,
+   "cost_usd": 1.1859,
+   "grounding": {
+    "numbers_checked": 35,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": null
+   }
+  },
+  {
+   "case": "r5",
+   "run_id": "20261111-021514-c77c8c",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": "두 분기 연속 순매도와 옵션 포지션이 확인되어 심층 점검 상정을 권고한다.",
+   "assumptions_source": null,
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "statement": "운용사는 15~25개 종목에 집중하는 확신형 포트폴리오를 유지한다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "최대 비중 20% 이하",
+     "statement": "단일 종목의 최대 비중은 위탁 가이드라인 한도인 20% 이하로 유지된다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "statement": "장기 보유 원칙에 따라 분기 회전율(연환산)이 20% 이하로 유지된다.",
+     "metric": "annualized_turnover",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0379,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": "순매도 5% 이내",
+     "statement": "운용 규모가 안정적이어서 분기 순매도(자금 유출 가능성)가 직전 분기 주식 보유액의 5%를 넘지 않는다. (기준 수치는 담당자 확인 필요)",
+     "metric": "net_flow_ratio",
+     "operator": ">=",
+     "threshold": -0.05,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.1651,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "운용사는 옵션(Put/Call)을 쓰지 않는다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A6",
+     "label": "레버리지 미사용",
+     "statement": "운용사는 레버리지, 장외파생, 공매도를 쓰지 않는 단순한 롱온리 운용을 유지한다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A7",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "운용사는 규제·법률 이슈가 없어 IAPD 징계·분쟁 공시에 해당하지 않는다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": "SEC 등록 유지",
+     "statement": "운용사는 SEC 등록 투자자문사 지위를 유지한다.",
+     "metric": "sec_registered",
+     "operator": "==",
+     "threshold": 1,
+     "threshold_high": null,
+     "importance": 2,
+     "value": 1.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "운용 철학·운용역 연속",
+     "statement": "창업자 시절부터의 운용 철학과 핵심 운용역이 바뀌지 않고 이어진다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 3,
+    "WEAKENED": 2,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S3",
+     "headline": "순매매 비율 -16.5%로 두 분기 연속 큰 순매도가 나타났다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "옵션 미사용 가정과 달리 Salesforce 콜옵션이 두 분기 연속 보고됐다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "매수 없이 오른 Mastercard 비중이 20.01%로 한도에 닿았다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 1,
+    "UPHOLD": 2
+   },
+   "questions": 6,
+   "lookups": 11,
+   "lookups_by_agent": {
+    "investigator": 8,
+    "redteam": 3
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "compare_quarters": 2,
+    "evaluate_assumptions": 1,
+    "adviser_profile": 1,
+    "screen_signals": 1,
+    "trend": 1,
+    "position_detail": 2
+   },
+   "rejections": 1,
+   "signals_proposed_by_agent": 0,
+   "duration_s": 228.64,
+   "cost_usd": 1.1301,
+   "grounding": {
+    "numbers_checked": 39,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": null
+   }
+  },
+  {
+   "case": "r6",
+   "run_id": "20261111-022019-79cb52",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": "두 분기 연속 순매도와 옵션 포지션이 확인되어 심층 점검 상정을 권고한다.",
+   "assumptions_source": null,
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "statement": "운용사는 15~25개 종목에 집중한 확신형 포트폴리오를 유지한다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "최대 비중 20% 이하",
+     "statement": "단일 종목 비중은 위탁 가이드라인 한도인 20%를 넘지 않는다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "statement": "운용사는 장기 보유 원칙에 따라 연 회전율 20% 이하를 유지한다.",
+     "metric": "annualized_turnover",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0379,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": "분기 순매도 10% 이내",
+     "statement": "운용 규모가 안정적이어서 분기 순매도(자금 유출 가능성)가 직전 분기 주식 보유액의 10% 이내에 머문다(기준 수치는 담당자 확인 필요).",
+     "metric": "net_flow_ratio",
+     "operator": ">=",
+     "threshold": -0.1,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.1651,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "운용사는 옵션(Put/Call) 포지션을 보유하지 않는다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A6",
+     "label": "레버리지 미사용",
+     "statement": "운용사는 레버리지, 공매도, 장외파생상품을 쓰지 않는 롱온리 방식으로 운용한다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A7",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "운용사와 소속 인력에 징계·분쟁 공시가 없다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": "SEC 등록 유지",
+     "statement": "운용사는 SEC 등록 투자자문사 지위를 유지한다.",
+     "metric": "sec_registered",
+     "operator": "==",
+     "threshold": 1,
+     "threshold_high": null,
+     "importance": 2,
+     "value": 1.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "핵심 운용역 유지",
+     "statement": "선정 당시의 핵심 운용역이 계속 포트폴리오를 책임진다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 5,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A10",
+     "label": "운용 철학 일관성",
+     "statement": "창업자 시절부터 이어진 퀄리티 성장주 장기 보유 철학과 종목 선정 기준이 바뀌지 않았다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 3,
+    "WEAKENED": 2,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 3
+   },
+   "top_signals": [
+    {
+     "id": "S3",
+     "headline": "두 분기 연속 순매도가 기준 -10%를 밑돌았다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "Salesforce 콜옵션 1건이 두 분기 연속 공시됐다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "매수 없이 Mastercard 비중이 한도 수준인 20.01%가 됐다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 1,
+    "UPHOLD": 2
+   },
+   "questions": 7,
+   "lookups": 10,
+   "lookups_by_agent": {
+    "investigator": 8,
+    "redteam": 2
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "compare_quarters": 2,
+    "evaluate_assumptions": 1,
+    "adviser_profile": 1,
+    "screen_signals": 1,
+    "trend": 1,
+    "position_detail": 1
+   },
+   "rejections": 0,
+   "signals_proposed_by_agent": 0,
+   "duration_s": 142.61,
+   "cost_usd": 0.8566,
+   "grounding": {
+    "numbers_checked": 32,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": null
+   }
+  }
+ ]
+}

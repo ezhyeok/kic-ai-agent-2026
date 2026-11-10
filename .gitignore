@@ -12,3 +12,6 @@ data/agent_cwd/
 
 # Vercel 배포 폴더(화면 사본, 서버 주소가 든 설정, 프로젝트 연결 정보)
 deploy/vercel_site/
+
+# 기획서 미리보기(Tailscale 기기 전용 링크로 보는 작업본)
+deploy/preview/

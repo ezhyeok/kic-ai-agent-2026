@@ -1,0 +1,77 @@
+// 서버 API. 화면은 이 모듈만 통해 서버와 이야기한다.
+async function json(res) {
+  let body = null;
+  try { body = await res.json(); } catch { /* 본문 없음 */ }
+  if (!res.ok) {
+    const msg = typeof body?.detail === 'string' ? body.detail : `요청을 처리하지 못했습니다 (${res.status})`;
+    throw Object.assign(new Error(msg), { status: res.status });
+  }
+  return body;
+}
+
+/** 실행 목록. 같은 실행 번호가 두 번 오면(시연용 사본) 한 번만 남기고, 시연용 표시는 살린다. */
+export async function listRuns() {
+  const rows = await fetch('/api/runs').then(json);
+  const seen = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || !r.run_id) continue;
+    const prev = seen.get(r.run_id);
+    if (!prev) seen.set(r.run_id, { ...r });
+    else {
+      if (r.demo) prev.demo = true;
+      for (const k of ['headline', 'counts', 'duration_s', 'recommendation']) if (prev[k] == null && r[k] != null) prev[k] = r[k];
+    }
+  }
+  return [...seen.values()];
+}
+
+// 다시 보기: 주소에 ?replay=배속(예: ?replay=20)을 붙이면 저장된 실행을 방금 시작한 것처럼 실시간으로 다시 흘려 보낸다.
+// 모델을 다시 부르지 않으므로 비용이 들지 않는다(시연과 화면 점검용).
+export const REPLAY_SPEED = Number(new URLSearchParams(location.search).get('replay')) || 0;
+const replayDocs = new Map();   // 실행 번호 → 저장된 전체 문서(다시 보기가 끝나기 전까지)
+
+/** 저장된 실행 문서 그대로(다시 보기 주소에서도 '실행 중'으로 꾸미지 않는다). 소개 화면처럼 결과만 필요한 곳에서 쓴다. */
+export const getSavedRun = id => fetch(`/api/runs/${encodeURIComponent(id)}`).then(json);
+
+export async function getRun(id) {
+  const d = await getSavedRun(id);
+  if (!REPLAY_SPEED || d.result.status === 'running' || replayDocs.get(id) === 'done') return d;
+  replayDocs.set(id, d);
+  return { result: { run_id: id, status: 'running',
+    input: { ...d.result.input, synthetic: d.result.source?.synthetic, created_at: new Date().toISOString() } }, events: [] };
+}
+export const startRun = payload => fetch('/api/runs', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+}).then(json);
+
+/** 담당자 검토 저장. decisions: { 신호 번호: { decision: 'approve' | 'reject', memo } | { memo } }.
+ *  결정이 없는 항목에 decision: null 을 실어 보내지 않는다(무엇을 보낼지는 app.js 가 정한다). */
+export function saveReview(id, decisions) {
+  const clean = {};
+  for (const [signalId, d] of Object.entries(decisions || {})) {
+    if (!d || typeof d !== 'object') continue;
+    const entry = { memo: String(d.memo || '').trim() };
+    if (d.decision === 'approve' || d.decision === 'reject') entry.decision = d.decision;
+    clean[signalId] = entry;
+  }
+  return fetch(`/api/runs/${encodeURIComponent(id)}/review`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decisions: clean }),
+  }).then(json);
+}
+
+/** 실행 기록 실시간 구독. 연결이 끊기면 브라우저가 마지막 번호 다음부터 다시 받는다. 반환값을 호출하면 구독을 끝낸다. */
+export function followRun(id, { onEvent, onEnd, onError }) {
+  const saved = replayDocs.get(id);
+  if (REPLAY_SPEED && saved && saved !== 'done') {
+    const events = saved.events || [];
+    const timers = events.map(e => setTimeout(() => onEvent(e), ((e.t || 0) * 1000) / REPLAY_SPEED));
+    const last = events.at(-1)?.t || 0;
+    timers.push(setTimeout(() => { replayDocs.set(id, 'done'); onEnd && onEnd(); }, (last * 1000) / REPLAY_SPEED + 600));
+    return () => timers.forEach(clearTimeout);
+  }
+  const es = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
+  es.onmessage = m => { try { onEvent(JSON.parse(m.data)); } catch { /* 깨진 한 줄은 건너뜀 */ } };
+  es.addEventListener('end', () => { es.close(); onEnd && onEnd(); });
+  es.onerror = () => { onError && onError(); };
+  return () => es.close();
+}

@@ -1,0 +1,315 @@
+// 가정 점검: 선정 논리를 나눈 가정마다 두 가지 판단을 나란히 놓은 점수표.
+//  - 수치 점검: 코드가 공시 수치를 기준과 비교한 결과(a.check)
+//  - 최종 판정: 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론(a.final)
+// 둘은 다를 수 있다(예: 최신 분기는 기준 안이지만 앞선 분기들이 기준을 넘었다). 다르면 그 사실을 한 줄로 짚어 준다.
+import { html, cx, useState, useEffect, useMemo } from '../lib.js';
+import { Chip, EvidenceRefs, Empty, Icon, Skeleton, Segmented } from '../ui.js';
+import { Rich, plain } from '../rich.js';
+import { SegmentBar, BarSeries, BulletBar, ChartKey } from '../charts.js';
+import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS } from '../labels.js';
+import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, quarter, quarterShort, isNum, DASH } from '../format.js';
+
+/* ───────── 표기 도우미 ───────── */
+
+const TREND_KEYS = ['n_equity_positions', 'top10_weight', 'max_position_weight', 'annualized_turnover', 'net_flow_ratio', 'option_rows'];
+const TREND_WINDOW = 8;                       // 좁은 칸에서도 분기 이름이 읽히는 막대 수(2년)
+const IAPD_METRICS = new Set(['adv_disclosures', 'sec_registered']);
+const BULLET_UNITS = new Set(['pct', 'pct_signed', 'count', 'days']);
+const WORD_UNITS = new Set(['bool', 'yes']);    // 값이 숫자가 아니라 말(해당 없음, 등록됨)인 지표
+
+/** 지표 값 표기(모르는 지표는 숫자만) */
+const fmt = (a, v, precise = false) => metricValue(a.metricDef, v, { precise });
+
+/** 이 가정의 지표를 여러 분기에 걸쳐 본 값(모델의 분기 추이: 최대 종목 비중은 분기 비교 자료들에서 모아 채워져 있다). */
+function trendSeries(m, a) {
+  if (!a.measurable || !TREND_KEYS.includes(a.metric) || !Array.isArray(m.trend)) return null;
+  const until = m.focus?.period_new;                    // 점검한 분기 뒤의 값은 넣지 않는다(마지막 막대 = 측정값)
+  const points = m.trend.filter(r => r?.period && isNum(r[a.metric]) && (!until || r.period <= until))
+    .map(r => ({ period: r.period, value: r[a.metric] }))
+    .sort((x, y) => (x.period < y.period ? -1 : x.period > y.period ? 1 : 0));
+  if (points.length < 2) return null;
+  return { points: points.slice(-TREND_WINDOW), evidenceId: m.trendEvidenceId };
+}
+
+/** 추이 차트에 그을 기준: 한쪽 기준은 점선, 범위 기준(15~25개)은 띠 */
+function trendMark(a) {
+  const { operator: op, threshold: t, threshold_high: hi } = a;
+  if (!isNum(t)) return null;
+  if (op === 'between' && isNum(hi)) return { band: { low: t, high: hi }, key: `기준 ${criterionText(a)}` };
+  if (op === '<=' || op === '>=') return { line: { value: t }, key: `기준 ${fmt(a, t)}` };
+  return null;
+}
+
+/** 수치 점검만 보면 나왔을 상태. 최종 판정이 이와 다르면 조사에서 수치 밖의 사정이 반영된 것이다. */
+const EXPECTED = { PASS: 'HOLDS', FAIL: 'BROKEN', NOT_MEASURABLE: 'UNVERIFIABLE' };
+
+/** 수치 점검과 최종 판정이 다를 때 그 차이를 짚는 한 줄(같으면 null) */
+function insight(a) {
+  const c = a.measurable ? a.check?.status : 'NOT_MEASURABLE';
+  const f = a.final?.status;
+  const label = ASSUMPTION_STATUS[f]?.label;
+  if (!c || !label || !(c in EXPECTED) || EXPECTED[c] === f) return null;
+  if (c === 'PASS') return f === 'UNVERIFIABLE'
+    ? '수치는 기준을 충족했지만, 공시만으로는 확인할 수 없다고 판정했습니다.'
+    : `수치는 기준을 충족했지만 최종 판정은 '${label}'입니다.`;
+  if (c === 'FAIL') return f === 'WEAKENED' ? `수치는 기준을 벗어났지만 최종 판정은 '훼손'이 아니라 '약화'입니다.`
+    : f === 'UNVERIFIABLE' ? '수치는 기준을 벗어났지만, 공시만으로는 결론을 내릴 수 없다고 판정했습니다.'
+    : `수치는 기준을 벗어났지만 최종 판정은 '${label}'입니다.`;
+  return `공시 수치로는 잴 수 없지만, 조사에서 찾은 근거로 '${label}'${josa(label, '으로')} 판정했습니다.`;
+}
+
+/* ───────── 정렬·필터 ───────── */
+
+const SEVERITY = Object.fromEntries(ASSUMPTION_STATUS_ORDER.map((k, i) => [k, i]));
+const sev = a => SEVERITY[a.status] ?? ASSUMPTION_STATUS_ORDER.length;
+const imp = a => (isNum(a.importance) ? a.importance : 0);
+const idNum = a => Number(String(a.id).replace(/\D/g, '')) || 0;
+const SORTS = {
+  status: { label: '상태', fn: (x, y) => sev(x) - sev(y) || imp(y) - imp(x) || idNum(x) - idNum(y) },
+  importance: { label: '중요도', fn: (x, y) => imp(y) - imp(x) || sev(x) - sev(y) || idNum(x) - idNum(y) },
+  id: { label: '번호', fn: (x, y) => idNum(x) - idNum(y) },
+};
+
+/* ───────── 담당자가 입력한 선정 논리 ───────── */
+
+function Source({ m, ctx }) {
+  const [open, setOpen] = useState(false);
+  const thesis = String(m.thesis || '').trim();
+  const long = thesis.split('\n').length > 10 || thesis.length > 700;
+  const items = mandateItems(m.mandate);
+  const n = m.assumptions.length;
+  const listId = m.evidenceList.find(e => e.type === 'assumptions')?.id;
+  return html`
+    <section class="asm-source card" aria-label="담당자가 입력한 선정 논리">
+      <div class="asm-source-main">
+        <h2 class="asm-source-title"><${Icon} name="user" />담당자가 입력한 선정 논리</h2>
+        ${thesis
+          ? html`<p class=${cx('asm-thesis', long && !open && 'is-clamped')}>${thesis}</p>`
+          : html`<p class="asm-thesis faint">입력된 선정 논리가 없습니다.</p>`}
+        ${long && html`<button type="button" class="asm-more" aria-expanded=${open} onClick=${() => setOpen(o => !o)}>
+          ${open ? '접기' : '전체 보기'}<${Icon} name="chevronDown" class=${open ? 'is-up' : ''} /></button>`}
+      </div>
+      <div class="asm-source-side">
+        <h3 class="asm-source-title"><${Icon} name="shield" />위탁 가이드라인<span class="asm-source-sub">계좌 기준</span></h3>
+        ${items.length
+          ? html`<dl class="asm-mandate">${items.map(it => html`<div><dt>${it.label}</dt><dd class="num">${it.value}</dd></div>`)}</dl>`
+          : html`<p class="asm-source-note">입력된 위탁 가이드라인이 없습니다.</p>`}
+        ${items.length > 0 && html`<p class="asm-source-note">13F는 운용사 전체 계좌를 합친 자료여서 운용사 전체 수준만 보여 줍니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.</p>`}
+        <p class="asm-source-note">${n > 0
+          ? html`이 내용을 가정 <b class="num">${n}개</b>로 나눴습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}`
+          : m.running ? '이 내용을 점검할 수 있는 가정으로 나누는 중입니다.' : '이 실행에는 나눈 가정이 없습니다.'}</p>
+      </div>
+    </section>`;
+}
+
+/* ───────── 요약·필터·정렬 ───────── */
+
+const Pill = ({ label, tone, count, active, disabled, onPick }) => html`
+  <button type="button" class=${cx('asm-pill', tone && 'tone-' + tone, active && 'is-active')} aria-pressed=${active} disabled=${disabled} onClick=${onPick}>
+    ${tone && html`<span class="dot"></span>`}${label}<span class="asm-pill-n num">${count}</span></button>`;
+
+function Toolbar({ m, filter, setFilter, sort, setSort, differ }) {
+  const total = m.assumptions.length;
+  const judged = ASSUMPTION_STATUS_ORDER.reduce((s, k) => s + (m.counts[k] || 0), 0);
+  const segs = ASSUMPTION_STATUS_ORDER.map(k => ({ label: ASSUMPTION_STATUS[k].label, value: m.counts[k] || 0, tone: ASSUMPTION_STATUS[k].tone }));
+  return html`
+    <div class="asm-bar">
+      <div class="asm-dist" aria-hidden=${judged ? undefined : 'true'}>
+        ${judged ? html`<${SegmentBar} segments=${segs} legend=${false} height=${6} />` : html`<div class="asm-dist-empty"></div>`}
+      </div>
+      <div class="asm-tools">
+        <div class="asm-pills" role="group" aria-label="최종 판정으로 걸러 보기">
+          <${Pill} label="전체" count=${total} active=${filter === 'ALL'} onPick=${() => setFilter('ALL')} />
+          ${ASSUMPTION_STATUS_ORDER.map(k => html`<${Pill} key=${k} label=${ASSUMPTION_STATUS[k].label} tone=${ASSUMPTION_STATUS[k].tone}
+            count=${m.counts[k] || 0} active=${filter === k} disabled=${!m.counts[k] && filter !== k} onPick=${() => setFilter(k)} />`)}
+        </div>
+        <div class="asm-sort">
+          <span class="asm-sort-label">정렬</span>
+          <${Segmented} label="정렬 기준" size="sm" value=${sort} onChange=${setSort} options=${Object.entries(SORTS).map(([key, s]) => ({ key, label: s.label }))} />
+        </div>
+      </div>
+      <p class="asm-legend">
+        <span><b>수치 점검</b>은 코드가 공시 수치(운용사 전체)를 가정의 기준과 비교한 결과이고, <b>최종 판정</b>은 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론입니다.</span>
+        ${differ > 0 && html`<span class="asm-legend-differ"><${Icon} name="split" size=${13} />둘이 다른 가정 <b class="num">${differ}개</b></span>`}
+        ${!judged && m.running && html`<span class="asm-legend-differ"><span class="dot dot-live tone-info"></span>최종 판정은 조사가 끝나면 채워집니다</span>`}
+      </p>
+    </div>`;
+}
+
+/* ───────── 가정 한 줄 ───────── */
+
+const Importance = ({ n }) => !isNum(n) ? null : html`
+  <span class="asm-imp" role="img" aria-label=${`중요도 5단계 중 ${n}`} title=${`중요도 ${n} / 5`}>
+    <span class="asm-imp-label">중요도</span>
+    <span class="asm-imp-pips">${[1, 2, 3, 4, 5].map(i => html`<i class=${i <= n ? 'is-on' : ''}></i>`)}</span>
+  </span>`;
+
+const ZoneHead = ({ title, by, children }) => html`
+  <div class="asm-zone-hd"><span class="asm-cap">${title}</span>${children}<span class="asm-by">${by}</span></div>`;
+
+const QuestionsLink = ({ n, a, ctx, strong }) => html`
+  <button type="button" class=${cx('asm-link', strong && 'is-strong')} onClick=${() => ctx.setTab('questions', n > 0 ? 'q-' + a.id : undefined)}>
+    <${Icon} name="help" size=${14} />${n > 0 ? html`관련 추가 질의 <span class="num">${n}건</span>` : '추가 질의 보기'}<${Icon} name="arrowRight" size=${14} /></button>`;
+
+/** 분기 추이를 막대에 맞게: 기준을 벗어난 분기는 붉게 */
+function trendView(a, t) {
+  let breaches = 0, known = 0;
+  const items = t.points.map(p => {
+    const ok = passes(a, p.value);
+    if (ok != null) known += 1;
+    if (ok === false) breaches += 1;
+    return { label: quarterShort(p.period), title: quarter(p.period), value: p.value, tone: ok === false ? 'bad' : 'neutral', note: ok === false ? '기준 이탈' : ok ? '기준 충족' : '' };
+  });
+  return { items, mark: trendMark(a), n: items.length, breaches, judged: known === items.length,
+    range: `${quarter(t.points[0].period)}부터 ${quarter(t.points.at(-1).period)}까지` };
+}
+
+function Trend({ a, v }) {
+  return html`
+    <div class="asm-trend">
+      <div class="asm-trend-hd">
+        <span title=${v.range}>최근 ${v.n}개 분기</span>
+        ${v.mark && html`<${ChartKey} band=${Boolean(v.mark.band)}>${v.mark.key}<//>`}
+      </div>
+      <${BarSeries} items=${v.items} height=${76} valueLabels=${false} format=${x => fmt(a, x)} threshold=${v.mark?.line} band=${v.mark?.band} />
+    </div>`;
+}
+
+/** 수치 점검: 코드가 계산한 값, 기준, 기준 대비 위치, 분기 추이 */
+function MeasureZone({ a, m, ctx, checksId, questions }) {
+  const c = a.check;
+  if (!a.measurable) {
+    // 예전 실행은 문장 앞에 "운용사 질의서:" 같은 머리말이 붙어 있다. 바로 아래에 추가 질의로 가는 단추가 있으므로 뗀다.
+    const need = plain(a.evidence_needed).replace(/^\s*추가\s*질의\s*[:：]\s*/, '').trim();
+    return html`
+      <div class="asm-measure is-qual">
+        <${ZoneHead} title="수치 점검" by="코드 계산"><${Chip} def=${CHECK_STATUS.NOT_MEASURABLE} dot /><//>
+        <p class="asm-qual-lead">공개 공시에는 이 가정을 잴 수 있는 수치가 없습니다. 운용사에 직접 확인해야 합니다.</p>
+        ${need && html`<div class="asm-need"><div class="asm-need-cap">확인이 필요한 것</div><p>${need}</p></div>`}
+        ${m.running && !m.ddq.length
+          ? html`<p class="asm-pending-note">점검이 끝나면 운용사에 물을 추가 질의가 정리됩니다.</p>`
+          : html`<${QuestionsLink} n=${questions} a=${a} ctx=${ctx} strong />`}
+      </div>`;
+  }
+  const def = c ? CHECK_STATUS[c.status] : null;
+  const hasValue = Boolean(c) && c.value != null && c.status !== 'NOT_MEASURABLE';
+  const pending = !c && m.running;
+  const text = measureTexts(a, c?.value);             // 측정값과 기준을 같은 자릿수로(20.01% 대 20.00% 이하)
+  const crit = text.criterion;
+  const tone = c?.status === 'FAIL' ? 'bad' : c?.status === 'PASS' ? 'good' : 'neutral';
+  const canBullet = BULLET_UNITS.has(a.metricDef?.unit) && ['<=', '>=', 'between'].includes(a.operator)
+    && isNum(a.threshold) && (a.operator !== 'between' || isNum(a.threshold_high));
+  const series = trendSeries(m, a);
+  const trend = series ? trendView(a, series) : null;
+  const expectTrend = pending && TREND_KEYS.includes(a.metric);
+  const from = IAPD_METRICS.has(a.metric) ? 'SEC IAPD 등록 정보' : m.focus?.period_new ? `${quarter(m.focus.period_new)} 공시` : '';
+  const refs = [hasValue && checksId, series?.evidenceId].filter(Boolean);
+  return html`
+    <div class="asm-measure">
+      <${ZoneHead} title="수치 점검" by="코드 계산">
+        ${def ? html`<${Chip} def=${def} dot />` : html`<${Chip} tone="neutral" outline>${pending ? '계산 전' : '기록 없음'}</${Chip}>`}
+      <//>
+      <div class="asm-metric">
+        <span class="asm-metric-name" title=${a.metricDef?.label}>${a.metricDef ? a.metricLabel : '측정 지표'}</span>
+        ${a.metricDef?.help && html`<span class="asm-help" tabindex="0" role="img" aria-label=${a.metricDef.help} title=${a.metricDef.help}><${Icon} name="info" size=${13} /></span>`}
+        ${hasValue && from && html`<span class="asm-metric-src">${from}</span>`}
+      </div>
+      <div class="asm-value-row">
+        ${hasValue ? html`<span class=${cx('asm-value num', WORD_UNITS.has(a.metricDef?.unit) && 'is-word')}>${text.value}</span>`
+          : pending ? html`<span class="asm-value-wait"><${Skeleton} w=${104} h=${28} /></span>`
+          : html`<span class="asm-value is-empty">${DASH}</span>`}
+        ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span></span>`}
+      </div>
+      ${canBullet && (hasValue
+        ? html`<div class="asm-bullet"><${BulletBar} value=${c.value} threshold=${a.threshold} thresholdHigh=${a.threshold_high}
+            operator=${a.operator} tone=${tone} format=${v => fmt(a, v)} width=${280} /></div>`
+        : pending ? html`<div class="asm-bullet is-wait"><${Skeleton} h=${8} /></div>` : null)}
+      ${pending && html`<p class="asm-pending-note">공시를 조회하면 값이 채워집니다.</p>`}
+      ${!c && !m.running && html`<p class="asm-pending-note">이 실행에는 수치 점검 기록이 없습니다.</p>`}
+      ${c && !hasValue && html`<p class="asm-pending-note">이번 점검에서는 이 지표를 계산할 공시 자료를 찾지 못했습니다.</p>`}
+      ${trend ? html`<${Trend} a=${a} v=${trend} />` : expectTrend ? html`<div class="asm-trend is-wait"><${Skeleton} h=${76} /></div>` : null}
+      ${(refs.length > 0 || trend?.judged) && html`<div class="asm-zone-ft">
+        ${trend?.judged && html`<span class="asm-trend-note">${trend.breaches
+          ? html`<span class="dot tone-bad"></span>${trend.n}개 분기 중 <b class="num">${trend.breaches}개</b> 분기 기준 이탈`
+          : html`<span class="dot tone-good"></span>${trend.n}개 분기 모두 기준 충족`}</span>`}
+        <${EvidenceRefs} ids=${refs} ctx=${ctx} label=${trend?.judged ? '' : '계산 근거'} />
+      </div>`}
+    </div>`;
+}
+
+/** 최종 판정: 에이전트의 결론, 요약, 근거 */
+function FinalZone({ a, m, ctx, richCtx, questions }) {
+  const f = a.final;
+  const def = f ? ASSUMPTION_STATUS[f.status] : null;
+  const note = insight(a);
+  return html`
+    <div class="asm-final">
+      <${ZoneHead} title="최종 판정" by="에이전트 조사 · 반대 측 검증">
+        ${def ? html`<${Chip} def=${def} dot lg />` : html`<${Chip} tone="neutral" outline lg>${f ? '분류 없음' : m.running ? '판정 전' : '판정 없음'}</${Chip}>`}
+      <//>
+      ${note && html`<p class="asm-insight"><${Icon} name="split" size=${14} /><span>${note}</span></p>`}
+      ${f ? html`
+          ${f.summary && html`<${Rich} text=${f.summary} ctx=${richCtx} class="asm-summary" />`}
+          <div class="asm-zone-ft">
+            <${EvidenceRefs} ids=${f.evidence_ids} text=${f.summary} ctx=${ctx} />
+            ${a.measurable && questions > 0 && html`<${QuestionsLink} n=${questions} a=${a} ctx=${ctx} />`}
+          </div>`
+        : m.running ? html`
+          <div class="asm-final-wait" aria-hidden="true"><${Skeleton} h=${12} /><${Skeleton} h=${12} /><${Skeleton} w="62%" h=${12} /></div>
+          <p class="asm-pending-note">조사와 반대 측 검증이 끝나면 판정과 근거가 채워집니다.</p>`
+        : html`<p class="asm-pending-note">실행이 끝까지 진행되지 않아 최종 판정이 없습니다.</p>`}
+    </div>`;
+}
+
+function Row({ a, m, ctx, richCtx, checksId }) {
+  const questions = m.ddq.filter(q => q.assumption_id === a.id).length;
+  const statement = plain(a.statement);
+  // 예전 실행은 짧은 이름이 없어 문장 앞부분을 잘라 쓴다. 그럴 때는 문장 자체를 제목으로 쓴다.
+  // 모르는 지표면 모델이 지표 코드값을 이름으로 넣는다. 그때도 문장을 제목으로 쓴다.
+  const cut = /…$/.test(a.label || '') && statement.startsWith(a.label.slice(0, -1));
+  const useStatement = statement && (cut || !a.label || (!a.metricDef && a.label === a.metric));
+  return html`
+    <article class="asm-row card" id=${'asm-' + a.id} aria-label=${`가정 ${useStatement ? statement : a.label}`}>
+      <div class="asm-id">
+        <div class="asm-zone-hd"><span class="asm-no">${a.id}</span><${Importance} n=${a.importance} /></div>
+        ${useStatement ? html`<h3 class="asm-title is-long">${statement}</h3>`
+          : html`<h3 class="asm-title">${a.label}</h3>${statement && html`<p class="asm-statement">${statement}</p>`}`}
+      </div>
+      <${MeasureZone} a=${a} m=${m} ctx=${ctx} checksId=${checksId} questions=${questions} />
+      <${FinalZone} a=${a} m=${m} ctx=${ctx} richCtx=${richCtx} questions=${questions} />
+    </article>`;
+}
+
+/* ───────── 화면 ───────── */
+
+export function Assumptions({ m, ctx }) {
+  const [filter, setFilter] = useState('ALL');
+  const [sort, setSort] = useState('status');
+  const list = m.assumptions || [];
+  const rows = useMemo(
+    () => list.filter(a => filter === 'ALL' || a.status === filter).sort(SORTS[sort].fn),
+    [list, filter, sort]);
+  const richCtx = useMemo(() => ({ onEvidence: ctx.openEvidence, assumptionById: m.assumptionById }), [ctx, m]);
+  const checksId = m.evidenceList.filter(e => e.type === 'checks').at(-1)?.id || null;
+  const differ = list.filter(a => insight(a)).length;
+  // 다른 화면에서 특정 가정을 가리키며 건너왔는데 지금 필터에 가려 있으면 필터를 푼다
+  const target = /^asm-(.+)$/.exec(ctx.anchor?.id || '')?.[1];
+  useEffect(() => {
+    if (target && filter !== 'ALL' && m.assumptionById[target] && m.assumptionById[target].status !== filter) setFilter('ALL');
+  }, [ctx.anchor?.seq]);
+
+  return html`
+    <div class="asm">
+      <${Source} m=${m} ctx=${ctx} />
+      ${!list.length
+        ? html`<div class="card"><${Empty} icon="scale" title=${m.running ? '가정을 나누는 중입니다' : '나눈 가정이 없습니다'}>
+            ${m.running ? '선정 논리를 점검할 수 있는 가정으로 나누고 있습니다. 잠시 뒤 여기에 나타납니다.'
+              : '이 실행에는 선정 논리를 나눈 가정이 기록되지 않았습니다.'}</${Empty}></div>`
+        : html`
+          <${Toolbar} m=${m} filter=${filter} setFilter=${setFilter} sort=${sort} setSort=${setSort} differ=${differ} />
+          ${rows.length
+            ? html`<div class="asm-list">${rows.map(a => html`<${Row} key=${a.id} a=${a} m=${m} ctx=${ctx} richCtx=${richCtx} checksId=${checksId} />`)}</div>`
+            : html`<div class="card"><${Empty} icon="scale" title=${`'${ASSUMPTION_STATUS[filter]?.label || ''}' 상태인 가정이 없습니다`}>
+                <button type="button" class="btn btn-sm" onClick=${() => setFilter('ALL')}>전체 보기</button></${Empty}></div>`}`}
+    </div>`;
+}

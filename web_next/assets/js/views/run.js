@@ -1,0 +1,134 @@
+// 실행 화면: 머리(운용사, 권고, 요약, 핵심 수치)와 탭. 탭 내용은 각 화면 모듈이 그린다.
+import { html, cx, useState, useEffect } from '../lib.js';
+import { Icon, Chip, Stat, Empty, Notice, Skeleton } from '../ui.js';
+import { Rich, inline, plain } from '../rich.js';
+import { SegmentBar } from '../charts.js';
+import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES } from '../labels.js';
+import { quarter, dateTime, duration, num } from '../format.js';
+import { failureText } from '../wording.js';
+import { Brief } from './brief.js';
+import { Assumptions } from './assumptions.js';
+import { Activity } from './activity.js';
+import { EvidenceList } from './evidence.js';
+import { Questions } from './questions.js';
+
+const TAB_DEFS = [
+  { key: 'brief', label: '브리프', icon: 'flag', count: m => m.topSignals.length || null },
+  { key: 'assumptions', label: '가정 점검', icon: 'scale', count: m => m.assumptions.length || null },
+  { key: 'activity', label: '조사 과정', icon: 'activity', count: m => m.stats.toolCalls || null },
+  { key: 'evidence', label: '근거 자료', icon: 'layers', count: m => m.evidenceList.length || null },
+  { key: 'questions', label: '추가 질의', icon: 'help', count: m => m.ddq.length || null },
+];
+
+/** 실행 중일 때 흐르는 경과 시간 */
+function Elapsed({ since }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, []);
+  const start = since ? new Date(since).getTime() : NaN;
+  return Number.isNaN(start) ? null : html`<span class="num">${duration(Math.max(0, (Date.now() - start) / 1000))} 경과</span>`;
+}
+
+function PhaseSteps({ m }) {
+  const reached = new Set(m.activity.map(p => p.name));
+  const current = m.activity.at(-1)?.name;
+  return html`<ol class="phase-steps">${Object.entries(PHASES).map(([k, p]) => html`
+    <li class=${cx('phase-step', reached.has(k) && 'is-reached', m.running && current === k && 'is-current')}>
+      <span class="phase-step-n">${reached.has(k) && !(m.running && current === k) ? html`<${Icon} name="check" size=${13} />` : p.n}</span>
+      <span class="phase-step-text"><b>${p.label}</b><span>${p.desc}</span></span>
+    </li>`)}</ol>`;
+}
+
+/** 한 줄 결론이 없는 예전 실행: 요약의 첫 문장을 결론 자리에 올린다(한글이나 닫는 괄호 뒤의 마침표에서만 끊는다). */
+function splitLead(summary) {
+  const text = String(summary || '').trim();
+  const m = /^(.{12,96}?[가-힣)\]'"’”][.!?])\s+(?=\S)/s.exec(text);
+  return m && !/\n/.test(m[1]) ? { lead: m[1], rest: text.slice(m[0].length) } : { lead: '', rest: text };
+}
+
+function Verdict({ m, ctx }) {
+  const rec = RECOMMENDATION[m.recommendation];
+  if (!rec) return null;
+  const g = m.grounding;
+  const segs = ASSUMPTION_STATUS_ORDER.map(k => ({ label: ASSUMPTION_STATUS[k].label, value: m.counts[k], tone: ASSUMPTION_STATUS[k].tone }));
+  const richCtx = { onEvidence: ctx.openEvidence, assumptionById: m.assumptionById };
+  const { lead, rest } = m.headline ? { lead: '', rest: m.summary } : splitLead(m.summary);
+  return html`
+    <section class=${'verdict card tone-' + rec.tone} aria-label="권고와 요약">
+      <div class="verdict-main">
+        <div class="verdict-badge"><span class="verdict-badge-label">권고</span><span class="verdict-badge-value">${rec.label}</span></div>
+        <div class="verdict-text">
+          ${m.headline ? html`<p class="verdict-headline">${inline(plain(m.headline), richCtx)}</p>`
+            : lead ? html`<p class="verdict-headline is-lead">${inline(plain(lead), richCtx)}</p>` : null}
+          ${rest ? html`<${Rich} text=${rest} ctx=${richCtx} class="verdict-summary" />`
+            : !m.headline && !lead && html`<p class="verdict-summary">${rec.blurb}</p>`}
+        </div>
+      </div>
+      <div class="verdict-kpis">
+        <div class="verdict-kpi verdict-kpi-wide">
+          <div class="stat-label">가정 ${m.assumptions.length}개의 상태</div>
+          <${SegmentBar} segments=${segs} />
+        </div>
+        <${Stat} value=${m.topSignals.length} label="선정 논리와 어긋나는 신호" class="verdict-kpi" />
+        <${Stat} value=${g ? `${num(g.matched)}/${num(g.checked)}` : '—'} label="브리프 숫자, 근거와 일치"
+          sub=${g ? (g.pass ? html`<span class="tone-good" style="color:var(--tone-fg)"><${Icon} name="shieldCheck" size=${13} /> 코드 대조 통과</span>` : '불일치 있음') : null} class="verdict-kpi" />
+        <${Stat} value=${m.ddq.length} label="운용사에 물을 추가 질의" class="verdict-kpi" />
+      </div>
+    </section>`;
+}
+
+function RunHeader({ m }) {
+  const st = RUN_STATUS[m.status] || RUN_STATUS.incomplete;
+  const s = m.stats;
+  return html`
+    <header class="run-head">
+      <div class="run-head-eyebrow">
+        <span class="eyebrow">위탁운용사 정기 점검</span>
+        ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || 'SEC EDGAR / IAPD'} 공개 공시</${Chip}>`}
+        ${m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
+      </div>
+      <h1 class="run-title">${m.manager || '이름 없는 점검'}</h1>
+      <dl class="run-meta">
+        ${m.focus?.period_new && html`<div><dt>비교 분기</dt><dd>${quarter(m.focus.period_old)} → ${quarter(m.focus.period_new)}</dd></div>`}
+        <div><dt>기준 시점</dt><dd>${m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
+        ${m.createdAt && html`<div><dt>실행</dt><dd class="num">${dateTime(m.createdAt)}</dd></div>`}
+        ${m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
+          : s.durationSec != null && html`<div><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`}
+        ${!m.running && s.lookups > 0 && html`<div><dt>에이전트 조회</dt><dd class="num">${s.lookups}회</dd></div>`}
+      </dl>
+    </header>`;
+}
+
+/** 실행이 중단됐을 때: 사람이 읽는 한 문장. 프로그램이 남긴 원문은 '자세히' 안에 둔다. */
+function FailedNotice({ m }) {
+  const f = failureText(m.error);
+  return html`<${Notice} tone="bad" icon="alert">
+    <b>점검이 중단됐습니다.</b> ${f.text} 어디까지 진행됐는지는 조사 과정에서 볼 수 있습니다.
+    ${f.detail && html`<details class="notice-more"><summary><${Icon} name="chevronRight" />자세히</summary>
+      <div class="notice-more-body">${f.detail}</div></details>`}
+  </${Notice}>`;
+}
+
+export function RunView({ m, tab, error, ctx }) {
+  if (error) return html`<div class="page"><${Empty} icon="alert" title="점검 기록을 불러오지 못했습니다">
+    주소가 바뀌었거나 기록이 지워졌을 수 있습니다. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
+  if (!m) return html`<div class="page"><div class="run-skeleton"><${Skeleton} w=${180} h=${14} /><${Skeleton} w=${420} h=${34} /><${Skeleton} h=${140} /><${Skeleton} h=${260} /></div></div>`;
+  const body = tab === 'assumptions' ? html`<${Assumptions} m=${m} ctx=${ctx} />`
+    : tab === 'activity' ? html`<${Activity} m=${m} ctx=${ctx} />`
+    : tab === 'evidence' ? html`<${EvidenceList} m=${m} ctx=${ctx} />`
+    : tab === 'questions' ? html`<${Questions} m=${m} ctx=${ctx} />`
+    : html`<${Brief} m=${m} ctx=${ctx} />`;
+  return html`
+    <div class="page page-run">
+      <${RunHeader} m=${m} />
+      ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
+      ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
+      ${m.running ? html`<section class="card run-progress"><${PhaseSteps} m=${m} />
+          <p class="muted">에이전트가 공시를 조사하고 있습니다. 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p></section>`
+        : html`<${Verdict} m=${m} ctx=${ctx} />`}
+      <nav class="tabs" role="tablist" aria-label="점검 결과">
+        ${TAB_DEFS.map(t => html`<button type="button" role="tab" aria-selected=${tab === t.key} class=${cx('tab', tab === t.key && 'is-active')} onClick=${() => ctx.setTab(t.key)}>
+          <${Icon} name=${t.icon} />${t.label}${t.count(m) != null && html`<span class="tab-count num">${t.count(m)}</span>`}</button>`)}
+      </nav>
+      <div class="tab-body" role="tabpanel">${body}</div>
+    </div>`;
+}

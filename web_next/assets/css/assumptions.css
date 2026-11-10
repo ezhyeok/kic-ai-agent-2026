@@ -1,0 +1,122 @@
+/* 가정 점검: 선정 논리 원문 → 요약·필터 → 가정별 점수표(가정 | 수치 점검 | 최종 판정).
+   본문 너비에 따라 3칸 → 2칸 → 1칸으로 접힌다(사이드바 유무와 무관하게 본문 너비 기준). */
+.asm { container: asm / inline-size; display: flex; flex-direction: column; gap: var(--s-5); }
+
+/* 담당자가 입력한 선정 논리 + 위탁 가이드라인 */
+.asm-source { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+.asm-source-main { padding: var(--s-5); min-width: 0; }
+.asm-source-side { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-5); min-width: 0; background: var(--surface-sunken); border-top: 1px solid var(--border); }
+.asm-source-title { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--s-3); font-size: var(--fs-12); font-weight: 700; letter-spacing: .01em; line-height: var(--lh-snug); color: var(--text-2); }
+.asm-source-title .icon { width: 14px; height: 14px; color: var(--text-3); }
+.asm-source-side .asm-source-title { margin-bottom: 0; }
+.asm-source-sub { margin-left: 2px; padding: 1px 6px; border-radius: var(--r-full); background: var(--n-100); color: var(--text-3); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0; }
+.asm-thesis { max-width: 76ch; white-space: pre-wrap; font-size: var(--fs-14); line-height: 1.75; color: var(--n-700); }
+.asm-thesis.is-clamped { max-height: calc(1.75em * 7); overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black 62%, transparent); mask-image: linear-gradient(to bottom, black 62%, transparent); }
+.asm-more { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--s-2); padding: 0; border: 0; background: none; color: var(--brand); font-size: var(--fs-13); font-weight: 600; }
+.asm-more:hover { color: var(--brand-hover); }
+.asm-more .icon { transition: transform .15s var(--ease); }
+.asm-more .icon.is-up { transform: rotate(180deg); }
+.asm-mandate { display: flex; flex-direction: column; margin: 0; }
+.asm-mandate > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); padding: 7px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-13); }
+.asm-mandate > div:first-child { padding-top: 0; }
+.asm-mandate dt { color: var(--text-2); }
+.asm-mandate dd { margin: 0; font-weight: 700; color: var(--text); white-space: nowrap; }
+.asm-source-note { font-size: var(--fs-12); line-height: 1.6; color: var(--text-3); }
+.asm-source-note b { font-weight: 700; color: var(--text-2); }
+
+/* 요약: 최종 판정 분포, 필터, 정렬, 한 줄 설명 */
+.asm-bar { display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-2); }
+.asm-dist-empty { height: 6px; border-radius: var(--r-full); background: var(--n-150); }
+.asm-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); }
+.asm-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.asm-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--r-full); background: var(--surface); color: var(--text-2); font-size: var(--fs-13); font-weight: 600; white-space: nowrap; transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
+.asm-pill-n { color: var(--text-3); }
+.asm-pill:hover:not(:disabled) { border-color: var(--n-300); background: var(--n-50); color: var(--text); }
+.asm-pill.is-active, .asm-pill.is-active:hover:not(:disabled) { border-color: var(--ink); background: var(--ink); color: var(--n-0); }
+.asm-pill.is-active .asm-pill-n { color: var(--text-on-dark-2); }
+.asm-pill:disabled { opacity: .5; cursor: default; }
+.asm-sort { display: flex; align-items: center; gap: var(--s-2); margin-left: auto; }
+.asm-sort-label { font-size: var(--fs-12); color: var(--text-3); }
+.asm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-4); font-size: var(--fs-12); line-height: 1.6; color: var(--text-3); }
+.asm-legend b { font-weight: 700; color: var(--text-2); }
+.asm-legend-differ { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.asm-legend-differ b { color: var(--text); }
+
+/* 가정 한 줄 = 카드 하나, 세 구역 */
+.asm-list { display: flex; flex-direction: column; gap: var(--s-3); }
+.asm-row { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; scroll-margin-top: 64px; }
+.asm-id, .asm-measure, .asm-final { min-width: 0; padding: var(--s-5); }
+.asm-measure { --chart-bg: var(--surface-sunken); background: var(--surface-sunken); border-block: 1px solid var(--border); }
+.asm-zone-hd { display: flex; align-items: center; gap: var(--s-2); min-height: 28px; margin-bottom: var(--s-3); }
+.asm-cap { font-size: var(--fs-12); font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.asm-by { margin-left: auto; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; }
+.asm-zone-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-4); margin-top: var(--s-3); font-size: var(--fs-12); }
+.asm-measure .asm-zone-ft { justify-content: space-between; margin-top: var(--s-2); }
+.asm-measure .asm-zone-ft .ev-refs:only-child { margin-top: 4px; }
+.asm-zone-ft:empty { display: none; }
+.asm-pending-note { margin-top: var(--s-2); font-size: var(--fs-12); line-height: 1.6; color: var(--text-3); }
+
+/* 구역 1: 가정 */
+.asm-no { padding: 2px 6px; border-radius: 5px; background: var(--n-100); color: var(--n-600); font-family: var(--font-mono); font-size: var(--fs-11); font-weight: 600; line-height: 1.3; }
+.asm-imp { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.asm-imp-label { font-size: var(--fs-11); color: var(--text-3); }
+.asm-imp-pips { display: inline-flex; gap: 2px; }
+.asm-imp-pips i { width: 4px; height: 10px; border-radius: 2px; background: var(--n-200); }
+.asm-imp-pips i.is-on { background: var(--n-600); }
+.asm-title { font-size: var(--fs-16); font-weight: 700; letter-spacing: -.015em; line-height: 1.35; }
+.asm-title.is-long { font-size: var(--fs-15); font-weight: 600; letter-spacing: -.01em; line-height: 1.5; }
+.asm-statement { margin-top: 6px; font-size: var(--fs-13); line-height: 1.65; color: var(--text-2); }
+
+/* 구역 2: 수치 점검 */
+.asm-metric { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); font-weight: 500; color: var(--text-2); }
+.asm-metric-src { margin-left: auto; font-size: var(--fs-11); font-weight: 400; color: var(--text-3); white-space: nowrap; }
+.asm-help { display: inline-flex; color: var(--text-3); cursor: help; }
+.asm-help:hover { color: var(--text-2); }
+.asm-value-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--s-3); margin-top: 2px; }
+.asm-value { font-size: var(--fs-30); font-weight: 700; letter-spacing: -.03em; line-height: 1.25; color: var(--text); }
+.asm-value.is-empty { color: var(--n-300); }
+.asm-value.is-word { font-size: var(--fs-24); letter-spacing: -.02em; line-height: 1.55; }
+.asm-value-wait { display: inline-flex; align-items: center; height: 38px; }
+.asm-crit { display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--fs-13); font-weight: 600; color: var(--text); white-space: nowrap; }
+.asm-crit-k { font-size: var(--fs-11); font-weight: 600; color: var(--text-3); }
+.asm-bullet { margin: 6px -4px 0; }
+.asm-bullet svg { width: 100%; max-width: 328px; height: auto; }
+.asm-bullet.is-wait { display: flex; align-items: center; height: 30px; margin-inline: 0; }
+.asm-bullet.is-wait .skeleton { border-radius: var(--r-full); }
+.asm-trend { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--border); }
+.asm-trend.is-wait .skeleton { margin-top: 22px; }
+.asm-trend-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: 2px; font-size: var(--fs-11); color: var(--text-3); }
+.asm-trend .bars-wrap { max-width: 320px; }
+.asm-trend-note { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.asm-trend-note b { font-weight: 700; color: var(--text); }
+.asm-qual-lead { font-size: var(--fs-13); line-height: 1.65; color: var(--text-2); }
+.asm-need { margin-top: var(--s-3); padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.asm-need-cap { margin-bottom: 2px; font-size: var(--fs-11); font-weight: 700; color: var(--text-3); }
+.asm-need p { font-size: var(--fs-13); line-height: 1.6; color: var(--n-700); }
+.asm-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: var(--fs-12); font-weight: 600; text-align: left; }
+.asm-link:hover { color: var(--brand); }
+.asm-link.is-strong { margin-top: var(--s-3); color: var(--brand); font-size: var(--fs-13); }
+.asm-link.is-strong:hover { color: var(--brand-hover); }
+
+/* 구역 3: 최종 판정 */
+.asm-insight { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 10px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--n-100); color: var(--n-800); font-size: var(--fs-12); font-weight: 600; line-height: 1.5; }
+.asm-insight .icon { margin-top: 2px; color: var(--text-3); }
+.asm-summary { font-size: var(--fs-14); line-height: 1.7; color: var(--n-700); }
+.asm-final-wait { display: flex; flex-direction: column; gap: 10px; padding: 5px 0 2px; }
+
+/* 본문이 넓어지면: 2칸(왼쪽 가정·최종 판정, 오른쪽 수치 점검) → 3칸 */
+@container asm (min-width: 620px) {
+  .asm-source { grid-template-columns: minmax(0, 1fr) 300px; }
+  .asm-source-main, .asm-source-side { padding-inline: var(--s-6); }
+  .asm-source-side { border-top: 0; border-left: 1px solid var(--border); }
+  .asm-row { grid-template-columns: minmax(0, 1fr) 328px; grid-template-rows: auto 1fr; grid-template-areas: "id measure" "final measure"; }
+  .asm-id, .asm-measure, .asm-final { padding-inline: var(--s-6); }
+  .asm-id { grid-area: id; padding-bottom: 0; }
+  .asm-final { grid-area: final; }
+  .asm-measure { grid-area: measure; border-block: 0; border-left: 1px solid var(--border); }
+}
+@container asm (min-width: 940px) {
+  .asm-row { grid-template-columns: 268px 328px minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "id measure final"; }
+  .asm-id { padding-bottom: var(--s-5); }
+  .asm-measure { border-right: 1px solid var(--border); }
+}

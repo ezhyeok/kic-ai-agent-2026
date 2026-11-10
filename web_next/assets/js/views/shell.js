@@ -1,0 +1,103 @@
+// 전체 틀: 왼쪽 사이드바(로고, 새 점검, 점검 기록)와 본문 영역.
+// 점검 기록은 운용사별로 묶는다: 운용사마다 최신 점검 하나를 보여 주고, 앞선 점검은 '이전 점검 N건'으로 접어 둔다.
+// 지금 연 점검이 앞선 점검이면 그 묶음을 펼쳐 둔다(바로가기 주소로 들어와도 어느 점검인지 보이게).
+import { html, cx } from '../lib.js';
+import { Icon, Dot } from '../ui.js';
+import { RECOMMENDATION, RUN_STATUS } from '../labels.js';
+import { plain } from '../rich.js';
+import { dateTime, duration, isNum } from '../format.js';
+import { runPath } from '../routes.js';
+
+export const Logo = ({ onDark }) => html`
+  <span class=${cx('logo', onDark && 'logo-dark')}>
+    <svg viewBox="0 0 32 32" class="logo-mark" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/>
+      <path d="M9 8h7.2c4.9 0 8.3 3.2 8.3 8s-3.4 8-8.3 8H9V8zm4 3.6v8.8h3c2.6 0 4.3-1.7 4.3-4.4s-1.7-4.4-4.3-4.4h-3z" class="logo-d"/>
+      <circle cx="23.5" cy="9" r="3" class="logo-dot"/></svg>
+    <span class="logo-word">DiliGent</span>
+  </span>`;
+
+const runTime = r => Date.parse(r.created_at) || 0;
+const isRunning = r => r.status === 'running';
+
+/** 같은 운용사의 점검끼리 묶는다. 묶음 안은 최신 순, 묶음끼리도 최신 점검 순(실행 중인 점검이 있으면 맨 앞). */
+export function groupByManager(runs) {
+  const key = r => String(r.manager || '').trim().replace(/\s+/g, ' ').toLowerCase() || r.run_id;
+  const order = (a, b) => isRunning(b) - isRunning(a) || runTime(b) - runTime(a);
+  const map = new Map();
+  for (const r of runs || []) {
+    const k = key(r);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  }
+  return [...map.values()].map(list => list.slice().sort(order)).sort((a, b) => order(a[0], b[0]));
+}
+
+/** 점검 한 건. compact 는 묶음 안의 앞선 점검: 운용사 이름 대신 실행 시각을 앞에 둔다. */
+function RunItem({ r, active, compact, class: cls }) {
+  const rec = RECOMMENDATION[r.recommendation];
+  const st = RUN_STATUS[r.status] || RUN_STATUS.incomplete;
+  const running = isRunning(r);
+  const when = dateTime(r.created_at);                 // "2026-11-11 02:19"
+  const verdict = running ? '실행 중' : rec?.label || st.label;
+  // 서버가 한 줄 결론·걸린 시간을 주면 툴팁에 보탠다(예전 서버는 주지 않는다)
+  const tip = [r.manager, r.headline && plain(r.headline), when && `${when} 실행`, !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
+  const dot = running ? html`<${Dot} tone="info" live />` : html`<${Dot} tone=${rec?.tone || st.tone} />`;
+  return html`
+    <a class=${cx('run-item', compact && 'is-compact', active && 'is-active', cls)} href=${runPath(r.run_id)} title=${tip || undefined} aria-current=${active ? 'page' : undefined}>
+      ${compact ? html`
+        <span class="run-item-top">${dot}<span class="run-item-when num">${when.slice(5) || '시각 미상'}</span><span class="run-item-verdict">${verdict}</span></span>` : html`
+        <span class="run-item-top">${dot}<span class="run-item-name">${r.manager || '이름 없는 점검'}</span></span>
+        <span class="run-item-meta">
+          <span>${verdict}</span>
+          <span aria-hidden="true">·</span><span>${r.synthetic ? '가상' : 'SEC'}</span>
+          ${when && html`<span aria-hidden="true">·</span><span class="num">${when.slice(5)}</span>`}
+        </span>`}
+    </a>`;
+}
+
+/** 운용사 하나의 점검 묶음 */
+function RunGroup({ runs, currentRunId }) {
+  const [latest, ...older] = runs;
+  const activeOlder = older.find(r => r.run_id === currentRunId) || null;
+  return html`
+    <div class=${cx('run-group', activeOlder && 'has-active-older')}>
+      <${RunItem} r=${latest} active=${latest.run_id === currentRunId} class="run-latest" />
+      ${older.length > 0 && html`
+        <details class="run-older" open=${activeOlder ? true : undefined}>
+          <summary><${Icon} name="chevronRight" size=${12} />이전 점검 ${older.length}건</summary>
+          <div class="run-older-list">${older.map(r => html`<${RunItem} r=${r} active=${r.run_id === currentRunId} compact key=${r.run_id} />`)}</div>
+        </details>`}
+      ${activeOlder && html`<${RunItem} r=${activeOlder} active class="run-mobile-only" />`}
+    </div>`;
+}
+
+export function Shell({ ctx, currentRunId, children }) {
+  const runs = ctx.runs;
+  const real = groupByManager((runs || []).filter(r => !r.synthetic));
+  const synthRuns = (runs || []).filter(r => r.synthetic);
+  const synth = groupByManager(synthRuns);
+  return html`
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="#/" aria-label="DiliGent 소개"><${Logo} /></a>
+        <a class="btn btn-primary sidebar-new" href="#/new"><${Icon} name="plus" />새 점검 시작</a>
+        <nav class="sidebar-nav">
+          <a class=${cx('nav-item', ctx.route.name === 'home' && 'is-active')} href="#/"><${Icon} name="home" />소개</a>
+        </nav>
+        <div class="sidebar-scroll">
+          <div class="sidebar-label">점검 기록</div>
+          ${runs == null && html`<div class="sidebar-empty">불러오는 중입니다.</div>`}
+          ${runs && !runs.length && html`<div class="sidebar-empty">아직 점검 기록이 없습니다.</div>`}
+          ${real.map(g => html`<${RunGroup} runs=${g} currentRunId=${currentRunId} key=${g[0].run_id} />`)}
+          ${synthRuns.length > 0 && html`<details class="sidebar-more" open=${synthRuns.some(r => r.run_id === currentRunId) || undefined}>
+            <summary><${Icon} name="chevronRight" size=${12} />가상 데이터 점검 ${synthRuns.length}건</summary>
+            ${synth.map(g => html`<${RunGroup} runs=${g} currentRunId=${currentRunId} key=${g[0].run_id} />`)}</details>`}
+        </div>
+        <div class="sidebar-foot">
+          <span><${Icon} name="database" /> SEC EDGAR · IAPD 공개 공시</span>
+          <span class="faint">투자 의견이 아닙니다. 최종 판단은 담당자가 합니다.</span>
+        </div>
+      </aside>
+      <main class="main">${children}</main>
+    </div>`;
+}

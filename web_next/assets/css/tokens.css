@@ -1,0 +1,92 @@
+/* 디자인 토큰. 모든 화면은 색·크기를 직접 쓰지 않고 이 변수만 쓴다. */
+:root {
+  /* 색 값 출처: 중립색·보라 = Coinbase Design System(Apache-2.0), 파랑·초록·주황·빨강 = J.P. Morgan Salt Design System(Apache-2.0),
+     그림자 = Visa Nova(Apache-2.0)·CDS. 글꼴 = Pretendard(SIL OFL 1.1). 자세한 표기는 THIRD_PARTY_NOTICES.md */
+
+  /* 중립색 (CDS lightSpectrum.gray) */
+  --n-0: #ffffff; --n-25: #fbfcfc; --n-50: #f7f8f9; --n-100: #eef0f3; --n-150: #dee1e7; --n-200: #ced2db;
+  --n-300: #b1b7c3; --n-400: #89909e; --n-500: #717886; --n-600: #5b616e; --n-700: #464b55; --n-800: #32353d;
+  --n-900: #1e2025; --n-950: #0a0b0d;
+
+  --bg: var(--n-50);
+  --surface: var(--n-0);
+  --surface-sunken: var(--n-25);
+  --border: var(--n-150);
+  --border-strong: var(--n-200);
+  --text: var(--n-950);
+  --text-2: var(--n-600);
+  --text-3: #6f7480;
+  --text-on-dark: #ffffff;
+  --text-on-dark-2: var(--n-300);
+
+  /* 브랜드: 주 버튼은 거의 검정, 파랑은 '열어 볼 수 있는 것'(근거 번호·링크·선택)에만 쓴다 (Salt blue) */
+  --ink: var(--n-950);
+  --brand: #005ea6;
+  --brand-hover: #00457e;
+  --brand-soft: #eaf6ff;
+  --brand-border: #c7deff;
+  --brand-solid: #0078cf;
+
+  /* 의미색 (Salt: 글자 = 600, 채움·테두리 = 500, 옅은 바탕 = 100) */
+  --good-fg: #006b48; --good-bg: #eaf5f2; --good-border: #b8e5d1; --good-solid: #00875d;
+  --warn-fg: #9e4200; --warn-bg: #ffecd9; --warn-border: #ffc6a1; --warn-solid: #c75300;
+  --bad-fg: #ba1729; --bad-bg: #ffecea; --bad-border: #ffc1ba; --bad-solid: #e52135;
+  --info-fg: #005ea6; --info-bg: #eaf6ff; --info-border: #c7deff; --info-solid: #0078cf;
+  --accent-fg: #5a30ad; --accent-bg: #f4e8ff; --accent-border: #e6c9ff; --accent-solid: #8a55e9;   /* 반대 측 (CDS purple) */
+  --neutral-fg: var(--n-700); --neutral-bg: var(--n-100); --neutral-border: var(--n-150); --neutral-solid: var(--n-500);
+
+  /* 에이전트 식별색: 누가 한 일인지 구분하는 색이다(상태색·링크색과 겹치지 않게 따로 둔다).
+     가정 분해 = 청록, 조사 = 짙은 중립색, 반대 측 = 보라(accent 와 같은 값), 검증기 = 회색. 청록은 이 제품에서 정한 값이다. */
+  --agent-decomposer-fg: #0b6470; --agent-decomposer-bg: #e4f4f5; --agent-decomposer-border: #b4dfe3; --agent-decomposer-solid: #14919b;
+  --agent-investigator-fg: var(--n-900); --agent-investigator-bg: var(--n-100); --agent-investigator-border: var(--n-200); --agent-investigator-solid: var(--n-800);
+  --agent-redteam-fg: var(--accent-fg); --agent-redteam-bg: var(--accent-bg); --agent-redteam-border: var(--accent-border); --agent-redteam-solid: var(--accent-solid);
+  --agent-harness-fg: var(--n-600); --agent-harness-bg: var(--n-100); --agent-harness-border: var(--n-150); --agent-harness-solid: var(--n-400);
+
+  /* 소개 화면 첫 구역: 제품에서 단 한 곳 허용된 어두운 바탕 */
+  --hero-bg: #001736; --hero-text: var(--n-0); --hero-text-2: var(--n-300); --hero-link: #9abdf5;
+
+  /* 차트 */
+  --viz-ink: var(--n-800);
+  --viz-muted: var(--n-400);
+  --viz-grid: var(--n-100);
+  --viz-band: var(--n-150);          /* 기준 범위(예: 15~25개)를 나타내는 옅은 띠 */
+  --viz-pos: var(--good-solid);
+  --viz-neg: var(--bad-solid);
+  --viz-highlight: var(--brand-solid);
+
+  /* 글자 */
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "D2Coding", monospace;
+  --fs-11: 11px; --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-15: 15px; --fs-16: 16px; --fs-18: 18px;
+  --fs-20: 20px; --fs-24: 24px; --fs-30: 28px; --fs-38: 36px; --fs-48: 44px;
+  --lh-tight: 1.22; --lh-snug: 1.42; --lh-body: 1.57;
+
+  /* 간격(4px 단위, CDS space) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px;
+
+  /* 모서리·그림자: 테두리가 먼저, 그림자는 떠 있는 것에만 */
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 999px;
+  --shadow-xs: 0 1px 2px rgba(10, 11, 13, .05);
+  --shadow-sm: 0 1px 2px -1px rgba(10, 11, 13, .10), 0 1px 3px rgba(10, 11, 13, .10);
+  --shadow-md: 0 8px 12px rgba(91, 97, 110, .12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, .12);
+
+  /* 배치 */
+  --sidebar-w: 264px;
+  --content-max: 1120px;
+  --drawer-w: 560px;
+  --tabs-h: 45px;            /* 실행 화면 탭 띠 높이(아래 테두리 포함). 탭 아래에 붙는 띠와 이동 위치 보정이 함께 쓴다 */
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+/* tone-* 를 붙이면 --tone-* 변수가 그 의미색으로 바뀐다. 칩·점·테두리 등이 공통으로 쓴다. */
+.tone-good { --tone-fg: var(--good-fg); --tone-bg: var(--good-bg); --tone-border: var(--good-border); --tone-solid: var(--good-solid); }
+.tone-warn { --tone-fg: var(--warn-fg); --tone-bg: var(--warn-bg); --tone-border: var(--warn-border); --tone-solid: var(--warn-solid); }
+.tone-bad { --tone-fg: var(--bad-fg); --tone-bg: var(--bad-bg); --tone-border: var(--bad-border); --tone-solid: var(--bad-solid); }
+.tone-info { --tone-fg: var(--info-fg); --tone-bg: var(--info-bg); --tone-border: var(--info-border); --tone-solid: var(--info-solid); }
+.tone-accent { --tone-fg: var(--accent-fg); --tone-bg: var(--accent-bg); --tone-border: var(--accent-border); --tone-solid: var(--accent-solid); }
+.tone-neutral { --tone-fg: var(--neutral-fg); --tone-bg: var(--neutral-bg); --tone-border: var(--neutral-border); --tone-solid: var(--neutral-solid); }
+.tone-agent-decomposer { --tone-fg: var(--agent-decomposer-fg); --tone-bg: var(--agent-decomposer-bg); --tone-border: var(--agent-decomposer-border); --tone-solid: var(--agent-decomposer-solid); }
+.tone-agent-investigator { --tone-fg: var(--agent-investigator-fg); --tone-bg: var(--agent-investigator-bg); --tone-border: var(--agent-investigator-border); --tone-solid: var(--agent-investigator-solid); }
+.tone-agent-redteam { --tone-fg: var(--agent-redteam-fg); --tone-bg: var(--agent-redteam-bg); --tone-border: var(--agent-redteam-border); --tone-solid: var(--agent-redteam-solid); }
+.tone-agent-harness { --tone-fg: var(--agent-harness-fg); --tone-bg: var(--agent-harness-bg); --tone-border: var(--agent-harness-border); --tone-solid: var(--agent-harness-solid); }
