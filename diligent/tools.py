@@ -38,6 +38,34 @@ METRICS = {
 }
 OPS = ("<=", ">=", "between", "==", "none")
 
+# 일반 신호 코드 → 같은 사실을 재는 가정 지표 (가정 이탈 신호 중복 방지용)
+SIGNAL_METRICS = {
+    "POSITION_COUNT_SHIFT": ("n_equity_positions",),
+    "CONCENTRATION_UP": ("top10_weight",),
+    "SINGLE_NAME_HEAVY": ("max_position_weight",),
+    "TURNOVER_HIGH": ("annualized_turnover",),
+    "AUM_DROP": ("equity_value_change_pct", "net_flow_ratio"),
+    "AUM_SURGE": ("equity_value_change_pct", "net_flow_ratio"),
+    "OPTIONS_USAGE": ("option_rows", "option_value_share"),
+    "LATE_FILING": ("filing_lag_days",),
+    "ADV_DISCLOSURES": ("adv_disclosures",),
+    "NOT_SEC_REGISTERED": ("sec_registered",),
+}
+MANDATE_RULE_METRICS = {
+    "allow_options": ("option_rows", "option_value_share"),
+    "max_position_weight": ("max_position_weight",),
+    "max_top10_weight": ("top10_weight",),
+    "min_positions": ("n_equity_positions",),
+    "max_positions": ("n_equity_positions",),
+    "max_quarterly_turnover": ("annualized_turnover",),
+}
+
+
+def _signal_metrics(sig: dict) -> tuple:
+    if sig["code"] == "MANDATE_BREACH":
+        return MANDATE_RULE_METRICS.get(sig["facts"].get("rule"), ())
+    return SIGNAL_METRICS.get(sig["code"], ())
+
 
 def _r(x, n=4):
     return None if x is None else round(float(x), n)
@@ -77,6 +105,7 @@ class Investigation:
     brief: dict | None = None
     grounding: dict | None = None
     brief_attempts: int = 0
+    focus: dict = field(default_factory=dict)  # 조사 에이전트가 판정에 쓴 운용사·분기
     _filings: dict = field(default_factory=dict)
     _holdings: dict = field(default_factory=dict)
     _cmp: dict = field(default_factory=dict)
@@ -121,6 +150,8 @@ class Investigation:
             (ho, eo), (hn, en) = self._holdings_ev(cik, old), self._holdings_ev(cik, new)
             c = compare(ho, hn)
             view = _cmp_view(c)
+            view["option_positions_old"] = _options(ho)
+            view["option_positions_new"] = _options(hn)
             eid = self.store.add("computed", f"{old} → {new} 분기 비교 (코드 계산)", view,
                                  derived_from=[eo, en], key=f"cmp:{cik}:{old}:{new}")
             self._cmp[k] = (c, view, eid)
@@ -178,7 +209,8 @@ class Investigation:
         c, _, ceid = self._compare(int(a["cik"]), a["period_old"], a["period_new"])
         r = position_detail(c, a["query"])
         if r is None:
-            raise ToolInputError(f"'{a['query']}'에 해당하는 종목이 두 분기 모두에 없습니다.")
+            raise ToolInputError(f"'{a['query']}'에 해당하는 주식 종목이 두 분기 모두에 없습니다. "
+                                 "옵션 포지션은 compare_quarters 결과의 option_positions_old/new를 보세요.")
         data = {k: (_r(v) if isinstance(v, float) else v) for k, v in r.items()}
         eid = self.store.add("computed", f"종목 상세 {r['issuer']} ({a['period_old']}→{a['period_new']})", data,
                              derived_from=[ceid], key=f"pos:{a['cik']}:{a['period_old']}:{a['period_new']}:{r['cusip']}")
@@ -259,6 +291,7 @@ class Investigation:
         cik, old, new = int(a["cik"]), a["period_old"], a["period_new"]
         crd = a.get("crd")
         c, view, ceid = self._compare(cik, old, new)
+        self.focus = {"cik": cik, "period_old": old, "period_new": new, "crd": crd}
         q = self._quarters(cik)
         prof = self._profile(int(crd)) if crd else None
         raw = screen_flags(c, mandate=self.mandate or None, profile=prof[0] if prof else None,
@@ -269,6 +302,15 @@ class Investigation:
         for chk in self.checks:
             if chk["status"] == "FAIL":
                 asm = next(x for x in self.assumptions if x["id"] == chk["assumption_id"])
+                same = [s for s in self.signals.values() if chk["metric"] in _signal_metrics(s)]
+                if same:  # 같은 사실을 가리키는 신호가 이미 있으면 새로 만들지 않고 가정을 연결
+                    for s in same:
+                        rel = s["facts"].setdefault("breached_assumptions", [])
+                        if asm["id"] not in rel:
+                            rel.append(asm["id"])
+                        if asm.get("importance", 3) >= 4:
+                            s["severity_hint"] = "high"
+                    continue
                 self._add_signal("ASSUMPTION_CHECK_FAIL", f"가정 {asm['id']} 수치 기준 이탈: {asm['statement']}",
                                  "high" if asm.get("importance", 3) >= 4 else "medium",
                                  {"metric": chk["metric"], "value": chk["value"], "operator": chk["operator"],
@@ -456,6 +498,14 @@ class Investigation:
         }
         allt = {**data_tools, **submit}
         return [allt[n] for n in roles[role]]
+
+
+def _options(h) -> list[dict]:
+    """옵션 포지션(금액은 기초자산 기준) — 주식 집계에서 빠지므로 따로 보여준다."""
+    rows = [p for p in h.positions if p.put_call]
+    rows.sort(key=lambda p: p.value_usd, reverse=True)
+    return [{"issuer": p.issuer, "cusip": p.cusip, "put_call": p.put_call, "underlying_value_usd": round(p.value_usd),
+             "shares_underlying": p.shares} for p in rows[:10]]
 
 
 def _cmp_view(c: dict) -> dict:

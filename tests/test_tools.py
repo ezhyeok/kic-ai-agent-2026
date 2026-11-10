@@ -50,7 +50,8 @@ def test_assumption_checks_and_signals(inv):
     assert checks == {"A1": "FAIL", "A2": "FAIL", "A3": "FAIL", "A4": "NOT_MEASURABLE"}
     sig = inv.screen_signals(args)["signals"]
     codes = [s["code"] for s in sig]
-    assert codes.count("ASSUMPTION_CHECK_FAIL") == 3 and "LATE_FILING" in codes
+    # A1(종목 수)은 기존 '보유 종목 수 급변' 신호에 연결되고, A2(회전율)·A3(옵션)은 별도 신호
+    assert codes.count("ASSUMPTION_CHECK_FAIL") == 2 and "LATE_FILING" in codes
     # 같은 호출을 반복해도 신호가 중복되지 않음
     assert len(inv.screen_signals(args)["signals"]) == len(sig)
 
@@ -100,3 +101,27 @@ def test_extract_numbers_skips_ids_dates_structural():
 def test_check_texts_money_units():
     g = check_texts({"a": "보유액이 24.6억 달러에서 $2.11B로"}, [2_460_000_000.0, 2_113_000_000.0])
     assert g["pass"], g
+
+
+def test_compare_lists_option_positions(inv):
+    v = inv.compare_quarters({"cik": CIK, "period_old": "2026-03-31", "period_new": "2026-06-30"})
+    assert v["option_positions_old"] == []
+    assert v["option_positions_new"][0]["put_call"] == "Put"
+
+
+def test_assumption_fail_links_to_existing_signal_instead_of_duplicating(inv):
+    inv.mandate = {"allow_options": False}
+    inv.submit_assumptions({"assumptions": ASSUMPTIONS})
+    args = {"cik": CIK, "period_old": "2026-03-31", "period_new": "2026-06-30", "crd": CRD}
+    inv.evaluate_assumptions(args)
+    sig = inv.screen_signals(args)["signals"]
+    pos = [s for s in sig if s["code"] == "POSITION_COUNT_SHIFT"][0]
+    assert pos["facts"]["breached_assumptions"] == ["A1"] and pos["severity_hint"] == "high"
+    opt = [s for s in sig if s["code"] == "MANDATE_BREACH" and s["facts"]["rule"] == "allow_options"][0]
+    assert opt["facts"]["breached_assumptions"] == ["A3"]
+    fails = [s for s in sig if s["code"] == "ASSUMPTION_CHECK_FAIL"]
+    assert [s["facts"]["assumption_id"] for s in fails] == ["A2"]  # 회전율은 일반 신호(35%/분기) 미달이라 별도 신호
+
+
+def test_form_names_are_not_numbers():
+    assert extract_numbers("13F-HR과 13(f) 증권, Form ADV Part 2 기준 보유 71종목") == [("71", 71.0, "")]
