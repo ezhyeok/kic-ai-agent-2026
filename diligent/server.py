@@ -1,0 +1,132 @@
+"""웹 서버: 실사 실행 시작, 실행 기록 실시간 스트리밍(SSE), 결과 조회, 담당자 승인/기각 저장.
+
+실행: uv run uvicorn diligent.server:app --host 0.0.0.0 --port 8000
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import uuid
+from datetime import date, datetime
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel, Field
+
+from .run import Recorder, execute
+from .sources import FixtureSource, SecSource
+from .tools import Investigation
+
+RUNS = Path(os.environ.get("DILIGENT_RUNS_DIR", "runs"))
+DEMO_RUNS = Path("demo_runs")  # 저장소에 포함하는 시연용 실행 결과(스냅샷)
+WEB = Path(__file__).resolve().parent.parent / "web"
+FIXTURE_DIR = os.environ.get("DILIGENT_FIXTURE_DIR", "tests/fixtures/dev_manager")
+
+app = FastAPI(title="DiliGent")
+ACTIVE: dict[str, Recorder] = {}
+
+
+class RunRequest(BaseModel):
+    manager: str
+    thesis: str
+    as_of: date | None = None
+    mandate: dict = Field(default_factory=dict)
+    source: str = "sec"  # sec | fixture
+
+
+class Review(BaseModel):
+    decisions: dict[str, dict]  # signal_id -> {"decision": "approve"|"reject", "memo": str}
+
+
+def _path(run_id: str) -> Path:
+    for d in (RUNS, DEMO_RUNS):
+        p = d / f"{run_id}.json"
+        if p.exists():
+            return p
+    raise HTTPException(404, "run not found")
+
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+@app.get("/api/runs")
+def list_runs():
+    out = []
+    for d in (RUNS, DEMO_RUNS):
+        for p in sorted(d.glob("*.json"), reverse=True) if d.exists() else []:
+            try:
+                r = json.loads(p.read_text(encoding="utf-8"))["result"]
+            except Exception:
+                continue
+            out.append({"run_id": r["run_id"], "created_at": r["created_at"], "status": r["status"],
+                        "manager": r["input"]["manager"], "as_of": r["input"]["as_of"],
+                        "synthetic": r["source"]["synthetic"], "demo": d == DEMO_RUNS,
+                        "recommendation": (r.get("brief") or {}).get("overall", {}).get("recommendation")})
+    for rid, rec in ACTIVE.items():
+        out.insert(0, {"run_id": rid, "status": "running", "manager": rec.meta["manager"], "created_at": rec.meta["created_at"],
+                       "as_of": rec.meta["as_of"], "synthetic": rec.meta["synthetic"], "demo": False, "recommendation": None})
+    return out
+
+
+@app.get("/api/runs/{run_id}")
+def get_run(run_id: str):
+    if run_id in ACTIVE:
+        rec = ACTIVE[run_id]
+        return {"result": {"run_id": run_id, "status": "running", "input": rec.meta}, "events": rec.events}
+    return json.loads(_path(run_id).read_text(encoding="utf-8"))
+
+
+@app.post("/api/runs")
+async def start_run(req: RunRequest):
+    from .llm import ClaudeCodeBackend
+
+    source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
+    inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate)
+    run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+    rec = Recorder(verbose=False)
+    rec.meta = {"manager": req.manager, "thesis": req.thesis, "as_of": str(req.as_of) if req.as_of else None,
+                "mandate": req.mandate, "synthetic": source.synthetic,
+                "created_at": datetime.now().astimezone().replace(microsecond=0).isoformat()}
+    ACTIVE[run_id] = rec
+
+    async def go():
+        try:
+            await execute(inv, ClaudeCodeBackend(), rec, RUNS, run_id=run_id)
+        finally:
+            ACTIVE.pop(run_id, None)
+
+    asyncio.create_task(go())
+    return {"run_id": run_id}
+
+
+@app.get("/api/runs/{run_id}/events")
+async def stream(run_id: str):
+    async def gen():
+        sent = 0
+        while True:
+            rec = ACTIVE.get(run_id)
+            events = rec.events if rec else json.loads(_path(run_id).read_text(encoding="utf-8"))["events"]
+            while sent < len(events):
+                yield f"data: {json.dumps(events[sent], ensure_ascii=False, default=str)}\n\n"
+                sent += 1
+            if rec is None:
+                yield "event: end\ndata: {}\n\n"
+                return
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+@app.post("/api/runs/{run_id}/review")
+def save_review(run_id: str, review: Review):
+    p = _path(run_id)
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    doc.setdefault("review", {}).update(
+        {k: {**v, "at": datetime.now().astimezone().replace(microsecond=0).isoformat()} for k, v in review.decisions.items()})
+    p.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"saved": len(review.decisions)}
