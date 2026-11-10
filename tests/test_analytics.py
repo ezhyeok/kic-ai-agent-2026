@@ -104,5 +104,6 @@ def test_split_guess_snaps_to_standard_ratio_when_shares_also_traded():
     # 실제 사례 형태: 25:1 분할과 함께 약 2.4% 추가 매수 → 주식 수 비율 25.6
     assert _split_guess(997_498, 25_536_950, 4210.32, 178.24) == 25
     assert _split_guess(1_000, 2_000, 100.0, 51.0) == 2
-    assert _split_guess(10_000, 1_000, 5.0, 49.0) == 1 / 10
+    # 같은 CUSIP의 '주식 수 감소 × 가격 상승'은 병합으로 보지 않는다(매도 + 주가 급등)
+    assert _split_guess(1_455_291, 548_831, 44.13, 139.63) is None
     assert _split_guess(1_000, 1_500, 100.0, 70.0) is None

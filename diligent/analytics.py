@@ -89,20 +89,20 @@ _SPLIT_RATIOS = (2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 40, 50, 100)
 
 
 def _split_guess(sa: float, sb: float, pa: float | None, pb: float | None) -> float | None:
-    """주식분할(또는 병합) 의심 비율. 주식 수 비율 × 가격 비율 ≈ 1 이면 분할로 본다."""
+    """주식분할 의심 비율. 주식 수 비율 × 가격 비율 ≈ 1 이면 분할로 본다(같은 CUSIP의 병합은 제외)."""
     if not (sa and sb and pa and pb):
         return None
     r = sb / sa
-    if 0.55 < r < 1.8:
+    # 병합(역분할)은 보통 CUSIP이 새로 부여된다. 같은 CUSIP끼리 비교하므로 '주식 수 감소 × 가격 상승'은
+    # 병합보다 '매도 + 주가 급등'일 가능성이 훨씬 높다(실데이터: 인텔 주가 3.2배 + 62% 매도가 1:3 병합처럼 보임).
+    if r < 1.8:
         return None
     if abs(r * (pb / pa) - 1) >= 0.25:
         return None
     # 주식 수 비율에는 매매가, 가격 비율에는 주가 변동이 섞여 있다 → 두 추정의 기하평균을 표준 분할 비율에 맞춘다.
     # (예: 25:1 분할 + 2.4% 추가 매수 → 주식 수 비율 25.6, 이를 반올림해 26으로 보면 매수가 매도로 뒤집힌다)
     est = math.sqrt(r * pa / pb)
-    if est >= 1:
-        return min(_SPLIT_RATIOS, key=lambda k: abs(math.log(est / k)))
-    return 1 / min(_SPLIT_RATIOS, key=lambda k: abs(math.log(1 / est / k)))
+    return min(_SPLIT_RATIOS, key=lambda k: abs(math.log(est / k)))
 
 
 def compare(h_old: Holdings, h_new: Holdings, top_k: int = 15) -> dict:
