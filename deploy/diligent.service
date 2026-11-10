@@ -1,5 +1,5 @@
 [Unit]
-Description=DiliGent analysis server (local 8765, public-facing 8766 behind origin secret)
+Description=DiliGent analysis server (local 8767, public-facing 8766 behind origin secret)
 After=network-online.target
 
 [Service]

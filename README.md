@@ -66,10 +66,11 @@ uv run python -m diligent.run --source sec --manager "Akre Capital Management" \
 ## 서버 실행과 공개 연결
 
 ```bash
-uv run python -m diligent.serve     # 로컬 8765 (+ .env 에 DILIGENT_PUBLIC_PORT 가 있으면 공개용 포트)
+uv run python -m diligent.serve     # 로컬 8767 (+ .env 에 DILIGENT_PUBLIC_PORT 가 있으면 공개용 포트)
 ```
 
-- 두 포트 모두 `127.0.0.1` 에만 열린다. 로컬 포트(8765)는 개발·화면 확인용이다.
+- 두 포트 모두 `127.0.0.1` 에만 열린다. 로컬 포트(8767)는 개발·화면 확인용이다.
+- 동시에 진행되는 실행은 `DILIGENT_MAX_ACTIVE_RUNS`(기본 1)개로 제한한다. 넘으면 429 를 돌려준다.
 - 공개용 포트(`DILIGENT_PUBLIC_PORT`)에는 터널이나 프록시만 연결한다. 이 포트로 온 요청은
   `x-origin-secret` 헤더가 `.env` 의 `DILIGENT_ORIGIN_SECRET` 과 같아야 하고, 아니면 403 이다
   (`diligent/server.py` 의 `OriginGate`). 프런트(Vercel)의 rewrite 가 이 헤더를 붙여 넘긴다.

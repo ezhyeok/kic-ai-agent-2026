@@ -116,6 +116,11 @@ def get_run(run_id: str):
 async def start_run(req: RunRequest):
     from .llm import ClaudeCodeBackend
 
+    # 이 서버의 Claude 로그인은 다른 서비스와 함께 쓴다. 동시에 도는 실행 수를 묶어 한도를 독차지하지 않게 한다.
+    limit = int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1"))
+    if len(ACTIVE) >= limit:
+        raise HTTPException(429, "다른 실행이 진행 중입니다. 끝난 뒤 다시 시작해 주세요.")
+
     source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
     inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate)
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]

@@ -198,8 +198,10 @@ document.getElementById('f').addEventListener('submit', async e => {
   const mandate = {}; if (f.get('maxw')) mandate.max_position_weight = Number(f.get('maxw'))/100; if (f.get('no_options')) mandate.allow_options = false;
   btn.disabled = true;
   try {
-    const r = await (await fetch('/api/runs', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({manager:f.get('manager'), thesis:f.get('thesis'), as_of:f.get('as_of')||null, mandate, source:f.get('source')})})).json();
+    const res = await fetch('/api/runs', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({manager:f.get('manager'), thesis:f.get('thesis'), as_of:f.get('as_of')||null, mandate, source:f.get('source')})});
+    const r = await res.json();
+    if (!res.ok) { alert(typeof r.detail === 'string' ? r.detail : '실행을 시작하지 못했습니다.'); return; }
     await openRun(r.run_id);
   } finally { btn.disabled = false; }
 });

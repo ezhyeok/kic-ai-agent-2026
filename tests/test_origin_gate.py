@@ -37,3 +37,12 @@ def test_public_port_without_configured_secret_rejects_everything(monkeypatch):
     c = _client(monkeypatch)
     assert c.get("/api/runs").status_code == 403
     assert c.get("/api/runs", headers={"x-origin-secret": ""}).status_code == 403
+
+
+def test_run_start_is_refused_while_another_run_is_active(monkeypatch):
+    monkeypatch.delenv("DILIGENT_PUBLIC_PORT", raising=False)
+    monkeypatch.delenv("DILIGENT_MAX_ACTIVE_RUNS", raising=False)
+    monkeypatch.setitem(server.ACTIVE, "busy", object())
+    r = _client(monkeypatch).post("/api/runs", json={"manager": "x", "thesis": "y", "source": "fixture"})
+    assert r.status_code == 429 and "진행 중" in r.json()["detail"]
+    assert list(server.ACTIVE) == ["busy"]  # 새 실행이 시작되지 않음

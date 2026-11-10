@@ -2,7 +2,7 @@
 
   uv run python -m diligent.serve
 
-- DILIGENT_PORT(기본 8765): 로컬 전용. 비밀 헤더 없이 쓴다(개발, 화면 확인).
+- DILIGENT_PORT(기본 8767): 로컬 전용. 비밀 헤더 없이 쓴다(개발, 화면 확인).
 - DILIGENT_PUBLIC_PORT(선택): 터널·프록시가 붙는 포트. 이 포트로 온 요청은 x-origin-secret 헤더가
   DILIGENT_ORIGIN_SECRET 과 같아야 한다(diligent/server.py 의 OriginGate).
 두 포트 모두 127.0.0.1 에만 바인딩한다. 외부 공개는 터널이 공개용 포트로 넘겨 주는 방식으로만 한다.
@@ -26,7 +26,7 @@ def _bind(port: int) -> socket.socket:
 
 
 def main():
-    local = int(os.environ.get("DILIGENT_PORT", "8765"))
+    local = int(os.environ.get("DILIGENT_PORT", "8767"))
     public = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
     socks = [_bind(local)]
     if public:
