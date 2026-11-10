@@ -54,10 +54,21 @@ class OriginGate:
                 else:
                     await JSONResponse({"detail": "forbidden"}, status_code=403)(scope, receive, send)
                 return
+        if scope["type"] == "http" and scope.get("path", "").startswith("/api/"):
+            # API 응답은 앞단 프록시·CDN이 저장하지 못하게 한다(실행 목록·기록은 계속 바뀐다)
+            async def send_no_store(message):
+                if message["type"] == "http.response.start":
+                    headers = [h for h in message.get("headers", []) if h[0].lower() != b"cache-control"]
+                    message = {**message, "headers": headers + [(b"cache-control", b"no-store")]}
+                await send(message)
+
+            await self.inner(scope, receive, send_no_store)
+            return
         await self.inner(scope, receive, send)
 
 
 app.add_middleware(OriginGate)
+PUBLIC_STARTS: dict[str, int] = {}  # 날짜 → 공개용 포트로 시작된 실행 수
 
 
 class RunRequest(BaseModel):
@@ -113,13 +124,23 @@ def get_run(run_id: str):
 
 
 @app.post("/api/runs")
-async def start_run(req: RunRequest):
+async def start_run(req: RunRequest, request: Request):
     from .llm import ClaudeCodeBackend
 
     # 이 서버의 Claude 로그인은 다른 서비스와 함께 쓴다. 동시에 도는 실행 수를 묶어 한도를 독차지하지 않게 한다.
     limit = int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1"))
     if len(ACTIVE) >= limit:
         raise HTTPException(429, "다른 실행이 진행 중입니다. 끝난 뒤 다시 시작해 주세요.")
+    # 공개 주소로 들어온 실행은 하루 횟수도 제한한다(누구나 누를 수 있는 버튼이 로그인 사용량을 다 쓰지 않게).
+    public_port = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
+    server = request.scope.get("server")
+    if public_port and server and server[1] == public_port:
+        today = date.today().isoformat()
+        if PUBLIC_STARTS.get(today, 0) >= int(os.environ.get("DILIGENT_PUBLIC_DAILY_RUNS", "20")):
+            raise HTTPException(429, "오늘 공개 시연에서 시작할 수 있는 실행 수를 모두 썼습니다. 저장된 실행 결과는 계속 볼 수 있습니다.")
+        count = PUBLIC_STARTS.get(today, 0) + 1
+        PUBLIC_STARTS.clear()
+        PUBLIC_STARTS[today] = count
 
     source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
     inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate)

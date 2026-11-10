@@ -46,3 +46,21 @@ def test_run_start_is_refused_while_another_run_is_active(monkeypatch):
     r = _client(monkeypatch).post("/api/runs", json={"manager": "x", "thesis": "y", "source": "fixture"})
     assert r.status_code == 429 and "진행 중" in r.json()["detail"]
     assert list(server.ACTIVE) == ["busy"]  # 새 실행이 시작되지 않음
+
+
+def test_api_responses_are_not_cacheable(monkeypatch):
+    monkeypatch.delenv("DILIGENT_PUBLIC_PORT", raising=False)
+    c = _client(monkeypatch)
+    assert c.get("/api/runs").headers["cache-control"] == "no-store"
+    assert "no-store" not in c.get("/").headers.get("cache-control", "")
+
+
+def test_public_port_run_starts_have_a_daily_cap(monkeypatch):
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
+    monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", SECRET)
+    monkeypatch.setenv("DILIGENT_PUBLIC_DAILY_RUNS", "0")
+    monkeypatch.setattr(server, "ACTIVE", {})
+    r = _client(monkeypatch).post("/api/runs", json={"manager": "x", "thesis": "y", "source": "fixture"},
+                                  headers={"x-origin-secret": SECRET})
+    assert r.status_code == 429 and "공개 시연" in r.json()["detail"]
+    assert server.ACTIVE == {}

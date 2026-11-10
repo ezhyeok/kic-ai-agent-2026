@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "__BACKEND_BASE__/api/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-origin-secret" },
+          "args": "$DILIGENT_ORIGIN_SECRET",
+          "env": ["DILIGENT_ORIGIN_SECRET"]
+        }
+      ]
+    }
+  ]
+}

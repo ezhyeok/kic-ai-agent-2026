@@ -77,6 +77,20 @@ uv run python -m diligent.serve     # 로컬 8767 (+ .env 에 DILIGENT_PUBLIC_PO
 - 상시 실행은 systemd 사용자 서비스로 한다: `deploy/diligent.service` 를 `~/.config/systemd/user/` 에 두고
   `systemctl --user enable --now diligent`.
 - 실행 기록 스트림은 `Last-Event-ID` 로 이어받을 수 있어, 프록시가 연결을 끊어도 중복 없이 계속된다.
+- 공개 주소로 시작하는 실행은 하루 `DILIGENT_PUBLIC_DAILY_RUNS`(기본 20)건까지다. API 응답에는 `Cache-Control: no-store` 를 붙인다.
+
+## Vercel 배포 (화면만)
+
+화면(`web/index.html`)만 Vercel에 올리고, `/api/*` 는 Vercel이 분석 서버로 넘기면서 비밀 헤더를 붙인다
+(`deploy/vercel.template.json`). 분석 코드는 서버에서 그대로 돈다.
+
+```bash
+scripts/deploy_vercel.sh    # .env 의 DILIGENT_PUBLIC_BASE_URL 로 설정을 만들고 운영 배포
+```
+
+- Vercel 프로젝트에 환경변수 `DILIGENT_ORIGIN_SECRET` 을 서버 `.env` 와 같은 값으로 등록해 둔다.
+- 배포 폴더 `deploy/vercel_site/` 는 저장소에 올리지 않는다(서버 주소가 든 설정과 프로젝트 연결 정보).
+- 주소 뒤에 `#run=<실행 번호>` 를 붙이면 그 실행이 바로 열린다.
 
 LLM 실행: 현재는 서버에 설치된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동합니다(`diligent/llm.py`).
 공개 데모 배포 전 API 키 기반 백엔드로 교체합니다. 에이전트·도구 코드는 이 계층에만 의존합니다.

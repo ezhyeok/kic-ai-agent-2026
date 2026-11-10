@@ -174,6 +174,7 @@ async function loadRuns(){
         ${r.synthetic?'<span class="chip c-amber">가상</span>':''}${r.demo?'<span class="chip c-brand">시연</span>':''}
         ${r.synthetic?'':'<span class="chip c-blue">SEC 실데이터</span>'}<span>${esc(fmtTime(r.created_at))}</span>${r.as_of?`<span>as_of ${esc(r.as_of)}</span>`:''}</div>
     </div>`).join('') || '<div class="small">아직 실행 기록이 없습니다.</div>';
+  return runs;
 }
 document.getElementById('runs').addEventListener('click', e => { const it = e.target.closest('.run-item'); if (it) openRun(it.dataset.id); });
 
@@ -353,8 +354,12 @@ function bindBody(){
   };
 }
 
-loadRuns();
-{ const m = location.hash.match(/^#run=([\w-]+)$/); if (m) openRun(m[1]); }
+// 주소에 실행 번호가 있으면 그 실행을, 없으면 저장된 SEC 실데이터 시연 결과를 먼저 보여 준다
+loadRuns().then(runs => {
+  const m = location.hash.match(/^#run=([\w-]+)$/);
+  const first = runs.find(r => r.demo && !r.synthetic && r.status === 'completed');
+  if (m) openRun(m[1]); else if (first) openRun(first.run_id);
+});
 </script>
 </body>
 </html>
