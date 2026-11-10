@@ -63,6 +63,20 @@ uv run python -m diligent.run --source sec --manager "Akre Capital Management" \
 예선 기획서: `docs/proposal/` (공식 양식 기반). 다시 만들려면
 `scripts/build_proposal.py`(양식 채우기) → `scripts/pptx_to_pdf.py`(PDF 변환, LibreOffice)를 차례로 실행합니다.
 
+## 서버 실행과 공개 연결
+
+```bash
+uv run python -m diligent.serve     # 로컬 8765 (+ .env 에 DILIGENT_PUBLIC_PORT 가 있으면 공개용 포트)
+```
+
+- 두 포트 모두 `127.0.0.1` 에만 열린다. 로컬 포트(8765)는 개발·화면 확인용이다.
+- 공개용 포트(`DILIGENT_PUBLIC_PORT`)에는 터널이나 프록시만 연결한다. 이 포트로 온 요청은
+  `x-origin-secret` 헤더가 `.env` 의 `DILIGENT_ORIGIN_SECRET` 과 같아야 하고, 아니면 403 이다
+  (`diligent/server.py` 의 `OriginGate`). 프런트(Vercel)의 rewrite 가 이 헤더를 붙여 넘긴다.
+- 상시 실행은 systemd 사용자 서비스로 한다: `deploy/diligent.service` 를 `~/.config/systemd/user/` 에 두고
+  `systemctl --user enable --now diligent`.
+- 실행 기록 스트림은 `Last-Event-ID` 로 이어받을 수 있어, 프록시가 연결을 끊어도 중복 없이 계속된다.
+
 LLM 실행: 현재는 서버에 설치된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동합니다(`diligent/llm.py`).
 공개 데모 배포 전 API 키 기반 백엔드로 교체합니다. 에이전트·도구 코드는 이 계층에만 의존합니다.
 

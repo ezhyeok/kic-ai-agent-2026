@@ -1,0 +1,13 @@
+[Unit]
+Description=DiliGent analysis server (local 8765, public-facing 8766 behind origin secret)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/opc/orca/projects/kic-ai-agent-2026
+Environment="PATH=/home/opc/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/home/opc/orca/projects/kic-ai-agent-2026/.venv/bin/python -m diligent.serve
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

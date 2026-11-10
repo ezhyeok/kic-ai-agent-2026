@@ -1,11 +1,12 @@
 """웹 서버: 실사 실행 시작, 실행 기록 실시간 스트리밍(SSE), 결과 조회, 담당자 승인/기각 저장.
 
-실행: uv run uvicorn diligent.server:app --host 0.0.0.0 --port 8000
+실행: uv run python -m diligent.serve  (로컬 포트 + 선택적으로 공개용 포트, diligent/serve.py 참고)
 """
 
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import os
 import uuid
@@ -13,7 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .run import Recorder, execute
@@ -27,6 +28,36 @@ FIXTURE_DIR = os.environ.get("DILIGENT_FIXTURE_DIR", "tests/fixtures/dev_manager
 
 app = FastAPI(title="DiliGent")
 ACTIVE: dict[str, Recorder] = {}
+
+ORIGIN_HEADER = b"x-origin-secret"
+
+
+class OriginGate:
+    """공개용 포트로 들어온 요청은 비밀 헤더가 맞아야 통과시킨다(프런트 프록시만 호출하도록).
+
+    어느 포트로 들어왔는지는 요청 헤더가 아니라 연결이 수락된 소켓 주소(scope["server"])로 판단하므로
+    호출자가 꾸밀 수 없다. 공개용 포트가 설정됐는데 비밀값이 없으면 전부 거부한다.
+    """
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        port = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
+        server = scope.get("server")
+        if port and scope["type"] in ("http", "websocket") and server and server[1] == port:
+            secret = os.environ.get("DILIGENT_ORIGIN_SECRET", "").encode()
+            got = dict(scope.get("headers") or []).get(ORIGIN_HEADER, b"")
+            if not secret or not hmac.compare_digest(got, secret):
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                else:
+                    await JSONResponse({"detail": "forbidden"}, status_code=403)(scope, receive, send)
+                return
+        await self.inner(scope, receive, send)
+
+
+app.add_middleware(OriginGate)
 
 
 class RunRequest(BaseModel):
