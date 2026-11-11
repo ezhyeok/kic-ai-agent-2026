@@ -392,9 +392,9 @@ async def real_fund_run(inputs: dict, doc: dict, on_start, *, active: dict, runs
             except ToolInputError:
                 note = ASSUMPTIONS_REJECTED
         if backend_factory is None:
-            from .llm import ClaudeCodeBackend
+            from .backends import make_backend
 
-            backend_factory = ClaudeCodeBackend
+            backend_factory = make_backend
         on_start(run_id, mode, note)
         result = await execute(inv, backend_factory(), rec, runs_dir, run_id=run_id)
     finally:
@@ -426,9 +426,9 @@ async def real_run(inputs: dict, doc: dict, on_start, *, active: dict, runs_dir:
         except ToolInputError:
             note = ASSUMPTIONS_REJECTED
     if backend_factory is None:
-        from .llm import ClaudeCodeBackend
+        from .backends import make_backend
 
-        backend_factory = ClaudeCodeBackend
+        backend_factory = make_backend
     backend = backend_factory()
     run_id = new_run_id()
     rec = Recorder(verbose=False)

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from claude_agent_sdk import ResultMessage
 
-from diligent import agents, codex, llm
+from diligent import agents, codex, codex_backend, llm
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("eval_redteam_traps", ROOT / "scripts" / "eval_redteam_traps.py")
@@ -92,6 +92,7 @@ def test_codex_spec_parsing():
     assert codex.parse_spec("codex") == (True, None)
     assert codex.parse_spec(" codex:gpt-6.1-sol ") == (True, "gpt-6.1-sol")
     assert codex.parse_spec("codex:") == (True, None)
+    assert codex.parse_spec("gpt-6-astra") == (True, "gpt-6-astra")  # GPT 모델 이름만 적어도 Codex
     for other in ("claude-sonnet-5-5", "codexx", "", None):
         assert codex.parse_spec(other) == (False, None)
 
@@ -138,8 +139,9 @@ def test_codex_child_process_never_gets_a_different_codex_home(monkeypatch):
     assert "CODEX_HOME" not in codex.child_env()
 
 
-def test_codex_is_only_for_the_redteam_role(monkeypatch, tmp_path):
+def test_toolless_codex_is_only_for_the_redteam_role(monkeypatch, tmp_path):
     monkeypatch.setenv("DILIGENT_MODEL_INVESTIGATOR", "codex")
+    monkeypatch.setenv("DILIGENT_CODEX_TOOLLESS", "1")
     backend = llm.ClaudeCodeBackend(model="claude-opus-5-5", workdir=tmp_path)
     _, emit = _recorder()
 
@@ -149,6 +151,42 @@ def test_codex_is_only_for_the_redteam_role(monkeypatch, tmp_path):
 
     with pytest.raises(ValueError, match="반대 측 역할에만"):
         asyncio.run(go())
+
+
+def test_codex_role_model_under_claude_opens_the_tool_path_for_any_role(monkeypatch, tmp_path):
+    """도구 없는 경로를 따로 고르지 않으면 codex·gpt-… 역할은 다른 역할과 같은 Codex 도구 경로(MCP 다리)로 연다."""
+    from diligent.codex_backend import CodexAgentSession
+
+    monkeypatch.delenv("DILIGENT_CODEX_TOOLLESS", raising=False)
+    monkeypatch.setenv("DILIGENT_MODEL_INVESTIGATOR", "gpt-6-astra")
+    monkeypatch.setenv("DILIGENT_MODEL_REDTEAM", "codex:gpt-6.1-sol")
+    monkeypatch.setenv("DILIGENT_CODEX_CWD", str(tmp_path / "codex"))
+    backend = llm.ClaudeCodeBackend(model="claude-opus-5-5", workdir=tmp_path)
+    events, emit = _recorder()
+    inv, _ = _batch()
+
+    async def go():
+        seen = []
+        for agent in ("investigator", "redteam"):
+            async with backend.session(agent=agent, system="s", tools=inv.specs(agent), emit=emit) as s:
+                seen.append((agent, type(s), s.model, s.bridge.url.startswith("http://127.0.0.1:")))
+        return seen
+
+    seen = asyncio.run(go())
+    assert seen == [("investigator", CodexAgentSession, "gpt-6-astra", True), ("redteam", CodexAgentSession, "gpt-6.1-sol", True)]
+    ends = [e for e in events if e["kind"] == "session_end"]
+    assert [(e["agent"], e["model"], e["backend"]) for e in ends] == [("investigator", "gpt-6-astra", "codex-cli"),
+                                                                     ("redteam", "gpt-6.1-sol", "codex-cli")]
+
+
+def test_claude_backend_default_model_ignores_a_gpt_default(monkeypatch, tmp_path):
+    monkeypatch.delenv("DILIGENT_CLAUDE_MODEL", raising=False)
+    monkeypatch.setenv("DILIGENT_MODEL", "gpt-6.1-sol")  # Codex 기본 모델로 정한 값
+    assert llm.ClaudeCodeBackend(workdir=tmp_path).model == "claude-opus-5-5"
+    monkeypatch.setenv("DILIGENT_MODEL", "claude-sonnet-5-5")
+    assert llm.ClaudeCodeBackend(workdir=tmp_path).model == "claude-sonnet-5-5"
+    monkeypatch.setenv("DILIGENT_CLAUDE_MODEL", "claude-haiku-5")
+    assert llm.ClaudeCodeBackend(workdir=tmp_path).model == "claude-haiku-5"
 
 
 # ---------------------------------------------------------------- Codex: 가짜 하위 프로세스로 세션 전체
@@ -198,7 +236,7 @@ class FakeCodex:
     def __init__(self, answers):
         self.answers, self.calls = list(answers), []
 
-    async def __call__(self, *argv, stdin=None, stdout=None, stderr=None, cwd=None, env=None, limit=None):
+    async def __call__(self, *argv, stdin=None, stdout=None, stderr=None, cwd=None, env=None, limit=None, **kw):
         answer = self.answers.pop(0)
         call = {"argv": list(argv), "cwd": cwd, "env": env, "cwd_empty": not any(Path(cwd).iterdir()),
                 "schema": json.loads(Path(argv[argv.index("--output-schema") + 1]).read_text(encoding="utf-8"))}
@@ -244,7 +282,7 @@ def _session(inv, emit, tmp_path, spec="codex:gpt-6.1-sol"):
 def test_codex_redteam_gets_the_same_prompt_and_its_json_passes_the_same_validator(monkeypatch, tmp_path):
     inv, _ = _batch()
     fake = FakeCodex([_answer(inv)])
-    monkeypatch.setattr(codex.asyncio, "create_subprocess_exec", fake)
+    monkeypatch.setattr(codex_backend.asyncio, "create_subprocess_exec", fake)
     events, emit = _recorder()
     prompt = agents.prompt_redteam(inv)
     s = _session(inv, emit, tmp_path)
@@ -278,7 +316,7 @@ def test_codex_redteam_gets_the_same_prompt_and_its_json_passes_the_same_validat
 def test_rejected_codex_answer_is_asked_again_with_the_reason(monkeypatch, tmp_path):
     inv, _ = _batch()
     fake = FakeCodex([_answer(inv, skip_check_on="S1"), _answer(inv)])
-    monkeypatch.setattr(codex.asyncio, "create_subprocess_exec", fake)
+    monkeypatch.setattr(codex_backend.asyncio, "create_subprocess_exec", fake)
     events, emit = _recorder()
     asyncio.run(_session(inv, emit, tmp_path).send(agents.prompt_redteam(inv), done=lambda: inv.verdicts is not None,
                                                     nudge=NUDGE))
@@ -293,7 +331,7 @@ def test_rejected_codex_answer_is_asked_again_with_the_reason(monkeypatch, tmp_p
 def test_codex_is_asked_at_most_twice_more(monkeypatch, tmp_path):
     inv, _ = _batch()
     fake = FakeCodex([_answer(inv, skip_check_on="S1")] * 4)
-    monkeypatch.setattr(codex.asyncio, "create_subprocess_exec", fake)
+    monkeypatch.setattr(codex_backend.asyncio, "create_subprocess_exec", fake)
     events, emit = _recorder()
     asyncio.run(_session(inv, emit, tmp_path).send(agents.prompt_redteam(inv), done=lambda: inv.verdicts is not None,
                                                     nudge=NUDGE))
@@ -303,7 +341,7 @@ def test_codex_is_asked_at_most_twice_more(monkeypatch, tmp_path):
 
 def test_codex_failure_is_raised_not_substituted(monkeypatch, tmp_path):
     inv, _ = _batch()
-    monkeypatch.setattr(codex.asyncio, "create_subprocess_exec", FakeCodex(["fail"]))
+    monkeypatch.setattr(codex_backend.asyncio, "create_subprocess_exec", FakeCodex(["fail"]))
     events, emit = _recorder()
     with pytest.raises(codex.CodexError, match="The model is not supported"):
         asyncio.run(_session(inv, emit, tmp_path, spec="codex:no-such-model").send(agents.prompt_redteam(inv)))
@@ -326,7 +364,7 @@ def test_codex_that_never_finishes_is_killed_and_reported(monkeypatch, tmp_path)
         proc.stdout, proc.kill = Hang([]), lambda: killed.append(True)
         return proc
 
-    monkeypatch.setattr(codex.asyncio, "create_subprocess_exec", fake)
+    monkeypatch.setattr(codex_backend.asyncio, "create_subprocess_exec", fake)
     _, emit = _recorder()
     s = codex.CodexSession(agent="redteam", system="s", tools=inv.specs("redteam"), emit=emit, spec="codex",
                            cli="/fake/codex", workroot=tmp_path, timeout=0.2)
@@ -335,10 +373,11 @@ def test_codex_that_never_finishes_is_killed_and_reported(monkeypatch, tmp_path)
     assert killed == [True] and s.model == "codex"  # 모델 이름을 주지 않으면 CLI 기본 모델('codex')로 기록
 
 
-def test_backend_routes_only_the_redteam_session_to_codex(monkeypatch, tmp_path):
+def test_backend_routes_only_the_redteam_session_to_toolless_codex_when_asked(monkeypatch, tmp_path):
     inv, _ = _batch()
-    monkeypatch.setattr(codex.asyncio, "create_subprocess_exec", FakeCodex([_answer(inv)]))
+    monkeypatch.setattr(codex_backend.asyncio, "create_subprocess_exec", FakeCodex([_answer(inv)]))
     monkeypatch.setenv("DILIGENT_MODEL_REDTEAM", "codex:gpt-6.1-sol")
+    monkeypatch.setenv("DILIGENT_CODEX_TOOLLESS", "1")  # 함정 시험 재현용 경로
     monkeypatch.setenv("DILIGENT_CODEX_CWD", str(tmp_path / "root"))
     monkeypatch.setenv("DILIGENT_CODEX_CLI", "/fake/codex")
     backend = llm.ClaudeCodeBackend(model="claude-opus-5-5", workdir=tmp_path)

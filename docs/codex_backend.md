@@ -1,0 +1,205 @@
+# Codex(OpenAI GPT) 실행 계층
+
+DiliGent의 네 역할(가정 분해, 조사·판정, 반대 측, 최종 브리프)을 서버에 로그인된 Codex CLI(ChatGPT 계정)로 돌리는 실행 계층이다. Claude 구독이 끝나도 서비스가 돌게 하는 것이 목적이다. 에이전트·도구·하네스 코드(`agents.py`, `tools.py`)는 바꾸지 않고, `llm.ClaudeCodeBackend`와 같은 `session()` 모양을 새 모듈로 만들었다.
+
+**2026-11-11 통합 완료(배포 전).** 기본 실행 계층이 Codex다(`DILIGENT_BACKEND` 기본값 `codex`, 모델 기본값 `gpt-6.1-sol`). 명령줄(`run.py`), 웹 서버(`server.py`), 일괄 점검(`batch.py`), 측정 스크립트가 모두 `backends.make_backend()`로 실행 계층을 만든다. Claude 경로는 `DILIGENT_BACKEND=claude`로 고를 수 있고, 기본 경로는 `claude_agent_sdk`를 불러오지 않는다. 운영 서버(`deploy/release`)에는 아직 반영하지 않았다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `diligent/mcp_bridge.py` | DiliGent 도구(ToolSpec)를 MCP 서버로 연다. 이 파이썬 프로세스 안, 127.0.0.1 임의 포트, streamable HTTP |
+| `diligent/codex_backend.py` | `CodexBackend.session()`과 세션(`send`): `codex exec --json` 실행, 이벤트 변환, 재촉, 앞선 대화 다시 붙이기, 사용량 기록 |
+| `diligent/codex_appserver.py` | Codex app-server에 읽기 전용 질문: 요금제 한도 사용률(`account/rateLimits/read`), 모델 목록(`model/list`) |
+| `diligent/backends.py` | 실행 계층 고르기 `make_backend()`: `DILIGENT_BACKEND=codex`(기본) / `claude`, 역할별 섞기. 실행 결과의 사용량 구획(`usage_section`) |
+| `diligent/codex.py` | 호환 이름(`parse_spec`, `is_codex`)과 도구 없는 반대 측(`DILIGENT_CODEX_TOOLLESS=1`일 때만, 함정 시험 재현용). 실행 인자·프로세스 실행은 `codex_backend`의 것을 쓴다 |
+| `diligent/public_limits.py` | 공개 주소의 실행 수 제한(하루 전체, 접속 위치별, 접근 코드) |
+| `diligent/pricing.py` | OpenAI API 공식 가격표(2026-11-11 확인)로 Codex 실행 토큰을 금액으로 환산한 추정. 표에 없는 모델은 '공식 가격 없음' |
+| `diligent/llm.py` | Claude 경로(선택). 역할 모델이 `codex`·`codex:<모델>`·`gpt-…`이면 그 역할은 Codex 도구 경로로 연다. Claude 기본 모델은 `DILIGENT_CLAUDE_MODEL` |
+| `diligent/run.py`, `diligent/server.py`, `diligent/batch.py` | `make_backend()`로 실행. `result["usage"]`(토큰·요금제 한도 사용률), `result["backend_detail"]`. 서버: `GET /api/limits`, 접속 위치별 하루 한도, 접근 코드 |
+| `web/assets/js/model.js`, `views/activity.js` | 금액이 없으면 토큰 수와 "구독 사용(비용 없음)", 요금제 한도 사용(5시간·주간 %p) |
+| `scripts/codex_models.py` | 이 로그인으로 쓸 수 있는 모델과 추론 노력 단계 확인 → `docs/eval/codex_models.json` |
+| `scripts/eval_models.py` | 모델별 운용사(Akre)·펀드(VOO) 전 단계 점검 비교 → `docs/eval/eval_models.json` |
+| `tests/test_codex_backend.py`, `tests/fake_codex.py` | 가짜 Codex CLI(진짜처럼 MCP로 도구를 부르고 JSONL을 낸다)로 다리·세션·실행 인자를 시험 |
+| `tests/test_backends.py`, `tests/test_public_limits.py`, `tests/test_server_limits.py`, `tests/test_eval_models.py`, `tests/test_pricing.py` | 실행 계층 고르기, 실행 수 제한(모듈·서버), 비교 집계. `tests/test_role_models.py`는 하나로 합친 Codex 경로에 맞게 고쳤다 |
+
+## 1. 동작 방식
+
+```
+run_pipeline(agents.py) ──session(agent, system, tools, emit)──▶ CodexBackend
+                                                                  │ ① MCP 다리를 연다: 127.0.0.1:<임의 포트>/mcp, 실행마다 새 토큰
+                                                                  │ ② send(prompt) = codex exec --json 한 번(프롬프트는 표준 입력)
+   codex exec ──MCP(HTTP, Bearer 토큰)──▶ McpBridge.call() ──asyncio.to_thread──▶ ToolSpec.handler (같은 Investigation)
+        │                                      └─ emit(tool_call), emit(tool_result)  ← Claude 경로와 같은 기록
+        └─ JSONL: agent_message → emit(text), reasoning → emit(thinking), turn.completed → emit(usage)
+```
+
+- **도구가 같은 조사 상태를 보는 방법.** Codex가 따로 띄우는 stdio MCP 서버는 다른 프로세스라 근거 저장소를 볼 수 없다. 그래서 MCP 서버를 이 프로세스 안에 HTTP로 열고 Codex에는 주소만 준다(`-c mcp_servers.diligent.url=…`). Codex 0.160은 streamable HTTP MCP를 지원한다(`codex mcp add --url`과 같은 설정 키). 도구는 이벤트 루프에서 받아 `asyncio.to_thread`로 실행하고, 한 번에 하나씩 돈다(조사 상태는 스레드 안전하지 않다. Codex는 실제로 도구를 병렬로 부르기도 했다).
+- **그 역할의 도구만.** 다리는 `inv.specs(role)`이 준 도구만 `tools/list`로 내보낸다. Codex 자체 도구(셸, 파일 편집, 웹 검색, 브라우저, 플러그인 등)는 실행 인자로 끈다.
+- **입력 검사.** Claude Code는 도구에 넘기기 전에 스키마를 검사하지만 Codex는 MCP 서버에 그대로 넘긴다. 그래서 다리가 도구 스키마(type, required, additionalProperties, enum, items, minimum, maximum)로 먼저 검사하고, `llm.schema_rejection`과 같은 문구("입력 형식 오류로 접수되지 않았습니다: 필수 항목이 빠졌습니다(…)")로 반려한다.
+- **제출 반려와 재시도.** 제출 도구가 `ToolInputError`를 내면 다리는 `isError: true`와 사유("입력 오류: …")를 돌려준다. 모델은 같은 턴 안에서 사유를 읽고 고쳐 다시 부른다(Claude 경로와 같다). 턴이 제출 없이 끝나면 하네스의 `done()`/`nudge`대로 다시 돈다(최대 2번).
+- **같은 세션의 다음 요청.** 조사 세션은 ② 판정 뒤 ④ 최종 브리프를 이어서 쓴다. `codex exec`는 한 번에 한 턴이고, 세션 파일을 남기지 않으므로(`--ephemeral`) `exec resume`을 쓰지 않는다. 대신 다음 요청 앞에 앞선 대화(요청, 발화, 도구 호출과 결과·반려)를 글로 다시 붙인다(`render_history`, 도구 결과 하나 최대 2만 자). 재촉도 같은 방식이다.
+- **조회 한도.** 하네스의 `max_turns`(분해 10, 조사 60, 반대 측 40)를 조회 도구 호출 수 한도로 쓴다. 넘으면 "지금까지 모은 근거로 제출하세요"라고 반려하고, 제출 도구는 한도와 무관하게 받는다.
+- **기록.** 실행 기록 이벤트는 Claude 경로와 같은 모양이다(`text`, `thinking`, `plan`, `tool_call`, `tool_result`, `nudge`, `usage`, `session_end`). 화면의 "조사 과정"이 그대로 재생된다. 사용량(`usage`)은 `cost_basis: "subscription"`, 금액은 `None`이고 토큰 수(`input_tokens`(캐시분 포함), `cached_input_tokens`, `output_tokens`, `reasoning_output_tokens`)를 남긴다. 화면(`web/assets/js/model.js`, `views/activity.js`)은 이미 금액이 없으면 토큰 수를 보여 준다.
+
+## 2. Codex 실행 인자
+
+세션의 `send()` 한 번이 아래 명령 한 번이다. 설정은 실행 인자로만 바꾼다. `~/.codex`의 파일은 읽거나 고치거나 복사하지 않고, `CODEX_HOME`도 설정하지 않는다(자식 프로세스 환경에서 지운다). 인증은 CLI가 기본 위치에서 스스로 읽는다.
+
+```
+codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignore-rules
+  --sandbox read-only --cd <빈 작업 폴더> --color never
+  --model <모델>
+  -c model_reasoning_effort="<노력>"            # 기본 medium
+  -c model_reasoning_summary="auto"             # 추론 요약을 thinking 이벤트로(끄려면 DILIGENT_CODEX_REASONING_SUMMARY=none)
+  -c web_search="disabled"
+  -c include_permissions_instructions=false -c include_apps_instructions=false
+  -c include_collaboration_mode_instructions=false
+  -c tool_output_token_limit=40000              # 모델 기본값(1만 토큰)에서 큰 도구 결과가 잘리지 않게
+  -c developer_instructions="<실행 환경 안내 + 역할 지시문>"
+  --disable shell_tool --disable unified_exec --disable shell_snapshot --disable apps --disable plugins --disable multi_agent
+  --disable browser_use --disable browser_use_external --disable computer_use --disable image_generation
+  --disable view_image --disable hooks --disable tool_suggest --disable skill_search
+  --disable skill_mcp_dependency_install --disable sleep_tool --disable goals --disable in_app_browser
+  --disable workspace_dependencies --disable realtime_conversation
+  -c mcp_servers.diligent.url="http://127.0.0.1:<임의 포트>/mcp"
+  -c mcp_servers.diligent.bearer_token_env_var="DILIGENT_MCP_TOKEN"   # 토큰 값은 환경 변수로만(명령줄에 없음)
+  -c mcp_servers.diligent.startup_timeout_sec=30
+  -c mcp_servers.diligent.tool_timeout_sec=900
+  -c mcp_servers.diligent.supports_parallel_tool_calls=false
+  -c mcp_servers.diligent.default_tools_approval_mode="approve"      # 비대화형: 도구마다 승인을 묻지 않는다
+  -c mcp_servers.diligent.required=true                              # 다리에 못 붙으면 바로 실패(도구 없이 지어내지 않게)
+  -                                                                  # 프롬프트는 표준 입력
+```
+
+- `--ignore-user-config`: 공용 `~/.codex/config.toml`의 다른 프로젝트 MCP 서버·플러그인이 섞이지 않는다(인증은 그대로 CLI가 읽는다). `--ignore-rules`는 실행 규칙 파일을 읽지 않는다.
+- **자식 프로세스 환경은 허용 목록만.** `PATH`, `HOME`, `USER`, `LANG`·`LC_*`, `TERM`, `TMPDIR`, `XDG_*`, 프록시·인증서 변수, `CODEX_API_KEY`(있으면)와 MCP 토큰만 넘긴다. `.env`에서 올라온 `DILIGENT_ORIGIN_SECRET`, `SEC_USER_AGENT` 같은 값과 `CODEX_HOME`은 넘기지 않는다. 더 넘길 것은 `DILIGENT_CODEX_ENV_PASS=이름1,이름2`.
+- **`--disable shell_snapshot`.** 셸 도구를 끈 채로도 Codex는 실행 환경 전체를 `~/.codex/shell_snapshots/<세션>.sh`(권한 0644)에 적었다. 2026-11-11 측정 중에 그 파일에 `DILIGENT_ORIGIN_SECRET`, `SEC_USER_AGENT`, MCP 토큰 이름과 값이 들어 있는 것을 확인했다(이름의 개수만 셌고 값은 읽지 않았다). Codex가 세션이 끝날 때 파일을 지워 지금은 남아 있지 않고, Codex의 로그·상태 DB와 history.jsonl에도 그 이름이 없다(`~/.codex` 폴더 자체는 권한 0700이라 다른 사용자는 읽을 수 없었다). 이 기능을 끄고 환경을 허용 목록으로 줄인 뒤 시험 호출에서는 스냅숏 파일이 생기지 않았다. 도구 없는 반대 측(`codex.py`)도 같은 함수를 써서 함께 고쳐졌다.
+- **Codex가 스스로 고치는 파일.** `--ephemeral`이어도 Codex CLI는 자기 상태 파일(`~/.codex`의 SQLite 상태·로그 DB, 모델 목록 캐시 `models_cache.json` 새로 고침)을 쓴다. CLI의 정상 동작이며 이 코드가 고치거나 복사하는 것은 없다. 세션 기록 파일(`sessions/`)은 남기지 않는다.
+- `code_mode_host`는 끄지 않는다. 이 로그인의 모델은 도구 방식이 `code_mode_only`로 나오고, 끄면 CLI가 "Code mode will fail closed" 경고를 낸다. 켠 채로 MCP 도구가 정상 호출됐다.
+- 기능을 끄면 요청 하나의 고정 입력이 약 1만 8천 토큰에서 약 9천 토큰으로 준다(짧은 시험 호출 기준).
+- 실행 결과에는 `shown_argv()`로 줄인 인자(지시문·임시 경로·포트 생략)를 남긴다. 비밀 값은 인자에 없다.
+
+환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`, `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`.
+
+## 3. Claude 경로와 다른 점
+
+| | Claude 경로(`llm.py`) | Codex 경로(`codex_backend.py`) |
+|---|---|---|
+| 도구 연결 | Agent SDK의 프로세스 안 MCP 서버(`create_sdk_mcp_server`) | 프로세스 안 HTTP MCP 서버(`McpBridge`), Codex가 HTTP로 붙음 |
+| 입력 스키마 검사 | Claude Code가 함 | 다리가 함(같은 반려 문구) |
+| 세션 | 한 프로세스에서 여러 요청이 이어짐 | 요청마다 `codex exec` 한 번. 다음 요청에 앞선 대화를 글로 다시 붙임 |
+| 지시문 | 시스템 프롬프트를 통째로 바꿈 | `developer_instructions`. Codex 기본 지시문(코딩 에이전트)이 앞에 남는다(ChatGPT 로그인으로는 못 바꿈). 그래서 "코딩 작업이 아니다, 셸·파일·웹을 쓰지 않는다" 안내를 앞에 붙인다 |
+| 최대 턴 | `max_turns` | 조회 도구 호출 수 한도(같은 값) + 실행 시간 한도 |
+| 추론 기록 | ThinkingBlock | 추론 요약(`model_reasoning_summary=auto`). 짧은 제목 수준이다 |
+| 사용량 | 요청별 정가 환산 금액(`cost_basis: delta`) | 토큰 수만(`cost_basis: subscription`, 금액 없음) + 실행 앞뒤 요금제 한도 사용률 |
+| 실패 | SDK 예외 | `CodexError`(요금제 한도·로그인·모델 이름은 알기 쉬운 문장으로) |
+
+## 4. 실측
+
+### 4.1 조사·판정 세션(시제품 검증)
+
+- 입력: `demo_runs/20261111-101456-2d5ed2.json`과 같은 운용사(Akre Capital Management)·선정 논리·가이드라인, 그 실행에서 확정된 가정 9개(분해 단계는 건너뜀). SEC 캐시만 읽음(`DILIGENT_OFFLINE=1`). 실제 조사 지시문·도구 등록부·제출 검증을 그대로 썼다.
+- 모델 `gpt-6.1-sol`, 추론 노력 `medium`. 115초. 제출 반려·재촉 없음.
+- Codex가 DiliGent 도구를 17번 불렀다(서로 다른 도구 14개): `search_manager`, `list_quarters`, `previous_review`, `consult_playbook`(4번), `compare_quarters`, `adv_brochure`, `form_adv`, `evaluate_assumptions`, `screen_signals`, `trend`, `position_detail`, `fund_flows_search`, `propose_signal`, `submit_assessment`. 직접 등록한 신호(`propose_signal`, 숫자 대조 통과) 1건, 판정 6건이 접수됐다.
+- "조사 계획:"과 "계획 변경:" 발화가 계획 기록(`inv.plans`)에 잡혔다(판정 제출의 조사 계획 검사를 통과).
+- 토큰: 입력 344,366(캐시 305,152), 출력 3,488(추론 535). 요금제 한도 사용률: 5시간 창 48% → 51%(+3%p), 주간 창 84% → 85%(+1%p).
+- 기록: 세션 스크래치 폴더 `codex_proto/investigator_events.jsonl`(이벤트 전체), `investigator_summary.json`, `investigator_assessment.json`.
+
+### 4.2 전 단계 점검 1건(네 역할 모두 Codex)
+
+- `scripts/eval_models.py run --models gpt-6.1-sol --cases manager`: 데모 실행(`demo_runs/20261111-101456-2d5ed2.json`)과 같은 운용사·선정 논리·가이드라인으로 가정 분해부터 최종 브리프까지 네 역할을 모두 `gpt-6.1-sol`(추론 노력 medium)로 돌렸다. SEC 캐시만 읽었고 지난 점검은 찾지 않았다.
+- 결과: 완료, 권고 심층 점검(데모 실행과 같음), 한 줄 결론 "옵션 보유와 별도 계좌 차입이 확인되어 심층 점검 상정을 권고한다.", 숫자 대조 25개 모두 일치, 제출 반려 0, 재촉 0, 도구 호출 32번, 반대 측 판정 유지 5·하향 2(데모 실행과 같은 분포), 5분 46초(데모 3분 37초).
+- 토큰: 입력 683,792(캐시 542,720), 출력 12,571(추론 1,557). 역할별 입력: 분해 7.8만, 조사·브리프 42.8만(요청 2번), 반대 측 17.7만. 요금제 한도: 5시간 창 53% → 58%(+5%p), 주간 창 85% → 86%(+1%p).
+- 조사 세션의 두 번째 요청(최종 브리프)은 앞선 대화를 다시 붙이는 방식으로 이어졌고, 실행 기록의 해시 체인 검사도 통과했다(107개 이벤트).
+- 실측 뒤 고친 것: 분해 에이전트가 "조사 계획:" 발화를 쓰고, 브리프 단계에서 조사 계획을 한 번 더 말해 계획 목록에 같은 성격의 항목이 하나 더 남았다. 실행 환경 안내와 앞선 대화 머리말 문구를 고쳤다(그 뒤 실행은 아래 비교 절).
+- 실행 파일: `runs/eval_models/gpt-6.1-sol/20261111-184437-32b145.json`(저장소에 올리지 않음). 개발 서버 화면 캡처: 세션 스크래치 폴더 `codex_proto/shots/`.
+
+### 4.3 쓸 수 있는 모델
+
+`scripts/codex_models.py --try --include-hidden`(app-server `model/list`, 그리고 모델마다 "OK" 한 단어 시험 호출). 2026-11-11 기준, 목록에 보이는 8개 모두 이 로그인으로 호출됐다. 결과 파일: `docs/eval/codex_models.json`.
+
+| 모델 | 기본 추론 노력 | 고를 수 있는 추론 노력 | 시험 호출 |
+|---|---|---|---|
+| gpt-6.1-sol (CLI 기본) | low | low, medium, high, xhigh, max, ultra | 됨 |
+| gpt-6-astra | low | low, medium, high, xhigh, max, ultra | 됨 |
+| gpt-6.1-terra | low | low, medium, high, xhigh, max, ultra | 됨 |
+| gpt-6-sol | medium | low, medium, high, xhigh, max, ultra | 됨 |
+| gpt-6-luna | medium | low, medium, high, xhigh, max | 됨 |
+| gpt-5.6-sol | low | low, medium, high, xhigh, max, ultra | 됨 |
+| gpt-5.6-terra | medium | low, medium, high, xhigh, max, ultra | 됨 |
+| gpt-5.6-luna | medium | low, medium, high, xhigh, max | 됨 |
+| gpt-reserve, codex-auto-review | medium | (숨김 모델, 시험하지 않음) | — |
+
+추론 노력은 `-c model_reasoning_effort=<값>`으로 정한다. `ultra`는 "자동 작업 위임(다중 에이전트)"을 뜻하는데 이 실행 계층은 다중 에이전트 기능을 끄므로 쓰지 않는다.
+
+### 4.4 요금제 사용량 재는 법
+
+- `codex exec --json`의 이벤트에는 토큰 수(`turn.completed.usage`: input, cached_input, cache_write_input, output, reasoning_output)만 있다. 한도 사용률(rate_limits)은 0.160의 exec 이벤트에 나오지 않는다.
+- 그래서 실행 앞뒤에 app-server의 `account/rateLimits/read`(읽기 전용, 모델을 부르지 않음, 약 1초)를 불러 5시간 창(primary, 300분)과 주간 창(secondary, 10080분)의 `usedPercent`를 읽고 차이를 남긴다(`codex_backend.run_usage`, `backends.usage_section`). 통합 뒤에는 실행 결과의 `result["usage"]`에 들어간다.
+- 한계: 사용률은 정수 %라 1%p 미만은 0으로 나온다. 계정 전체 값이라 같은 시간에 다른 Codex 작업(다른 에이전트, 다른 서비스)이 돌면 섞인다. 실행 중에 창이 새로 시작되면 그 창의 차이는 잴 수 없다고 적는다(추정하지 않는다).
+- 2026-11-11 확인 시점: 요금제 Plus, 주간 창 85% 사용(재설정 2026-11-14 03:51 UTC).
+
+## 5. 알려진 한계
+
+1. **요금제 한도가 가장 큰 제약이다.** Plus 요금제이고 측정을 시작할 때 주간 창이 이미 84%였다. 전 단계 점검 한 건이 5시간 창 약 5%p, 주간 창 약 1%p를 쓴다(정수 % 기준). `scripts/eval_models.py`는 실행마다 사용률을 먼저 읽고 주간 창이 95% 이상이면 남은 실행을 건너뛰고(서비스가 쓸 몫을 남김), 5시간 창이 90% 이상이면 그 창이 새로 시작될 때까지 기다린다.
+2. **같은 세션의 다음 요청은 글로 다시 붙인다.** 모델의 앞선 추론(암호화된 추론 항목)은 이어지지 않고, 앞선 도구 결과가 다시 입력 토큰으로 들어간다. 더 충실한 방법은 app-server의 휘발성 스레드(`thread/start`의 `ephemeral`)로 한 프로세스에서 여러 턴을 잇는 것이다(0.160 app-server에 있음, 실험 단계). 세션 파일을 남기는 `exec resume`은 `~/.codex`에 세션 파일을 쓰므로 쓰지 않았다.
+3. **Codex 기본 지시문이 남는다.** ChatGPT 로그인으로는 기본 지시문을 바꿀 수 없어 역할 지시문은 developer 메시지로 들어간다. 이번 실측에서는 셸·파일 도구를 쓰려는 시도가 없었다(끈 기능이 나오면 `notice` 이벤트와 `usage.outside_items`에 남는다).
+4. **도구 결과 잘림.** 모델 정보의 기본 도구 출력 한도가 1만 토큰이라 4만으로 올렸다. 더 큰 결과(펀드 모드의 큰 보유 목록 등)는 잘릴 수 있다. 지금까지 DiliGent 도구 결과는 최대 약 5천 자였다.
+5. **사용량의 금액.** 구독 로그인이라 요청별 금액이 없다. 화면의 "모델 비용(정가 환산)"은 Codex 실행에서 토큰 수와 "구독 사용(비용 없음)", 요금제 한도 사용(%p)으로 바뀐다. 브리프 문서(docx)에는 비용이 없다.
+6. **추론 요약은 짧다.** `thinking` 이벤트는 "**Keeping turns concise**" 같은 제목 수준이고 영어다. 화면에 보일지 정해야 한다.
+7. **다리의 HTTP 서버.** uvicorn을 같은 이벤트 루프에서 돌린다(신호 처리기는 건드리지 않게 막았다). 외부에서 붙을 수 없게 127.0.0.1과 실행마다 바뀌는 토큰, Host 헤더 검사를 쓴다.
+8. **펀드 모드 가정 분해.** GPT 두 모델 모두 VOO의 약속을 측정 지표 없는 가정(qualitative)으로만 나눴다(7절). 지시문 보강이 필요하다.
+9. **요금제 한도의 모델별 차이.** 같은 토큰 수라도 gpt-6-astra는 gpt-6.1-sol보다 한도를 3~4배 쓴다(7절).
+
+## 6. 통합한 내용(2026-11-11)과 남은 결정
+
+통합한 것(전체 시험 통과, 운영 서버에는 아직 반영하지 않음):
+
+1. **Codex 경로는 하나다.** 모든 Codex 호출이 `codex_backend.codex_argv`·`run_codex`·`child_env`를 쓴다. `codex.py`의 도구 없는 반대 측은 그 위에 출력 양식(`--output-schema`)과 최종 답 파일(`--output-last-message`)만 더하고, `DILIGENT_CODEX_TOOLLESS=1`일 때만 쓰인다(2026-11-11 교차 모델 함정 시험의 GPT 조건을 같은 조건으로 다시 재려고 남김). 그 밖에는 반대 측도 다른 역할과 같은 도구 경로로 연다. 실행 인자는 그대로 지켰다: `--ignore-user-config --ignore-rules --ephemeral --sandbox read-only --skip-git-repo-check`, `--disable shell_tool` 등.
+2. **기본 실행 계층 = Codex.** `backends.make_backend()`: `DILIGENT_BACKEND`(기본 `codex`), 모델은 `DILIGENT_CODEX_MODEL` → claude-* 가 아닌 `DILIGENT_MODEL` → CLI 기본 `gpt-6.1-sol`. 역할별 `DILIGENT_MODEL_<역할>`(브리프는 조사 세션이 이어 쓰므로 `INVESTIGATOR`를 따른다). Claude 경로는 `DILIGENT_BACKEND=claude`, Codex 실행 계층에서 claude-* 로 정한 역할만 Claude로 섞을 수도 있다. Claude 실행 계층의 기본 모델은 `DILIGENT_CLAUDE_MODEL`(GPT 이름이 든 `DILIGENT_MODEL`을 Claude에 넘기지 않는다).
+3. **바꾼 곳.** `run.py`(`main()`과 `execute()`: `result["usage"]`, `result["backend_detail"]`, 콘솔 줄은 금액이 없으면 토큰 수), `server.py`(`start_run`, `GET /api/limits`, 접속 위치별 한도, 접근 코드), `batch.py`(두 곳), `llm.py`(위 2), `scripts/baseline_single_llm.py`, `scripts/eval_redteam_traps.py`(`make_backend()`, 측정 기록의 Codex 설명을 도구 경로/도구 없는 경로로 나눔. Claude 조건을 다시 재려면 `DILIGENT_BACKEND=claude`, `docs/eval/README_redteam_traps.md`에 적음), `.env.example`, 화면(`model.js`, `views/activity.js`).
+4. **사용량.** 실행마다 `result["usage"]` = 토큰 합계(입력·캐시 입력·출력·추론, 역할별) + Codex면 실행 앞뒤 요금제 한도 사용률(5시간 창·주간 창)과 차이, 그리고 `api_estimate`(API 키로 돌렸다면의 정가 환산 추정, `diligent/pricing.py`의 공식 가격표에 있는 모델만). 화면의 조사 과정 요약은 금액 대신 "모델 사용량(토큰) … 구독 사용(비용 없음)"과, 서버가 가격표로 계산해 둔 값이 있을 때만 그 아래에 "API 정가 환산 약 $X(추정)", 그리고 "요금제 한도 사용 5시간 한도 +n%p · 주간 한도 +n%p"를 보여 준다(개발 서버 화면으로 확인. 실제 청구처럼 보이는 금액은 나오지 않는다).
+5. **공개 실행 제한.** 하루 전체 한도(`DILIGENT_PUBLIC_DAILY_RUNS`, 기본 20) + 접속 위치별 하루 한도(`DILIGENT_PUBLIC_RUNS_PER_IP`, 기본 2) + 선택적 접근 코드(`DILIGENT_PUBLIC_RUN_CODE`, 기본 없음, 요청 본문 `access_code` 또는 헤더 `x-diligent-run-code`). 무거운 준비 전에 미리 보고(`check`), 시작 직전에 확인과 셈을 한 잠금 안에서 한다(`take`). 반려된 요청은 세지 않는다. `GET /api/limits` → `{public, global_left, global_limit, per_ip_left, per_ip_limit, ip_source, code_required}`(IP 값은 돌려주지 않는다). IP는 `x-vercel-forwarded-for` → `x-real-ip` → `x-forwarded-for` 첫 값 순서로 읽고, 프로세스마다 다른 소금으로 HMAC한 앞 24자만 날짜별로 메모리에 센다. IP 원문은 저장·기록하지 않는다.
+
+남은 결정과 할 일:
+
+- **배포.** 운영 반영(`scripts/make_release.py` 후 `systemctl --user restart diligent`)은 하지 않았다. 반영 뒤 운영 서비스 환경에 `DILIGENT_CODEX_MODEL`, `DILIGENT_CODEX_EFFORT`를 정하고 `DILIGENT_MAX_ACTIVE_RUNS=1`을 유지한다.
+- **공개 경로의 IP 헤더 확인.** 배포 뒤 공개 주소로 `GET /api/limits`를 한 번 불러 `ip_source`가 `x-vercel-forwarded-for`인지 본다. Tailscale Funnel을 거친 뒤 어떤 헤더가 오는지는 운영 서버를 바꾸지 않고는 확인할 수 없어 아직 보지 못했다. `ip_source`가 `null`이면 모든 공개 요청이 한 바구니로 세어진다(전체 2회).
+- **화면.** "오늘 남은 실행 n회"(`/api/limits`)와 접근 코드 입력 칸은 아직 화면에 없다(API만 있다).
+- **요금제.** Plus 요금제 주간 창이 측정 뒤 93%다(2026-11-11 10:15 UTC). 주간 창 재설정(2026-11-14 03:51 UTC) 전까지 서비스가 쓸 몫은 gpt-6.1-sol 점검 약 7건이다(1건 ≈ 주간 1%p). 요금제를 올릴지, API 키로 갈지 정해야 한다.
+- **기본 모델과 펀드 모드 가정 분해.** 비교 결과와 추천은 아래 비교 절에 있다. `gpt-6.1-sol`은 펀드 모드 가정 분해에서 측정할 수 있는 지표를 고르지 않았다(VOO 가정 3개가 모두 측정 불가). 펀드 모드 분해 지시문을 GPT에 맞게 다듬을지 정해야 한다.
+
+## 7. 모델 비교(전 단계 점검, Akre·VOO)
+
+`scripts/eval_models.py`(요약: `docs/eval/eval_models.json`, 실행 전체: `runs/eval_models/<모델>/`, 저장소에 올리지 않음). 네 역할을 모두 같은 GPT 모델로, 추론 노력 medium, SEC 캐시만, 지난 점검은 찾지 않고 한 번에 하나씩 돌렸다. 입력은 데모 실행과 같다(운용사: Akre, 같은 선정 논리·가이드라인 / 펀드: VOO, 투자설명서 약속 문구, 데모와 같은 글인지 확인함). 기준 행은 데모 실행(Claude Opus 5.5) 그대로다.
+
+| 모델 | 점검 | 상태 | 권고(Claude 대비) | 숫자 대조 확인/불일치 | 제출 반려 | 반대 측 판정 | 시간 | 토큰 입력/출력 | API 정가 환산(추정) | 5시간/주간 한도 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| (기준) claude-opus-5-5 | 운용사 Akre | completed | 심층 점검 | 35/0 | 1 | 유지 5 하향 2 | 3분 37초 | 55.5만/2.4만 | $1.32(정가) | — |
+| (기준) claude-opus-5-5 | 펀드 VOO | completed | 유지 | 51/0 | 1 | 유지 3 하향 1 | 5분 5초 | 60.9만/3.2만 | $1.59(정가) | — |
+| gpt-6.1-sol | 운용사 Akre | completed | 심층 점검 (같음) | 25/0 | 0 | 유지 5 하향 2 | 5분 46초 | 68.4만/1.3만 | 약 $0.46 | +5%p / +1%p |
+| gpt-6.1-sol | 펀드 VOO | completed | 관찰 (다름) | 14/0 | 0 | 유지 1 | 3분 57초 | 60.7만/0.7만 | 약 $0.39 | +5%p / +1%p |
+| gpt-6-astra | 운용사 Akre | completed | 심층 점검 (같음) | 15/0 | 0 | 유지 6 하향 1 | 5분 52초 | 67.5만/1.1만 | 약 $2.48(상한 $3.18) | +20%p / +3%p |
+| gpt-6-astra | 펀드 VOO | completed | 유지 (같음) | 17/0 | 0 | 유지 1 | 4분 8초 | 55.4만/0.6만 | 약 $2.06 | +17%p / +3%p |
+
+**비용 추정(API 키로 돌렸다면, 정가 환산).** 가격표는 사용자가 2026-11-11에 developers.openai.com/api/docs/pricing 에서 확인한 Standard tier 값이다(1M 토큰당, 요청 입력 272K 이하: gpt-6.1-sol $2.00·캐시 $0.10·출력 $10.00, gpt-6-astra $10.00·$1.00·$50.00 등. 전체 표와 긴 문맥 가격은 `diligent/pricing.py`와 요약 파일의 `api_prices`). 셈: (입력 − 캐시 입력) × 입력 단가 + 캐시 입력 × 캐시 단가 + 출력 × 출력 단가. 출력 토큰에는 추론 토큰이 들어 있다고 보았다(OpenAI API 기준. 따로라고 보면 각 실행에 $0.01~0.04가 더해진다: `usd_if_reasoning_separate`). Codex는 사용량을 턴(요청 여러 개) 합계로만 알려 요청 하나의 크기를 볼 수 없어 모두 짧은 문맥 가격으로 셈했다. 턴 합계가 272K를 넘은 턴은 요청 하나가 272K를 넘었을 수 있어 표시하고 그 턴 전체를 긴 문맥 가격으로 센 상한을 적었다(gpt-6-astra 운용사 점검의 조사 턴 27.6만 토큰 → 상한 $3.18). 이 로그인으로 쓸 수 있는 gpt-5.6-sol·terra·luna는 가격표에 없어 '공식 가격 없음'이다(돌리지도 못했다). 가격표의 gpt-5.3-codex는 이 로그인의 모델 목록에 없다.
+
+| 모델 | 운용사 1건 API 추정 | 펀드 1건 API 추정 | 5시간 창당 점검 수 | 주간 창당 점검 수 | 위탁운용사 204곳 분기 점검 API 추정 | 204곳 시간(한 번에 하나씩) | 204곳에 드는 주간 창(Plus) |
+|---|---|---|---|---|---|---|---|
+| (기준) claude-opus-5-5 | $1.32(정가) | $1.59(정가) | — | — | $268(정가) | 12.3시간 | — |
+| gpt-6.1-sol | 약 $0.46 | 약 $0.39 | 약 20건 | 약 100건 | 약 $94 | 19.6시간 | 약 2.0개(2주 분량) |
+| gpt-6-astra | 약 $2.48 | 약 $2.06 | 약 5건 | 약 33건 | 약 $506 | 20.0시간 | 약 6.1개(6주 분량) |
+
+- 204곳 추정은 운용사 점검(Akre) 1건의 측정값 × 204다(운용사마다 공시 양이 달라 실제와 다를 수 있다). 창당 점검 수는 100 ÷ (1건의 사용률 차이)이고, 사용률이 정수 %라 거칠다.
+
+- **1회 점검의 요금제 사용량(Plus).** gpt-6.1-sol: 5시간 한도의 5%p, 주간 한도의 1%p(운용사·펀드 같음). gpt-6-astra: 5시간 한도의 약 18.5%p(운용사 20, 펀드 17), 주간 한도의 3%p. 토큰 수는 비슷한데 astra가 한도를 3~4배 쓴다. astra 펀드 점검의 +17%p는 5시간 창이 100%에 닿아 실제보다 작게 나왔을 수 있다. 사용률은 계정 전체 값이고 정수 %다.
+- **운용사 점검(Akre).** 두 모델 모두 권고가 Claude와 같고(심층 점검), 한 줄 결론도 같은 사실(옵션 보유, 별도 계좌 차입)을 짚었다. 숫자 대조는 모두 일치(불일치 0), 제출 반려·재촉 0. 반대 측 판정 분포는 gpt-6.1-sol이 Claude와 같았다(유지 5·하향 2).
+- **펀드 점검(VOO).** 두 GPT 모델 모두 가정 분해에서 측정할 수 있는 펀드 지표를 고르지 않았다. 가정 3개가 모두 qualitative(측정 불가)라 상태가 모두 "공개 자료로 확인 불가"다. Claude는 가정 7개 가운데 5개에 측정 지표(12개월 초과 수익률, 주식 비중, 종목 수, 현금 비중, 회전율)를 붙였다. 그래서 gpt-6.1-sol은 "대조 자료가 없어 관찰"을, astra는 "훼손 근거가 부족해 유지"를 권고했다. astra의 권고가 Claude와 같은 것은 더 잘 재서가 아니다. 숫자 대조 항목 수도 Claude(51개)보다 적다(14·17개).
+- **돌리지 못한 모델.** gpt-6.1-terra, gpt-6-sol, gpt-6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna. 2026-11-11 10:15 UTC에 5시간 창 100%, 주간 창 93%가 되어 멈췄다(남은 주간 몫은 서비스용으로 남김). 주간 창 재설정(2026-11-14 03:51 UTC) 뒤 `python scripts/eval_models.py run --models gpt-6.1-terra,gpt-6-sol,gpt-6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-5.6-luna --skip-done`로 잇는다.
+
+**추천 기본 모델: gpt-6.1-sol, 추론 노력 medium.** 운용사 점검에서 Claude와 권고·반대 측 판정 분포가 같았고 숫자 대조·제출 검증을 한 번에 통과했다. 같은 일에 요금제 한도를 astra의 4분의 1 정도만 쓴다(Plus에서 5시간 창 하나에 약 20건, astra는 약 5건). API 키로 바꾸면 1건 약 $0.46으로 Claude Opus 5.5 정가($1.32)의 약 3분의 1, astra($2.48)의 약 5분의 1이다(204곳 분기 점검 약 $94). astra가 펀드 점검에서 Claude와 같은 권고를 냈지만 두 모델의 가정이 똑같이 측정 불가였으므로, 그 차이로 3~4배의 한도를 쓸 이유는 아직 없다. 펀드 모드는 모델보다 가정 분해 지시문이 먼저다: 지표 목록에 맞는 지표가 있으면 qualitative 대신 그 지표를 쓰게 하는 지시를 더하고 다시 재야 한다.
+
+## 8. 약관 메모
+
+- ChatGPT 구독(Plus) 로그인으로 Codex를 쓰는 것은 계정 주인 본인의 사용을 위한 것이다. 이 시제품의 실측과 개발 중 실행은 사용자 본인의 실행이다.
+- 누구나 누를 수 있는 공개 서비스나 심사위원에게 여는 서비스는 OpenAI API 키로 돌려야 한다. Codex CLI는 API 키 인증을 지원한다(`codex login --with-api-key`는 표준 입력으로 키를 받는다. 실행 단위로는 `CODEX_API_KEY` 환경 변수를 읽는 경로가 바이너리에 있다. 0.160에서 실제로 되는지는 아직 확인하지 않았다). `-c forced_login_method="api"`로 API 키 경로를 강제할 수 있다.
+- 다음 단계로 둔다: API 키 발급과 보관(서버 `.env`, 저장소에는 넣지 않음), `login --with-api-key`는 `~/.codex`의 인증 정보를 바꾸므로 사용자 결정이 필요, API 요금표로 비용을 계산할 때 출처를 적은 요금표만 쓴다(금액을 짐작해 넣지 않는다).

@@ -55,7 +55,7 @@ KIC는 위탁받은 자산의 일부를 해외 외부 운용사에 맡긴다. �
 | 숫자는 코드가 만든다 | 공시 원문에서 코드가 계산한 사실·수치를 근거 저장소에 근거 번호(E#)로 등록한다. 에이전트는 근거 번호로만 인용한다(`analytics.py`, `evidence.py`) |
 | 제출 검증 | 반려 사유: 없는 가정·신호·근거 번호 인용, 빠진 가정 상태, 버리거나 기각하거나 되살린 신호가 브리프에서 사라짐, 한 줄 결론 60자 초과·두 문장 이상, 요약 4문장 초과, 검토 질문이 열린 질문 하나가 아니거나 수치를 담음, 추가 질의 12개 초과·가정이나 신호에 연결 안 됨·마지막이 마무리 질문이 아님, 확인 불가 가정에 질의 없음, 지난 점검 대비 변화가 기록과 다름(`tools.py`) |
 | 법인 번호 고정 | CIK·CRD는 이번 실행에서 도구가 돌려준 값만 쓸 수 있다. 기억하거나 짐작한 번호는 반려한다 |
-| 최소 권한 | Claude Code 기본 도구(파일·셸·웹)는 모두 끄고 역할별 DiliGent 도구만 준다. 반대 측에는 조사 상태를 바꾸는 도구(운용사 검색, 가정 수치 점검, 후보 신호 선별)를 주지 않는다. 에이전트는 빈 작업 폴더에서 돌아 저장소의 설정·메모리가 섞이지 않는다(`llm.py`) |
+| 최소 권한 | 실행 계층 자체의 도구(Codex: 셸·파일 편집·웹 검색·플러그인 등을 실행 인자로 끄고 읽기 전용 샌드박스, Claude Code: 파일·셸·웹)는 모두 끄고 역할별 DiliGent 도구만 준다. 반대 측에는 조사 상태를 바꾸는 도구(운용사 검색, 가정 수치 점검, 후보 신호 선별)를 주지 않는다. 에이전트는 빈 작업 폴더에서 돌아 저장소의 설정·메모리가 섞이지 않는다(`codex_backend.py`, `llm.py`) |
 | 턴 한도 | 세션마다 분해 10턴, 조사·브리프 60턴, 반대 측 40턴. 제출 없이 끝나면 두 번까지 다시 요청하고, 그래도 없으면 실패(분해·조사) 또는 미완료(브리프)로 기록한다 |
 | 인용 범위 수치 대조 | 브리프의 숫자를 그 항목이 인용한 근거 안에서만 찾는다(추가 질의 포함). 지표·종목·자리(기준값/측정값)까지 맞아야 한다. 맞지 않으면 사유와 함께 반려하고, 두 번 반려된 뒤 세 번째 제출은 접수하되 맞지 않은 숫자를 '근거 미확인 수치'로 표시해 담당자에게 그대로 보인다(`grounding.py`의 `check_brief_scoped`) |
 | 반대 측 검증 | 조사 에이전트의 판정 사유는 주지 않고 주장(신호, 판정, 영향 크기, 확신, 관련 가정, 근거 번호)과 인용 근거만 준다. 점검 항목 ①~⑨(주가 효과, 분할·병합, 정정 공시, 13F 한계, 일시 현상, 관련성, 과장, 추론 오류, 버린 신호 재검토)와 추론 오류 표시(이야기 맞추기, 과한 확신, 기준점 고정, 형식적 처리)를 쓴다 |
@@ -124,7 +124,7 @@ SEC 접근 규칙(`diligent/sec_client.py`)
 
 ## 빠른 시작
 
-필요한 것: Python 3.12 이상, [uv](https://docs.astral.sh/uv/). 에이전트 실행에는 이 서버에 로그인된 Claude Code(또는 `ANTHROPIC_API_KEY`)가, SEC 실데이터에는 `SEC_USER_AGENT`가 필요하다.
+필요한 것: Python 3.12 이상, [uv](https://docs.astral.sh/uv/). 에이전트 실행에는 이 서버에 로그인된 Codex CLI(기본, OpenAI GPT) 또는 Claude Code(`DILIGENT_BACKEND=claude`)가, SEC 실데이터에는 `SEC_USER_AGENT`가 필요하다.
 
 ```bash
 uv sync
@@ -132,7 +132,7 @@ cp .env.example .env      # 처음 한 번. SEC_USER_AGENT 등을 채운다
 uv run pytest             # 단위 테스트
 ```
 
-**LLM 실행 방식.** 지금은 서버에 로그인된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동한다(`diligent/llm.py`의 `ClaudeCodeBackend`, 기본 모델 `claude-opus-5-5`). SDK가 Claude Code를 하위 프로세스로 띄우고, 그 프로세스가 이 서버 계정의 Claude Code 로그인으로 모델을 부른다. 구독 로그인은 개인 사용 용도이므로 공개 배포에서는 API 키를 써야 한다. `.env`에 `ANTHROPIC_API_KEY`를 넣으면 같은 경로에서 로그인 대신 이 키를 쓴다(`.env` 값은 프로세스 환경 변수로 올라가 하위 프로세스에 그대로 전달된다). 에이전트·도구 코드는 이 실행 계층(`session`, `send`)에만 기댄다.
+**LLM 실행 방식.** 기본은 서버에 로그인된 Codex CLI(ChatGPT 계정)로 OpenAI GPT를 부른다(`diligent/codex_backend.py`의 `CodexBackend`, 기본 모델 `gpt-6.1-sol`). 세션마다 이 프로세스 안에 MCP 서버(127.0.0.1 임의 포트)를 열어 그 역할의 DiliGent 도구만 내보내고, `codex exec --json`이 그 도구를 부른다. 설정은 실행 인자로만 바꾸며 `~/.codex`의 파일은 건드리지 않는다. 구독 로그인이라 요청별 금액이 없어 토큰 수와 요금제 한도 사용률을 기록한다. 자세한 내용과 모델 비교는 [docs/codex_backend.md](docs/codex_backend.md). `DILIGENT_BACKEND=claude`이면 예전처럼 서버에 로그인된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동한다(`diligent/llm.py`의 `ClaudeCodeBackend`, 기본 모델 `claude-opus-5-5`). SDK가 Claude Code를 하위 프로세스로 띄우고, 그 프로세스가 이 서버 계정의 Claude Code 로그인으로 모델을 부른다. 구독 로그인은 개인 사용 용도이므로 공개 배포에서는 API 키를 써야 한다. `.env`에 `ANTHROPIC_API_KEY`를 넣으면 같은 경로에서 로그인 대신 이 키를 쓴다(`.env` 값은 프로세스 환경 변수로 올라가 하위 프로세스에 그대로 전달된다). 에이전트·도구 코드는 이 실행 계층(`session`, `send`)에만 기댄다.
 
 ### 1) 가상 데이터로 실행(명령줄)
 
@@ -205,8 +205,13 @@ API(`diligent/server.py`)
 | `SEC_USER_AGENT` | 없음 | SEC 요청에 싣는 연락처. 예: `SEC_USER_AGENT="Hong Gildong hong@example.com"`. HTTP 헤더라 ASCII만 쓸 수 있다. 비어 있으면 www.sec.gov가 요청을 막는다 |
 | `DILIGENT_OFFLINE` | `0` | `1`이면 네트워크 없이 캐시만 쓴다 |
 | `DILIGENT_CACHE_DIR` | `data/cache` | SEC·OpenFIGI 원문 캐시, 요청 간격 잠금 파일 |
-| `ANTHROPIC_API_KEY` | 없음 | 있으면 Claude Code가 로그인 대신 이 키로 모델을 부른다(공개 배포용) |
-| `DILIGENT_MODEL` | `claude-opus-5-5` | 에이전트 모델 |
+| `DILIGENT_BACKEND` | `codex` | 실행 계층: `codex`(OpenAI GPT, Codex CLI) 또는 `claude`(Claude Agent SDK) |
+| `DILIGENT_CODEX_MODEL` | `gpt-6.1-sol` | GPT 모델(claude-* 가 아닌 `DILIGENT_MODEL`도 받는다). 쓸 수 있는 모델: `scripts/codex_models.py` |
+| `DILIGENT_CODEX_EFFORT` | `medium` | 추론 노력. 역할별 `DILIGENT_CODEX_EFFORT_<역할>` |
+| `DILIGENT_MODEL_<역할>` | 없음 | 역할(DECOMPOSER, INVESTIGATOR, REDTEAM)별 모델. 브리프는 조사 세션이 이어 쓴다. Codex 실행 계층에서 claude-* 로 정한 역할만 Claude |
+| `DILIGENT_CODEX_TIMEOUT` | `1800` | Codex 한 번의 최대 시간(초) |
+| `ANTHROPIC_API_KEY` | 없음 | `claude` 실행 계층: 있으면 Claude Code가 로그인 대신 이 키로 모델을 부른다(공개 배포용) |
+| `DILIGENT_CLAUDE_MODEL` | `claude-opus-5-5` | `claude` 실행 계층의 모델(claude 로 시작하는 `DILIGENT_MODEL`도 받는다) |
 | `DILIGENT_CLAUDE_CLI` | SDK에 든 실행 파일 | Claude Code 실행 파일 경로(SDK에 없으면 `PATH`의 `claude`) |
 | `DILIGENT_AGENT_CWD` | `data/agent_cwd` | 에이전트 작업 폴더. 빈 폴더라 저장소의 설정·메모리가 섞이지 않는다 |
 | `DILIGENT_PORT` | `8767` | 로컬 포트(127.0.0.1, 비밀 헤더 없음) |
@@ -214,6 +219,8 @@ API(`diligent/server.py`)
 | `DILIGENT_ORIGIN_SECRET` | 없음 | `DILIGENT_ORIGIN_SECRET=<32자 이상 임의 문자열>`. 공개용 포트 요청의 `x-origin-secret` 헤더와 비교한다 |
 | `DILIGENT_MAX_ACTIVE_RUNS` | `1` | 동시에 진행할 수 있는 실행 수(넘으면 429) |
 | `DILIGENT_PUBLIC_DAILY_RUNS` | `20` | 공개용 포트로 하루에 시작할 수 있는 실행 수(서버 메모리에서 센다) |
+| `DILIGENT_PUBLIC_RUNS_PER_IP` | `2` | 같은 접속 위치(IP)에서 공개용 포트로 하루에 시작할 수 있는 실행 수(0이면 제한 없음). IP는 소금 친 해시로만 메모리에 센다. 남은 횟수는 `GET /api/limits` |
+| `DILIGENT_PUBLIC_RUN_CODE` | 없음 | 정하면 공개용 포트에서 실행을 시작할 때 이 접근 코드가 필요하다(요청 본문 `access_code` 또는 헤더 `x-diligent-run-code`) |
 | `DILIGENT_ALLOW_PUBLIC_BATCH` | 꺼짐 | `1`이면 공개용 포트에서도 일괄 점검을 시작·취소할 수 있다 |
 | `DILIGENT_RUNS_DIR` | `runs` | 서버의 실행 결과 폴더 |
 | `DILIGENT_WEB_DIR` | `web` | 서버가 내보내는 화면 폴더 |

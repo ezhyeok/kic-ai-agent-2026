@@ -678,10 +678,12 @@ function Summary({ m, phases }) {
     ? [rejSubmit && `제출 ${num(rejSubmit)}건`, rejLookup && `조회 ${num(rejLookup)}건`].filter(Boolean).join(' · ')
     : (!m.running && tools.some(x => x.submit) ? '모든 제출이 한 번에 통과' : '');
   const llm = m.llm || {};
-  // 금액을 알면 정가 환산 비용, 모르면(구독 크레딧으로 돈 실행) 토큰 수. 0달러나 빈 칸으로 보이지 않게 한다.
+  // 금액을 알면 정가 환산 비용, 모르면(구독으로 돈 실행: Codex 등) 토큰 수. 0달러나 빈 칸으로 보이지 않게 한다.
   const usage = isNum(s.costUsd) ? html`<div><dt>모델 비용</dt><dd>약 ${usdCents(s.costUsd)}<small>정가 환산</small></dd></div>`
-    : s.tokens ? html`<div><dt>모델 사용량(토큰)</dt><dd><span><span class="nowrap">입력 ${tokenCount(s.tokens.input)}</span> · <span class="nowrap">출력 ${tokenCount(s.tokens.output)}</span></span><small>${s.subscription ? '구독 크레딧' : '금액 기록 없음'}</small></dd></div>`
-    : s.subscription ? html`<div><dt>모델 사용량</dt><dd>구독 크레딧</dd></div>` : null;
+    : s.tokens ? html`<div><dt>모델 사용량(토큰)</dt><dd><span><span class="nowrap">입력 ${tokenCount(s.tokens.input)}</span> · <span class="nowrap">출력 ${tokenCount(s.tokens.output)}</span></span><small>${s.subscription ? '구독 사용(비용 없음)' : '금액 기록 없음'}${m.apiEstimate ? html`<br /><span class="nowrap">API 정가 환산 약 ${usdCents(m.apiEstimate.usd)}(추정)</span>` : null}</small></dd></div>`
+    : s.subscription ? html`<div><dt>모델 사용량</dt><dd>구독 사용(비용 없음)</dd></div>` : null;
+  // 구독 요금제 한도: 실행 앞뒤 사용률 차이(계정 전체 값, 정수 %라 1%p 미만은 0으로 나온다)
+  const plan = m.planUsage?.windows?.length ? html`<div><dt>요금제 한도 사용</dt><dd><span>${m.planUsage.windows.map((w, i) => html`${i ? ' · ' : ''}<span class="nowrap">${w.label} +${num(w.delta)}%p</span>`)}</span><small>실행 앞뒤 차이(계정 전체)</small></dd></div>` : null;
   return html`
     <dl class="act-summary">
       <div><dt>${m.running ? '지금까지 걸린 시간' : '걸린 시간'}</dt><dd>${duration(s.durationSec)}</dd></div>
@@ -689,6 +691,7 @@ function Summary({ m, phases }) {
       <div><dt>검증기가 돌려보낸 요청</dt><dd>${num(s.rejections)}건${rejNote && html`<small>${rejNote}</small>`}</dd></div>
       ${llm.name && html`<div><dt>모델</dt><dd>${llm.name}${llm.others?.length ? html`<small>${llm.others.map(o => `${AGENTS[o.agent]?.label || o.agent} ${o.name}`).join(' · ')}</small>` : null}</dd></div>`}
       ${usage}
+      ${plan}
     </dl>`;
 }
 

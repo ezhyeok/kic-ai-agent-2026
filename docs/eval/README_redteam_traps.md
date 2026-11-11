@@ -106,11 +106,13 @@
 
 ```bash
 uv run python scripts/eval_redteam_traps.py check --preflight   # 배치 검증 + 반대 측 도구가 저장된 근거와 같은 값을 돌려주는지(모델 호출 없음)
-uv run python scripts/eval_redteam_traps.py run                 # 배치 4개 × 2회(모델 호출, 한 번에 한 세션씩)
 uv run python scripts/eval_redteam_traps.py summarize           # 저장된 세션 기록만으로 다시 집계(모델 호출 없음)
-# 반대 측만 다른 모델로(결과 파일을 따로 둔다)
-DILIGENT_MODEL_REDTEAM=claude-sonnet-5-5 uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_sonnet.json
-DILIGENT_MODEL_REDTEAM=codex:gpt-6.1-sol uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_gpt.json
+# 위 표의 조건 그대로(기본 실행 계층이 Codex 로 바뀌었으므로 Claude 조건은 DILIGENT_BACKEND=claude 를 붙인다)
+DILIGENT_BACKEND=claude uv run python scripts/eval_redteam_traps.py run                 # Opus(배치 4개 × 2회)
+DILIGENT_BACKEND=claude DILIGENT_MODEL_REDTEAM=claude-sonnet-5-5 uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_sonnet.json
+DILIGENT_BACKEND=claude DILIGENT_MODEL_REDTEAM=codex:gpt-6.1-sol DILIGENT_CODEX_TOOLLESS=1 uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_gpt.json   # 도구 없는 GPT
+# 서비스 기본 경로(GPT, 도구 사용): 설정 없이 돌리면 반대 측이 Codex 의 도구 경로로 열린다(결과 파일을 따로 둔다)
+uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_gpt_tools.json
 ```
 
 세션별 전체 실행 기록(프롬프트, 도구 호출과 결과, 해시 체인)은 `runs/eval/redteam_traps/`에 남는다(저장소에 올리지 않음).

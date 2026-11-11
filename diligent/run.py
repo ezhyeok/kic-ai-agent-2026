@@ -18,6 +18,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from .agents import mode_of, run_pipeline, skills_used
+from .backends import make_backend, plan_snapshot, usage_section
 from .fund_review import FundInvestigation
 from .fund_source import FundSource
 from .nport import NportInputError, NportUnsupportedFund
@@ -91,6 +92,9 @@ def _line(ev: dict) -> str:
     if k == "tool_result":
         return f"{head} {'✅' if ev['ok'] else '❌'} {ev['tool']} {ev['ms']}ms {'' if ev['ok'] else ev['error'][:200]}"
     if k == "usage":
+        if ev.get("cost_usd_list_price") is None:  # 구독 로그인(Codex): 금액 대신 토큰 수
+            return (f"{head} 📊 {ev.get('model')} 입력 {ev.get('input_tokens')} 출력 {ev.get('output_tokens')} 토큰 "
+                    f"(구독 사용, 비용 없음) {ev['duration_ms']}ms")
         return f"{head} 📊 turns={ev['turns']} cost(list)=${ev['cost_usd_list_price']} {ev['duration_ms']}ms"
     return f"{head} {k} {json.dumps({x: y for x, y in ev.items() if x not in ('t', 'agent', 'kind')}, ensure_ascii=False)[:200]}"
 
@@ -152,6 +156,7 @@ def session_models(events: list[dict]) -> dict:
 async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run_id: str | None = None) -> dict:
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     status, error = "completed", None
+    before = await plan_snapshot(backend)  # Codex: 실행 앞의 요금제 한도 사용률(5시간 창·주간 창)
     try:
         await run_pipeline(inv, backend, rec.emit)
         if inv.brief is None:
@@ -161,6 +166,10 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
         rec.emit("harness", "error", error=error)
     result = build_result(inv, run_id, backend.name, status, error)
     result["model"] = getattr(backend, "model", None)  # 어떤 모델로 돌렸는지 기록(비교 실험의 '같은 모델' 근거)
+    # 사용량: 토큰 합계(역할별). Codex 면 실행 앞뒤의 요금제 한도 사용률과 차이(금액 없음, 계정 전체 사용률)
+    result["usage"] = usage_section(backend, rec.events, before, await plan_snapshot(backend))
+    if callable(getattr(backend, "describe", None)):
+        result["backend_detail"] = backend.describe()  # 실행 인자·역할별 모델·추론 노력(비밀 값 없음)
     result["models"] = session_models(rec.events)  # 역할(세션)별로 실제로 쓴 모델. 예: 반대 측만 다른 모델로 돌린 실행
     result["integrity"] = rec.integrity()  # 저장하는 실행 기록 전체에 대한 해시 체인(마지막 해시와 이벤트 수)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -295,9 +304,7 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
         except ToolInputError as e:
             ap.error(str(e))
     if backend is None:
-        from .llm import ClaudeCodeBackend
-
-        backend = ClaudeCodeBackend()
+        backend = make_backend()  # DILIGENT_BACKEND(기본 codex, claude 도 고를 수 있다)
     rec = Recorder()
     result = asyncio.run(execute(inv, backend, rec, Path(a.out)))
     g = result["grounding"] or {}

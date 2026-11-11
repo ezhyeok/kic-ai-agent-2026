@@ -372,7 +372,30 @@ function runExtras(r, activity, brief) {
     integrity: ig && typeof ig.head === 'string' && ig.head
       ? { algorithm: String(ig.algorithm || ''), events: isNum(ig.events) ? ig.events : null, head: ig.head } : null,
     llm: { model: main, backend: r.backend || null, name: modelName(main), others },
+    planUsage: planUsage(r.usage),
+    apiEstimate: apiEstimate(r.usage),
   };
+}
+
+/** API 정가 환산 추정(Codex 구독 실행): 서버가 공식 가격표(diligent/pricing.py)로 계산해 둔 값만 쓴다. 화면에서 값을 만들지 않는다.
+ *  표에 없는 모델이 섞였거나 값이 없으면 null. */
+function apiEstimate(usage) {
+  const e = usage?.api_estimate;
+  if (!e || !isNum(e.usd)) return null;
+  return { usd: e.usd, upper: isNum(e.usd_upper) && e.usd_upper > e.usd ? e.usd_upper : null };
+}
+
+/** 구독 요금제 한도 사용률(Codex 실행): 실행 앞뒤에 잰 5시간 창·주간 창 사용률의 차이(%p). 잴 수 없었던 창은 빠진다.
+ *  계정 전체 사용률이라 같은 시간에 다른 작업이 돌면 섞인다. 없으면 null(예전 실행, Claude 실행). */
+function planUsage(usage) {
+  const delta = usage?.plan?.delta;
+  if (!delta || typeof delta !== 'object') return null;
+  const win = (key, label) => {
+    const d = delta[key];
+    return d && isNum(d.used_percent_delta) ? { label, delta: d.used_percent_delta, after: usage.plan?.after?.[key]?.used_percent ?? null } : null;
+  };
+  const windows = [win('primary', '5시간 한도'), win('secondary', '주간 한도')].filter(Boolean);
+  return windows.length ? { windows } : null;
 }
 
 /* ───────── 선정 논리 편향 점검과 숫자 대조 내역 ─────────

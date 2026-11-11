@@ -108,6 +108,8 @@ def _cost(events: list[dict]) -> float | None:
     usage = [e for e in events if e.get("kind") == "usage"]
     if not usage:
         return None
+    if any(u.get("cost_usd_list_price") is None for u in usage):  # 금액을 알리지 않는 기록(구독 로그인의 Codex 등): 0달러로 세지 않는다
+        return None
     if any(u.get("cost_basis") == "delta" for u in usage):
         return round(sum(u.get("cost_usd_list_price") or 0 for u in usage), 4)
     per_agent: dict[str, float] = {}

@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 from diligent import edgar
-from diligent.llm import ClaudeCodeBackend
+from diligent.backends import make_backend
 from diligent.sources import SecSource
 
 SYSTEM = "당신은 국부펀드에서 이미 선정한 위탁운용사의 정기 점검을 돕는 분석가다. 한국어로 답한다."
@@ -147,11 +147,11 @@ async def main(a):
             texts.append(kw["text"])
 
     t0 = time.monotonic()
-    async with ClaudeCodeBackend().session(agent="baseline", system=system, tools=[], emit=emit, max_turns=2) as s:
+    async with make_backend().session(agent="baseline", system=system, tools=[], emit=emit, max_turns=2) as s:
         await s.send(prompt)
         usage = s.usage
     answer = "\n\n".join(texts)
-    backend = ClaudeCodeBackend()
+    backend = make_backend()
     out = {"mode": "rich" if run_result is not None else "plain", "manager": a.name, "periods": periods,
            "from_run": run_result.get("run_id") if run_result else None, "evidence_used": used,
            "model": getattr(backend, "model", None), "elapsed_s": round(time.monotonic() - t0, 1), "usage": usage,

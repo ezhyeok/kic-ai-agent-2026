@@ -1,31 +1,21 @@
-"""반대 측(레드팀)을 다른 회사 모델(OpenAI GPT)로 돌리는 실행 계층: 서버에 로그인된 Codex CLI 를 `codex exec` 로 부른다.
+"""Codex 경로의 호환 이름과 도구 없는 반대 측(선택). Codex 를 부르는 실제 경로는 하나다: diligent/codex_backend.py.
 
-역할별 모델을 DILIGENT_MODEL_REDTEAM=codex 또는 codex:<모델>(예: codex:gpt-6.1-sol)로 정하면 반대 측 세션만 이 계층으로 연다.
-다른 역할은 그대로 Claude 다. 조사 에이전트와 반대 측이 같은 모델이면 오류가 같은 방향으로 겹칠 수 있다는 지적에 답하려고,
-반대 측만 다른 회사 모델로 바꿔 잰다.
+- 기본(DILIGENT_BACKEND=codex)에서는 모든 역할이 codex_backend 의 도구 경로(MCP 다리)로 돈다. Claude 실행 계층
+  (DILIGENT_BACKEND=claude)에서 역할 모델을 codex, codex:<모델>, gpt-… 로 정해도 그 역할은 같은 도구 경로로 연다(llm.py).
+- 도구 없는 반대 측(이 모듈의 CodexSession)은 DILIGENT_CODEX_TOOLLESS=1 일 때만 쓴다. 2026-11-11 의 교차 모델 함정 시험
+  (docs/eval/redteam_traps_gpt.json)을 같은 조건으로 다시 재려고 남겨 둔다. 실행 인자·프로세스 실행·환경은 codex_backend 와
+  같은 것을 쓴다(codex_argv, run_codex, child_env).
 
-Claude 반대 측과 같은 것
+도구 없는 반대 측이 Claude 반대 측과 같은 것
 - 지시문: 같은 반대 측 지시문(SYSTEMS[...]['redteam'])을 Codex 의 developer 지시로 넣는다.
 - 프롬프트: 같은 반대 측 프롬프트(prompt_redteam). 주장(판정 사유는 빼고)과 인용된 근거의 데이터 전체가 이미 들어 있다.
 - 제출 양식과 검증: submit_verdicts 스키마를 출력 양식(--output-schema)으로 주고, 받은 JSON 을 같은 submit_verdicts 검증 함수에
   넣는다. 반려되면 사유를 붙여 두 번까지 다시 묻는다(하네스의 재촉 횟수와 같다).
-다른 것
-- 도구를 부르지 않는다. Claude 반대 측은 조회 도구(분기 비교, Form ADV, 브로셔 등)와 참고 자료 읽기(consult_playbook)를 쓸 수
-  있다. 여기서는 인용된 근거가 프롬프트에 이미 들어 있고, 참고 자료(플레이북)는 전부 프롬프트에 붙인다. 인용되지 않은 공시를 새로
-  조회할 수는 없다.
-- Codex 자체의 기본 지시문이 우리 지시문 앞에 들어간다(ChatGPT 로그인으로는 바꿀 수 없다).
-
-Codex 실행 방식(설정은 실행 인자로만 바꾼다)
-- 빈 임시 작업 폴더(-C), 읽기 전용 샌드박스(--sandbox read-only), 셸·플러그인·브라우저 등 도구 기능 끔(--disable), 웹 검색 끔.
-- 사용자 설정 파일(~/.codex/config.toml)과 실행 규칙 파일을 읽지 않고(--ignore-user-config, --ignore-rules), 세션 파일을 남기지
-  않는다(--ephemeral). ~/.codex 의 파일은 고치거나 복사하지 않는다. 인증은 CLI 가 기본 위치에서 스스로 읽는다(CODEX_HOME 은
-  설정하지 않는다).
-- 사용량은 Codex 가 알려 주는 토큰 수만 남긴다. ChatGPT 구독 로그인이라 금액은 없다(cost_basis: 'subscription').
+다른 것: 조회 도구와 참고 자료 읽기(consult_playbook)를 쓰지 않는다(참고 자료는 전부 프롬프트에 붙인다).
 """
 
 from __future__ import annotations
 
-import asyncio
 import copy
 import json
 import os
@@ -33,42 +23,32 @@ import shutil
 import subprocess
 import tempfile
 import time
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from . import codex_backend as _cb
 from . import skills
+from .codex_backend import CodexError, child_env, parse_spec, shown_argv, toml_string  # noqa: F401 - 호환 이름
 from .tools import ToolInputError, ToolSpec
 
 CODEX = "codex"
-BACKEND = "codex-cli"
-ROLES = ("redteam",)  # 도구 없이 주어진 자료만으로 할 수 있는 역할. 조사·분해는 조회·제출 도구가 있어야 한다
+BACKEND = _cb.BACKEND
+ROLES = ("redteam",)  # 도구 없이 주어진 자료만으로 할 수 있는 역할
 SUBMIT = {"redteam": "submit_verdicts"}
 DEFAULT_EFFORT = "high"
 DEFAULT_TIMEOUT_S = 900
-# 실행 시 끄는 기능: 명령 실행, 플러그인·앱(MCP), 다중 에이전트, 브라우저·컴퓨터 사용, 이미지, 훅
-DISABLED_FEATURES = ("shell_tool", "unified_exec", "apps", "plugins", "multi_agent", "browser_use", "browser_use_external",
-                     "computer_use", "image_generation", "view_image", "hooks")
+DISABLED_FEATURES = _cb.DISABLED_FEATURES
 TOOL_ITEMS = ("command_execution", "file_change", "mcp_tool_call", "web_search")  # 도구를 썼다는 표시(끈 기능이라 없어야 한다)
 Emit = Callable[..., None]
 
 
-class CodexError(RuntimeError):
-    """Codex 실행 자체가 실패함(로그인·모델·네트워크·시간 초과 등). 제출물 반려와는 다르다."""
-
-
-def parse_spec(spec: str | None) -> tuple[bool, str | None]:
-    """역할별 모델 값 → (Codex 인가, OpenAI 모델 이름). 'codex' → (True, None: CLI 기본 모델), 'codex:gpt-6.1-sol' → (True, 'gpt-6.1-sol')."""
-    s = (spec or "").strip()
-    if s == CODEX:
-        return True, None
-    if s.startswith(CODEX + ":"):
-        return True, s[len(CODEX) + 1:].strip() or None
-    return False, None
-
-
 def is_codex(spec: str | None) -> bool:
     return parse_spec(spec)[0]
+
+
+def toolless_requested() -> bool:
+    """DILIGENT_CODEX_TOOLLESS=1: Claude 실행 계층에서 codex 로 정한 반대 측을 도구 없는 경로로 연다(함정 시험 재현용)."""
+    return (os.environ.get("DILIGENT_CODEX_TOOLLESS") or "").strip().lower() in ("1", "true", "yes")
 
 
 # ---------------------------------------------------------------- 출력 양식
@@ -153,129 +133,23 @@ def reask(base: str, answer, error: str, nudge: str) -> str:
             f"{nudge.strip() + chr(10) if nudge.strip() else ''}반려 사유를 고친 JSON 객체 하나를 다시 낸다.\n")
 
 
-# ---------------------------------------------------------------- 실행
-def toml_string(s: str) -> str:
-    """-c key=value 의 값으로 넣는 TOML 문자열(JSON 문자열 이스케이프는 TOML 기본 문자열과 호환된다)."""
-    return json.dumps(s, ensure_ascii=False).replace("\x7f", "\\u007f")
-
-
+# ---------------------------------------------------------------- 실행(codex_backend 와 같은 인자·프로세스 실행)
 def codex_argv(cli: str, workdir: Path, schema_path: Path, last_path: Path, *, model: str | None, effort: str,
                developer: str) -> list[str]:
-    argv = [cli, "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
-            "--sandbox", "read-only", "--cd", str(workdir), "--color", "never"]
-    if model:
-        argv += ["--model", model]
-    argv += ["-c", f"model_reasoning_effort={toml_string(effort)}", "-c", 'web_search="disabled"',
-             "-c", f"developer_instructions={toml_string(developer)}"]
-    for feature in DISABLED_FEATURES:
-        argv += ["--disable", feature]
-    return argv + ["--output-schema", str(schema_path), "--output-last-message", str(last_path), "-"]  # '-': 프롬프트는 표준 입력
-
-
-def shown_argv(argv: list[str]) -> list[str]:
-    """기록용 실행 인자: 지시문과 임시 경로는 줄여 적는다(비밀 값은 인자에 없다)."""
-    out = []
-    for a in argv:
-        if a.startswith("developer_instructions="):
-            out.append("developer_instructions=<반대 측 지시문>")
-        elif a.startswith(tempfile.gettempdir()) or "/diligent-codex-" in a:
-            out.append("<임시 경로>")
-        else:
-            out.append(a)
-    return out
-
-
-def child_env() -> dict:
-    env = dict(os.environ)
-    env.pop("CODEX_HOME", None)  # 인증·설정은 CLI 기본 위치(~/.codex)에서. 다른 폴더로 돌리지 않는다
-    return env
-
-
-@dataclass
-class CodexRun:
-    events: list[dict] = field(default_factory=list)
-    final: str = ""
-    usage: dict = field(default_factory=dict)
-    thread_id: str | None = None
-    tools_used: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
-    returncode: int | None = None
-    stderr: str = ""
-    duration_ms: int = 0
-
-
-async def run_codex(argv: list[str], prompt: str, *, cwd: Path, timeout: float, on_event: Callable[[dict], None]) -> CodexRun:
-    """codex exec 를 한 번 돌린다. 프롬프트는 표준 입력으로 주고, 표준 출력의 JSONL 이벤트를 받는 대로 on_event 에 넘긴다."""
-    t0 = time.monotonic()
-    proc = await asyncio.create_subprocess_exec(*argv, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
-                                                stderr=asyncio.subprocess.PIPE, cwd=str(cwd), env=child_env(),
-                                                limit=32 * 1024 * 1024)
-    run = CodexRun()
-
-    async def feed():
-        try:
-            proc.stdin.write(prompt.encode("utf-8"))
-            await proc.stdin.drain()
-            proc.stdin.close()
-        except (BrokenPipeError, ConnectionResetError):  # 입력을 읽기 전에 끝난 경우: 종료 코드와 오류 출력으로 판단한다
-            pass
-
-    async def read_out():
-        async for raw in proc.stdout:
-            line = raw.decode("utf-8", "replace").strip()
-            if not line.startswith("{"):
-                continue
-            try:
-                ev = json.loads(line)
-            except ValueError:
-                continue
-            run.events.append(ev)
-            on_event(ev)
-
-    async def read_err():
-        run.stderr = (await proc.stderr.read()).decode("utf-8", "replace")
-
-    def kill():
-        try:
-            proc.kill()
-        except ProcessLookupError:
-            pass
-
-    try:
-        await asyncio.wait_for(asyncio.gather(feed(), read_out(), read_err()), timeout)
-        run.returncode = await asyncio.wait_for(proc.wait(), 30)
-    except asyncio.TimeoutError:
-        kill()
-        await proc.wait()
-        raise CodexError(f"Codex 응답이 {int(timeout)}초 안에 끝나지 않았습니다.") from None
-    except BaseException:  # 실행 취소 등: 하위 프로세스를 남기지 않는다
-        kill()
-        raise
-    run.duration_ms = int((time.monotonic() - t0) * 1000)
-    return run
-
-
-def _error_message(raw) -> str:
-    """Codex 오류 이벤트의 메시지(API 오류 JSON 이면 그 안의 message)."""
-    text = raw.get("message") if isinstance(raw, dict) else raw
-    text = str(text or "")
-    try:
-        inner = json.loads(text)
-        text = (inner.get("error") or {}).get("message") or text
-    except (ValueError, AttributeError):
-        pass
-    return text[:500]
+    """도구 없는 반대 측의 실행 인자: codex_backend.codex_argv 에 출력 양식(--output-schema)과 최종 답 파일(-o)만 더한다."""
+    return _cb.codex_argv(cli, workdir, model=model, effort=effort, developer=developer,
+                          output_schema=schema_path, last_message=last_path)
 
 
 class CodexSession:
-    """AgentSession 과 같은 모양(send, usage). 한 번의 send 에서 codex exec 를 최대 1 + max_nudges 번 부른다."""
+    """AgentSession 과 같은 모양(send, usage). 한 번의 send 에서 codex exec 를 최대 1 + max_nudges 번 부른다. 도구는 쓰지 않는다."""
 
     def __init__(self, *, agent: str, system: str, tools: list[ToolSpec], emit: Emit, spec: str,
                  cli: str | None = None, effort: str | None = None, workroot: str | Path | None = None,
                  timeout: float | None = None):
         if agent not in ROLES:
-            raise ValueError(f"Codex(GPT)는 반대 측 역할에만 쓸 수 있습니다(DILIGENT_MODEL_{agent.upper()}={spec}). "
-                             "조사·분해 역할은 조회·제출 도구가 있어야 합니다.")
+            raise ValueError(f"도구 없는 Codex(GPT)는 반대 측 역할에만 쓸 수 있습니다(DILIGENT_MODEL_{agent.upper()}={spec}). "
+                             "다른 역할은 도구를 쓰는 Codex 경로로 엽니다(DILIGENT_CODEX_TOOLLESS 를 끄세요).")
         submit = next((t for t in tools if t.name == SUBMIT[agent]), None)
         if submit is None:
             raise ValueError(f"{agent} 세션에 제출 도구({SUBMIT[agent]})가 없습니다.")
@@ -296,15 +170,15 @@ class CodexSession:
         base = compose(self.agent, prompt)
         ask, n = base, 0
         while True:
-            run = await self._exec(ask)
-            error, answer = self._submit(run.final)
+            final = await self._exec(ask)
+            error, answer = self._submit(final)
             if error is None or done is None or done() or n >= max_nudges:
                 return
             n += 1
             self.emit(self.agent, "nudge", text=nudge or "제출이 반려됐다. 반려 사유를 고쳐 다시 제출하라.")
             ask = reask(base, answer, error, nudge)
 
-    async def _exec(self, prompt: str) -> CodexRun:
+    async def _exec(self, prompt: str) -> str:
         self.workroot.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="diligent-codex-", dir=self.workroot) as tmp:
             tmp = Path(tmp)
@@ -315,17 +189,18 @@ class CodexSession:
             argv = codex_argv(self.cli, work, schema_path, last_path, model=self.codex_model, effort=self.effort,
                               developer=self.system)
             self.argv_shown = shown_argv(argv)
-            run = await run_codex(argv, prompt, cwd=work, timeout=self.timeout, on_event=self._on_event)
-            if last_path.exists():
-                run.final = last_path.read_text(encoding="utf-8").strip()
-        self._collect(run)
-        self._record_usage(run)
+            run = await _cb.run_codex(argv, prompt, cwd=work, env=child_env(), timeout=self.timeout, on_event=self._on_event)
+            final = last_path.read_text(encoding="utf-8").strip() if last_path.exists() else ""
+        final, tools_used = self._collect(run, final)
+        self._record_usage(run, tools_used)
+        if run.timed_out:
+            raise CodexError(f"Codex 응답이 {int(self.timeout)}초 안에 끝나지 않았습니다.")
         failed = next((e for e in run.events if e.get("type") == "turn.failed"), None)
-        if failed is not None or run.returncode not in (0, None) or not run.final:
-            why = (_error_message(failed.get("error")) if failed else "") or next(
-                (_error_message(e) for e in reversed(run.events) if e.get("type") == "error"), "") or run.stderr.strip()[-500:]
+        if failed is not None or run.returncode not in (0, None) or not final:
+            why = (_cb._error_message(failed.get("error")) if failed else "") or next(
+                (_cb._error_message(e) for e in reversed(run.events) if e.get("type") == "error"), "") or run.stderr.strip()[-500:]
             raise CodexError(f"Codex 실행 실패(종료 코드 {run.returncode}): {why or '최종 답이 없음'}")
-        return run
+        return final
 
     def _on_event(self, ev: dict) -> None:
         if ev.get("type") != "item.completed":
@@ -335,8 +210,8 @@ class CodexSession:
             self.emit(self.agent, "thinking", text=str(item["text"]).strip())
 
     @staticmethod
-    def _collect(run: CodexRun) -> None:
-        messages = []
+    def _collect(run, final: str) -> tuple[str, list[str]]:
+        messages, tools_used = [], []
         for ev in run.events:
             kind = ev.get("type")
             if kind == "thread.started":
@@ -346,15 +221,16 @@ class CodexSession:
             elif kind == "item.completed":
                 item = ev.get("item") or {}
                 if item.get("type") in TOOL_ITEMS:
-                    run.tools_used.append(item["type"])
+                    tools_used.append(item["type"])
                 elif item.get("type") == "agent_message":
                     messages.append(str(item.get("text") or "").strip())
                 elif item.get("type") == "error":  # 실행을 멈추지 않는 경고(예: 모델 정보 없음)
                     run.warnings.append(str(item.get("message") or "")[:300])
-        if not run.final and messages:  # 최종 답 파일(-o)이 없으면 마지막 메시지
-            run.final = messages[-1]
+        if not final and messages:  # 최종 답 파일(-o)이 없으면 마지막 메시지
+            final = messages[-1]
+        return final, tools_used
 
-    def _record_usage(self, run: CodexRun) -> None:
+    def _record_usage(self, run, tools_used: list[str]) -> None:
         u = run.usage
         rec = {
             "turns": 1, "duration_ms": run.duration_ms, "model": self.model, "models_reported": None,
@@ -363,9 +239,10 @@ class CodexSession:
             "cost_usd_list_price": None, "session_cost_usd_list_price": None, "cost_basis": "subscription",
             "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
             "cached_input_tokens": u.get("cached_input_tokens"), "reasoning_output_tokens": u.get("reasoning_output_tokens"),
-            "is_error": run.returncode not in (0, None) or any(e.get("type") == "turn.failed" for e in run.events),
-            "terminal_reason": "completed" if run.usage else "failed", "thread_id": run.thread_id,
-            "tools_used": run.tools_used, "warnings": run.warnings,
+            "is_error": bool(run.timed_out or run.returncode not in (0, None)
+                             or any(e.get("type") == "turn.failed" for e in run.events)),
+            "terminal_reason": "timeout" if run.timed_out else ("completed" if run.usage else "failed"),
+            "thread_id": run.thread_id, "tools_used": tools_used, "warnings": run.warnings, "toolless": True,
         }
         self.usage.append(rec)
         self.emit(self.agent, "usage", **rec)
@@ -398,7 +275,7 @@ class CodexSession:
 
 
 def describe(spec: str, cli: str | None = None) -> dict:
-    """측정 결과 파일에 남기는 Codex 설정(버전, 모델, 추론 노력, 실행 인자). 비밀 값은 없다."""
+    """측정 결과 파일에 남기는 도구 없는 반대 측의 Codex 설정(버전, 모델, 추론 노력, 실행 인자). 비밀 값은 없다."""
     cli = cli or os.environ.get("DILIGENT_CODEX_CLI") or shutil.which("codex") or "codex"
     try:
         version = subprocess.run([cli, "--version"], capture_output=True, text=True, timeout=30).stdout.strip() or None
@@ -408,5 +285,6 @@ def describe(spec: str, cli: str | None = None) -> dict:
     effort = os.environ.get("DILIGENT_CODEX_EFFORT") or DEFAULT_EFFORT
     argv = codex_argv("codex", Path("<작업 폴더>"), Path("<출력 양식>"), Path("<최종 답>"), model=model, effort=effort,
                       developer="")
-    return {"backend": BACKEND, "cli_version": version, "model": model or "CLI 기본 모델", "reasoning_effort": effort,
-            "argv": shown_argv(argv), "auth": "서버에 로그인된 Codex CLI(ChatGPT 계정). 인증 파일은 CLI 가 읽는다"}
+    return {"backend": BACKEND, "mode": "toolless", "cli_version": version, "model": model or "CLI 기본 모델",
+            "reasoning_effort": effort, "argv": shown_argv(argv),
+            "auth": "서버에 로그인된 Codex CLI(ChatGPT 계정). 인증 파일은 CLI 가 읽는다"}

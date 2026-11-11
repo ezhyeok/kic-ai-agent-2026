@@ -45,7 +45,8 @@ sys.path.insert(0, str(ROOT))
 
 from diligent import agents, skills  # noqa: E402
 from diligent.codex import describe as describe_codex  # noqa: E402
-from diligent.codex import is_codex  # noqa: E402
+from diligent.codex import is_codex, parse_spec, toolless_requested  # noqa: E402
+from diligent.codex_backend import CodexBackend  # noqa: E402
 from diligent.evidence import Evidence  # noqa: E402
 from diligent.run import Recorder  # noqa: E402
 from diligent.tools import Investigation  # noqa: E402
@@ -589,10 +590,17 @@ def meta(spec: dict, base: dict, backend=None, online: bool = False) -> dict:
     redteam_prompt = agents.SYSTEMS["manager"]["redteam"]
     rt = redteam_model(backend)
     extra = {}
-    if is_codex(rt):  # 반대 측을 OpenAI 모델(Codex CLI)로 돌린 측정: 실행 방식과 Claude 반대 측과 다른 점
+    codex_backend = isinstance(getattr(backend, "codex", backend), CodexBackend)  # Codex 실행 계층(기본)인가
+    if is_codex(rt) and toolless_requested() and not codex_backend:
+        # 도구 없는 반대 측(DILIGENT_BACKEND=claude, DILIGENT_MODEL_REDTEAM=codex[:모델], DILIGENT_CODEX_TOOLLESS=1)
         extra["codex"] = {**describe_codex(rt), "differences": [
             "조회 도구 없음: 인용된 근거는 프롬프트에 그대로 있고(Claude 반대 측과 같은 프롬프트), 참고 자료(플레이북) 7개는 전부 붙였다",
             "Codex 기본 지시문이 반대 측 지시문(developer 지시) 앞에 들어간다", "제출 양식은 submit_verdicts 스키마(strict 변환), 검증은 같은 함수"]}
+    elif is_codex(rt):  # 다른 역할과 같은 Codex 도구 경로(MCP 다리)
+        detail = backend.describe() if codex_backend else CodexBackend(model=parse_spec(rt)[1]).describe()
+        extra["codex"] = {**detail, "mode": "tools", "differences": [
+            "조회 도구·참고 자료 읽기를 Claude 반대 측과 같은 도구 등록부로 쓴다(MCP 다리)",
+            "Codex 기본 지시문이 반대 측 지시문(developer 지시) 앞에 들어간다", "제출은 submit_verdicts 도구 호출, 검증은 같은 함수"]}
     return {
         "name": spec["name"], "cases_file": spec["_path"],
         "cases_sha256": hashlib.sha256((ROOT / spec["_path"]).read_bytes()).hexdigest() if (ROOT / spec["_path"]).exists() else None,
@@ -667,9 +675,9 @@ def cmd_check(a) -> int:
 
 
 async def _run_all(a, spec: dict, base: dict, out: Path) -> dict:
-    from diligent.llm import ClaudeCodeBackend
+    from diligent.backends import make_backend
 
-    backend = ClaudeCodeBackend()
+    backend = make_backend()  # DILIGENT_BACKEND(기본 codex). Claude 조건은 DILIGENT_BACKEND=claude
     source = data_source(a.online)
     info = meta(spec, base, backend, a.online)
     prior = json.loads(out.read_text(encoding="utf-8")) if a.append and out.exists() else {}
@@ -682,7 +690,9 @@ async def _run_all(a, spec: dict, base: dict, out: Path) -> dict:
             print(f"\n=== {bid} 실행 {run_no} ===", flush=True)
             s = await run_session(base, spec, bid, run_no, backend, source=source, raw_dir=RAW_DIR, verbose=not a.quiet)
             sessions.append(s)
-            print(f"=== {bid} 실행 {run_no}: {s['status']} {s['duration_s']}초 ${s['usage']['cost_usd_list_price']} "
+            cost = s["usage"]["cost_usd_list_price"]
+            print(f"=== {bid} 실행 {run_no}: {s['status']} {s['duration_s']}초 "
+                  + (f"${cost} " if cost is not None else f"입력 {s['usage'].get('input_tokens')} 토큰 ")
                   + " ".join(f"{v['signal_id']}={v['verdict']}" for v in s["verdicts"]), flush=True)
             write_results(out, spec, base, sessions, info)
     return write_results(out, spec, base, sessions, info)

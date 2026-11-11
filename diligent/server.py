@@ -21,8 +21,10 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import nport
+from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
+from .public_limits import LimitError, PublicLimits
 from .run import Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed
 from .sec_client import SecAccessError
 from .sources import FixtureSource, SecSource
@@ -79,7 +81,7 @@ class OriginGate:
 
 
 app.add_middleware(OriginGate)
-PUBLIC_STARTS: dict[str, int] = {}  # 날짜 → 공개용 포트로 시작된 실행 수
+PUBLIC_LIMITS = PublicLimits.from_env()  # 공개용 포트로 시작된 실행 수(하루 전체·접속 위치별, IP 는 소금 친 해시로만)
 
 
 class RunRequest(BaseModel):
@@ -95,6 +97,8 @@ class RunRequest(BaseModel):
     # 운용사 자동완성에서 후보를 골랐으면 그 법인 번호(같은 이름의 법인이 여럿일 때 식별을 고정한다)
     manager_cik: int | None = Field(default=None, ge=1)
     manager_crd: int | None = Field(default=None, ge=1)
+    # 공개 주소의 접근 코드(DILIGENT_PUBLIC_RUN_CODE 를 정했을 때만 필요). 헤더 x-diligent-run-code 로도 받는다
+    access_code: str | None = None
 
 
 class Review(BaseModel):
@@ -184,14 +188,32 @@ def get_run(run_id: str):
     return _fill_legacy_fields(json.loads(_path(run_id).read_text(encoding="utf-8")))
 
 
+def _public_limits() -> PublicLimits:
+    PUBLIC_LIMITS.refresh_from_env()  # 설정은 요청마다 다시 읽는다(셈은 그대로)
+    return PUBLIC_LIMITS
+
+
+@app.get("/api/limits")
+def limits(request: Request):
+    """오늘 남은 실행 수(공개 주소만 제한한다). IP 를 어느 헤더에서 읽었는지(ip_source)만 알려 주고 IP 값은 돌려주지 않는다."""
+    if not _from_public_port(request):
+        return {"public": False, "global_left": None, "per_ip_left": None, "ip_source": None, "code_required": False}
+    return _public_limits().status(request.headers)
+
+
 @app.post("/api/runs")
 async def start_run(req: RunRequest, request: Request):
-    from .llm import ClaudeCodeBackend
-
-    # 이 서버의 Claude 로그인은 다른 서비스와 함께 쓴다. 동시에 도는 실행 수를 묶어 한도를 독차지하지 않게 한다.
+    # 이 서버의 모델 로그인(Codex CLI 의 ChatGPT 계정)은 다른 서비스와 함께 쓴다. 동시에 도는 실행 수를 묶어 한도를 독차지하지 않게 한다.
     limit = int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1"))
     if len(ACTIVE) >= limit:
         raise HTTPException(429, "다른 실행이 진행 중입니다. 끝난 뒤 다시 시작해 주세요.")
+    # 공개 주소로 들어온 실행은 하루 횟수(전체·접속 위치별)와 접근 코드(설정했으면)를 먼저 본다. 세는 것은 시작 직전에 한다.
+    public = _from_public_port(request)
+    if public:
+        try:
+            _public_limits().check(request.headers, req.access_code)
+        except LimitError as e:
+            raise HTTPException(e.status, e.message) from None
     if req.mode == "fund":  # 펀드를 찾고 약속 문구를 읽는 데 SEC 요청이 들어가므로 이벤트 루프 밖에서 한다
         try:
             inv = await asyncio.to_thread(build_fund_investigation, req.fund or "", req.thesis.strip() or None,
@@ -212,16 +234,13 @@ async def start_run(req: RunRequest, request: Request):
             load_confirmed(inv, parse_confirmed(req.assumptions))
         except ToolInputError as e:
             raise HTTPException(400, str(e)) from None
-    # 공개 주소로 들어온 실행은 하루 횟수도 제한한다(누구나 누를 수 있는 버튼이 로그인 사용량을 다 쓰지 않게).
-    public_port = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
-    server = request.scope.get("server")
-    if public_port and server and server[1] == public_port:
-        today = date.today().isoformat()
-        if PUBLIC_STARTS.get(today, 0) >= int(os.environ.get("DILIGENT_PUBLIC_DAILY_RUNS", "20")):
-            raise HTTPException(429, "오늘 공개 시연에서 시작할 수 있는 실행 수를 모두 썼습니다. 저장된 실행 결과는 계속 볼 수 있습니다.")
-        count = PUBLIC_STARTS.get(today, 0) + 1
-        PUBLIC_STARTS.clear()
-        PUBLIC_STARTS[today] = count
+    # 공개 주소로 들어온 실행은 하루 횟수를 센다(누구나 누를 수 있는 버튼이 로그인 사용량을 다 쓰지 않게). 앞의 확인 뒤에
+    # 준비하는 동안 다른 요청이 한도를 채웠을 수 있으므로, 확인과 셈을 한 번에 다시 한다.
+    if public:
+        try:
+            _public_limits().take(request.headers, req.access_code)
+        except LimitError as e:
+            raise HTTPException(e.status, e.message) from None
 
     run_id =datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     rec = Recorder(verbose=False)
@@ -233,7 +252,7 @@ async def start_run(req: RunRequest, request: Request):
 
     async def go():
         try:
-            await execute(inv, ClaudeCodeBackend(), rec, RUNS, run_id=run_id)
+            await execute(inv, make_backend(), rec, RUNS, run_id=run_id)  # DILIGENT_BACKEND(기본 codex)
         finally:
             ACTIVE.pop(run_id, None)
 

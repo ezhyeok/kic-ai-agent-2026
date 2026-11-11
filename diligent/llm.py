@@ -1,11 +1,13 @@
-"""LLM 실행 계층.
+"""Claude 실행 계층(선택): 서버에 설치된 Claude Code를 Claude Agent SDK로 구동한다.
 
-현재 백엔드: 서버에 설치된 Claude Code를 Claude Agent SDK로 구동(데모·개발용).
-공개 데모 URL 배포 전에는 API 키 기반 백엔드로 교체한다. 에이전트·도구 코드는 이 계층만 의존한다.
+기본 실행 계층은 Codex(OpenAI GPT, diligent/codex_backend.py)다. 이 모듈은 DILIGENT_BACKEND=claude 이거나 Codex 실행 계층에서
+역할 모델을 claude-* 로 정했을 때만 불러온다(diligent/backends.py). claude_agent_sdk 가 없어도 기본 경로는 돈다.
+에이전트·도구 코드는 실행 계층의 session() 모양만 의존한다.
 
-역할별 모델: DILIGENT_MODEL_<역할>(DECOMPOSER, INVESTIGATOR, REDTEAM)로 그 역할의 세션만 다른 모델로 돌린다. 반대 측은
-codex 또는 codex:<모델>로 OpenAI 모델(Codex CLI, diligent/codex.py)에 맡길 수 있다. 실제로 쓴 모델은 세션 종료 기록과 실행 결과의
-models 에 남는다.
+역할별 모델: DILIGENT_MODEL_<역할>(DECOMPOSER, INVESTIGATOR, REDTEAM)로 그 역할의 세션만 다른 모델로 돌린다. 값이 codex,
+codex:<모델>, gpt-… 이면 그 역할은 Codex 의 도구 경로(다른 역할과 같은 길)로 연다. DILIGENT_CODEX_TOOLLESS=1 이면 반대 측만
+도구 없는 Codex(diligent/codex.py, 함정 시험 재현용)로 연다. 실제로 쓴 모델은 세션 종료 기록과 실행 결과의 models 에 남는다.
+최종 브리프는 조사 세션이 이어서 쓰므로 조사 역할(INVESTIGATOR)의 모델을 따른다(브리프 세션은 따로 없다).
 """
 
 from __future__ import annotations
@@ -33,8 +35,10 @@ from claude_agent_sdk import (
     tool,
 )
 
-from .codex import CodexSession, is_codex
+from .codex import CodexSession, is_codex, parse_spec, toolless_requested
 from .tools import ToolInputError, ToolSpec
+
+DEFAULT_CLAUDE_MODEL = "claude-opus-5-5"
 
 SERVER = "diligent"
 PREFIX = f"mcp__{SERVER}__"
@@ -136,7 +140,11 @@ class ClaudeCodeBackend:
     name = "claude-code (Claude Agent SDK)"
 
     def __init__(self, model: str | None = None, cli_path: str | None = None, workdir: str | Path | None = None):
-        self.model = model or os.environ.get("DILIGENT_MODEL", "claude-opus-5-5")
+        # 기본 모델: DILIGENT_CLAUDE_MODEL, 또는 claude 로 시작하는 DILIGENT_MODEL(기본 실행 계층이 Codex 라 DILIGENT_MODEL 이
+        # GPT 모델 이름일 수 있다). 둘 다 없으면 DEFAULT_CLAUDE_MODEL.
+        env_model = (os.environ.get("DILIGENT_MODEL") or "").strip()
+        self.model = (model or (os.environ.get("DILIGENT_CLAUDE_MODEL") or "").strip()
+                      or (env_model if env_model.lower().startswith("claude") else "") or DEFAULT_CLAUDE_MODEL)
         self.cli_path = cli_path or os.environ.get("DILIGENT_CLAUDE_CLI") or None
         # 빈 작업 폴더: 프로젝트 CLAUDE.md·메모리 등 개발 맥락이 에이전트에 섞이지 않게 격리
         self.workdir = Path(workdir or os.environ.get("DILIGENT_AGENT_CWD", "data/agent_cwd")).resolve()
@@ -149,12 +157,19 @@ class ClaudeCodeBackend:
     @asynccontextmanager
     async def session(self, *, agent: str, system: str, tools: list[ToolSpec], emit: Emit, max_turns: int = 40):
         model = self.model_for(agent)
-        if is_codex(model):  # 반대 측만 다른 회사 모델(OpenAI GPT, Codex CLI)로: DILIGENT_MODEL_REDTEAM=codex[:모델]
+        if is_codex(model) and toolless_requested():  # 함정 시험 재현용: 반대 측만 도구 없는 Codex(GPT)로
             s = CodexSession(agent=agent, system=system, tools=tools, emit=emit, spec=model)
             try:
                 yield s
             finally:
                 emit(agent, "session_end", calls=len(s.usage), model=s.model, backend=s.backend)
+            return
+        if is_codex(model):  # 이 역할만 OpenAI GPT(Codex CLI)로: 다른 역할과 같은 도구 경로(MCP 다리)
+            from .codex_backend import CodexBackend
+
+            async with CodexBackend(model=parse_spec(model)[1]).session(agent=agent, system=system, tools=tools, emit=emit,
+                                                                        max_turns=max_turns) as s:
+                yield s
             return
         server = create_sdk_mcp_server(name=SERVER, version="0.1.0", tools=[self._wrap(t, agent, emit) for t in tools])
         opts = ClaudeAgentOptions(

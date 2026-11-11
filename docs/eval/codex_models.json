@@ -1,0 +1,336 @@
+{
+ "checked_at": "2026-11-11T09:39:50+00:00",
+ "source": "codex app-server model/list",
+ "models": [
+  {
+   "model": "gpt-6.1-sol",
+   "display_name": "GPT-6.1-Sol",
+   "default_effort": "low",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra"
+   ],
+   "hidden": false,
+   "is_default": true,
+   "description": "Latest workhorse model for coding and everyday work."
+  },
+  {
+   "model": "gpt-6-astra",
+   "display_name": "GPT-6-Astra",
+   "default_effort": "low",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "Frontier intelligence for the most demanding work."
+  },
+  {
+   "model": "gpt-6.1-terra",
+   "display_name": "GPT-6.1 Terra",
+   "default_effort": "low",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "GPT-6.1 Terra Codex model."
+  },
+  {
+   "model": "gpt-6-sol",
+   "display_name": "GPT-6-Sol",
+   "default_effort": "medium",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "Previous generation workhorse model."
+  },
+  {
+   "model": "gpt-reserve",
+   "display_name": "GPT-Reserve",
+   "default_effort": "medium",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "hidden": true,
+   "is_default": false,
+   "description": "Fast and affordable agentic coding model."
+  },
+  {
+   "model": "gpt-6-luna",
+   "display_name": "GPT-6-Luna",
+   "default_effort": "medium",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "Fast and affordable model for easier tasks."
+  },
+  {
+   "model": "gpt-5.6-sol",
+   "display_name": "GPT-5.6-Sol",
+   "default_effort": "low",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "Older generation workhorse model."
+  },
+  {
+   "model": "gpt-5.6-terra",
+   "display_name": "GPT-5.6-Terra",
+   "default_effort": "medium",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max",
+    "ultra"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "Older balanced model for straightforward work."
+  },
+  {
+   "model": "gpt-5.6-luna",
+   "display_name": "GPT-5.6-Luna",
+   "default_effort": "medium",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "hidden": false,
+   "is_default": false,
+   "description": "Older fast and efficient model."
+  },
+  {
+   "model": "codex-auto-review",
+   "display_name": "Codex Auto Review",
+   "default_effort": "medium",
+   "efforts": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "hidden": true,
+   "is_default": false,
+   "description": "Automatic approval review model for Codex."
+  }
+ ],
+ "trials": {
+  "prompt": "Reply with exactly: OK",
+  "reasoning_effort": "low",
+  "results": [
+   {
+    "model": "gpt-6.1-sol",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 5282,
+    "usage": {
+     "input_tokens": 9125,
+     "cached_input_tokens": 6784,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 5.3
+   },
+   {
+    "model": "gpt-6-astra",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 4469,
+    "usage": {
+     "input_tokens": 9059,
+     "cached_input_tokens": 0,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 4.5
+   },
+   {
+    "model": "gpt-6.1-terra",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 4690,
+    "usage": {
+     "input_tokens": 9063,
+     "cached_input_tokens": 0,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 4.7
+   },
+   {
+    "model": "gpt-6-sol",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 3717,
+    "usage": {
+     "input_tokens": 8615,
+     "cached_input_tokens": 0,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 3.7
+   },
+   {
+    "model": "gpt-6-luna",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 4743,
+    "usage": {
+     "input_tokens": 8436,
+     "cached_input_tokens": 0,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 4.7
+   },
+   {
+    "model": "gpt-5.6-sol",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 3152,
+    "usage": {
+     "input_tokens": 8177,
+     "cached_input_tokens": 2304,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 3.2
+   },
+   {
+    "model": "gpt-5.6-terra",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 3919,
+    "usage": {
+     "input_tokens": 8181,
+     "cached_input_tokens": 0,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 3.9
+   },
+   {
+    "model": "gpt-5.6-luna",
+    "ok": true,
+    "answer": "OK",
+    "error": null,
+    "duration_ms": 3293,
+    "usage": {
+     "input_tokens": 6693,
+     "cached_input_tokens": 4992,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 5,
+     "reasoning_output_tokens": 0
+    },
+    "wall_s": 3.3
+   }
+  ],
+  "plan": {
+   "before": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 51,
+     "window_minutes": 300,
+     "resets_at": "2026-11-11T10:25:41+00:00",
+     "resets_at_unix": 1794392741
+    },
+    "secondary": {
+     "used_percent": 85,
+     "window_minutes": 10080,
+     "resets_at": "2026-11-14T03:51:06+00:00",
+     "resets_at_unix": 1794628266
+    },
+    "read_at": "2026-11-11T09:39:51+00:00"
+   },
+   "after": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 52,
+     "window_minutes": 300,
+     "resets_at": "2026-11-11T10:25:41+00:00",
+     "resets_at_unix": 1794392741
+    },
+    "secondary": {
+     "used_percent": 85,
+     "window_minutes": 10080,
+     "resets_at": "2026-11-14T03:51:06+00:00",
+     "resets_at_unix": 1794628266
+    },
+    "read_at": "2026-11-11T09:40:25+00:00"
+   },
+   "delta": {
+    "primary": {
+     "used_percent_delta": 1,
+     "window_minutes": 300,
+     "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+    },
+    "secondary": {
+     "used_percent_delta": 0,
+     "window_minutes": 10080,
+     "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+    }
+   }
+  }
+ }
+}
