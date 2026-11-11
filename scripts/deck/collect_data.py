@@ -55,6 +55,7 @@ import glob
 import json
 import re
 import sqlite3
+import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -410,9 +411,8 @@ def qualitative_basis(evs: list) -> str | None:
         if (e or {}).get("type") == "brochure" and d.get("previous") and d.get("personnel_changes") is not None:
             pc = d["personnel_changes"]
             same = not pc.get("added") and not pc.get("removed")
-            head = f"브로셔 핵심 인력 {d.get('key_personnel_count')}명, {pc.get('compared_with')} 판과 {'같음' if same else '다름'}"
-            sim = d.get("strategy_similarity")
-            return head + (f" · 전략 문구 유사도 {sim * 100:.1f}%" if sim is not None else "")
+            # 4쪽 칸에 들어가게 짧게(비교한 판의 날짜와 전략 문구 유사도는 근거 화면에)
+            return f"브로셔 핵심 인력 명단, 직전 판과 {'같음' if same else '다름'}"
     return None
 
 
@@ -591,8 +591,12 @@ def build_decisions(run: dict, facts: dict, ctx: dict) -> list[dict]:
                 bits.append("정정 공시 확인")
         if pb:
             bits.append(f"참고 자료 ‘{pb[0].get('title')}’")
+        # 같은 종류는 묶는다: '2026-03-31 분기 분해 · 2025-12-31 분기 분해' → '분기 분해 2회'
+        nq = sum(1 for x in bits if x.endswith(" 분기 분해"))
+        if nq > 1:
+            bits = [f"분기 분해 {nq}회"] + [x for x in bits if not x.endswith(" 분기 분해")]
         t0 = rplan["t"] if rplan else (quote_before(ev, rt_look[0]) or {"t": rt_look[0]["t"]})["t"]
-        quote = typo(clip(rplan.get("text", ""), 72)) if rplan else (quote_before(ev, rt_look[0]) or {}).get("text")
+        quote = typo(clip(rplan.get("text", ""), 60)) if rplan else (quote_before(ev, rt_look[0]) or {}).get("text")
         down = vc.get("DOWNGRADE", 0)
         add("redteam", "반대 측의 검증 계획", t0, text=" · ".join(bits), quote=quote,
             suffix=" · ".join(bits) + (f" → 하향 {down}건" if down else ""))
@@ -1050,10 +1054,20 @@ def code_facts() -> dict:
     out["redteam_checks"] = len(set(checks)) or None
     m = re.search(r'DILIGENT_MODEL",\s*"([\w.-]+)"', llm_src)
     out["default_model"] = m.group(1) if m else None
-    n_tests = 0
-    for f in glob.glob(str(ROOT / "tests" / "test_*.py")):
-        n_tests += len(re.findall(r"^\s*(?:async\s+)?def test_", Path(f).read_text(encoding="utf-8"), re.M))
-    out["n_tests"] = n_tests or None
+    # pytest 가 실제로 모으는 시험 수(매개변수별 경우 포함). 모으기에 실패하면 비워 두어 엄격 빌드에서 드러나게 한다
+    # (test_ 함수 수로 대신하면 다른 기준의 숫자가 조용히 들어간다).
+    n_tests = None
+    try:
+        proc = subprocess.run([str(ROOT / ".venv" / "bin" / "python"), "-m", "pytest", "--collect-only", "-q"],
+                              cwd=ROOT, capture_output=True, text=True, timeout=300)
+        m = re.search(r"(\d+) tests? collected", proc.stdout)
+        if proc.returncode == 0 and m:
+            n_tests = int(m.group(1))
+        else:
+            print(f"[경고] pytest 수집 실패(종료 코드 {proc.returncode}). 테스트 수를 비워 둔다.", file=sys.stderr)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"[경고] pytest 수집을 못 했다: {e}", file=sys.stderr)
+    out["n_tests"] = n_tests
     return out
 
 

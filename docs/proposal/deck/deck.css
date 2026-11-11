@@ -246,7 +246,7 @@ svg text { font-family: "Pretendard", sans-serif; }
 .io .sep { width: .75pt; height: .16in; background: var(--ctx-light); margin: 0 .04in; }
 .atable { font-size: 11.5pt; }
 .atable .hd, .atable .r { display: grid; align-items: center; }
-.atable .hd { font-size: 10.5pt; font-weight: 600; color: var(--slate-500); border-bottom: .75pt solid var(--ink-900); height: .27in; }
+.atable .hd { font-size: 10pt; font-weight: 600; color: var(--slate-500); border-bottom: .75pt solid var(--ink-900); height: .27in; }
 .atable .r { height: .294in; border-bottom: .5pt solid var(--line); }
 .atable .r.hot { background: var(--accent-tint); box-shadow: inset 3pt 0 0 var(--accent); border-bottom-color: var(--accent-tint); }
 .atable .r > div, .atable .hd > div { padding-right: .1in; white-space: nowrap; overflow: hidden; text-overflow: clip; }
@@ -358,7 +358,7 @@ svg text { font-family: "Pretendard", sans-serif; }
 .dtable td { height: .46in; font-size: 10.5pt; line-height: 1.26; vertical-align: middle; }
 
 /* ================================================================== 10 MVP */
-.checks { display: grid; row-gap: .075in; font-size: 12.5pt; line-height: 1.3; }
+.checks { display: grid; row-gap: .06in; font-size: 12pt; line-height: 1.28; }
 .checks > div { display: grid; grid-template-columns: .25in 1fr; }
 .checks .ck { color: var(--ok); font-weight: 700; font-size: 13pt; line-height: 1.2; }
 .sched { display: grid; column-gap: .05in; }
@@ -429,3 +429,18 @@ table.t.b3 td.us { background: var(--mist); color: var(--ink-900); font-weight: 
 
 /* ---- 12쪽 */
 table.t.apx td .cond2 { font-size: 9.5pt; color: var(--slate-600); margin-top: .03in; }
+
+/* ---- 11쪽 펀드 모드 실제 실행 */
+.fx { display: grid; grid-template-columns: 1fr .16in 1fr .16in 1.25fr .16in .72fr; align-items: stretch; margin-top: .02in; }
+.fxc { background: var(--mist); border-radius: .05in; padding: .04in .07in .045in; }
+.fxc .k { font-size: 8.5pt; font-weight: 600; color: var(--slate-500); line-height: 1.15; }
+.fxc .b { font-size: 12pt; font-weight: 700; color: var(--ink-900); line-height: 1.15; margin-top: .02in; white-space: nowrap; }
+.fxc .s { font-size: 8.5pt; color: var(--slate-600); line-height: 1.2; margin-top: .015in; white-space: nowrap; }
+.fxc.rec { background: var(--ink-900); }
+.fxc.rec .k, .fxc.rec .s { color: var(--on-dark-2); }
+.fxc.rec .b { color: #fff; }
+.fxa { align-self: center; text-align: center; color: var(--accent); font-weight: 700; font-size: 10pt; }
+.fxn { font-size: 8.5pt; color: var(--slate-600); line-height: 1.25; margin-top: .03in; white-space: nowrap; }
+.fxcol .stepx .d { font-size: 10pt; line-height: 1.28; }
+.fxcol .stepx .d b { font-size: 10.5pt; }
+.fxcol .trk { font-size: 9pt; }

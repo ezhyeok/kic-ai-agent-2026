@@ -192,7 +192,9 @@
   function assumptionTable(el, D) {
     const R4 = D.p4 || D.run;  // 4쪽 표의 실행(확정 가정 시리즈의 마지막 기준 시점)
     const rows = R4.assumptions, pit = D.exhibits.pit;
-    const cols = '.42in 2.95in 3.12in .9in 2.25in 2.45in';
+    // 기준 시점 열이 여섯 개여도 이름이 겹치지 않게(열마다 약 .47in)
+    const nPit = (D.exhibits.pit && D.exhibits.pit.columns.length) || 5;
+    const cols = nPit > 5 ? '.42in 2.8in 3.0in .9in 2.12in 2.85in' : '.42in 2.95in 3.12in .9in 2.25in 2.45in';
     // 가정 수가 바뀌어도 표가 상자 안에 들어가게 행 높이를 나눈다(0.24~0.31in)
     const boxH = parseFloat(el.style.getPropertyValue('--h')) || 2.9;
     const capH = pit && pit.n_matched < pit.n_rows ? 0.17 : 0;  // 기준 시점 열 설명 줄 자리
@@ -470,7 +472,7 @@
     h += `<div class="seg flag"><span class="dt">본선 제출</span>${esc(D.facts.contest.finals_due)}</div><div></div>`;
     const fx = D.exhibits.fund_mode_example;
     sc.forEach((x) => {
-      const ex = fx && /펀드/.test(x.name) ? `<div><span class="k">동작 예</span>${esc(fx.fund)}</div>` : '';
+      const ex = '';  // 펀드 모드 실제 실행은 11쪽 도표와 '지금 동작하는 범위'에 둔다
       h += `<div class="tx"><div>${esc(x.todo)}</div><div><span class="k">완료 기준</span>${esc(x.done)}</div>${ex}</div>`;
     });
     el.innerHTML = h + '<div></div></div>';
@@ -484,18 +486,39 @@
         '규모·스타일이 다른 운용사 · 권고 · 가정 상태 · 에이전트가 고른 조회 · 반대 측 판정 · 시간 · 비용');
       return;
     }
-    let h = '<table class="t mtable"><colgroup><col style="width:1.25in"><col style="width:.6in"><col style="width:1.1in"><col style="width:1.24in"><col style="width:.5in"><col style="width:1.3in"><col></colgroup>' +
-      '<tr><th>운용사</th><th>13F 규모</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측</th><th>시간 · 비용</th></tr>';
+    let h = '<table class="t mtable"><colgroup><col style="width:1.18in"><col style="width:.72in"><col style="width:1.2in"><col style="width:1.24in"><col style="width:.5in"><col></colgroup>' +
+      '<tr><th>운용사</th><th>13F 규모</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측</th></tr>';
     x.rows.slice(0, 6).forEach((r) => {
       const strip = (r.strip || []).map((st) => `<i class="sq sm ${st || 'NONE'}"></i>`).join('');
       h += `<tr${r.control ? ' class="ctl"' : ''}><td class="k">${esc(r.manager_short || r.manager)}</td><td>${r.size_eok ? esc(r.size_eok) + '억' : '—'}</td>` +
         `<td>${esc(r.recommendation_label || '')}</td><td>${strip}</td><td>${esc(r.lookups || '')}</td>` +
-        `<td>${esc(r.verdicts_short || r.verdicts_label || '—')}</td><td>${esc(r.duration_label || '')} · ${esc(r.cost_label || '')}</td></tr>`;
+        `<td>${esc(r.verdicts_short || r.verdicts_label || '—')}</td></tr>`;
     });
     const cap = x.source === 'batch'
       ? `운용사별 실행 묶음(같은 코드, 최신 공시)${x.includes_headline ? '' : '. 위 띠의 숫자는 시연 실행 1건 기준'}. 선정 논리는 시연용 가상`
       : '운용사마다 최신 실데이터 실행. 선정 논리는 시연용 가상';
     el.innerHTML = h + `</table><div class="src" style="margin-top:.03in">${esc(cap)}</div>`;
+  }
+
+  // ------------------------------------------------------------ 11쪽: 펀드 모드 실제 실행(약속 → 공시 측정 → 성과·요인 → 권고)
+  function fundExample(el, D) {
+    const x = D.exhibits.fund_mode_example;
+    if (!x || !x.run_id) {
+      el.innerHTML = ph('펀드 모드 실행 예', 'exhibits.fund_mode_example', '투자설명서 약속 → 공시 측정 → 성과·요인 → 권고', 'tight row');
+      return;
+    }
+    const cell = (k, big, small, cls) => `<div class="fxc ${cls || ''}"><div class="k">${k}</div><div class="b">${big}</div><div class="s">${small}</div></div>`;
+    const arrow = '<div class="fxa">→</div>';
+    const held = `${esc(x.n_held)}개 지켜짐`;
+    const unv = x.n_unverifiable ? `${esc(x.n_unverifiable)}개는 질의로` : '모두 공시로 확인';
+    const bench = String(x.bench_short || '').replace(/^.*\((.*)\)$/, '$1');
+    el.innerHTML = '<div class="fx">' +
+      cell('약속', `${esc(x.n_promises)}개`, `${esc(x.promise_form)} 목표·전략`) + arrow +
+      cell('공시로 점검', held, unv) + arrow +
+      cell(`최근 ${esc(x.t12_months)}개월`, `${esc(x.t12_fund)}`, `${esc(bench)} ${esc(x.t12_bench)} · ${esc(x.t12_excess)}`) + arrow +
+      cell('권고', esc(x.recommendation_label), `대조 ${esc(x.grounding_label)}`, 'rec') +
+      '</div>' +
+      `<div class="fxn">최근 공시 분기 요인 상위 ${esc(x.top_n)}종목 ${esc(x.top_pp)} · 나머지 ${esc(x.rest_pp)}. N-PORT·${esc(x.promise_form)} 공개 자료, 보수 차감 후 총수익</div>`;
   }
 
   // ------------------------------------------------------------ 9쪽: 보유 종목 기준 수익률(추정)과 기여
@@ -694,6 +717,7 @@
     $$('[data-ex="injection"]').forEach((el) => injection(el, D));
     $$('[data-ex="finos"]').forEach((el) => finos(el, D));
     $$('[data-ex="managers"]').forEach((el) => managers(el, D));
+    $$('[data-ex="fund"]').forEach((el) => fundExample(el, D));
     $$('[data-ex="adv"]').forEach((el) => adv(el, D));
     $$('[data-ex="performance"]').forEach((el) => performance(el, D));
     $$('[data-ex="baseline3"]').forEach((el) => baseline3(el, D));

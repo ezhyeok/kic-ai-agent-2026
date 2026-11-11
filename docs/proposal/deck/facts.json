@@ -156,7 +156,7 @@
     "_note": "그 실행에서만 맞는 문장. 키는 실행 번호. 주 실행을 바꾸면 그 실행의 기록을 읽고 새로 쓴다(없으면 PLACEHOLDER).",
     "20261111-101456-2d5ed2": {
       "p7_headline": "계획부터 놓친 신호 등록까지, 판단은 에이전트가 했습니다",
-      "quality": "반대 측이 조사 에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})가 기준 안({run.by_metric.raum_change_pct.criterion_text})이라는 점을 짚어 영향을 낮췄습니다.",
+      "quality": "반대 측이 에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})를 기준 안이라며 낮췄습니다.",
       "cover_note": "Form ADV 운용자산은 직전 제출 대비 {run.by_metric.raum_change_pct.value_text}로 기준 안이어서, 반대 측이 운용자산 감소 신호의 영향을 낮춤"
     },
     "20261111-100651-77d978": {
@@ -226,8 +226,8 @@
     {
       "dates": "12/10~16",
       "name": "일괄 점검 · 펀드 모드",
-      "todo": "운용사 동시 점검. 펀드 모드를 다른 ETF·공모펀드로 넓힘",
-      "done": "10곳 일괄 실행, 펀드 여러 종 무중단"
+      "todo": "운용사 동시 점검, 펀드 모드 종목 확대",
+      "done": "10곳 일괄 실행, 펀드 여러 종"
     },
     {
       "dates": "12/17~22",
