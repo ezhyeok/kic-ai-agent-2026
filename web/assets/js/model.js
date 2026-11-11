@@ -277,6 +277,7 @@ export function buildModel(doc) {
     evidence, evidenceList,
     trend: trends[0] ? withMaxWeight(rowsOf(trends[0]), compares) : null, trendEvidenceId: trends[0]?.id || null,
     compare: compare?.data || null, compareEvidenceId: compare?.id || null,
+    composition: mode === 'fund' && r.composition && typeof r.composition === 'object' ? r.composition : null,   // 펀드 모드: 구성 변화와 기여 종목
     grounding: g ? { checked: g.numbers_checked, unmatched: g.numbers_unmatched, pass: g.pass,
                      matched: (g.numbers_checked ?? 0) - (g.numbers_unmatched ?? 0) } : null,
     activity,

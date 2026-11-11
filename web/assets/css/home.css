@@ -352,6 +352,15 @@
 .fund-ticker { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--n-100);
   color: var(--text-2); font-size: var(--fs-11); font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .fund-ticker mark { background: none; color: var(--brand); }
+/* 지수 이름으로 고른 대표 ETF 표시, 공시 이력이 짧은 후보 안내, 검색어 전체에 대한 안내(예: SPY 는 N-PORT 를 내지 않음) */
+/* 이름은 줄이지 않고(넘치면 칸 너비에서 말줄임), 자리가 모자라면 표시가 이름 아래 줄로 내려간다 */
+.fund-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.fund-name-row > .mgr-opt-name { flex: 0 0 auto; max-width: 100%; }
+.fund-hint { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: var(--r-full);
+  background: var(--info-bg); color: var(--info-fg); font-size: var(--fs-11); font-weight: 600; white-space: nowrap; }
+.fund-history { display: inline-flex; align-items: center; gap: 4px; margin-top: 1px; font-size: var(--fs-12); color: var(--warn-fg); }
+.fund-notice { border-bottom: 1px solid var(--border); background: var(--info-bg); }
+.fund-notice > .icon { color: var(--info-fg); }
 
 .nr-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
 /* 줄: 이름과 설명을 위에, 입력은 카드 폭 그대로 아래에(운용사 후보 목록·작성 도우미가 넓게 쓴다). 오른쪽 위에 그 줄의 도구를 둔다. */

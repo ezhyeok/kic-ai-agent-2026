@@ -20,7 +20,7 @@ from pathlib import Path
 from .agents import mode_of, run_pipeline, skills_used
 from .fund_review import FundInvestigation
 from .fund_source import FundSource
-from .nport import NportInputError
+from .nport import NportInputError, NportUnsupportedFund
 from .sec_client import SecAccessError
 from .sources import FixtureSource, SecSource
 from .tools import Investigation, ToolInputError
@@ -124,8 +124,21 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "skills": skills_used(mode_of(inv)),
         # 펀드 모드: 코드가 만든 성과 구획(수익률·벤치마크 비교, 성과 요인, 한계)과 브리프의 성과 해석. 운용사 모드는 None
         "performance": inv.performance_section() if callable(getattr(inv, "performance_section", None)) else None,
+        # 펀드 모드: 구성 변화와 기여 종목(최근 두 공시와 점검 구간). 근거를 새로 만들 수 있어 evidence 보다 먼저 계산한다
+        "composition": _composition_section(inv),
         "evidence": inv.store.all(),
     }
+
+
+def _composition_section(inv: Investigation) -> dict | None:
+    """구성 변화 구획. 계산하다 예상하지 못한 오류가 나도 실행 결과 저장은 막지 않는다(그 사유만 남긴다)."""
+    fn = getattr(inv, "composition_section", None)
+    if not callable(fn):
+        return None
+    try:
+        return fn()
+    except Exception as e:  # noqa: BLE001 - 화면용 부가 구획이다
+        return {"segments": [], "unavailable": f"구성 변화를 계산하지 못했습니다({type(e).__name__})"}
 
 
 async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run_id: str | None = None) -> dict:
@@ -200,6 +213,8 @@ def build_fund_investigation(fund: str, thesis: str | None = None, *, source: st
     src = FundSource.fixture(fixture_dir or FUND_FIXTURE_DIR, fund, as_of) if source == "fixture" else FundSource(fund, as_of=as_of)
     try:
         src.resolve()
+    except NportUnsupportedFund as e:  # N-PORT 를 내지 않는 상품(예: SPY): 이름 검색으로도 점검할 수 없으니 대안을 알려 준다
+        raise ToolInputError(str(e)) from None
     except NportInputError as e:  # 이름만 주어진 경우: 시리즈는 조사 에이전트가 펀드 검색으로 정한다(약속 문구는 찾을 수 없다)
         if not thesis:
             raise ToolInputError(f"{e} 이름으로 점검하려면 약속 문구나 투자 논리를 함께 넣으세요.") from None

@@ -174,6 +174,7 @@ EVIDENCE_TYPES = {
     'fund_profile': {'label': '펀드 개요', 'source': 'SEC EDGAR · N-CEN · 투자설명서', 'tone': 'info'},
     'fund_returns': {'label': '펀드 수익률', 'source': 'SEC EDGAR · N-PORT', 'tone': 'info'},
     'fund_performance': {'label': '성과와 요인', 'source': 'SEC EDGAR · N-PORT · 코드 계산', 'tone': 'neutral'},
+    'composition': {'label': '구성 변화와 기여 종목', 'source': 'SEC EDGAR · N-PORT · 코드 계산', 'tone': 'neutral'},
 }
 
 # 도구 이름 → 말(plain 이 예전 실행 글의 도구 이름을 바꿀 때 쓴다)
@@ -556,9 +557,11 @@ def _readable(words: list[str]) -> str:
             word = mid.lower()
         else:
             parts = re.split(r"([-/.'&])", mid)
-            word = "".join(p if len(p) == 1 or p in _NAME_KEEP or (len(p) <= 3 and re.fullmatch(r"[A-Z]+", p)
-                                                                and not re.search(r"[AEIOU]", p))
-                           else _cap(p) for p in parts)
+            # 아포스트로피 뒤 한 글자는 소문자: "CAMPBELL'S" → "Campbell's"("Campbell'S"로 남기지 않는다. format.js 와 같다)
+            word = "".join(p.lower() if len(p) == 1 and k > 0 and parts[k - 1] == "'" else
+                           p if len(p) == 1 or p in _NAME_KEEP or (len(p) <= 3 and re.fullmatch(r"[A-Z]+", p)
+                                                                   and not re.search(r"[AEIOU]", p))
+                           else _cap(p) for k, p in enumerate(parts))
         out.append(pre + word + post)
     return " ".join(out).strip()
 

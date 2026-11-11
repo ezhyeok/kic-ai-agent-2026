@@ -53,6 +53,54 @@ INDEX_ETFS = (
     (r"CRSP\s*US\s*Large\s*Cap\s*Growth", "VUG", "CRSP US Large Cap Growth Index"),
     (r"CRSP\s*US\s*Total\s*Market", "VTI", "CRSP US Total Market Index"),
 )
+# 지수 ETF 티커 → 그 ETF 가 따르는 지수(벤치마크가 대상 펀드와 같은 지수를 따르는지 볼 때 쓴다)
+INDEX_OF_TICKER = {ticker: label for _, ticker, label in INDEX_ETFS} | {
+    "VOO": "S&P 500 Index", "SPYM": "S&P 500 Index", "QQQ": "Nasdaq-100 Index", "QQQM": "Nasdaq-100 Index"}
+# 같은 지수를 따르는 다른 ETF(대상 펀드가 벤치마크 자신일 때 대신 견줄 ETF, 앞의 것부터). N-PORT 를 내는 등록 펀드만 둔다.
+SAME_INDEX_PEERS = {"S&P 500 Index": ("IVV", "VOO", "SPYM"), "Nasdaq-100 Index": ("QQQM", "QQQ")}
+# 공개 공시 이력이 짧은 펀드 → 같은 지수를 따르고 이력이 긴 ETF(QQQ 는 2025-12-31 보고 기준일부터 새 시리즈로 N-PORT 를 낸다)
+LONGER_HISTORY = {"QQQ": ("QQQM", "Nasdaq-100 Index")}
+
+# 투자설명서가 밝힌 추종 지수: 'seeks to track …', 'designed to track …', 'attempts to replicate …' 뒤에 나오는 지수 이름
+_TRACK = re.compile(r"(?<!not\s)\b(?:seeks?|designed|attempts?|intends?|strives?|goal\s+is|objective\s+is)\s+to\s+"
+                    r"(?:track|replicate|correspond|match)\b", re.I)
+TRACKED_INDEXES = tuple((pat, label) for pat, _, label in INDEX_ETFS) + (
+    (r"Standard\s*&\s*Poor['’]?s\s*500", "S&P 500 Index"),
+    (r"Nasdaq[\s-]*100", "Nasdaq-100 Index"),
+    (r"Dow\s+Jones\s+U\.?\s?S\.?\s+Dividend\s+100", "Dow Jones U.S. Dividend 100 Index"),
+)
+TRACK_WINDOW = 260
+
+
+def tracked_index(text: str) -> str | None:
+    """투자설명서의 투자목적·주요 투자전략 문구에서 펀드가 따르는 지수(아는 지수만). 지수를 따른다는 말이 없으면 None.
+
+    'seeks to track the investment results of the S&P 500' → 'S&P 500 Index'. 그 말 뒤 TRACK_WINDOW 글자 안에서 가장 먼저 나오는
+    지수 이름을 쓰고, 같은 자리에서 맞는 이름이 여럿이면 좁은 지수(S&P 500 Growth)가 넓은 지수(S&P 500)를 이긴다."""
+    text = text or ""
+    for m in _TRACK.finditer(text):
+        window = text[m.end():m.end() + TRACK_WINDOW]
+        best = None
+        for order, (pat, label) in enumerate(TRACKED_INDEXES):
+            hit = re.search(pat, window, re.I)
+            if hit and (best is None or (hit.start(), order) < best[:2]):
+                best = (hit.start(), order, label)
+        if best:
+            return best[2]
+    return None
+
+
+def tracking_gap(fund: dict[str, float], bench: dict[str, float], months: list[str]) -> dict | None:
+    """같은 지수를 따르는 두 펀드의 달별 수익률 차이: 견준 달 수, 차이가 가장 컸던 달과 그 크기, 평균 크기(절댓값)."""
+    both = [m for m in months if m in fund and m in bench]
+    if not both:
+        return None
+    diffs = [(m, fund[m] - bench[m]) for m in both]
+    month, worst = max(diffs, key=lambda x: (abs(x[1]), x[0]))
+    return {"months_compared": len(both), "max_month": month, "max_abs_monthly_difference_pct": round(abs(worst), 6),
+            "mean_abs_monthly_difference_pct": round(sum(abs(d) for _, d in diffs) / len(diffs), 6)}
+
+
 _TABLE_HEAD = re.compile(r"average\s+annual\s+(?:total\s+)?returns", re.I)
 _PERF_SECTION = re.compile(r"annual\s+total\s+returns|performance", re.I)
 SCOPE_CHARS = 3000

@@ -13,6 +13,11 @@ tools.Investigation 을 그대로 쓰고 펀드에 맞지 않는 부분만 바�
 - 자금 흐름: 운용사 모드의 등록 펀드 자금 유출입 도구를 그대로 쓰되, ETF 이면 판매·환매를 설정·환매로 읽도록 메모를 바꾼다.
 - 성과: 펀드가 N-PORT 에 공시한 월간 총수익률과 벤치마크 지수 ETF(performance.benchmark_config, 기본 IVV)의 같은 달 수익률을 견준다
   (fund_returns 도구). 13F 보유 종목으로 추정하는 성과 도구(performance, performance_trend)는 펀드 모드에서 쓰지 않는다.
+  벤치마크가 대상 펀드와 같은 지수를 따르면(예: VOO 와 IVV) 차이를 추적 차이로 다루고(벤치마크 대비 낮은 수익률 신호를 만들지 않는다),
+  대상 펀드가 벤치마크 자신이면(IVV) 같은 지수를 따르는 다른 ETF(fund_performance.SAME_INDEX_PEERS)와 견준다.
+- 구성 변화: 두 공시 사이 새로 편입·편출된 종목(발행인 기준), 계속 보유한 종목의 비중 변화, 수익률에 더하고 뺀 종목
+  (diligent/composition.py). 성과 도구가 같은 두 공시로 만들고, 실행 결과의 구성 변화 구획(composition_section)은 최근 두 공개 공시와
+  (다르면) 점검 구간을 견주며 화면 문장은 근거 대조를 통과한 것만 싣는다.
 - 운용사 도구(IAPD·Form ADV·브로셔): N-CEN 으로 찾은 투자자문사에만 쓴다. 못 찾았으면 한국어로 이유를 돌려준다.
 - 지표: 펀드에 맞는 지표만 고를 수 있고, 운용사 모드와 같은 이름의 지표는 정의를 펀드 기준으로 바꿔 보여 준다(FUND_METRIC_DEFINITIONS).
 """
@@ -23,6 +28,7 @@ import copy
 import re
 from dataclasses import dataclass, field
 
+from . import composition as comp
 from . import edgar, grounding, nport, skills
 from . import fund_performance as fperf
 from . import performance as _performance
@@ -111,7 +117,11 @@ PERFORMANCE_FIELDS = (("summary", "성과 요약"), ("drivers", "성과 요인")
 PERFORMANCE_NOTE = ("브리프의 성과 해석(performance)은 이 근거 ID를 인용해 쓴다. 수익률 비교(returns)는 보수 차감 후 공시 수익률이고, 성과 요인"
                     "(drivers·concentration·attribution)은 두 공시 분기말 보유 종목으로 추정한 보수 차감 전 가격 수익률이다. 둘을 섞어 쓰지 않고, "
                     "문장에는 기간과 벤치마크 이름을 함께 쓴다. attribution.available 이 false 면 업종 배분·종목 선택 효과를 말하지 않는다. "
-                    "과거 성과이며 매수·매도 판단의 근거가 아니다.")
+                    "benchmark.same_index 가 true 면 벤치마크도 이 펀드와 같은 지수를 따르는 ETF 다. 이때는 벤치마크보다 높았다·낮았다고 쓰지 "
+                    "않고 두 ETF의 차이를 '추적 차이(보수·운용 방식 차이)'로 쓴다. composition 의 편입·편출·비중 변화 수치는 그 evidence_id 로 "
+                    "인용한다. 과거 성과이며 매수·매도 판단의 근거가 아니다.")
+COMPOSITION_NOTE = ("구성 변화 근거다. 발행인 기준(같은 회사의 주식 종류 합산)이고 비중은 각 공시의 펀드 주식 보유액 대비다. 두 공시 분기말만 "
+                    "견준 것이라 분기 중에 들어왔다 나간 종목은 보이지 않는다. 이 수치를 쓸 때는 이 evidence_id 를 인용한다.")
 PERFORMANCE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -187,7 +197,9 @@ FUND_PERFORMANCE_DESCRIPTION = (
     "concentration: 직전 공시 분기 비중 상위 10개 발행인의 기여도와 나머지의 기여도. attribution: 벤치마크의 공개 보유 종목 기준일이 같을 때 "
     "업종 배분 효과와 종목 선택 효과(아니면 잴 수 없는 이유). reported_vs_estimate: 공시 수익률과 보유 종목 추정의 차이. coverage·caveats: 업종을 "
     "찾지 못한 비중, 현금성·파생상품, 빠진 달, 보수 등 한계. 벤치마크는 투자설명서가 비교 지수로 적은 지수를 따르는 지수 ETF(없으면 S&P 500 지수 "
-    "ETF)다. 판정 전에 한 번 부른다. 브리프의 성과 해석은 이 근거를 인용해 쓴다. 과거 성과이며 앞날을 뜻하지 않는다.")
+    "ETF)이고, 대상 펀드와 같은 지수를 따르면 benchmark.same_index 가 true 다(그 차이는 추적 차이). composition: 같은 두 공시 사이 새로 "
+    "편입·편출된 종목(발행인 기준)과 비중 변화가 큰 종목의 요약과 그 근거 ID(구성 변화 근거). 판정 전에 한 번 부른다. 브리프의 성과 해석은 "
+    "이 근거를 인용해 쓴다. 과거 성과이며 앞날을 뜻하지 않는다.")
 FUND_ADV_NOTE = ("펀드 모드: 투자자문사(운용사) 전체 기준 자료이며 이 펀드만의 값이 아니다. 규제 기준 운용자산은 투자자문사가 운용하는 모든 "
                  "계좌·펀드의 합계이고, Item 5.K 의 별도 계좌 차입·파생상품 답변은 펀드 안의 파생상품과 무관하다(펀드의 파생상품은 N-PORT "
                  "자산 구성으로 본다). IAPD 정보는 조회일 현재 기준이다.")
@@ -409,6 +421,13 @@ class FundInvestigation(Investigation):
                 "promise_source": src or None, "prospectus": prospectus, "as_of": str(self.as_of) if self.as_of else None,
                 "notes": list(look.notes) + list(self.source.notes),
             }
+            hist = self._history(cik)
+            if hist["short"]:  # 공시 이력이 짧은 펀드(예: 새 시리즈로 바뀐 QQQ): 잴 수 없는 지표를 미리 알린다
+                alt = hist.get("longer_alternative") or {}
+                data["history_note"] = (
+                    f"공개된 N-PORT 공시가 {len(periods)}건({periods[0] if periods else '없음'} 기준부터)이라 최근 12개월 수익률, 최근 4개 "
+                    "공시 분기 회전율, 1년 이상 보유 비중은 잴 수 없거나 짧은 기간의 값이다."
+                    + (f" 같은 {alt['index']}를 따르는 {alt['ticker']}의 공시 이력이 더 길다." if alt.get("ticker") else ""))
             title = f"펀드 개요: {s.name}" if s else "펀드 개요"
             eid = self.store.add("search", title, data, type="fund_profile", url=look.source_url, fetched_at=look.fetched_at,
                                  derived_from=derived, key=f"fundprofile:{cik}")
@@ -455,8 +474,57 @@ class FundInvestigation(Investigation):
                                         + ("기본 벤치마크 S&P 500 지수 ETF(시장 전체)와 견줌" if is_default_ivv
                                            else "설정된 기본 벤치마크와 견줌")
                                         + ". 지수를 얼마나 잘 따랐는지(추종 차이)는 이 자료로 재지 않는다")
-            self._fund_cache["bench_cfg"] = cfg
+            self._fund_cache["bench_cfg"] = self._index_relation(cfg, default)
         return self._fund_cache["bench_cfg"]
+
+    def _strategy_text(self) -> str:
+        """대상 펀드의 투자목적·주요 투자전략 문구(투자설명서). 없으면 약속 문구가 투자설명서에서 왔을 때의 그 문구."""
+        st = None
+        if self.source.fund is not None:
+            try:
+                st = self.source.strategy()
+            except (nport.NportInputError, SecAccessError, ValueError, OSError):
+                st = None
+        text = (st or {}).get("text") or ""
+        if not text and (self.thesis_source or {}).get("kind") == "prospectus":
+            text = self.thesis or ""
+        return text
+
+    def _index_relation(self, cfg: dict, default: dict) -> dict:
+        """벤치마크와 대상 펀드가 같은 지수를 따르는지 붙인다(relation: same_index / same_fund / market).
+
+        대상 펀드가 벤치마크 자신이면(예: IVV) 같은 지수를 따르는 다른 ETF(fund_performance.SAME_INDEX_PEERS)로 바꾼다. 같은 지수를 따르는
+        두 ETF 의 수익률 차이는 시장보다 잘했거나 못했다는 뜻이 아니라 보수·운용 방식에서 생기는 추적 차이다."""
+        target = self.target_series_id
+        tracked = fperf.tracked_index(self._strategy_text())
+        bench_index = fperf.INDEX_OF_TICKER.get(str(cfg.get("class") or "").upper()) or cfg.get("matched_index")
+        cfg = {**cfg, "tracked_index": tracked, "benchmark_index": bench_index, "relation": "market"}
+        if target and cfg.get("id") == target:
+            index = tracked or bench_index
+            for ticker in fperf.SAME_INDEX_PEERS.get(index, ()):
+                try:
+                    s, _ = self.source.resolve_fund_series(ticker)
+                except (nport.NportInputError, SecAccessError):
+                    continue
+                if s.series_id == target:
+                    continue
+                label = f"{s.name}({ticker})"
+                is_ivv = default.get("id") == _performance.DEFAULT_BENCHMARK["id"]
+                base = default.get("label") or (_performance.DEFAULT_BENCHMARK["label"] if is_ivv else "")
+                return {**cfg, "id": s.series_id, "class": ticker, "label": label, "matched_index": index, "benchmark_index": index,
+                        "relation": "same_index",
+                        "selection": f"이 펀드가 기본 벤치마크{(' ' + base) if base else ''} 자체라 같은 {index}를 따르는 {label}와 "
+                                     "견줌. 같은 지수를 따르는 두 ETF의 차이는 이기고 진 것이 아니라 보수·운용 방식에서 생기는 추적 차이다"}
+            return {**cfg, "relation": "same_fund",
+                    "selection": "벤치마크가 이 펀드 자신이라 시장 대비 차이를 재지 않음(같은 지수를 따르는 다른 ETF를 찾지 못함)"}
+        if tracked and bench_index and tracked == bench_index:
+            cfg.update(relation="same_index",
+                       selection=f"{cfg.get('selection')}. 이 펀드도 같은 {tracked}를 따르므로 두 ETF의 차이는 이기고 진 것이 아니라 "
+                                 "보수·운용 방식에서 생기는 추적 차이다")
+        return cfg
+
+    def _same_index(self) -> bool:
+        return self._benchmark_config().get("relation") in ("same_index", "same_fund")
 
     def _benchmark(self) -> dict:
         """벤치마크 지수 ETF 의 N-PORT 월간 수익률(performance.load_benchmark: 가상 데이터는 소스의 benchmark_returns, 실데이터는
@@ -517,12 +585,16 @@ class FundInvestigation(Investigation):
                 notes.append(f"벤치마크의 N-PORT 수익률이 {common['end_month']}까지만 공개돼 있어 12개월 비교는 그달까지로 했다. 펀드만의 최근 "
                              f"12개월({own['start_month']}~{own['end_month']}) 수익률은 trailing_12m_fund 에 있다")
             self._fund_cache[("months", cik, n, (share_class or "").upper())] = (fund_m, bench_m)
+            cfg = self._benchmark_config()
+            same = cfg.get("relation") in ("same_index", "same_fund")
             data = {
                 "series_id": sid,
                 "fund": {"name": fr.series.name, "class_id": cid, "ticker": cinfo.get("ticker"), "class_name": cinfo.get("class_name")},
                 "benchmark": {"label": bench.get("label"), "series_id": bench.get("fund_id"), "available": bool(bench_m),
-                              "basis": bench.get("basis"),
-                              "note": "시장 비교용 벤치마크다. 투자설명서가 정한 비교 지수가 아닐 수 있다"},
+                              "basis": bench.get("basis"), "same_index": same, "index": cfg.get("benchmark_index") if same else None,
+                              "note": (f"이 펀드와 같은 {cfg.get('benchmark_index') or '지수'}를 따르는 ETF다. 차이는 시장보다 잘했거나 "
+                                       "못했다는 뜻이 아니라 보수·운용 방식에서 생기는 추적 차이로 읽는다") if same else
+                                      "시장 비교용 벤치마크다. 투자설명서가 정한 비교 지수가 아닐 수 있다"},
                 "monthly": monthly, "fiscal_quarters": fiscal,
                 "trailing_12m": common, "trailing_12m_fund": own if (own and (not common or own["end_month"] != common["end_month"])) else None,
                 "classes": classes or None, "as_of": str(self.as_of) if self.as_of else None, "notes": notes,
@@ -566,6 +638,26 @@ class FundInvestigation(Investigation):
         cusips = sorted({c for h in holdings for c in equity_book(h.positions) if not c.startswith("~")})
         return self._perf_sectors(cusips) if cusips else None
 
+    def _perf_raw(self, cik: int, old: str, new: str) -> tuple[dict, object]:
+        """두 공시 분기의 보유 종목 기준 수익률 계산(performance.quarter_performance)과 업종 자료. 성과·구성 변화 근거가 함께 쓴다."""
+        k = ("perfraw", cik, old, new)
+        if k not in self._fund_cache:
+            (ho, _), (hn, _) = self._holdings_ev(cik, old), self._holdings_ev(cik, new)
+            smap = self._sectors_for([ho, hn])
+            raw = _performance.quarter_performance(ho, hn, cmp=self._raw_compare(cik, old, new), sectors=smap)
+            self._fund_cache[k] = (raw, smap)
+        return self._fund_cache[k]
+
+    def _history(self, cik: int) -> dict:
+        """공개 N-PORT 공시 이력의 길이(분석 기준 시점까지). 4개 공시 분기 이하면 짧은 이력으로 본다(최근 1년 비교가 어렵다)."""
+        ps = self._periods(cik)
+        s = self.source.fund
+        tickers = {c.ticker.upper() for c in (s.classes if s is not None and s.series_id == series_id_of(cik) else ()) if c.ticker}
+        alt = next((fperf.LONGER_HISTORY[t] for t in sorted(tickers) if t in fperf.LONGER_HISTORY), None)
+        short = len(ps) <= 4
+        return {"nport_filings": len(ps), "first_period": ps[0] if ps else None, "short": short,
+                "longer_alternative": {"ticker": alt[0], "index": alt[1]} if (alt and short) else None}
+
     def _performance_ev(self, cik: int, old: str, new: str) -> tuple[dict, str]:
         k = ("perf", cik, old, new)
         if k in self._fund_cache:
@@ -577,10 +669,14 @@ class FundInvestigation(Investigation):
         rdata, reid = self._returns_ev(cik, n)
         fund_m, bench_m = self._fund_cache[("months", cik, n, "")]
         bench, cfg = self._benchmark(), self._benchmark_config()
+        same = cfg.get("relation") in ("same_index", "same_fund")
         returns = fperf.returns_block(fund_m, bench_m, period_old=old, period_new=new,
                                       fiscal_periods=[p for p in self._periods(cik) if p <= new])
-        smap = self._sectors_for([ho, hn])
-        raw = _performance.quarter_performance(ho, hn, cmp=self._raw_compare(cik, old, new), sectors=smap)
+        if same:  # 같은 지수를 따르는 두 ETF: 달별 차이(추적 차이)의 크기. 최근 1년이 없으면 점검 구간의 달로 잰다
+            t = returns.get("trailing_12m")
+            returns["tracking"] = fperf.tracking_gap(fund_m, bench_m, fperf.months_back(t["end_month"], 12) if t
+                                                     else fperf.months_after(old, new))
+        raw, smap = self._perf_raw(cik, old, new)
         view, disp = _performance.performance_view(raw, sector_map=smap)
         drivers = {key: view[key] for key in ("measure", "covered_return_pct", "covered_weight", "contribution_total_pp",
                                               "positions_covered", "n_issuers_covered", "top_contributors", "top_detractors",
@@ -594,7 +690,11 @@ class FundInvestigation(Investigation):
                "gap_pp": _r(est - reported) if est is not None and reported is not None else None,
                "note": "공시 수익률은 보수 차감 후 총수익률이고, 추정은 두 공시 분기말 보유 종목의 가격 수익률(보수·배당·분기 중 매매·"
                        "현금·파생상품 미반영)이다"}
-        bh, why = self._bench_holdings(old, new)
+        if same:  # 같은 지수를 따르는 두 ETF 는 업종 구성이 거의 같아 업종 배분·종목 선택 효과가 뜻이 없다
+            bh, why = None, (f"벤치마크가 이 펀드와 같은 {cfg.get('benchmark_index') or '지수'}를 따르는 ETF라 업종 배분·종목 선택 효과를 "
+                             "재지 않음")
+        else:
+            bh, why = self._bench_holdings(old, new)
         bench_raw, bmeta = None, None
         if bh is not None:
             hbo, hbn = bh
@@ -618,10 +718,12 @@ class FundInvestigation(Investigation):
             "fund": {"name": f_info.get("name"), "ticker": f_info.get("ticker"), "class_id": f_info.get("class_id")},
             "benchmark": {"label": bench.get("label"), "series_id": bench.get("series_id") or cfg.get("id"),
                           "basis": bench.get("basis"), "matched_index": cfg.get("matched_index"), "selection": cfg.get("selection"),
-                          "available": bool(bench_m)},
+                          "available": bool(bench_m), "same_index": same, "index": cfg.get("benchmark_index"),
+                          "fund_index": cfg.get("tracked_index")},
             "returns": {"basis": "N-PORT 월간 총수익률(보수 차감 후, 분배금 재투자, 순자산가치 기준)", **returns},
             "drivers": drivers, "concentration": fperf.concentration_block(raw), "attribution": attribution,
             "reported_vs_estimate": rve, "coverage": coverage, "top_n": _performance.TOP_N,
+            "history": {**self._history(cik), "fund_months": len(fund_m)},
             "as_of": str(self.as_of) if self.as_of else None,
         }
         data["caveats"] = self._performance_caveats(data)
@@ -642,7 +744,15 @@ class FundInvestigation(Investigation):
         pct = lambda x: f"{abs(x) * 100:.1f}%"  # noqa: E731
         out = [f"수익률은 N-PORT 에 공시된 월간 총수익률(보수 차감 후, 분배금 재투자, 순자산가치 기준)을 이어 붙인 값이고, 벤치마크도 지수 "
                f"자체가 아니라 {b.get('label') or '벤치마크 지수 ETF'}의 같은 방식 공시 수익률이다(그 ETF 의 보수도 빠져 있다).",
-               f"벤치마크 선택: {b.get('selection')}. 시장 비교용이며 앞날의 성과를 뜻하지 않는다."]
+               f"벤치마크 선택: {b.get('selection')}. "
+               + ("같은 지수를 따르는 ETF끼리 견준 값이라 수익률 차이는 시장보다 잘했거나 못했다는 뜻이 아니다. 앞날의 성과도 뜻하지 않는다."
+                  if b.get("same_index") else "시장 비교용이며 앞날의 성과를 뜻하지 않는다.")]
+        h = d.get("history") or {}
+        if h.get("short"):
+            alt = h.get("longer_alternative") or {}
+            out.append(f"이 펀드의 공개 N-PORT 공시는 {h.get('nport_filings')}건({h.get('first_period')} 기준부터)이라 최근 1년 비교와 "
+                       "여러 분기 추이가 짧거나 없다."
+                       + (f" 같은 {alt.get('index')}를 따르는 {alt.get('ticker')}의 공시 이력이 더 길다." if alt.get("ticker") else ""))
         if w["benchmark_missing_months"]:
             out.append(f"벤치마크 수익률이 아직 공개되지 않은 달({', '.join(w['benchmark_missing_months'])})은 점검 구간 비교에서 빠졌다"
                        "(겹치는 달만 견준 값을 함께 둔다).")
@@ -653,8 +763,9 @@ class FundInvestigation(Investigation):
                        "차이가 난다(보수, 배당, 분기 중 매매, 현금·파생상품, 신규 편입·전량 매도 종목이 빠진 영향).")
         ex = dr["excluded"]
         if ex["new_positions"] or ex["exited_positions"]:
-            out.append(f"신규 편입 {ex['new_positions']}개(이번 비중 {pct(ex['new_weight'] or 0)})와 전량 매도 {ex['exited_positions']}개"
-                       f"(직전 비중 {pct(ex['exited_weight'] or 0)})는 한쪽 공시 분기 가격만 있어 요인 계산에서 빠졌다.")
+            out.append(f"한쪽 공시에만 있는 종목코드(새로 나타난 {ex['new_positions']}개, 이번 비중 {pct(ex['new_weight'] or 0)} · 사라진 "
+                       f"{ex['exited_positions']}개, 직전 비중 {pct(ex['exited_weight'] or 0)})는 가격이 한쪽뿐이라 요인 계산에서 빠졌다"
+                       "(같은 회사의 종목코드 변경 포함).")
         if cov.get("sector_unclassified_weight_old"):
             out.append(f"업종을 찾지 못한 비중(직전 공시 분기 주식 보유액 기준 {pct(cov['sector_unclassified_weight_old'])})은 '분류 불가'로 셌다.")
         if cov.get("cash_like_share") or cov.get("derivative_positions"):
@@ -666,8 +777,112 @@ class FundInvestigation(Investigation):
 
     def fund_performance(self, a: dict) -> dict:
         cik = self._series_cik(a.get("series_id"))
-        data, eid = self._performance_ev(cik, str(a.get("period_old") or ""), str(a.get("period_new") or ""))
-        return {"evidence_id": eid, **data, "note": PERFORMANCE_NOTE}
+        old, new = str(a.get("period_old") or ""), str(a.get("period_new") or "")
+        data, eid = self._performance_ev(cik, old, new)
+        out = {"evidence_id": eid, **data, "note": PERFORMANCE_NOTE}
+        try:  # 같은 두 공시의 구성 변화(편입·편출·비중 변화). 근거 ID 가 따로 있다
+            cdata, ceid = self._composition_ev(cik, old, new)
+            out["composition"] = _composition_brief(cdata, ceid)
+        except (ToolInputError, SecAccessError, ValueError) as e:
+            out["composition"] = {"available": False, "reason": f"구성 변화를 계산하지 못함: {e}"}
+        if data["benchmark"].get("same_index"):
+            out["benchmark_note"] = (f"벤치마크 {data['benchmark'].get('label')}는 이 펀드와 같은 {data['benchmark'].get('index')}를 따른다. "
+                                     "두 ETF의 수익률 차이는 이기고 진 것이 아니라 보수·운용 방식에서 생기는 추적 차이로 쓴다.")
+        return out
+
+    # ------------------------------------------------------------------ 구성 변화와 기여 종목(diligent/composition.py)
+    def _composition_ev(self, cik: int, old: str, new: str) -> tuple[dict, str]:
+        """두 공시 사이 구성 변화와 기여 종목 근거. 항목마다 그 값이 나온 N-PORT 보유내역 근거 ID 를 인용한다."""
+        k = ("comp", cik, old, new)
+        if k not in self._fund_cache:
+            if not old or not new or old >= new:
+                raise ToolInputError("비교의 이전 공시 분기는 최신 공시 분기보다 앞서야 합니다.")
+            (_, eo), (_, en) = self._holdings_ev(cik, old), self._holdings_ev(cik, new)
+            raw, smap = self._perf_raw(cik, old, new)
+            data, display = comp.build(self._raw_compare(cik, old, new), raw, eo=eo, en=en, smap=smap, series_id=series_id_of(cik),
+                                       quarters=self._quarters(cik))
+            data["as_of"] = str(self.as_of) if self.as_of else None
+            eid = self.store.add("computed", f"구성 변화와 기여 종목: {old} → {new}", data, type="composition", display=display,
+                                 derived_from=[eo, en], key=f"composition:{cik}:{old}:{new}")
+            self._fund_cache[k] = (data, eid)
+        return self._fund_cache[k]
+
+    def _ground_lines(self, texts: list[str], eid: str) -> dict:
+        """코드가 만든 문장의 숫자를 그 문장의 근거 하나 안에서 대조한다(grounding.check_brief_scoped, 브리프와 같은 규칙)."""
+        evidence = [e for e in self.store.all() if e["id"] == eid]
+        out = {"numbers_checked": 0, "numbers_unmatched": 0, "unmatched": [], "pass": True}
+        for i, text in enumerate(texts):
+            shadow = {"overall": {"headline": "", "summary": ""}, "top_signals": [], "discarded": [], "ddq_questions": [],
+                      "assumption_status": [{"assumption_id": "_composition", "status": "HOLDS", "summary": text, "evidence_ids": [eid]}]}
+            r = grounding.check_brief_scoped(shadow, evidence, [], {})
+            out["numbers_checked"] += r.get("numbers_checked") or 0
+            out["numbers_unmatched"] += r.get("numbers_unmatched") or 0
+            out["unmatched"] += [{"line": i, "text": u.get("text"), "reason": u.get("reason")} for u in r.get("unmatched") or []]
+        out["pass"] = not out["unmatched"]
+        return out
+
+    def composition_section(self) -> dict | None:
+        """실행 결과의 '구성 변화와 기여 종목'(화면용): 최근 두 공개 공시를 견주고, 점검 구간이 그와 다르면 그 구간도 견준다.
+        화면 문장은 코드가 만들고 근거 대조를 통과한 것만 싣는다. 펀드를 정하지 못했거나 브리프가 없으면 None."""
+        s = self.source.fund
+        if s is None or self.brief is None:
+            return None
+        try:
+            cik = series_key(s.series_id)
+            ps = self._periods(cik)
+            out: dict = {"series_id": s.series_id, "segments": [], "history": self._history(cik)}
+            if len(ps) < 2:
+                out["unavailable"] = (f"공개된 N-PORT 공시가 {len(ps)}건뿐이라 편입·편출을 견줄 수 없습니다(공시가 둘 이상 쌓이면 "
+                                      "볼 수 있습니다).")
+                return out
+            pairs = [("latest", "최근 두 공시", ps[-2], ps[-1])]
+            f = self.focus or {}
+            review = (f.get("period_old"), f.get("period_new"))
+            if f.get("mode") == "fund" and all(review) and review != (ps[-2], ps[-1]) and review[0] < review[1]:
+                pairs.append(("review", "점검 구간", *review))
+            for key, label, old, new in pairs:
+                try:
+                    data, eid = self._composition_ev(cik, old, new)
+                except (ToolInputError, SecAccessError, ValueError) as e:
+                    out.setdefault("errors", []).append(f"{old} → {new}: {e}")
+                    continue
+                items = comp.lines(data)
+                lag = comp.lag_line(data)
+                texts = [x["text"] for x in items] + ([lag] if lag else [])
+                g = self._ground_lines(texts, eid)
+                bad = {u["line"] for u in g["unmatched"]}
+                out["segments"].append({
+                    "key": key, "label": label, "evidence_id": eid, "period_old": old, "period_new": new,
+                    "period_label": comp.period_phrase(data),
+                    "lines": [x for i, x in enumerate(items) if i not in bad],
+                    "lag_line": lag if lag and len(items) not in bad else None,
+                    "grounding": {k: g[k] for k in ("numbers_checked", "numbers_unmatched", "pass")},
+                    "dropped_lines": [texts[i] for i in sorted(bad)],
+                })
+            return out
+        except (ToolInputError, nport.NportInputError, SecAccessError, ValueError, KeyError) as e:
+            return {"series_id": s.series_id, "segments": [], "unavailable": f"구성 변화를 계산하지 못했습니다: {e}"}
+
+    def brief_notes(self) -> list[str]:
+        """최종 브리프 지시문에 덧붙일 이 펀드만의 참고 사항(이미 계산한 값만 쓰고 새로 조회하지 않는다)."""
+        out = []
+        cfg = self._fund_cache.get("bench_cfg") or {}
+        label = (self._fund_cache.get("bench") or {}).get("label") or cfg.get("label") or "벤치마크"
+        if cfg.get("relation") == "same_index":
+            out.append(f"벤치마크 {label}는 이 펀드와 같은 {cfg.get('benchmark_index')}를 따른다. 종합 요약 셋째 문장과 성과 "
+                       "해석에서 벤치마크보다 높았다·낮았다, 이겼다·졌다고 쓰지 말고 두 ETF의 수익률 차이를 '추적 차이(보수·운용 방식 "
+                       "차이)'로 쓴다. 벤치마크보다 높았던 달·분기 수는 쓰지 않는다. 셋째 문장의 괄호 표시는 '보수 차감 후 총수익률 기준, "
+                       "같은 지수 ETF 비교'로 쓰고, 추적 차이를 앞 문장에서 이미 썼으면 셋째 문장에서는 되풀이하지 않는다.")
+        elif cfg.get("relation") == "same_fund":
+            out.append("벤치마크가 이 펀드 자신이라 벤치마크 대비 차이를 쓰지 않는다. 셋째 문장에는 펀드 수익률과 순유출입만 쓴다.")
+        last = self._fund_cache.get("perf_last")
+        perf = self.store.get(last).data if last and self.store.exists(last) else {}
+        h = perf.get("history") or {}
+        if h.get("short") and not (perf.get("returns") or {}).get("trailing_12m"):
+            out.append(f"이 펀드의 공개 N-PORT 공시는 {h.get('nport_filings')}건({h.get('first_period')} 기준부터)이라 최근 12개월 수익률 "
+                       "비교가 없다. 종합 요약 셋째 문장에는 점검 구간 수익률을 쓰고, 12개월 비교가 없는 까닭(공시 이력이 짧음)을 짧게 "
+                       "밝힌다.")
+        return out
 
     def performance_section(self) -> dict | None:
         """실행 결과의 성과 구획(화면용): 브리프 성과 해석이 인용한 성과 근거(없으면 마지막으로 만든 것)와 에이전트의 해석."""
@@ -885,7 +1100,9 @@ class FundInvestigation(Investigation):
             w, reid = self._window_at(cik, new)
         except ToolInputError:
             w, reid = None, None
-        if w and w["difference"] is not None and w["difference"] <= FUND_THRESHOLDS["underperformance_12m"]:
+        # 벤치마크가 같은 지수를 따르는 ETF(또는 이 펀드 자신)면 차이는 추적 차이라 '벤치마크보다 낮은 수익률' 신호로 만들지 않는다
+        if (w and w["difference"] is not None and w["difference"] <= FUND_THRESHOLDS["underperformance_12m"]
+                and not self._same_index()):
             label = self._benchmark().get("label") or "벤치마크"
             add("FUND_UNDERPERFORMANCE",
                 f"최근 12개월({w['start_month']}~{w['end_month']}) 수익률이 {label}보다 {fmt_pct(-w['difference'])}p 낮음"
@@ -1050,6 +1267,21 @@ class FundInvestigation(Investigation):
         if value in crds:
             raise ToolInputError("먼저 펀드 개요를 조회해 N-CEN 에 적힌 투자자문사의 CRD 를 확인한 뒤 부른다.")
         raise ToolInputError(f"CRD {crd}는 이 펀드의 N-CEN 에 적힌 투자자문사가 아니다. 펀드 개요의 투자자문사 CRD({sorted(crds)})를 쓴다.")
+
+
+def _composition_brief(data: dict, eid: str) -> dict:
+    """성과 도구 결과에 싣는 구성 변화 요약(에이전트용). 숫자는 구성 변화 근거(eid)의 값 그대로다."""
+    def pick(rows, keys, n):
+        return [{k: r.get(k) for k in keys if r.get(k) is not None} for r in (rows or [])[:n]]
+
+    return {"evidence_id": eid, "period_old": data["period_old"], "period_new": data["period_new"], "basis": data["basis"],
+            "added_count": data["added_count"], "added_weight_total": data["added_weight_total"],
+            "removed_count": data["removed_count"], "removed_weight_total": data["removed_weight_total"],
+            "added": pick(data["added"], ("issuer", "ticker", "weight_new"), 5),
+            "removed": pick(data["removed"], ("issuer", "ticker", "weight_old"), 5),
+            "weight_increases": pick(data["weight_increases"], ("issuer", "ticker", "weight_old", "weight_new", "weight_change_pp"), 3),
+            "weight_decreases": pick(data["weight_decreases"], ("issuer", "ticker", "weight_old", "weight_new", "weight_change_pp"), 3),
+            "code_changes": len(data.get("code_changes") or []), "note": COMPOSITION_NOTE}
 
 
 def _fund_signal_metrics(sig: dict) -> tuple:

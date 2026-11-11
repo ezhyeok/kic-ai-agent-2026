@@ -214,7 +214,9 @@ function readableWords(words) {
     else if (NAME_WORDS[mid]) out = NAME_WORDS[mid];
     else if (NAME_KEEP.has(mid) || (mid.includes('&') && mid.length <= 5)) out = mid;
     else if (i > 0 && NAME_SMALL.has(mid)) out = mid.toLowerCase();
-    else out = mid.split(/([-/.'&])/).map(p => (p.length === 1 || NAME_KEEP.has(p) || (p.length <= 3 && /^[A-Z]+$/.test(p) && !/[AEIOU]/.test(p)) ? p : capWord(p))).join('');
+    // 아포스트로피 뒤 한 글자는 소문자("CAMPBELL'S" → "Campbell's", "'S"로 남기지 않는다)
+    else out = mid.split(/([-/.'&])/).map((p, k, parts) => (p.length === 1 && k > 0 && parts[k - 1] === "'" ? p.toLowerCase()
+      : (p.length === 1 || NAME_KEEP.has(p) || (p.length <= 3 && /^[A-Z]+$/.test(p) && !/[AEIOU]/.test(p))) ? p : capWord(p))).join('');
     return pre + out + post;
   }).join(' ').trim();
 }

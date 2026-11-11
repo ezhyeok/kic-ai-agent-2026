@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import nport
 from . import search as manager_search
 from .fund_source import FundSource
 from .run import Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed
@@ -308,20 +309,53 @@ async def funds_search(q: str = "", limit: int = 8, source: str = "sec"):
         return {"query": q, "candidates": []}
     kind = "fixture" if source == "fixture" else "sec"
 
+    ctx = nport.search_hints(q)
+
     def find():
         if kind not in _FUND_FINDERS:
             _FUND_FINDERS[kind] = FundSource.fixture(FUND_FIXTURE_DIR) if kind == "fixture" else FundSource()
-        return _FUND_FINDERS[kind].search_fund_series(q)[:max(1, min(int(limit), 20))]
+        src = _FUND_FINDERS[kind]
+        hits = src.search_fund_series(q)[:max(1, min(int(limit), 20))]
+        # 티커가 같은 후보와 지수 이름으로 고른 대표 ETF 는 공개 공시 이력(건수·첫 제출일)을 붙인다(목록 한 쪽, 하루 동안 캐시)
+        key = q.upper()
+        lead = [s for s in hits if key == s.series_id or any(key == c.ticker.upper() or c.ticker.upper() in ctx["hints"]
+                                                               for c in s.classes if c.ticker)][:4]
+        return hits, {s.series_id: _filing_history(src, s.series_id) for s in lead}
 
     try:
-        hits = await asyncio.to_thread(find)
+        hits, history = await asyncio.to_thread(find)
     except SecAccessError as e:
         raise HTTPException(503, f"SEC 펀드 목록을 받지 못했습니다(일시적 접근 실패일 수 있음): {e}") from None
+
+    def hint_ticker(s) -> str | None:  # 지수 이름·대안으로 고른 클래스(예: Vanguard 500 Index Fund 의 VOO)
+        return next((c.ticker for c in s.classes if c.ticker and c.ticker.upper() in ctx["hints"]), None)
+
+    def hint_of(s) -> str | None:
+        t = hint_ticker(s)
+        return ctx["hints"][t.upper()] if t else None
+
     return {"query": q, "synthetic": kind == "fixture", "source": "SEC 투자회사 시리즈·클래스 목록(이름·티커로 찾은 후보)",
+            "notice": ctx["notice"], "alias": ctx["alias"],
             "candidates": [{"series_id": s.series_id, "name": s.name, "registrant_name": s.registrant_name,
                             "registrant_cik": s.registrant_cik, "tickers": [c.ticker for c in s.classes if c.ticker],
-                            "classes": [{"class_id": c.class_id, "name": c.name, "ticker": c.ticker} for c in s.classes]}
+                            "classes": [{"class_id": c.class_id, "name": c.name, "ticker": c.ticker} for c in s.classes],
+                            "hint": hint_of(s), "hint_ticker": hint_ticker(s), "history": history.get(s.series_id)}
                            for s in hits]}
+
+
+SHORT_HISTORY_FILINGS = 4  # 공개 N-PORT 공시가 이만큼 이하이면 화면에 '공시 이력이 짧음'을 알린다(최근 1년 비교가 어렵다)
+
+
+def _filing_history(src: FundSource, series_id: str) -> dict | None:
+    """시리즈의 공개 N-PORT 원본 공시 수와 첫·마지막 제출일(공시 목록만 읽는다, 보유 종목 원문은 받지 않는다). 못 읽으면 None."""
+    try:  # 소스의 공시 목록 캐시(실행 동안 유지)를 거치지 않는다: 검색용 소스는 서버가 도는 내내 살아 있다. SEC 목록은 하루 캐시
+        fs = [f for f in src.api.filings(series_id) if not f.is_amendment]
+    except (SecAccessError, nport.NportInputError, OSError, ValueError):
+        return None
+    if not fs:
+        return {"filings": 0, "short": True}
+    dates = sorted(f.filing_date for f in fs)
+    return {"filings": len(fs), "first_filed": dates[0], "last_filed": dates[-1], "short": len(fs) <= SHORT_HISTORY_FILINGS}
 
 
 # 화면의 스크립트·스타일·글꼴(없으면 건너뜀). 모든 API 경로 뒤에 둔다.

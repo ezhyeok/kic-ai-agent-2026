@@ -20,8 +20,9 @@ const optId = (base, c) => `${base}-opt-${String(c.series_id).replace(/[^\w-]/g,
 export function fundTarget(c, q = '') {
   const t = String(q || '').trim().toUpperCase();
   const classes = (c?.classes || []).filter(x => x && x.ticker);
-  const pick = classes.find(x => x.ticker.toUpperCase() === t) || (classes.length === 1 ? classes[0] : null)
-    || classes.find(x => /\bETF\b/i.test(x.name || '')) || null;
+  // 친 티커 → 지수 이름으로 고른 클래스(예: 'S&P 500' 으로 찾은 Vanguard 500 Index Fund 의 VOO) → 하나뿐인 클래스 → ETF 클래스
+  const pick = classes.find(x => x.ticker.toUpperCase() === t) || classes.find(x => c.hint_ticker && x.ticker === c.hint_ticker)
+    || (classes.length === 1 ? classes[0] : null) || classes.find(x => /\bETF\b/i.test(x.name || '')) || null;
   return pick ? { fund: pick.ticker, ticker: pick.ticker, className: pick.name || '' } : { fund: c?.series_id || '', ticker: null, className: '' };
 }
 
@@ -61,20 +62,27 @@ function highlight(name, q) {
   return out;
 }
 
+/** 공개 N-PORT 공시 이력이 짧은 후보(예: 새 시리즈로 바뀐 QQQ): 최근 1년 비교가 어렵다는 한 줄 */
+const historyNote = h => (h && h.short && isFinite(h.filings)
+  ? (h.filings ? `공개 공시 ${num(h.filings)}건(첫 제출 ${h.first_filed}) · 최근 1년 비교가 어렵습니다` : '아직 공개된 N-PORT 공시가 없습니다')
+  : null);
+
 function Option({ c, id, q, active, onHover, onChoose }) {
   // 친 글과 같은 티커를 앞에(예: 'VUG' 를 치면 여러 클래스 가운데 VUG 가 먼저 보인다)
   const t = String(q || '').trim().toUpperCase();
-  const rank = x => (x.toUpperCase() === t ? 0 : t && x.toUpperCase().startsWith(t) ? 1 : 2);
+  const rank = x => (x.toUpperCase() === t || x === c.hint_ticker ? 0 : t && x.toUpperCase().startsWith(t) ? 1 : 2);
   const tickers = tickersOf(c).slice().sort((a, b) => rank(a) - rank(b));
   const shown = tickers.slice(0, 3);
   const meta = [issuerFull(c.registrant_name || ''), c.series_id, (c.classes || []).length > 1 ? `클래스 ${num(c.classes.length)}개` : null].filter(Boolean);
+  const note = historyNote(c.history);
   return html`
     <div role="option" id=${id} aria-selected=${active ? 'true' : 'false'} class=${cx('mgr-opt', active && 'is-active')}
       onMouseMove=${onHover} onClick=${onChoose}>
       <span class="mgr-mono" aria-hidden="true"><${Icon} name="layers" size=${16} /></span>
       <span class="mgr-opt-main">
-        <span class="mgr-opt-name">${highlight(fundName(c), q)}</span>
+        <span class="fund-name-row"><span class="mgr-opt-name">${highlight(fundName(c), q)}</span>${c.hint && html`<span class="fund-hint">${c.hint}</span>`}</span>
         ${meta.length > 0 && html`<span class="mgr-opt-meta">${meta.map(m => html`<span>${m}</span>`)}</span>`}
+        ${note && html`<span class="fund-history"><${Icon} name="clock" size=${12} />${note}</span>`}
       </span>
       <span class="mgr-opt-side fund-tickers">
         ${shown.map(t => html`<span class="fund-ticker">${highlight(t, q)}</span>`)}
@@ -134,18 +142,19 @@ export function FundPicker({ id = 'nr-fund', text, selected, onText, onSelect, o
     document.getElementById(optId(id, items[activeIndex]))?.scrollIntoView({ block: 'nearest' });
   }, [activeKey, open]);
 
+  const notice = mode === 'search' && res && !error && res.notice ? res.notice : null;   // 예: SPY 는 N-PORT 를 내지 않음(대안 ETF 안내)
   const message = (() => {
-    if (mode === 'empty') return { icon: 'search', text: '펀드 이름이나 티커를 영문으로 적어 주십시오.', sub: '예: ARKK, Vanguard Growth, S000042977' };
+    if (mode === 'empty') return { icon: 'search', text: '펀드 이름, 티커, 지수 이름으로 찾습니다.', sub: '예: VOO, QQQ, S&P 500, 나스닥100, Vanguard Growth' };
     if (mode === 'short') return { icon: 'search', text: '두 글자 이상 입력하면 SEC 투자회사 목록에서 찾습니다.' };
     if (mode === 'long') return { icon: 'alert', text: `검색어는 ${QMAX}자 이하로 줄여 주십시오.` };
     if (mode !== 'search') return null;
     if (error) return { icon: 'alert', tone: 'bad', text: error, sub: '티커나 시리즈 ID를 그대로 적어 두면 점검을 시작할 때 서버가 다시 찾습니다.' };
-    if (res && !items.length) return { icon: 'search', text: `‘${q}’와 맞는 펀드를 찾지 못했습니다.`, sub: '티커(예: ARKK)나 공식 영문 이름의 앞부분으로 찾아 보십시오.' };
+    if (res && !items.length && !notice) return { icon: 'search', text: `‘${q}’와 맞는 펀드를 찾지 못했습니다.`, sub: '티커(예: VOO)나 공식 영문 이름의 앞부분, 지수 이름(예: S&P 500)으로 찾아 보십시오.' };
     return null;
   })();
   const showSkeleton = mode === 'search' && loading && !res && !error;
   const hasList = items.length > 0;
-  const popup = open && (hasList || message || showSkeleton);
+  const popup = open && (hasList || message || notice || showSkeleton);
   const live = mode === 'search' ? (loading && !res ? '찾는 중' : error ? error : res ? (items.length ? `펀드 후보 ${items.length}개` : '맞는 펀드가 없습니다') : '') : '';
 
   const choose = c => { if (c) { onSelect(c, q); setOpen(false); } };
@@ -181,7 +190,7 @@ export function FundPicker({ id = 'nr-fund', text, selected, onText, onSelect, o
           aria-activedescendant=${popup && activeIndex >= 0 ? optId(id, items[activeIndex]) : undefined}
           aria-invalid=${invalid ? 'true' : undefined} aria-describedby=${describedBy}
           autocomplete="off" autocapitalize="off" spellcheck=${false} maxlength="120"
-          placeholder=${source === 'fixture' ? '예: SINV, Sample Innovation' : '예: ARKK, Vanguard Growth'} value=${text}
+          placeholder=${source === 'fixture' ? '예: SINV, Sample Innovation' : '예: VOO, QQQ, 나스닥100, Vanguard Growth'} value=${text}
           onInput=${e => { onText(e.target.value); setOpen(true); }}
           onFocus=${() => {
             setOpen(true);
@@ -194,10 +203,11 @@ export function FundPicker({ id = 'nr-fund', text, selected, onText, onSelect, o
       ${popup && html`
         <div class="mgr-pop" onMouseDown=${e => e.preventDefault()}>
           ${loading && res && html`<div class="mgr-progress" aria-hidden="true"></div>`}
+          ${notice && html`<div class="mgr-msg tone-info fund-notice" role="note"><${Icon} name="info" size=${16} /><div><p>${notice}</p></div></div>`}
           ${hasList && html`
             <div id=${listId} role="listbox" aria-label="펀드 후보" class="mgr-list">
               <div role="group" aria-labelledby=${`${listId}-g`}>
-                <div class="mgr-group" id=${`${listId}-g`} role="presentation"><span>N-PORT를 내는 등록 펀드·ETF</span><span class="mgr-group-n num">${num(items.length)}</span></div>
+                <div class="mgr-group" id=${`${listId}-g`} role="presentation"><span>${res?.alias ? `‘${res.alias}’ 대표 추종 ETF와 이름이 맞는 펀드` : 'N-PORT를 내는 등록 펀드·ETF'}</span><span class="mgr-group-n num">${num(items.length)}</span></div>
                 ${items.map(c => html`<${Option} key=${c.series_id} c=${c} id=${optId(id, c)} q=${q}
                   active=${c.series_id === activeKey} onHover=${() => activeKey !== c.series_id && setActiveKey(c.series_id)} onChoose=${() => choose(c)} />`)}
               </div>

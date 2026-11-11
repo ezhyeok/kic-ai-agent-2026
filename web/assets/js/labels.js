@@ -326,6 +326,7 @@ Object.assign(EVIDENCE_TYPES, {
   fund_profile: { label: '펀드 개요', source: 'SEC EDGAR · N-CEN · 투자설명서', tone: 'info' },
   fund_returns: { label: '펀드 수익률', source: 'SEC EDGAR · N-PORT', tone: 'info' },
   fund_performance: { label: '성과와 요인', source: 'SEC EDGAR · N-PORT · 코드 계산', tone: 'neutral' },
+  composition: { label: '구성 변화와 기여 종목', source: 'SEC EDGAR · N-PORT · 코드 계산', tone: 'neutral' },
 });
 /** 펀드 모드에서 같은 종류를 N-PORT 자료로 채운 근거의 이름(13F 가 아니다) */
 export const NPORT_TYPE_LABELS = {

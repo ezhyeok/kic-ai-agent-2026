@@ -199,13 +199,16 @@ const LOOKUPS = {
     icon: 'chart',
     detail: it => periodPair(it.output || it.input),
     facts(o) {
-      const t = o.returns?.trailing_12m || {};
+      const t = o.returns?.trailing_12m || {}, c = o.composition || {};
+      const same = Boolean(o.benchmark?.same_index);   // 같은 지수를 따르는 ETF 와 견줬으면 차이는 추적 차이(이기고 진 것이 아니다)
+      const diff = v => `${v >= 0 ? '+' : '−'}${(Math.abs(v) * 100).toFixed(same ? 2 : 1)}%p`;
       return [
         isNum(t.fund_return_pct) && fact('최근 1년', pct(t.fund_return_pct, { signed: true })),
-        isNum(t.benchmark_return_pct) && fact('벤치마크', pct(t.benchmark_return_pct, { signed: true })),
-        isNum(t.excess_return_pct) && fact('차이', `${t.excess_return_pct >= 0 ? '+' : '−'}${(Math.abs(t.excess_return_pct) * 100).toFixed(1)}%p`,
-          t.excess_return_pct >= 0 ? 'good' : 'bad'),
-        isNum(t.months_compared) && fact('높았던 달', `${num(t.months_beat)}/${num(t.months_compared)}개월`),
+        isNum(t.benchmark_return_pct) && fact(same ? '같은 지수 ETF' : '벤치마크', pct(t.benchmark_return_pct, { signed: true })),
+        isNum(t.excess_return_pct) && (same ? fact('추적 차이', diff(t.excess_return_pct))
+          : fact('차이', diff(t.excess_return_pct), t.excess_return_pct >= 0 ? 'good' : 'bad')),
+        !same && isNum(t.months_compared) && fact('높았던 달', `${num(t.months_beat)}/${num(t.months_compared)}개월`),
+        isNum(c.added_count) && fact('편입·편출', `${num(c.added_count)}개 · ${num(c.removed_count)}개`),
       ];
     },
   },

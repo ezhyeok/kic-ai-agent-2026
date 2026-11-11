@@ -9,10 +9,14 @@ _NUM = re.compile(
     r"(?<![A-Za-z0-9_.])(-?\d{1,3}(?:,\d{3})+|-?\d+(?:\.\d+)?)\s*"
     r"(%p|%|pp|bp|조|억|만|십억|백만|bn|B|M|K|배)?(?![A-Za-z0-9])"
 )
+# 이름 속에 숫자가 든 지수(S&P 500, 나스닥100, Russell 2000 …): 그 숫자는 수치가 아니라 이름이다(대조하지 않는다)
+_INDEX_NAMES = (r"S&P\s*500|에스앤피\s*500|S&P\s*(?i:Mid\s*Cap|Small\s*Cap)\s*(?:400|600)|(?i:nasdaq)[\s-]*100|나스닥\s*100"
+                r"|(?i:russell)\s*(?:1000|2000|3000)|러셀\s*(?:1000|2000|3000)|Dow\s+Jones\s+U\.?\s?S\.?\s+Dividend\s+100")
 _DATE = re.compile(
     r"\d{4}[-./]\d{1,2}([-./]\d{1,2})?|\d{4}년|\d{1,2}월|\d{1,2}일|Q[1-4]|\d+\s*개?\s*분기"
     r"|상위\s*\d+|[Tt]op\s*\d+|×\s*\d+|최근\s*\d+"  # 구조적 표현(상위 10종목, ×4 등)
     r"|13\(?f\)?|13F(-HR)?(/A)?|Form\s*ADV|Part\s*\d"  # 공시 서식명
+    r"|" + _INDEX_NAMES
 )
 
 _SCALE = {"조": 1e12, "억": 1e8, "만": 1e4, "십억": 1e9, "백만": 1e6, "bn": 1e9, "B": 1e9, "M": 1e6, "K": 1e3}
@@ -152,7 +156,7 @@ _SKIP = re.compile(
     # 지표 이름 속 숫자: '2년 이상 (빠짐없이 보유한 종목의) 비중', '1년 변화율'
     r"|\d+\s*년\s*이상(?:[^.,%\d]{0,20}?비중|\s*(?:빠짐없이\s*|연속\s*)?보유)|\d+\s*년\s*(?:변화율|증감률|변동률|수익률|성장률)"
     r"|연\s*\d+\s*회"  # '연 1회 갱신'(지표 설명의 갱신 주기)
-    r"|10-[KQ]|8-K|N-PORT|N-CSR|S&P\s*500"
+    r"|10-[KQ]|8-K|N-PORT|N-CSR|" + _INDEX_NAMES +
     r"|\d+\s*회성"
     # 비교 시점 '1년 전 판'(브로셔는 1년 전 판과 견준다): 날짜처럼 대조하지 않는다. 'N개월 사이' 같은 기간 주장은 그대로 대조한다.
     r"|(?<![\d.])1\s*년\s*전(?![가-힣]*\s*(?:%|퍼센트))"
@@ -218,7 +222,7 @@ _LABELS = {
     "count": (
         (re.compile(r"종목\s*수|보유\s*종목"), frozenset({"npos"})),
         (re.compile(r"신규(?:\s*(?:편입|종목|매수|포지션))?|새로\s*(?:편입|산|샀|사들|매수)|편입"), frozenset({"newpos"})),
-        (re.compile(r"전량\s*매도|완전\s*매도|매도\s*완료|청산"), frozenset({"exited"})),
+        (re.compile(r"전량\s*매도|완전\s*매도|매도\s*완료|청산|편출"), frozenset({"exited"})),
         (re.compile(r"옵션|풋|콜|[Pp]ut|[Cc]all"), frozenset({"option"})),
         (re.compile(r"징계|분쟁|IAPD[^.]{0,6}공시"), frozenset({"adv"})),
         (re.compile(r"계좌"), frozenset({"accounts"})),

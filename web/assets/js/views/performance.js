@@ -6,9 +6,16 @@ import { html, cx, useState } from '../lib.js';
 import { Icon, EvidenceRefs } from '../ui.js';
 import { inline, plain } from '../rich.js';
 import { useWidth } from '../charts.js';
-import { pct, pp as ppRaw, num, isNum, issuerName, issuerFull } from '../format.js';
+import { pct, pp as ppRaw, num, isNum, issuerName, issuerFull, periodLabel } from '../format.js';
+import { compositionSection } from './composition.js';
 
 const list = v => (Array.isArray(v) ? v : []);
+/** 'iShares Core S&P 500 ETF(IVV)' → 'IVV' (괄호 속 티커가 없으면 이름 그대로) */
+const shortLabel = label => (/\(([A-Z][A-Z.]{0,6})\)\s*$/.exec(label || '') || [])[1] || label || '벤치마크';
+/** 'S&P 500 Index' → 'S&P 500 지수' */
+const indexName = s => String(s || '').replace(/\s*Index$/i, ' 지수').trim();
+/** 크기만(부호 없이) 소수 둘째 자리 %p */
+const ppAbs2 = v => (isNum(v) ? `${Math.abs(v * 100).toFixed(2)}%p` : '—');
 
 /** 브리프가 인용한 성과 근거(없으면 마지막 성과 근거). 없으면 null */
 export function performanceEvidence(m) {
@@ -23,6 +30,7 @@ const rangeText = (a, b) => (a && b ? (a === b ? monthText(a) : `${monthText(a)}
 // 소수 첫째 자리에서 0이 되는 값은 부호 없이 적는다('−0.0%p' 대신 '0.0%p')
 const signedPct = v => (isNum(v) && Math.abs(v) < 0.0005 ? '0.0%' : pct(v, { signed: true }));
 const pp = v => (isNum(v) && Math.abs(v) < 0.0005 ? '0.0%p' : ppRaw(v));
+const pp2 = v => (isNum(v) && Math.abs(v) < 0.00005 ? '0.00%p' : ppRaw(v, 2));   // 같은 지수를 따르는 두 ETF 의 작은 차이
 
 /* ── 누적 수익률 그래프(펀드 vs 벤치마크) ─────────────────────────────────────────── */
 function GrowthChart({ rows, fundLabel, benchLabel }) {
@@ -169,34 +177,53 @@ export function FundPerformance({ m, ctx }) {
   const richCtx = { onEvidence: ctx.openEvidence, assumptionById: m.assumptionById };
   const fundLabel = d.fund?.ticker || d.fund?.name || '펀드';
   const benchLabel = d.benchmark?.label || '벤치마크';
+  // 벤치마크가 이 펀드와 같은 지수를 따르는 ETF(예: VOO 와 IVV): 차이는 이기고 진 것이 아니라 추적 차이로 보여 준다
+  const same = Boolean(d.benchmark?.same_index);
+  const benchShort = shortLabel(benchLabel), idx = indexName(d.benchmark?.index) || '같은 지수';
   const t12 = d.returns?.trailing_12m, win = d.returns?.window, wc = win?.common;
   const ret = d.returns || {};
+  const trk = ret.tracking || null;
+  const hist = d.history || null;
   const drivers = d.drivers || {};
   const movers = [...list(drivers.top_contributors), ...list(drivers.top_detractors)];
   const max = Math.max(0, ...movers.map(x => Math.abs(x.contribution_pp || 0)));
-  const excessTone = isNum(t12?.excess_return_pct) ? (t12.excess_return_pct >= 0 ? 'good' : 'bad') : null;
   const texts = [['성과 요약', perf?.summary], ['성과 요인', perf?.drivers], ['약속과의 연결', perf?.promise_link]].filter(([, t]) => t);
+  // 기여·부진 종목은 아래 '구성 변화와 기여 종목'이 같은 숫자를 더 자세히 보여 준다(그 구획이 없는 예전 실행만 여기서 표로)
+  const moversBelow = list(compositionSection(m)?.segments).some(s => m.evidence?.[s.evidence_id]?.data?.contributors);
+  // 숫자 칸의 기간: 최근 1년. 공시 이력이 짧아 1년이 없으면(예: 새 시리즈로 바뀐 QQQ) 점검 구간 값을 그 이름으로 보여 준다
+  const useWin = !t12 && isNum(win?.fund_return_pct);
+  const k = t12 || (useWin ? win : null);
+  const kLabel = t12 ? '최근 1년' : '점검 구간';
+  const why = hist?.short ? (useWin ? `공개 공시 ${num(hist.nport_filings)}건뿐이라 1년 비교 없음`
+    : `공개 공시 ${num(hist.nport_filings)}건(${periodLabel(hist.first_period)}부터)뿐이라 1년 비교 없음`) : '비교할 12개월이 없음';
+  const excessTone = !same && isNum(k?.excess_return_pct) ? (k.excess_return_pct >= 0 ? 'good' : 'bad') : null;
   return html`
     <section class="pf card" aria-label="성과와 요인" id="performance">
       <header class="pf-hd">
         <span class="pf-title"><${Icon} name="chart" size=${16} />성과와 요인</span>
-        <span class="pf-basis">${fundLabel} · ${benchLabel}와 비교 · 보수 차감 후 총수익률</span>
+        <span class="pf-basis">${fundLabel} · ${same ? `같은 ${idx}를 따르는 ${benchShort}와 비교` : `${benchLabel}와 비교`} · 보수 차감 후 총수익률</span>
         <button type="button" class="ref ref-ev pf-ev" title="성과 근거 열기" onClick=${() => ctx.openEvidence(ev.id)}>${ev.id}</button>
       </header>
 
       <div class="pf-kpis">
-        <${Kpi} label=${`최근 1년 ${fundLabel}`} value=${t12 ? signedPct(t12.fund_return_pct) : '—'} sub=${t12 ? rangeText(t12.start_month, t12.end_month) : '비교할 12개월이 없음'} />
-        <${Kpi} label=${`같은 기간 벤치마크`} value=${t12 ? signedPct(t12.benchmark_return_pct) : '—'} sub=${benchLabel} />
-        <${Kpi} label="벤치마크 대비 차이" value=${t12 ? pp(t12.excess_return_pct) : '—'} sub="시장 비교 · 투자설명서의 약속이 아님" tone=${excessTone} />
-        <${Kpi} label="벤치마크보다 높았던 기간" value=${t12 ? `${num(t12.months_beat)}/${num(t12.months_compared)}개월` : '—'}
-          sub=${ret.quarters_compared ? `공시 분기 ${num(ret.quarters_beat)}/${num(ret.quarters_compared)}개` : ''} />
+        <${Kpi} label=${`${kLabel} ${fundLabel}`} value=${k ? signedPct(k.fund_return_pct) : '—'}
+          sub=${k ? (useWin ? `${rangeText(k.start_month, k.end_month)} · ${why}` : rangeText(k.start_month, k.end_month)) : why} />
+        <${Kpi} label=${same ? `같은 기간 ${benchShort}` : '같은 기간 벤치마크'} value=${isNum(k?.benchmark_return_pct) ? signedPct(k.benchmark_return_pct) : '—'} sub=${benchLabel} />
+        ${same
+          ? html`<${Kpi} label="두 ETF의 차이(추적 차이)" value=${isNum(k?.excess_return_pct) ? pp2(k.excess_return_pct) : '—'} sub=${`같은 ${idx} · 보수·운용 방식 차이`} />`
+          : html`<${Kpi} label="벤치마크 대비 차이" value=${isNum(k?.excess_return_pct) ? pp(k.excess_return_pct) : '—'} sub="시장 비교 · 투자설명서의 약속이 아님" tone=${excessTone} />`}
+        ${same
+          ? html`<${Kpi} label="달별 차이가 가장 컸던 달" value=${trk ? ppAbs2(trk.max_abs_monthly_difference_pct) : '—'}
+              sub=${trk ? `${monthText(trk.max_month)} · ${num(trk.months_compared)}개월 평균 ${ppAbs2(trk.mean_abs_monthly_difference_pct)}` : ''} />`
+          : html`<${Kpi} label="벤치마크보다 높았던 기간" value=${isNum(k?.months_compared) ? `${num(k.months_beat)}/${num(k.months_compared)}개월` : '—'}
+              sub=${ret.quarters_compared ? `공시 분기 ${num(ret.quarters_beat)}/${num(ret.quarters_compared)}개` : ''} />`}
       </div>
 
       <div class="pf-chart-wrap">
         <div class="pf-legend">
           <span class="pf-legend-item"><i class="pf-key is-fund"></i>${fundLabel}</span>
           <span class="pf-legend-item"><i class="pf-key is-bench"></i>${benchLabel}</span>
-          <span class="pf-legend-note">최근 ${list(disp.chart).length}개월 누적 수익률(시작 전 = 0%)</span>
+          <span class="pf-legend-note">${same ? '같은 지수를 따라 두 선이 거의 겹칩니다 · ' : ''}최근 ${list(disp.chart).length}개월 누적 수익률(시작 전 = 0%)</span>
         </div>
         <${GrowthChart} rows=${disp.chart} fundLabel=${fundLabel} benchLabel=${benchLabel} />
         <${ChartTable} rows=${disp.chart} fundLabel=${fundLabel} benchLabel=${benchLabel} />
@@ -204,8 +231,9 @@ export function FundPerformance({ m, ctx }) {
 
       ${(win || d.benchmark?.selection) && html`<div class="pf-window">
         ${win && html`<p class="num">점검 구간 ${rangeText(win.start_month, win.end_month)}: ${fundLabel} ${signedPct(win.fund_return_pct)}${isNum(win.benchmark_return_pct)
-          ? `, 벤치마크 ${signedPct(win.benchmark_return_pct)}(차이 ${pp(win.excess_return_pct)})`
-          : wc ? `. 벤치마크 수익률이 공개된 ${rangeText(wc.start_month, wc.end_month)}만 견주면 ${fundLabel} ${signedPct(wc.fund_return_pct)}, 벤치마크 ${signedPct(wc.benchmark_return_pct)}(차이 ${pp(wc.excess_return_pct)})`
+          ? (same ? `, ${benchShort} ${signedPct(win.benchmark_return_pct)}(차이 ${pp2(win.excess_return_pct)}, 같은 지수를 따르는 두 ETF의 추적 차이)`
+            : `, 벤치마크 ${signedPct(win.benchmark_return_pct)}(차이 ${pp(win.excess_return_pct)})`)
+          : wc ? `. 벤치마크 수익률이 공개된 ${rangeText(wc.start_month, wc.end_month)}만 견주면 ${fundLabel} ${signedPct(wc.fund_return_pct)}, 벤치마크 ${signedPct(wc.benchmark_return_pct)}(차이 ${same ? pp2(wc.excess_return_pct) : pp(wc.excess_return_pct)})`
           : ', 벤치마크 수익률은 아직 공개되지 않음'}.</p>`}
         ${d.benchmark?.selection && html`<p class="pf-why">벤치마크를 고른 이유: ${d.benchmark.selection}.</p>`}
       </div>`}
@@ -214,10 +242,13 @@ export function FundPerformance({ m, ctx }) {
         <div class="pf-read-label">${label}</div><p class="pf-read-text">${inline(plain(t), richCtx)}</p></div>`)}
         ${perf && html`<${EvidenceRefs} ids=${perf.evidence_ids} text=${texts.map(([, t]) => t).join(' ')} ctx=${ctx} />`}</div>`}
 
-      <div class="pf-grid">
-        <${Movers} title="기여도 상위 종목" rows=${list(drivers.top_contributors)} max=${max} names=${disp.names || {}} />
-        <${Movers} title="기여도 하위 종목" rows=${list(drivers.top_detractors)} max=${max} names=${disp.names || {}} />
-      </div>
+      ${moversBelow
+        ? html`<p class="pf-pointer"><${Icon} name="arrowDown" size=${14} />수익률에 가장 크게 더하고 뺀 종목과 새로 편입·편출된 종목은
+            <a href="#composition" onClick=${e => { e.preventDefault(); document.getElementById('composition')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>구성 변화와 기여 종목</a>에서 볼 수 있습니다.</p>`
+        : html`<div class="pf-grid">
+          <${Movers} title="기여도 상위 종목" rows=${list(drivers.top_contributors)} max=${max} names=${disp.names || {}} />
+          <${Movers} title="기여도 하위 종목" rows=${list(drivers.top_detractors)} max=${max} names=${disp.names || {}} />
+        </div>`}
       <ul class="pf-factors">${factorLines(d).map((t, i) => html`<li key=${i}>${t}</li>`)}</ul>
       <${Sectors} sectors=${drivers.sectors} attribution=${d.attribution} />
 

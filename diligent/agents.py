@@ -291,13 +291,15 @@ def prompt_brief(inv: Investigation) -> str:
         else:
             previous = (f"이 {who}의 지난 점검 기록({prev['reviewed_on']})이 있다. previous_review로 확인한 뒤 "
                         "상태가 바뀐 가정을 changes_since_last에 적는다.")
+    notes = inv.brief_notes() if mode_of(inv) == "fund" and callable(getattr(inv, "brief_notes", None)) else []
+    extra = ("\n[이 펀드의 참고 사항] 아래 지침보다 먼저 지킨다.\n" + "\n".join(f"- {n}" for n in notes) + "\n") if notes else ""
     return f"""[반대 측 검증 결과]
 {_json(verdicts)}
 
 [조사 단계에서 무관하다고 버린 신호] {", ".join(dropped) if dropped else "없음"}
 [반대 측이 되살린 신호] {", ".join(reinstated) if reinstated else "없음"}
 [지난 점검] {previous}
-
+{extra}
 검증 결과를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.
 
 {SYSTEMS[mode_of(inv)]["brief"]}"""

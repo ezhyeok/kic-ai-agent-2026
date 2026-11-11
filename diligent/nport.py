@@ -56,6 +56,10 @@ class NportInputError(ValueError):
     """펀드를 특정할 수 없음(없는 시리즈, 여러 시리즈가 있는 법인 번호 등). 메시지는 에이전트에게 그대로 보여 준다."""
 
 
+class NportUnsupportedFund(NportInputError):
+    """N-PORT 를 내지 않는 상품(단위형 투자신탁 ETF 등)이라 점검할 수 없음. 메시지에 같은 지수를 따르는 대안을 적는다."""
+
+
 # ---------------------------------------------------------------------------
 # 자료 모양
 # ---------------------------------------------------------------------------
@@ -237,6 +241,68 @@ _GENERIC = frozenset(
 _CATALOG_MEMO: dict[tuple[str, str], dict] = {}
 _MEMO_LOCK = threading.Lock()
 
+# 지수 이름으로 찾기: 검색어 전체(띄어쓰기·하이픈·점 무시)가 아래 지수 이름이면 그 지수를 따르는 대표 ETF(SEC 투자회사 목록에 시리즈가
+# 있어 N-PORT 를 내는 것)를 티커가 같은 후보 다음, 이름으로 찾은 후보 앞에 둔다. 이름 검색은 영문 이름(name_query)으로 한다.
+# (정규식, 화면 이름, 이름 검색어, 대표 ETF 티커)
+INDEX_ALIASES = (
+    (re.compile(r"(?:s&?p|snp|에스(?:앤|엔)피|스탠더드앤드푸어스)500(?:지수|index|etf|추종)*"), "S&P 500", "S&P 500",
+     ("VOO", "IVV", "SPYM")),
+    (re.compile(r"(?:nasdaq|나스닥)(?:100)?(?:지수|index|etf|추종)*"), "나스닥100", "Nasdaq 100", ("QQQ", "QQQM")),
+)
+# 단위형 투자신탁(UIT) ETF: 1940년 법상 개방형 펀드가 아니어서 SEC 투자회사 시리즈 목록에 없고 N-PORT 를 내지 않는다.
+# 티커 → (상품 이름, 따르는 지수, 같은 지수를 따르고 N-PORT 를 내는 ETF)
+UIT_ETFS = {
+    "SPY": ("SPDR S&P 500 ETF Trust", "S&P 500", ("IVV", "VOO")),
+    "MDY": ("SPDR S&P MidCap 400 ETF Trust", "S&P MidCap 400", ("IJH", "IVOO")),
+    "DIA": ("SPDR Dow Jones Industrial Average ETF Trust", "다우존스 산업평균", ()),
+}
+# 티커로 찾았을 때 함께 보여 줄 같은 지수의 ETF(공시 이력이 더 긴 쪽). QQQ 는 2025-12-31 보고 기준일부터 새 시리즈(S000101292)로
+# N-PORT 를 내기 시작해 공개 공시가 짧고(2026-11 현재 3건), 같은 Nasdaq-100 을 따르는 QQQM(S000069448)은 2020-11-30 보고
+# 기준일부터 공시가 있다(첫 제출 2021-01-29, 24건).
+TICKER_COMPANIONS = {"QQQ": (("QQQM",), "같은 나스닥100 지수 · 공시 이력이 더 김")}
+
+
+def _alias_key(query: str) -> str:
+    return re.sub(r"[\s\-_.·®™]+", "", (query or "").lower())
+
+
+def index_alias(query: str) -> tuple[str, str, tuple[str, ...]] | None:
+    """검색어가 지수 이름이면 (화면 이름, 이름 검색어, 대표 ETF 티커). 아니면 None."""
+    key = _alias_key(query)
+    for pat, label, name_query, tickers in INDEX_ALIASES:
+        if key and pat.fullmatch(key):
+            return label, name_query, tickers
+    return None
+
+
+def unsupported_message(ticker: str) -> str | None:
+    """N-PORT 를 내지 않는 단위형 투자신탁 ETF 의 안내 문장(대안 ETF 포함). 해당하지 않으면 None."""
+    key = (ticker or "").strip().upper()
+    if key not in UIT_ETFS:
+        return None
+    name, index, alts = UIT_ETFS[key]
+    text = f"{key}({name})는 단위형 투자신탁(UIT)이라 SEC에 N-PORT를 내지 않아 보유 종목·수익률 공시로 점검할 수 없습니다."
+    if alts:
+        alt = alts[0] if len(alts) == 1 else f"{', '.join(alts[:-1])}나 {alts[-1]}"
+        text += f" 같은 {index} 지수를 따르는 {alt}로 점검해 보세요."
+    return text
+
+
+def search_hints(query: str) -> dict:
+    """검색 화면에 붙일 말: notice(검색어 전체에 대한 안내, 예: SPY 는 N-PORT 를 내지 않음), hints(티커 → 그 후보에 붙일 짧은 말)."""
+    key = (query or "").strip().upper()
+    hints: dict[str, str] = {}
+    alias = index_alias(query)
+    if alias:
+        hints.update({t: f"{alias[0]} 대표 추종 ETF" for t in alias[2]})
+    if key in UIT_ETFS:
+        _, index, alts = UIT_ETFS[key]
+        hints.update({t: f"{key} 대신 볼 수 있는 {index} 추종 ETF" for t in alts})
+    if key in TICKER_COMPANIONS:
+        tickers, hint = TICKER_COMPANIONS[key]
+        hints.update({t: hint for t in tickers})
+    return {"notice": unsupported_message(key), "hints": hints, "alias": alias[0] if alias else None}
+
 
 def _age(fetched_at: str) -> timedelta:
     try:
@@ -324,22 +390,41 @@ def query_words(query: str) -> list[str]:
 def match_series(series: dict[str, FundSeries], query: str, limit: int = 15) -> list[FundSeries]:
     """시리즈 ID·클래스 ID·티커는 정확히, 이름은 낱말(흔한 말 제외)이 모두 들어 있는지로 고른다.
 
-    순서: 식별자 일치 → 시리즈 이름에 모든 낱말 → 등록 법인 이름에만 있음. 같은 순위 안에서는 이름순.
+    순서: 식별자 일치 → 지수 이름(INDEX_ALIASES)·N-PORT 를 내지 않는 ETF(UIT_ETFS)·함께 볼 ETF(TICKER_COMPANIONS)의 대표 ETF →
+    시리즈 이름에 모든 낱말 → 등록 법인 이름에만 있음. 같은 순위 안에서는 이름순(대표 ETF 는 정해 둔 순서).
     """
     q = query.strip()
     key = q.upper()
     # 식별자가 정확히 같은 후보를 먼저 두되, 이름으로 찾은 후보도 함께 보여 준다(예: 'Akre' 는 ETF 티커 AKRE 이자 브랜드 이름)
     exact = [s for s in series.values() if key == s.series_id or any(key in (c.class_id, c.ticker.upper()) for c in s.classes)]
-    words = query_words(q)
+    alias = index_alias(q)
+    picks = list(alias[2]) if alias else []
+    picks += list(UIT_ETFS.get(key, ("", "", ()))[2]) + list(TICKER_COMPANIONS.get(key, ((), ""))[0])
+    by_ticker: dict[str, FundSeries] = {}
+    if picks:
+        for s in series.values():
+            for c in s.classes:
+                if c.ticker:
+                    by_ticker.setdefault(c.ticker.upper(), s)
+    pinned = [by_ticker[t] for t in picks if t in by_ticker]
+    # 이름 검색어: 지수 이름이면 그 영문 이름을 먼저(한글·붙여 쓴 표기 'S&P500'도 'S&P 500'으로), 한글이 없으면 친 그대로도 본다
+    queries = ([alias[1]] if alias else []) + ([] if re.search(r"[가-힣]", q) else [q])
 
-    def has_all(text: str) -> bool:
-        t = " " + re.sub(r"[^a-z0-9&]+", " ", text.lower()) + " "
-        return all(f" {re.sub(r'[^a-z0-9&]+', ' ', w).strip()} " in t for w in words)
+    def by_name(text_of, words, seen) -> list[FundSeries]:
+        def has_all(text: str) -> bool:
+            t = " " + re.sub(r"[^a-z0-9&]+", " ", text.lower()) + " "
+            return all(f" {re.sub(r'[^a-z0-9&]+', ' ', w).strip()} " in t for w in words)
 
-    in_name = sorted((s for s in series.values() if words and has_all(s.name)), key=lambda s: (s.registrant_name, s.name))
-    in_reg = sorted((s for s in series.values() if words and s not in in_name and has_all(s.registrant_name)),
-                    key=lambda s: (s.registrant_name, s.name))
-    return list(dict.fromkeys(exact + in_name + in_reg))[:limit]
+        return sorted((s for s in series.values() if words and s not in seen and has_all(text_of(s))),
+                      key=lambda s: (s.registrant_name, s.name))
+
+    in_name: list[FundSeries] = []
+    for nq in dict.fromkeys(queries):
+        in_name += by_name(lambda s: s.name, query_words(nq), set(in_name))
+    in_reg: list[FundSeries] = []
+    for nq in dict.fromkeys(queries):
+        in_reg += by_name(lambda s: s.registrant_name, query_words(nq), set(in_name) | set(in_reg))
+    return list(dict.fromkeys(exact + pinned + in_name + in_reg))[:limit]
 
 
 def search_series(client: SecClient, query: str, limit: int = 15) -> list[FundSeries]:
@@ -372,6 +457,9 @@ def resolve(series_or_cik, catalog: dict[str, FundSeries]) -> tuple[FundSeries, 
         c = s.class_of(key)
         if c is not None:
             return s, c
+    uit = unsupported_message(key)
+    if uit:
+        raise NportUnsupportedFund(uit)
     raise NportInputError(f"'{series_or_cik}' 에 해당하는 펀드를 찾지 못했습니다. 시리즈 ID(S로 시작), 클래스 ID(C로 시작), 티커, "
                           "등록 법인 CIK 가운데 하나를 넣으세요.")
 

@@ -14,6 +14,7 @@ import {
 } from '../format.js';
 import { evidenceType } from '../model.js';
 import { plain } from '../rich.js';
+import { CompositionBody } from './composition.js';
 
 /* ───────────────────────── 표기 도우미 ───────────────────────── */
 
@@ -1705,6 +1706,17 @@ const EXHIBITS = {
         t?.end_month && `${monthShort(t.end_month)}까지`];
     },
   },
+  composition: {
+    // 브리프의 '구성 변화와 기여 종목'과 같은 표(숫자 칸·요약 문장 없이). 표 안의 근거 번호는 서랍 안에서 넘어간다(돌아가기 가능)
+    body: ({ e, m, ctx, onOpen }) => html`<${CompositionBody} d=${e.data} disp=${e.display || {}} m=${m} compact=${true}
+      ctx=${onOpen ? { ...ctx, openEvidence: onOpen } : ctx} />`,
+    title: e => (e.data?.period_old ? `${periodRange(e.data.period_old, e.data.period_new)} 구성 변화와 기여 종목` : '구성 변화와 기여 종목'),
+    facts: e => {
+      const d = e.data || {}, top = objs(d.contributors?.top)[0];
+      return [isNum(d.added_count) && `편입 ${num(d.added_count)}개`, isNum(d.removed_count) && `편출 ${num(d.removed_count)}개`,
+        top && `가장 크게 더한 종목 ${top.name || issuerName(top.issuer)}`];
+    },
+  },
   fund_search: {
     body: FundSearchBody,
     title: e => (e.data?.query ? `‘${e.data.query}’ 등록 펀드 검색` : '등록 펀드 검색'),
@@ -1890,7 +1902,7 @@ export function EvidenceDrawer({ e, missingId, m, ctx }) {
 /* ───────────────────────── 근거 자료 탭(색인) ───────────────────────── */
 
 const TYPE_ORDER = ['assumptions', 'manager_search', 'fund_profile', 'adviser', 'adv', 'brochure', 'quarter_list', 'checks', 'compare', 'trend', 'position',
-  'performance', 'performance_trend', 'fund_returns', 'fund_search', 'nport', 'filing', 'other'];
+  'performance', 'performance_trend', 'fund_returns', 'composition', 'fund_search', 'nport', 'filing', 'other'];
 const periodKey = e => e.data?.period_new || e.data?.period || '';
 
 function sortGroup(type, items, m) {
