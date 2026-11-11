@@ -1,4 +1,4 @@
-"""사용자에게 보이는 말: 화면(web_next/assets/js)의 labels.js, rich.js 의 plain(), format.js 일부를 파이썬으로 옮긴 것.
+"""사용자에게 보이는 말: 화면(web/assets/js)의 labels.js, rich.js 의 plain(), format.js 일부를 파이썬으로 옮긴 것.
 
 서버가 사람이 읽는 문서(점검 메모, 표)를 만들 때는 이 모듈 한 곳만 쓴다. 아래 표들은 labels.js 의 최종 값(덧붙인 항목까지
 합친 값)을 그대로 옮겼다. 화면의 말을 바꾸면 여기도 같이 바꾼다(tests/test_report.py 가 node 로 두 쪽을 대조한다).
@@ -199,6 +199,8 @@ TOOLS = {
     'consult_playbook': {'label': '참고 자료 확인', 'verb': '참고 자료를 읽는 중'},
     'previous_review': {'label': '지난 점검 불러오기', 'verb': '지난 점검을 불러오는 중'},
     'propose_signal': {'label': '신호 직접 등록', 'verb': '찾은 사실을 신호로 등록하는 중'},
+    'fund_profile': {'label': '펀드 개요 조회', 'verb': '펀드 개요와 투자자문사를 확인하는 중'},
+    'fund_performance': {'label': '성과와 요인 계산', 'verb': '성과와 그 요인을 계산하는 중'},
 }
 
 # 후보 신호의 종류. 13F는 운용사 전체 자료이므로 가이드라인 '위반'이라고 쓰지 않는다

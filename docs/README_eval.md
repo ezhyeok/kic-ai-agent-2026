@@ -31,7 +31,7 @@ uv run python scripts/run_cases.py summarize docs/eval/cases/six_managers.json
 PYTHONPATH=. uv run python scripts/baseline_single_llm.py --out docs/eval/baseline_akre_plain.json
 PYTHONPATH=. uv run python scripts/baseline_single_llm.py --from-run demo_runs/<실행 번호>.json --out docs/eval/baseline_akre_rich.json
 
-# 수치 대조 주입 실험(모델 호출 없음). 입력: runs/2026*.json, demo_runs/*.json. 출력: docs/eval/grounding_injection.json(--out 으로 바꾼다)
+# 수치 대조 주입 실험(모델 호출 없음). 입력: 저장소에 있는 demo_runs/*.json, tests/fixtures/old_runs/*.json. 출력: docs/eval/grounding_injection.json(--out 으로 바꾼다)
 uv run python scripts/eval_grounding.py
 ```
 
@@ -145,14 +145,14 @@ rich 조건의 답변 숫자는 그 실행의 근거 데이터 전체와 대조�
 
 ## 5. 수치 대조 주입 실험
 
-저장된 실행 25건(SEC 실데이터 19건, 가상 데이터 6건)의 접수된 브리프에서 숫자를 하나씩 바꿔(고정 시드 20261111, 변형 2,583개), 옛 대조(`check_texts`: 근거 저장소 전체의 숫자와 대조, 추가 질의는 보지 않음)와 지금의 대조(`check_brief_scoped`: 그 항목이 인용한 근거 안에서 지표·종목·자릿수를 맞춰 대조, 추가 질의 포함)가 바뀐 숫자를 잡는지 쟀다. 모델을 부르지 않는다.
+저장소에 있는 실행 15건(SEC 실데이터 14건, 가상 데이터 1건: demo_runs/와 tests/fixtures/old_runs/)의 접수된 브리프에서 숫자를 하나씩 바꿔(고정 시드 20261111, 변형 1,335개), 옛 대조(`check_texts`: 근거 저장소 전체의 숫자와 대조, 추가 질의는 보지 않음)와 지금의 대조(`check_brief_scoped`: 그 항목이 인용한 근거 안에서 지표·종목·자릿수를 맞춰 대조, 추가 질의 포함)가 바뀐 숫자를 잡는지 쟀다. 모델을 부르지 않는다.
 출처: `docs/eval/grounding_injection.json`의 `kinds`, `breakdown`, `original_briefs`, `reviewer_random_percent`.
 
 | 바꾼 방식 | 사례 수 | 옛 대조 탐지 | 지금 대조 탐지 |
 |---|---|---|---|
-| (a) 근거 어디에도 없는 값 | 834 | 628 (75.3%) | 833 (99.9%) |
-| (b) 근거에 있는 다른 항목의 값 | 878 | 12 (1.4%) | 781 (89.0%) |
-| (b') 그 항목이 인용한 근거 안의 다른 항목 값 | 871 | 4 (0.5%) | 723 (83.0%) |
+| (a) 근거 어디에도 없는 값 | 433 | 320 (73.9%) | 433 (100.0%) |
+| (b) 근거에 있는 다른 항목의 값 | 454 | 2 (0.4%) | 411 (90.5%) |
+| (b') 그 항목이 인용한 근거 안의 다른 항목 값 | 448 | 1 (0.2%) | 367 (81.9%) |
 | b3: 인용 근거의 같은 필드, 다른 분기·행의 값((b) 안 / (b') 안) | 73 / 92 | 0 / 1 | 1 / 0 |
 | 바꾸지 않은 원래 브리프에서 반려된 숫자(대조한 숫자: 옛 693, 지금 918) | | 0 | 4 |
 
@@ -163,7 +163,7 @@ rich 조건의 답변 숫자는 그 실행의 근거 데이터 전체와 대조�
 ## 해석할 때 주의
 
 - 비용은 SDK가 보고한 정가 기준 금액(`cost_usd_list_price`)을 더한 값이다. 실제 청구액과 다를 수 있다(구독 로그인 실행은 사용량별로 청구되지 않는다).
-- 여섯 운용사와 Akre 과거 시점 실행 12건은 `demo_runs/`에 고정해 저장소에 넣었다(기준선 rich의 바탕 실행 포함). 반복 실행 6건은 `runs/eval/`, 대체된 옛 실행은 `runs/archive/`에 있고, `runs/`는 저장소에 올리지 않는다. 수치 대조 주입 실험의 입력도 일부가 `runs/`에 있다.
+- 여섯 운용사와 Akre 과거 시점 실행 12건은 `demo_runs/`에 고정해 저장소에 넣었다(기준선 rich의 바탕 실행 포함). 반복 실행 6건은 `runs/eval/`, 대체된 옛 실행은 `runs/archive/`에 있고, `runs/`는 저장소에 올리지 않는다. 수치 대조 주입 실험은 저장소에 있는 실행만 입력으로 써서 그대로 재현된다(입력 목록과 내용 해시가 결과 파일에 있다).
 - Akre 실행은 주식분할 판정 규칙(`analytics._split_guess`)을 고친 뒤 다시 돌린 것만 싣는다. 고치기 전의 옛 실행(`runs/archive/`)의 Akre 회전율 수치는 쓰지 않는다.
 - `cases/akre_repeat_dev.json`과 `akre_repeat_dev.json`은 개발 중 같은 입력으로 돌린 실행 6건이다. 실행 사이에 코드가 바뀌었으므로 반복 안정성 지표로 쓰지 않는다. `baseline_akre_single_llm.json`은 plain·rich 조건으로 나누기 전의 기준선(이전 형식, 참고용)이다.
 - 13F는 운용사 전체의 분기말 롱 포지션이다. 위탁 계좌 하나의 숫자가 아니며, 회전율과 보유 종목 기준 수익률은 추정치다(README의 '데이터와 한계').

@@ -170,8 +170,6 @@ uv run python -m diligent.run --source sec --manager "Akre Capital Management" \
 uv run python -m diligent.serve        # http://127.0.0.1:8767
 ```
 
-> 새 화면은 지금 저장소의 `web_next/`에 있고 곧 `web/`으로 이름을 바꾼다(운영 배포 폴더에는 이미 `web/`으로 복사된다). 그 전에 저장소에서 띄울 때는 `DILIGENT_WEB_DIR=web_next uv run python -m diligent.serve`로 한다(서버 기본값은 `web/`).
-
 화면(`web/`, Preact + htm, 빌드 단계 없음)
 - 소개 `#/`: 저장된 SEC 실데이터 점검 한 건에서 수치와 사례를 그 자리에서 계산해 보여 준다(그런 점검이 없으면 일반 설명).
 - 새 점검 `#/new`: SEC EDGAR 법인과 IAPD 자문사를 이름으로 찾는 운용사 자동완성, 선정 메모 형식의 템플릿과 공시로 계산한 운용사의 현재 특징을 주는 선정 논리 작성 도우미. 개발용 가상 데이터는 주소에 `?dev=1`이 있을 때만 고를 수 있다.
@@ -255,7 +253,7 @@ python3 scripts/make_release.py       # 배포 폴더를 새로 만든다(이전
 systemctl --user restart diligent     # 운영 서버가 새 배포 폴더의 코드로 다시 뜬다
 ```
 
-- `scripts/make_release.py`는 지금 작업 트리의 코드(`diligent/`, `scripts/`, `examples/`, `docs/`, `tests/` 등)를 복사하고, 화면은 `web_next/`를 `web/`으로 복사한다. 실행 기록(`runs`), 원문 캐시(`data`), 시연 실행(`demo_runs`), `.env`, `.venv`는 저장소 것을 가리키는 링크로 둔다. 만든 시각과 git 커밋은 `deploy/release/RELEASE.txt`에 적힌다. 배포 폴더는 저장소에 올리지 않는다(`.gitignore`).
+- `scripts/make_release.py`는 지금 작업 트리의 코드(`diligent/`, `scripts/`, `examples/`, `docs/`, `tests/` 등)를 복사하고, 화면은 `web/`을 복사한다. 실행 기록(`runs`), 원문 캐시(`data`), 시연 실행(`demo_runs`), `.env`, `.venv`는 저장소 것을 가리키는 링크로 둔다. 만든 시각과 git 커밋은 `deploy/release/RELEASE.txt`에 적힌다. 배포 폴더는 저장소에 올리지 않는다(`.gitignore`).
 - `.env`만 바꿨으면 배포 폴더를 다시 만들 필요 없이 다시 시작만 한다(배포 폴더의 `.env`는 저장소 것을 가리키는 링크다).
 - 상시 실행은 systemd 사용자 서비스(`deploy/diligent.service`)로 하고, 드롭인으로 작업 폴더를 배포 폴더로 바꾼다. 서비스는 저장소 `.venv`의 파이썬으로 `python -m diligent.serve`를 실행하므로 작업 폴더에 있는 배포 폴더의 코드를 불러온다.
 
@@ -300,7 +298,7 @@ WEB_DIR=deploy/release/web scripts/deploy_vercel.sh       # 운영 배포
 | Akre 과거 시점 6개 | 확정한 같은 가정으로 시점마다 판정이 어떻게 바뀌는가 | 관찰대상 검토 4회 뒤 심층 점검 2회. 회전율 가정은 유지 → 약화 → 훼손, 옵션 미사용은 2026-05-20 시점부터 훼손, 핵심 운용역 유지는 1년 전 브로셔가 생긴 뒤 확인 불가에서 유지로 바뀌었다 | `docs/eval/akre_point_in_time.json` |
 | Akre 반복 6회 | 같은 입력에서 권고와 가정 판정이 같은가 | 권고는 심층 점검 5, 관찰대상 검토 1. 여섯 번 모두 잰 지표 7개 가운데 5개는 판정이 같았고, 회전율(20.5%, 기준 20%)과 운용자산 감소는 판정이 갈렸다 | `docs/eval/akre_repeat.json` |
 | 단일 LLM 기준선 | 같은 모델에 같은 자료를 붙여 넣고 한 번 부르면 무엇이 다른가 | 권고는 같고(심층 점검) 기준선이 더 싸고 빠르다(rich 조건 108.9초·$0.30, DiliGent 217.6초·$1.32). 기준선 답변 숫자 156개 중 23개는 붙여 준 자료에서 찾지 못했다. DiliGent에만 있는 것은 자료 조립, 인용 범위 수치 대조, 반대 측 검증, 시점 간 구조화된 비교, 옵션과 별도 계좌 차입의 분리 판정이다 | `docs/eval/baseline_akre_rich.json`, `docs/eval/baseline_akre_plain.json` |
-| 수치 대조 주입 | 브리프 숫자 하나를 바꾸면 대조가 잡아내는가(옛 대조와 비교, 변형 2,583개) | 탐지율(옛 대조 → 지금 대조): 근거에 없는 값 75.3% → 99.9%, 근거의 다른 항목 값 1.4% → 89.0%, 인용 근거 안 다른 항목 값 0.5% → 83.0%. 같은 필드의 다른 분기 값은 지금 대조도 거의 잡지 못한다 | `docs/eval/grounding_injection.json` |
+| 수치 대조 주입 | 브리프 숫자 하나를 바꾸면 대조가 잡아내는가(옛 대조와 비교, 저장소에 있는 실행 15건, 변형 1,335개) | 탐지율(옛 대조 → 지금 대조): 근거에 없는 값 73.9% → 100%, 근거의 다른 항목 값 0.4% → 90.5%, 인용 근거 안 다른 항목 값 0.2% → 81.9%. 같은 필드의 다른 분기 값은 지금 대조도 거의 잡지 못한다 | `docs/eval/grounding_injection.json` |
 
 ## 거버넌스와 라이선스
 

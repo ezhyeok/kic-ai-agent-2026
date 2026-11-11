@@ -149,8 +149,8 @@
     "targets": 20,
     "git_path": "demo_runs/20261111-101253-a8f689.json",
     "git_blob": "8530393b869ed6b56f894c55288e11bc7716ca81",
-    "committed": false,
-    "unchanged_since_commit": false
+    "committed": true,
+    "unchanged_since_commit": true
    },
    {
     "run_id": "20261111-101456-2d5ed2",
@@ -197,10 +197,8 @@
    "demo_runs/*.json",
    "tests/fixtures/old_runs/*.json"
   ],
-  "git_head": "d0b19b7aa918c314a478ab9e1ecef08d6a2e93e3",
-  "not_committed": [
-   "demo_runs/20261111-101253-a8f689.json"
-  ]
+  "git_head": "432026327bd29539c5e58728d1f27dda99d2e212",
+  "not_committed": []
  },
  "n_cases": 1335,
  "kinds": [

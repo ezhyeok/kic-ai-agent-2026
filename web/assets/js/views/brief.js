@@ -7,7 +7,7 @@ import { Rich, inline, plain } from '../rich.js';
 import { BulletBar, BarSeries, Sparkline, SplitBar, ChartKey } from '../charts.js';
 import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionKind, magnitudeWord, confidenceWord, redteamCheck } from '../labels.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
-import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
+import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
 import { runPath } from '../routes.js';
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 
@@ -60,7 +60,7 @@ function makeFigure(metric, a, facts, m) {
   const until = m.focus?.period_new;
   const rows = (m.trend || []).filter(r => isNum(r?.[metric]) && (!until || !r.period || r.period <= until)).slice(-8);
   if (scalar && rows.length >= 2) {
-    const items = rows.map(r => ({ label: quarterShort(r.period), title: quarter(r.period), value: r[metric], tone: passes(crit, r[metric]) === false ? 'bad' : 'neutral' }));
+    const items = rows.map(r => ({ label: periodShort(r.period), title: periodLabel(r.period), value: r[metric], tone: passes(crit, r[metric]) === false ? 'bad' : 'neutral' }));
     const band = op === 'between' && isNum(lo) && isNum(hi) ? { low: lo, high: hi } : null;
     const line = !band && isNum(lo) && (op === '<=' || op === '>=') ? { value: lo } : null;
     trend = { items, band, line, key: band ? `${word} ${text.criterion}` : line ? `${word} ${fmt(lo)}` : '',
@@ -449,7 +449,7 @@ function SinceLast({ m, ctx }) {
   const changes = m.changesSinceLast || [];
   const was = RECOMMENDATION[pr.recommendation], now = RECOMMENDATION[m.recommendation];
   // 과거 시점으로 다시 본 점검이면 그 기준 시점이 점검한 날보다 뜻이 있다
-  const when = [pr.asOf ? `${pr.asOf} 기준 점검` : pr.reviewedOn && `${pr.reviewedOn} 점검`, quarterRange(pr.periodOld, pr.periodNew)].filter(Boolean).join(' · ');
+  const when = [pr.asOf ? `${pr.asOf} 기준 점검` : pr.reviewedOn && `${pr.reviewedOn} 점검`, periodRange(pr.periodOld, pr.periodNew)].filter(Boolean).join(' · ');
   const status = (code, past) => (ASSUMPTION_STATUS[code] ? html`<${Chip} def=${ASSUMPTION_STATUS[code]} dot outline=${past} />` : html`<span class="faint">기록 없음</span>`);
   return html`
     <section class="bf-since card" aria-label="지난 점검 대비">

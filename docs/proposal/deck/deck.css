@@ -10,7 +10,7 @@
 
 :root {
   /* 중립 */
-  /* 중립색은 제품 화면(web_next/assets/css/tokens.css)과 같은 Coinbase Design System 회색 단계 */
+  /* 중립색은 제품 화면(web/assets/css/tokens.css)과 같은 Coinbase Design System 회색 단계 */
   --ink-900: #0A0B0D;     /* n-950: 제목, 큰 숫자, 어두운 패널(화면의 주 버튼 색) */
   --ink-700: #1E2025;     /* n-900: 본문 */
   --slate-600: #464B55;   /* n-700: 보조 본문 */

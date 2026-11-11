@@ -32,7 +32,8 @@ const SIGNAL_FIELD = { headline: '제목', why: '중요한 이유', redteam_note
 
 const SEVERITY_RANK = { high: 0, medium: 1, low: 2 };
 
-const periodPair = x => (x?.period_old && x?.period_new ? `${quarter(x.period_old)} → ${quarter(x.period_new)}` : '');
+// 보고 기준일: 13F 는 달력 분기말이라 '2026년 2분기', N-PORT 회계 분기말은 '2026년 7월말'(periodLabel)
+const periodPair = x => (x?.period_old && x?.period_new ? `${periodLabel(x.period_old)} → ${periodLabel(x.period_new)}` : '');
 const valid = f => typeof f === 'string' ? Boolean(f) : f && f.v != null && f.v !== '' && f.v !== DASH;
 
 const LOOKUPS = {
@@ -131,7 +132,7 @@ const LOOKUPS = {
   },
   evaluate_assumptions: {
     icon: 'scale',
-    detail: it => (it.input?.period_new ? `${quarter(it.input.period_new)} 기준` : ''),
+    detail: it => (it.input?.period_new ? `${periodLabel(it.input.period_new)} 기준` : ''),
     facts(o) {
       const c = { PASS: 0, FAIL: 0, NOT_MEASURABLE: 0 };
       (o.checks || []).forEach(x => { if (x.status in c) c[x.status] += 1; });
@@ -180,6 +181,33 @@ const LOOKUPS = {
     who: true,                                        // 누가 읽었는지 카드에 밝힌다
     detail: it => String(it.output?.title || '').trim(),
     facts(o) { const when = playbookWhen(o.text); return when ? [`읽는 경우: ${when}`] : []; },
+  },
+  fund_profile: {
+    icon: 'database',
+    detail: it => it.output?.name || '',
+    facts(o) {
+      const mix = o.latest?.asset_mix || {};
+      return [
+        o.fund_type && fact('펀드 유형', o.fund_type),
+        isNum(o.latest?.net_assets_usd) && fact('순자산', usd(o.latest.net_assets_usd)),
+        (o.advisers || [])[0]?.name && fact('투자자문사', issuerName(o.advisers[0].name)),
+        isNum(mix.equity_share) && fact('주식 비중', pct(mix.equity_share)),
+      ];
+    },
+  },
+  fund_performance: {
+    icon: 'chart',
+    detail: it => periodPair(it.output || it.input),
+    facts(o) {
+      const t = o.returns?.trailing_12m || {};
+      return [
+        isNum(t.fund_return_pct) && fact('최근 1년', pct(t.fund_return_pct, { signed: true })),
+        isNum(t.benchmark_return_pct) && fact('벤치마크', pct(t.benchmark_return_pct, { signed: true })),
+        isNum(t.excess_return_pct) && fact('차이', `${t.excess_return_pct >= 0 ? '+' : '−'}${(Math.abs(t.excess_return_pct) * 100).toFixed(1)}%p`,
+          t.excess_return_pct >= 0 ? 'good' : 'bad'),
+        isNum(t.months_compared) && fact('높았던 달', `${num(t.months_beat)}/${num(t.months_compared)}개월`),
+      ];
+    },
   },
   previous_review: {
     icon: 'history',

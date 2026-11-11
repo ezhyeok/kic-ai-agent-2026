@@ -317,10 +317,10 @@ def test_content_disposition_and_filenames():
 
 # ---------------------------------------------------------------- 화면과 같은 말(node 가 있으면 labels.js·rich.js·format.js 와 대조)
 NODE = shutil.which("node")
-WEB = ROOT / "web_next" / "assets" / "js"
+WEB = ROOT / "web" / "assets" / "js"
 
 
-@pytest.mark.skipif(not NODE or not (WEB / "labels.js").exists(), reason="node 또는 web_next 가 없음")
+@pytest.mark.skipif(not NODE or not (WEB / "labels.js").exists(), reason="node 또는 web 화면이 없음")
 def test_labels_plain_and_measure_texts_match_the_ui():
     samples = [
         "최신 13F(2026-06-30)를 보면 옵션 금지 가이드라인을 형식상 위반했다(E7). 질의서 답변을 받은 뒤 정한다.",

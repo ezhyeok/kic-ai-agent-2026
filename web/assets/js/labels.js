@@ -217,6 +217,8 @@ Object.assign(TOOLS, {
   consult_playbook: { label: '참고 자료 확인', verb: '참고 자료를 읽는 중' },
   previous_review: { label: '지난 점검 불러오기', verb: '지난 점검을 불러오는 중' },
   propose_signal: { label: '신호 직접 등록', verb: '찾은 사실을 신호로 등록하는 중' },
+  fund_profile: { label: '펀드 개요 조회', verb: '펀드 개요와 투자자문사를 확인하는 중' },
+  fund_performance: { label: '성과와 요인 계산', verb: '성과와 그 요인을 계산하는 중' },
 });
 
 Object.assign(SIGNAL_CODES, {
