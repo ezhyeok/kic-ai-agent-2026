@@ -616,9 +616,1814 @@
      "weekly_windows": 6.1
     }
    }
+  },
+  {
+   "model": "gpt-6.1-terra",
+   "reasoning_effort": "medium",
+   "runs": {
+    "manager": {
+     "run_id": "20261111-193508-152612",
+     "status": "completed",
+     "error": null,
+     "recommendation": "REVIEW",
+     "headline": "별도 계좌 차입과 옵션 포지션이 확인되어 심층 점검 상정을 권고한다.",
+     "grounding": {
+      "numbers_checked": 14,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 0,
+     "submit_rejections_by_tool": {},
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 31,
+     "redteam_verdicts": {
+      "UPHOLD": 5,
+      "DOWNGRADE": 2
+     },
+     "assumptions": 10,
+     "signals": 7,
+     "judgments": 7,
+     "duration_s": 211.97,
+     "models": {
+      "decomposer": "gpt-6.1-terra",
+      "redteam": "gpt-6.1-terra",
+      "investigator": "gpt-6.1-terra"
+     },
+     "tokens": {
+      "input_tokens": 612476,
+      "cached_input_tokens": 483840,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 8879,
+      "reasoning_output_tokens": 543
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 54598,
+       "cached_input_tokens": 36224,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 1609,
+       "reasoning_output_tokens": 189,
+       "requests": 1,
+       "duration_ms": 36972
+      },
+      "investigator": {
+       "input_tokens": 387224,
+       "cached_input_tokens": 318464,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 5255,
+       "reasoning_output_tokens": 178,
+       "requests": 2,
+       "duration_ms": 123562
+      },
+      "redteam": {
+       "input_tokens": 170654,
+       "cached_input_tokens": 129152,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2015,
+       "reasoning_output_tokens": 176,
+       "requests": 1,
+       "duration_ms": 49998
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 0,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:08+00:00",
+        "resets_at_unix": 1794411308
+       },
+       "secondary": {
+        "used_percent": 93,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:35:08+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 3,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 93,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:38:41+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": null,
+        "note": "실행 중에 5시간 창이 새로 시작됨(차이를 잴 수 없음)"
+       },
+       "secondary": {
+        "used_percent_delta": 0,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": 0.1972,
+      "usd_upper": 0.2538,
+      "usd_if_reasoning_separate": 0.1999,
+      "turns_over_272k": [
+       {
+        "agent": "investigator",
+        "model": "gpt-6.1-terra",
+        "turn_input_tokens": 274056
+       }
+      ],
+      "unpriced_models": null,
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-6.1-terra/20261111-193508-152612.json",
+     "wall_s": 213.1,
+     "input_note": null
+    },
+    "fund": {
+     "run_id": "20261111-193842-35cf44",
+     "status": "completed",
+     "error": null,
+     "recommendation": "MAINTAIN",
+     "headline": "직접 대조가 필요한 가운데 유지를 권고한다.",
+     "grounding": {
+      "numbers_checked": 13,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 1,
+     "submit_rejections_by_tool": {
+      "submit_brief": 1
+     },
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 21,
+     "redteam_verdicts": {
+      "UPHOLD": 1
+     },
+     "assumptions": 2,
+     "signals": 1,
+     "judgments": 1,
+     "duration_s": 131.07,
+     "models": {
+      "decomposer": "gpt-6.1-terra",
+      "redteam": "gpt-6.1-terra",
+      "investigator": "gpt-6.1-terra"
+     },
+     "tokens": {
+      "input_tokens": 466331,
+      "cached_input_tokens": 358528,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 4986,
+      "reasoning_output_tokens": 425
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 77650,
+       "cached_input_tokens": 64256,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 707,
+       "reasoning_output_tokens": 154,
+       "requests": 1,
+       "duration_ms": 25576
+      },
+      "investigator": {
+       "input_tokens": 299304,
+       "cached_input_tokens": 229504,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 3647,
+       "reasoning_output_tokens": 160,
+       "requests": 2,
+       "duration_ms": 84427
+      },
+      "redteam": {
+       "input_tokens": 89377,
+       "cached_input_tokens": 64768,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 632,
+       "reasoning_output_tokens": 111,
+       "requests": 1,
+       "duration_ms": 19540
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 3,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 93,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:38:43+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 6,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 93,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:40:53+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 3,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 0,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": 0.1507,
+      "usd_upper": 0.1507,
+      "usd_if_reasoning_separate": 0.1528,
+      "turns_over_272k": [],
+      "unpriced_models": null,
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-6.1-terra/20261111-193842-35cf44.json",
+     "wall_s": 131.7,
+     "input_note": null
+    }
+   },
+   "headline": "요금제 한도 사용률을 잴 수 없었다(토큰만 기록). 사유는 실행별 plan.delta.note",
+   "cost_line": "운용사: API 키로 돌렸다면 약 $0.20 (정가 환산) / 펀드: API 키로 돌렸다면 약 $0.15 (정가 환산)",
+   "projection": {
+    "per_case": {
+     "manager": {
+      "api_usd": 0.1972,
+      "api_usd_upper": 0.2538,
+      "unpriced": null,
+      "duration_s": 211.97,
+      "plan_5h_delta": null,
+      "plan_weekly_delta": 0,
+      "runs_per_5h_window": null,
+      "runs_per_weekly_window": null
+     },
+     "fund": {
+      "api_usd": 0.1507,
+      "api_usd_upper": 0.1507,
+      "unpriced": null,
+      "duration_s": 131.07,
+      "plan_5h_delta": 3,
+      "plan_weekly_delta": 0,
+      "runs_per_5h_window": 33,
+      "runs_per_weekly_window": null
+     }
+    },
+    "managers_204": {
+     "basis": "운용사 점검(Akre) 1건의 측정값 × 204(한 번에 하나씩 돌린다고 보고 시간도 그대로 곱함)",
+     "api_usd": 40.23,
+     "hours": 12.0,
+     "weekly_windows": 0.0
+    }
+   }
+  },
+  {
+   "model": "gpt-6-sol",
+   "reasoning_effort": "medium",
+   "runs": {
+    "manager": {
+     "run_id": "20261111-194054-7bdb1e",
+     "status": "completed",
+     "error": null,
+     "recommendation": "REVIEW",
+     "headline": "차입 거래 공시와 운용자산 감소로 심층 점검 상정을 권고한다.",
+     "grounding": {
+      "numbers_checked": 17,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 0,
+     "submit_rejections_by_tool": {},
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 34,
+     "redteam_verdicts": {
+      "UPHOLD": 3,
+      "DOWNGRADE": 3,
+      "REINSTATE": 1
+     },
+     "assumptions": 10,
+     "signals": 7,
+     "judgments": 7,
+     "duration_s": 398.19,
+     "models": {
+      "decomposer": "gpt-6-sol",
+      "redteam": "gpt-6-sol",
+      "investigator": "gpt-6-sol"
+     },
+     "tokens": {
+      "input_tokens": 750767,
+      "cached_input_tokens": 619648,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 17279,
+      "reasoning_output_tokens": 6770
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 78712,
+       "cached_input_tokens": 58240,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 4294,
+       "reasoning_output_tokens": 2334,
+       "requests": 1,
+       "duration_ms": 91273
+      },
+      "investigator": {
+       "input_tokens": 467606,
+       "cached_input_tokens": 389504,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 8973,
+       "reasoning_output_tokens": 2691,
+       "requests": 2,
+       "duration_ms": 213509
+      },
+      "redteam": {
+       "input_tokens": 204449,
+       "cached_input_tokens": 171904,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 4012,
+       "reasoning_output_tokens": 1745,
+       "requests": 1,
+       "duration_ms": 92205
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 6,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 93,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:40:55+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 10,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 94,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:47:33+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 4,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 1,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": 0.559,
+      "usd_upper": 0.559,
+      "usd_if_reasoning_separate": 0.6267,
+      "turns_over_272k": [],
+      "unpriced_models": null,
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-6-sol/20261111-194054-7bdb1e.json",
+     "wall_s": 399.0,
+     "input_note": null
+    },
+    "fund": {
+     "run_id": "20261111-194734-e9e29e",
+     "status": "completed",
+     "error": null,
+     "recommendation": "MAINTAIN",
+     "headline": "수익률 추적과 높은 주식 비중을 확인해 유지를 권고한다.",
+     "grounding": {
+      "numbers_checked": 28,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 0,
+     "submit_rejections_by_tool": {},
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 36,
+     "redteam_verdicts": {
+      "UPHOLD": 3,
+      "DOWNGRADE": 1
+     },
+     "assumptions": 4,
+     "signals": 4,
+     "judgments": 4,
+     "duration_s": 309.43,
+     "models": {
+      "decomposer": "gpt-6-sol",
+      "redteam": "gpt-6-sol",
+      "investigator": "gpt-6-sol"
+     },
+     "tokens": {
+      "input_tokens": 874182,
+      "cached_input_tokens": 744192,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 12635,
+      "reasoning_output_tokens": 4668
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 77685,
+       "cached_input_tokens": 64128,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2323,
+       "reasoning_output_tokens": 1319,
+       "requests": 1,
+       "duration_ms": 55338
+      },
+      "investigator": {
+       "input_tokens": 543403,
+       "cached_input_tokens": 464640,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 7388,
+       "reasoning_output_tokens": 2325,
+       "requests": 2,
+       "duration_ms": 180033
+      },
+      "redteam": {
+       "input_tokens": 253094,
+       "cached_input_tokens": 215424,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2924,
+       "reasoning_output_tokens": 1024,
+       "requests": 1,
+       "duration_ms": 72785
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 10,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 94,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:47:35+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 14,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 95,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:52:45+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 4,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 1,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": 0.5352,
+      "usd_upper": 0.7041,
+      "usd_if_reasoning_separate": 0.5818,
+      "turns_over_272k": [
+       {
+        "agent": "investigator",
+        "model": "gpt-6-sol",
+        "turn_input_tokens": 372365
+       }
+      ],
+      "unpriced_models": null,
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-6-sol/20261111-194734-e9e29e.json",
+     "wall_s": 310.4,
+     "input_note": null
+    }
+   },
+   "headline": "1회 점검 = 5시간 한도의 4.0%p, 주간 한도의 1.0%p (실행 2건 평균, 운용사 4%p/1%p, 펀드 4%p/1%p. 사용률은 정수 %라 1%p 미만은 0으로 나온다)",
+   "cost_line": "운용사: API 키로 돌렸다면 약 $0.56 (정가 환산) / 펀드: API 키로 돌렸다면 약 $0.54 (정가 환산)",
+   "projection": {
+    "per_case": {
+     "manager": {
+      "api_usd": 0.559,
+      "api_usd_upper": 0.559,
+      "unpriced": null,
+      "duration_s": 398.19,
+      "plan_5h_delta": 4,
+      "plan_weekly_delta": 1,
+      "runs_per_5h_window": 25,
+      "runs_per_weekly_window": 100
+     },
+     "fund": {
+      "api_usd": 0.5352,
+      "api_usd_upper": 0.7041,
+      "unpriced": null,
+      "duration_s": 309.43,
+      "plan_5h_delta": 4,
+      "plan_weekly_delta": 1,
+      "runs_per_5h_window": 25,
+      "runs_per_weekly_window": 100
+     }
+    },
+    "managers_204": {
+     "basis": "운용사 점검(Akre) 1건의 측정값 × 204(한 번에 하나씩 돌린다고 보고 시간도 그대로 곱함)",
+     "api_usd": 114.04,
+     "hours": 22.6,
+     "weekly_windows": 2.0
+    }
+   }
+  },
+  {
+   "model": "gpt-6-luna",
+   "reasoning_effort": "medium",
+   "runs": {
+    "manager": {
+     "run_id": "20261111-195246-8a71c7",
+     "status": "completed",
+     "error": null,
+     "recommendation": "REVIEW",
+     "headline": "옵션 사용과 별도 계좌 차입이 확인되어 심층 점검 상정을 권고한다.",
+     "grounding": {
+      "numbers_checked": 9,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 0,
+     "submit_rejections_by_tool": {},
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 24,
+     "redteam_verdicts": {
+      "DOWNGRADE": 2,
+      "UPHOLD": 3
+     },
+     "assumptions": 10,
+     "signals": 5,
+     "judgments": 5,
+     "duration_s": 207.27,
+     "models": {
+      "decomposer": "gpt-6-luna",
+      "redteam": "gpt-6-luna",
+      "investigator": "gpt-6-luna"
+     },
+     "tokens": {
+      "input_tokens": 498220,
+      "cached_input_tokens": 367744,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 9125,
+      "reasoning_output_tokens": 1745
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 72574,
+       "cached_input_tokens": 51328,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2406,
+       "reasoning_output_tokens": 783,
+       "requests": 1,
+       "duration_ms": 50256
+      },
+      "investigator": {
+       "input_tokens": 311302,
+       "cached_input_tokens": 229504,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 4943,
+       "reasoning_output_tokens": 592,
+       "requests": 2,
+       "duration_ms": 115128
+      },
+      "redteam": {
+       "input_tokens": 114344,
+       "cached_input_tokens": 86912,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 1776,
+       "reasoning_output_tokens": 370,
+       "requests": 1,
+       "duration_ms": 40494
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 14,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 95,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:52:47+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 15,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 95,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:56:14+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 1,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 0,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": 0.0213,
+      "usd_upper": 0.0213,
+      "usd_if_reasoning_separate": 0.0222,
+      "turns_over_272k": [],
+      "unpriced_models": null,
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-6-luna/20261111-195246-8a71c7.json",
+     "wall_s": 208.2,
+     "input_note": null
+    },
+    "fund": {
+     "run_id": "20261111-195615-1471d5",
+     "status": "completed",
+     "error": null,
+     "recommendation": "WATCH",
+     "headline": "핵심 지수 추종 약속을 공개 자료로 확인하지 못해 관찰대상 편입 검토를 권고한다.",
+     "grounding": {
+      "numbers_checked": 20,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 2,
+     "submit_rejections_by_tool": {
+      "submit_assessment": 1,
+      "submit_brief": 1
+     },
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 25,
+     "redteam_verdicts": {
+      "UPHOLD": 1,
+      "REINSTATE": 1
+     },
+     "assumptions": 4,
+     "signals": 2,
+     "judgments": 2,
+     "duration_s": 224.71,
+     "models": {
+      "decomposer": "gpt-6-luna",
+      "redteam": "gpt-6-luna",
+      "investigator": "gpt-6-luna"
+     },
+     "tokens": {
+      "input_tokens": 601842,
+      "cached_input_tokens": 446592,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 10263,
+      "reasoning_output_tokens": 1504
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 94869,
+       "cached_input_tokens": 72960,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 1430,
+       "reasoning_output_tokens": 334,
+       "requests": 1,
+       "duration_ms": 33450
+      },
+      "investigator": {
+       "input_tokens": 400648,
+       "cached_input_tokens": 297472,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 7266,
+       "reasoning_output_tokens": 419,
+       "requests": 2,
+       "duration_ms": 153056
+      },
+      "redteam": {
+       "input_tokens": 106325,
+       "cached_input_tokens": 76160,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 1567,
+       "reasoning_output_tokens": 751,
+       "requests": 1,
+       "duration_ms": 36811
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 15,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 95,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T10:56:16+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 15,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 95,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:00:01+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 0,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 0,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": 0.0251,
+      "usd_upper": 0.0251,
+      "usd_if_reasoning_separate": 0.0259,
+      "turns_over_272k": [],
+      "unpriced_models": null,
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-6-luna/20261111-195615-1471d5.json",
+     "wall_s": 225.8,
+     "input_note": null
+    }
+   },
+   "headline": "1회 점검 = 5시간 한도의 0.5%p, 주간 한도의 0.0%p (실행 2건 평균, 운용사 1%p/0%p, 펀드 0%p/0%p. 사용률은 정수 %라 1%p 미만은 0으로 나온다)",
+   "cost_line": "운용사: API 키로 돌렸다면 약 $0.02 (정가 환산) / 펀드: API 키로 돌렸다면 약 $0.03 (정가 환산)",
+   "projection": {
+    "per_case": {
+     "manager": {
+      "api_usd": 0.0213,
+      "api_usd_upper": 0.0213,
+      "unpriced": null,
+      "duration_s": 207.27,
+      "plan_5h_delta": 1,
+      "plan_weekly_delta": 0,
+      "runs_per_5h_window": 100,
+      "runs_per_weekly_window": null
+     },
+     "fund": {
+      "api_usd": 0.0251,
+      "api_usd_upper": 0.0251,
+      "unpriced": null,
+      "duration_s": 224.71,
+      "plan_5h_delta": 0,
+      "plan_weekly_delta": 0,
+      "runs_per_5h_window": null,
+      "runs_per_weekly_window": null
+     }
+    },
+    "managers_204": {
+     "basis": "운용사 점검(Akre) 1건의 측정값 × 204(한 번에 하나씩 돌린다고 보고 시간도 그대로 곱함)",
+     "api_usd": 4.35,
+     "hours": 11.7,
+     "weekly_windows": 0.0
+    }
+   }
+  },
+  {
+   "model": "gpt-5.6-sol",
+   "reasoning_effort": "medium",
+   "runs": {
+    "manager": {
+     "run_id": "20261111-200002-dee820",
+     "status": "completed",
+     "error": null,
+     "recommendation": "REVIEW",
+     "headline": "옵션과 별도 계좌 차입이 확인돼 심층 점검 상정을 권고한다",
+     "grounding": {
+      "numbers_checked": 32,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 1,
+     "submit_rejections_by_tool": {
+      "submit_brief": 1
+     },
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 32,
+     "redteam_verdicts": {
+      "DOWNGRADE": 4,
+      "UPHOLD": 3
+     },
+     "assumptions": 10,
+     "signals": 7,
+     "judgments": 7,
+     "duration_s": 566.06,
+     "models": {
+      "decomposer": "gpt-5.6-sol",
+      "redteam": "gpt-5.6-sol",
+      "investigator": "gpt-5.6-sol"
+     },
+     "tokens": {
+      "input_tokens": 1168128,
+      "cached_input_tokens": 1024896,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 26356,
+      "reasoning_output_tokens": 9375
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 75321,
+       "cached_input_tokens": 56320,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 4478,
+       "reasoning_output_tokens": 2428,
+       "requests": 1,
+       "duration_ms": 92460
+      },
+      "investigator": {
+       "input_tokens": 804832,
+       "cached_input_tokens": 727936,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 15718,
+       "reasoning_output_tokens": 3435,
+       "requests": 2,
+       "duration_ms": 344138
+      },
+      "redteam": {
+       "input_tokens": 287975,
+       "cached_input_tokens": 240640,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 6160,
+       "reasoning_output_tokens": 3512,
+       "requests": 1,
+       "duration_ms": 127883
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 15,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 95,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:00:03+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 24,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 96,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:09:29+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 9,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 1,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": null,
+      "usd_upper": null,
+      "usd_if_reasoning_separate": null,
+      "turns_over_272k": [],
+      "unpriced_models": [
+       "gpt-5.6-sol"
+      ],
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-5.6-sol/20261111-200002-dee820.json",
+     "wall_s": 567.0,
+     "input_note": null
+    },
+    "fund": {
+     "run_id": "20261111-200930-3dd3b1",
+     "status": "completed",
+     "error": null,
+     "recommendation": "WATCH",
+     "headline": "핵심 지수 구성 대조가 없어 관찰대상 편입 검토를 권고한다",
+     "grounding": {
+      "numbers_checked": 21,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 1,
+     "submit_rejections_by_tool": {
+      "submit_brief": 1
+     },
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 31,
+     "redteam_verdicts": {
+      "UPHOLD": 1,
+      "DISMISS": 1,
+      "DOWNGRADE": 1,
+      "NEEDS_MORE": 1
+     },
+     "assumptions": 3,
+     "signals": 4,
+     "judgments": 4,
+     "duration_s": 388.59,
+     "models": {
+      "decomposer": "gpt-5.6-sol",
+      "redteam": "gpt-5.6-sol",
+      "investigator": "gpt-5.6-sol"
+     },
+     "tokens": {
+      "input_tokens": 874051,
+      "cached_input_tokens": 745984,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 18140,
+      "reasoning_output_tokens": 8099
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 80071,
+       "cached_input_tokens": 65408,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 3685,
+       "reasoning_output_tokens": 2610,
+       "requests": 1,
+       "duration_ms": 76040
+      },
+      "investigator": {
+       "input_tokens": 589068,
+       "cached_input_tokens": 509696,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 11737,
+       "reasoning_output_tokens": 4341,
+       "requests": 2,
+       "duration_ms": 244203
+      },
+      "redteam": {
+       "input_tokens": 204912,
+       "cached_input_tokens": 170880,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2718,
+       "reasoning_output_tokens": 1148,
+       "requests": 1,
+       "duration_ms": 66884
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 24,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 96,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:09:31+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 31,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 97,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:15:59+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 7,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 1,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": null,
+      "usd_upper": null,
+      "usd_if_reasoning_separate": null,
+      "turns_over_272k": [],
+      "unpriced_models": [
+       "gpt-5.6-sol"
+      ],
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-5.6-sol/20261111-200930-3dd3b1.json",
+     "wall_s": 389.7,
+     "input_note": null
+    }
+   },
+   "headline": "1회 점검 = 5시간 한도의 8.0%p, 주간 한도의 1.0%p (실행 2건 평균, 운용사 9%p/1%p, 펀드 7%p/1%p. 사용률은 정수 %라 1%p 미만은 0으로 나온다)",
+   "cost_line": "운용사: 공식 가격 없음 / 펀드: 공식 가격 없음",
+   "projection": {
+    "per_case": {
+     "manager": {
+      "api_usd": null,
+      "api_usd_upper": null,
+      "unpriced": [
+       "gpt-5.6-sol"
+      ],
+      "duration_s": 566.06,
+      "plan_5h_delta": 9,
+      "plan_weekly_delta": 1,
+      "runs_per_5h_window": 11,
+      "runs_per_weekly_window": 100
+     },
+     "fund": {
+      "api_usd": null,
+      "api_usd_upper": null,
+      "unpriced": [
+       "gpt-5.6-sol"
+      ],
+      "duration_s": 388.59,
+      "plan_5h_delta": 7,
+      "plan_weekly_delta": 1,
+      "runs_per_5h_window": 14,
+      "runs_per_weekly_window": 100
+     }
+    },
+    "managers_204": {
+     "basis": "운용사 점검(Akre) 1건의 측정값 × 204(한 번에 하나씩 돌린다고 보고 시간도 그대로 곱함)",
+     "api_usd": null,
+     "hours": 32.1,
+     "weekly_windows": 2.0
+    }
+   }
+  },
+  {
+   "model": "gpt-5.6-terra",
+   "reasoning_effort": "medium",
+   "runs": {
+    "manager": {
+     "run_id": "20261111-201600-a0f2b8",
+     "status": "completed",
+     "error": null,
+     "recommendation": "REVIEW",
+     "headline": "옵션과 별도계좌 차입 거래가 확인돼 심층 점검 상정을 권고한다.",
+     "grounding": {
+      "numbers_checked": 14,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 0,
+     "submit_rejections_by_tool": {},
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 23,
+     "redteam_verdicts": {
+      "UPHOLD": 1,
+      "DISMISS": 1,
+      "DOWNGRADE": 4,
+      "REINSTATE": 1
+     },
+     "assumptions": 10,
+     "signals": 7,
+     "judgments": 7,
+     "duration_s": 492.88,
+     "models": {
+      "decomposer": "gpt-5.6-terra",
+      "redteam": "gpt-5.6-terra",
+      "investigator": "gpt-5.6-terra"
+     },
+     "tokens": {
+      "input_tokens": 961956,
+      "cached_input_tokens": 807168,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 17504,
+      "reasoning_output_tokens": 5281
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 72407,
+       "cached_input_tokens": 49408,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2327,
+       "reasoning_output_tokens": 614,
+       "requests": 1,
+       "duration_ms": 64184
+      },
+      "investigator": {
+       "input_tokens": 551252,
+       "cached_input_tokens": 465408,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 9952,
+       "reasoning_output_tokens": 2305,
+       "requests": 2,
+       "duration_ms": 276348
+      },
+      "redteam": {
+       "input_tokens": 338297,
+       "cached_input_tokens": 292352,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 5225,
+       "reasoning_output_tokens": 2362,
+       "requests": 1,
+       "duration_ms": 150971
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 31,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 97,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:16:01+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 40,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 99,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:24:14+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 9,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 2,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": null,
+      "usd_upper": null,
+      "usd_if_reasoning_separate": null,
+      "turns_over_272k": [],
+      "unpriced_models": [
+       "gpt-5.6-terra"
+      ],
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-5.6-terra/20261111-201600-a0f2b8.json",
+     "wall_s": 493.8,
+     "input_note": null
+    },
+    "fund": {
+     "run_id": "20261111-202415-2d21c7",
+     "status": "completed",
+     "error": null,
+     "recommendation": "MAINTAIN",
+     "headline": "공개 자료만으로 핵심 약속은 확인 불가이나 흔드는 신호는 없다.",
+     "grounding": {
+      "numbers_checked": 16,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 2,
+     "submit_rejections_by_tool": {
+      "submit_brief": 2
+     },
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 27,
+     "redteam_verdicts": {
+      "DISMISS": 1,
+      "UPHOLD": 1
+     },
+     "assumptions": 5,
+     "signals": 2,
+     "judgments": 2,
+     "duration_s": 462.15,
+     "models": {
+      "decomposer": "gpt-5.6-terra",
+      "redteam": "gpt-5.6-terra",
+      "investigator": "gpt-5.6-terra"
+     },
+     "tokens": {
+      "input_tokens": 738549,
+      "cached_input_tokens": 588032,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 17153,
+      "reasoning_output_tokens": 4517
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 75443,
+       "cached_input_tokens": 54272,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 1849,
+       "reasoning_output_tokens": 475,
+       "requests": 1,
+       "duration_ms": 53790
+      },
+      "investigator": {
+       "input_tokens": 527170,
+       "cached_input_tokens": 431616,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 13265,
+       "reasoning_output_tokens": 3109,
+       "requests": 2,
+       "duration_ms": 346508
+      },
+      "redteam": {
+       "input_tokens": 135936,
+       "cached_input_tokens": 102144,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 2039,
+       "reasoning_output_tokens": 933,
+       "requests": 1,
+       "duration_ms": 60287
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 40,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 99,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:24:16+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 47,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:31:58+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 7,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 1,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": null,
+      "usd_upper": null,
+      "usd_if_reasoning_separate": null,
+      "turns_over_272k": [],
+      "unpriced_models": [
+       "gpt-5.6-terra"
+      ],
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-5.6-terra/20261111-202415-2d21c7.json",
+     "wall_s": 463.2,
+     "input_note": null
+    }
+   },
+   "headline": "1회 점검 = 5시간 한도의 8.0%p, 주간 한도의 1.5%p (실행 2건 평균, 운용사 9%p/2%p, 펀드 7%p/1%p. 사용률은 정수 %라 1%p 미만은 0으로 나온다)",
+   "cost_line": "운용사: 공식 가격 없음 / 펀드: 공식 가격 없음",
+   "projection": {
+    "per_case": {
+     "manager": {
+      "api_usd": null,
+      "api_usd_upper": null,
+      "unpriced": [
+       "gpt-5.6-terra"
+      ],
+      "duration_s": 492.88,
+      "plan_5h_delta": 9,
+      "plan_weekly_delta": 2,
+      "runs_per_5h_window": 11,
+      "runs_per_weekly_window": 50
+     },
+     "fund": {
+      "api_usd": null,
+      "api_usd_upper": null,
+      "unpriced": [
+       "gpt-5.6-terra"
+      ],
+      "duration_s": 462.15,
+      "plan_5h_delta": 7,
+      "plan_weekly_delta": 1,
+      "runs_per_5h_window": 14,
+      "runs_per_weekly_window": 100
+     }
+    },
+    "managers_204": {
+     "basis": "운용사 점검(Akre) 1건의 측정값 × 204(한 번에 하나씩 돌린다고 보고 시간도 그대로 곱함)",
+     "api_usd": null,
+     "hours": 27.9,
+     "weekly_windows": 4.1
+    }
+   }
+  },
+  {
+   "model": "gpt-5.6-luna",
+   "reasoning_effort": "medium",
+   "runs": {
+    "manager": {
+     "run_id": "20261111-203159-f5788d",
+     "status": "completed",
+     "error": null,
+     "recommendation": "WATCH",
+     "headline": "옵션과 차입 보고로 관찰대상 편입 검토",
+     "grounding": {
+      "numbers_checked": 5,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 0,
+     "submit_rejections_by_tool": {},
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 32,
+     "redteam_verdicts": {
+      "DOWNGRADE": 3,
+      "REINSTATE": 1,
+      "UPHOLD": 2
+     },
+     "assumptions": 10,
+     "signals": 6,
+     "judgments": 6,
+     "duration_s": 331.49,
+     "models": {
+      "decomposer": "gpt-5.6-luna",
+      "redteam": "gpt-5.6-luna",
+      "investigator": "gpt-5.6-luna"
+     },
+     "tokens": {
+      "input_tokens": 638348,
+      "cached_input_tokens": 497664,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 15260,
+      "reasoning_output_tokens": 4762
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 69269,
+       "cached_input_tokens": 53120,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 3563,
+       "reasoning_output_tokens": 1507,
+       "requests": 1,
+       "duration_ms": 73402
+      },
+      "investigator": {
+       "input_tokens": 443772,
+       "cached_input_tokens": 353792,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 8261,
+       "reasoning_output_tokens": 1875,
+       "requests": 2,
+       "duration_ms": 185455
+      },
+      "redteam": {
+       "input_tokens": 125307,
+       "cached_input_tokens": 90752,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 3436,
+       "reasoning_output_tokens": 1380,
+       "requests": 1,
+       "duration_ms": 71145
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 47,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:32:00+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 47,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:37:31+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 0,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 0,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": null,
+      "usd_upper": null,
+      "usd_if_reasoning_separate": null,
+      "turns_over_272k": [],
+      "unpriced_models": [
+       "gpt-5.6-luna"
+      ],
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-5.6-luna/20261111-203159-f5788d.json",
+     "wall_s": 332.4,
+     "input_note": null
+    },
+    "fund": {
+     "run_id": "20261111-203733-9ce3cd",
+     "status": "completed",
+     "error": null,
+     "recommendation": "WATCH",
+     "headline": "핵심 구성주 여부를 확인할 수 없어 관찰대상 편입 검토를 권고한다.",
+     "grounding": {
+      "numbers_checked": 30,
+      "numbers_unmatched": 0,
+      "pass": true
+     },
+     "submit_rejections": 1,
+     "submit_rejections_by_tool": {
+      "submit_assumptions": 1
+     },
+     "tool_errors": 0,
+     "tool_errors_by_tool": {},
+     "nudges": 0,
+     "tool_calls": 28,
+     "redteam_verdicts": {
+      "DOWNGRADE": 1,
+      "UPHOLD": 1
+     },
+     "assumptions": 5,
+     "signals": 2,
+     "judgments": 2,
+     "duration_s": 255.17,
+     "models": {
+      "decomposer": "gpt-5.6-luna",
+      "redteam": "gpt-5.6-luna",
+      "investigator": "gpt-5.6-luna"
+     },
+     "tokens": {
+      "input_tokens": 550655,
+      "cached_input_tokens": 424832,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 11887,
+      "reasoning_output_tokens": 4680
+     },
+     "tokens_by_agent": {
+      "decomposer": {
+       "input_tokens": 95650,
+       "cached_input_tokens": 77440,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 3814,
+       "reasoning_output_tokens": 1628,
+       "requests": 1,
+       "duration_ms": 78904
+      },
+      "investigator": {
+       "input_tokens": 354671,
+       "cached_input_tokens": 272128,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 6107,
+       "reasoning_output_tokens": 2052,
+       "requests": 2,
+       "duration_ms": 130416
+      },
+      "redteam": {
+       "input_tokens": 100334,
+       "cached_input_tokens": 75264,
+       "cache_write_input_tokens": 0,
+       "output_tokens": 1966,
+       "reasoning_output_tokens": 1000,
+       "requests": 1,
+       "duration_ms": 44326
+      }
+     },
+     "plan": {
+      "before": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 47,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:37:34+00:00"
+      },
+      "after": {
+       "plan_type": "plus",
+       "limit_id": "codex",
+       "primary": {
+        "used_percent": 47,
+        "window_minutes": 300,
+        "resets_at": "2026-11-11T15:35:15+00:00",
+        "resets_at_unix": 1794411315
+       },
+       "secondary": {
+        "used_percent": 100,
+        "window_minutes": 10080,
+        "resets_at": "2026-11-14T03:51:06+00:00",
+        "resets_at_unix": 1794628266
+       },
+       "read_at": "2026-11-11T11:41:49+00:00"
+      },
+      "delta": {
+       "primary": {
+        "used_percent_delta": 0,
+        "window_minutes": 300,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       },
+       "secondary": {
+        "used_percent_delta": 0,
+        "window_minutes": 10080,
+        "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+       }
+      },
+      "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+     },
+     "api_estimate": {
+      "usd": null,
+      "usd_upper": null,
+      "usd_if_reasoning_separate": null,
+      "turns_over_272k": [],
+      "unpriced_models": [
+       "gpt-5.6-luna"
+      ],
+      "no_long_context_price": null
+     },
+     "path": "/tmp/claude-1000/-home-opc-orca-projects-kic-ai-agent-2026/49e7e89b-70fd-42be-9ae8-2ac377018b86/scratchpad/snap_bench/runs/eval_models/gpt-5.6-luna/20261111-203733-9ce3cd.json",
+     "wall_s": 256.1,
+     "input_note": null
+    }
+   },
+   "headline": "1회 점검 = 5시간 한도의 0.0%p, 주간 한도의 0.0%p (실행 2건 평균, 운용사 0%p/0%p, 펀드 0%p/0%p. 사용률은 정수 %라 1%p 미만은 0으로 나온다)",
+   "cost_line": "운용사: 공식 가격 없음 / 펀드: 공식 가격 없음",
+   "projection": {
+    "per_case": {
+     "manager": {
+      "api_usd": null,
+      "api_usd_upper": null,
+      "unpriced": [
+       "gpt-5.6-luna"
+      ],
+      "duration_s": 331.49,
+      "plan_5h_delta": 0,
+      "plan_weekly_delta": 0,
+      "runs_per_5h_window": null,
+      "runs_per_weekly_window": null
+     },
+     "fund": {
+      "api_usd": null,
+      "api_usd_upper": null,
+      "unpriced": [
+       "gpt-5.6-luna"
+      ],
+      "duration_s": 255.17,
+      "plan_5h_delta": 0,
+      "plan_weekly_delta": 0,
+      "runs_per_5h_window": null,
+      "runs_per_weekly_window": null
+     }
+    },
+    "managers_204": {
+     "basis": "운용사 점검(Akre) 1건의 측정값 × 204(한 번에 하나씩 돌린다고 보고 시간도 그대로 곱함)",
+     "api_usd": null,
+     "hours": 18.8,
+     "weekly_windows": 0.0
+    }
+   }
   }
  ],
- "updated_at": "2026-11-11T10:20:42+00:00",
+ "updated_at": "2026-11-11T11:41:49+00:00",
  "reference": {
   "manager": {
    "run_id": "20261111-101456-2d5ed2",
@@ -771,24 +2576,13 @@
    "path": "demo_runs/20261111-134602-c8d215.json"
   }
  },
- "pending": {
-  "models": [
-   "gpt-6.1-terra",
-   "gpt-6-sol",
-   "gpt-6-luna",
-   "gpt-5.6-sol",
-   "gpt-5.6-terra",
-   "gpt-5.6-luna"
-  ],
-  "reason": "요금제 보호: 2026-11-11 10:15 UTC 기준 5시간 창 100%, 주간 창 93%(Plus). 남은 주간 몫은 서비스용으로 남겼다.",
-  "resume": "주간 창 재설정(2026-11-14 03:51 UTC) 뒤: python scripts/eval_models.py run --models gpt-6.1-terra,gpt-6-sol,gpt-6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-5.6-luna --skip-done",
-  "note": "gpt-6-astra 펀드 점검의 5시간 창 차이(+17%p)는 창이 100%에 닿아 실제보다 작게 나왔을 수 있다."
- },
+ "pending": null,
  "notes": [
   "모든 실행: 네 역할 모두 같은 GPT 모델, 추론 노력 medium, SEC 캐시만(DILIGENT_OFFLINE=1), 지난 점검 찾지 않음, 한 번에 하나씩.",
   "gpt-6.1-sol 운용사 점검은 통합 전 코드(실행 환경 안내 문구 수정 전)로 돌린 것이다. 나머지는 통합 뒤 코드.",
   "요금제 한도 사용률은 계정 전체 값이고 정수 %다. 같은 시간에 다른 Codex 작업이 돌았다면 섞인다.",
-  "기준(Claude Opus 5.5) 행은 데모 실행 그대로다(입력 토큰은 캐시 읽기·쓰기를 더해 OpenAI 기준과 맞췄다). 그 실행은 지난 점검을 찾을 수 있었다."
+  "기준(Claude Opus 5.5) 행은 데모 실행 그대로다(입력 토큰은 캐시 읽기·쓰기를 더해 OpenAI 기준과 맞췄다). 그 실행은 지난 점검을 찾을 수 있었다.",
+  "2026-11-11 20:40 KST: 남은 6개 모델(gpt-6.1-terra, gpt-6-sol, gpt-6-luna, gpt-5.6-sol/terra/luna)을 사용자 승인으로 이어서 실행(주간 한도 100% 이후는 구매 크레딧 사용). 실행마다 한 번, 운용사 1곳·펀드 1곳."
  ],
  "api_prices": {
   "url": "https://developers.openai.com/api/docs/pricing",
