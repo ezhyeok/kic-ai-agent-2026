@@ -34,6 +34,20 @@
      "ticker": "SGRIX"
     }
    ]
+  },
+  {
+   "series_id": "S999000001",
+   "name": "가상 지수 ETF(개발용)",
+   "registrant_cik": 9990009,
+   "registrant_name": "가상 ETF 신탁",
+   "file_number": "811-99009",
+   "classes": [
+    {
+     "class_id": "C999000001",
+     "name": "가상 지수 ETF",
+     "ticker": "FXIDX"
+    }
+   ]
   }
  ],
  "filings": [
@@ -140,6 +154,30 @@
    "accession": "0009990502-26-000005",
    "filing_date": "2026-08-26",
    "accepted": "2026-08-26T16:10:00-04:00"
+  },
+  {
+   "series_id": "S999000001",
+   "cik": 9990009,
+   "form": "NPORT-P",
+   "accession": "0009990009-26-000001",
+   "filing_date": "2026-02-25",
+   "accepted": "2026-02-25T16:20:00-04:00"
+  },
+  {
+   "series_id": "S999000001",
+   "cik": 9990009,
+   "form": "NPORT-P",
+   "accession": "0009990009-26-000002",
+   "filing_date": "2026-05-27",
+   "accepted": "2026-05-27T16:20:00-04:00"
+  },
+  {
+   "series_id": "S999000001",
+   "cik": 9990009,
+   "form": "NPORT-P",
+   "accession": "0009990009-26-000003",
+   "filing_date": "2026-08-26",
+   "accepted": "2026-08-26T16:20:00-04:00"
   }
  ],
  "reports": {
@@ -2373,6 +2411,957 @@
      "country": "US"
     }
    ]
+  },
+  "0009990009-26-000001": {
+   "period_end": "2025-12-31",
+   "fiscal_year_end": "2026-03-31",
+   "net_assets_usd": 50000000000.0,
+   "total_assets_usd": 50000000000.0,
+   "total_liabilities_usd": 0,
+   "is_final": false,
+   "class_ids": [
+    "C999000001"
+   ],
+   "flows": [
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ],
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ],
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ]
+   ],
+   "returns": {
+    "C999000001": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 2525000000.0,
+     "balance": 50000000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 2524999992.93,
+     "balance": 43859649,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 2525000000.0,
+     "balance": 39062500,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 2525000028.28,
+     "balance": 35211268,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 2524999995.96,
+     "balance": 32051282,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 2525000025.25,
+     "balance": 29411765,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 2524999995.96,
+     "balance": 27173913,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 2524999974.75,
+     "balance": 25252525,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.05,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 01 CORP",
+     "title": "FICTIONAL LARGECAP 01 CORP COM",
+     "cusip": "9L01CD101",
+     "value_usd": 2499999960.0,
+     "balance": 20833333,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 02 CORP",
+     "title": "FICTIONAL LARGECAP 02 CORP COM",
+     "cusip": "9L02CD109",
+     "value_usd": 2500000005.0,
+     "balance": 19379845,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 03 CORP",
+     "title": "FICTIONAL LARGECAP 03 CORP COM",
+     "cusip": "9L03CD107",
+     "value_usd": 2499999996.0,
+     "balance": 18115942,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 04 CORP",
+     "title": "FICTIONAL LARGECAP 04 CORP COM",
+     "cusip": "9L04CD105",
+     "value_usd": 2500000041.0,
+     "balance": 17006803,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 05 CORP",
+     "title": "FICTIONAL LARGECAP 05 CORP COM",
+     "cusip": "9L05CD102",
+     "value_usd": 2499999996.0,
+     "balance": 16025641,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 06 CORP",
+     "title": "FICTIONAL LARGECAP 06 CORP COM",
+     "cusip": "9L06CD100",
+     "value_usd": 2499999975.0,
+     "balance": 15151515,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 07 CORP",
+     "title": "FICTIONAL LARGECAP 07 CORP COM",
+     "cusip": "9L07CD108",
+     "value_usd": 2499999984.0,
+     "balance": 14367816,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 08 CORP",
+     "title": "FICTIONAL LARGECAP 08 CORP COM",
+     "cusip": "9L08CD106",
+     "value_usd": 2499999966.0,
+     "balance": 13661202,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 09 CORP",
+     "title": "FICTIONAL LARGECAP 09 CORP COM",
+     "cusip": "9L09CD104",
+     "value_usd": 2499999936.0,
+     "balance": 13020833,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 10 CORP",
+     "title": "FICTIONAL LARGECAP 10 CORP COM",
+     "cusip": "9L10CD102",
+     "value_usd": 2500000011.0,
+     "balance": 12437811,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 11 CORP",
+     "title": "FICTIONAL LARGECAP 11 CORP COM",
+     "cusip": "9L11CD100",
+     "value_usd": 2500000020.0,
+     "balance": 11904762,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 12 CORP",
+     "title": "FICTIONAL LARGECAP 12 CORP COM",
+     "cusip": "9L12CD108",
+     "value_usd": 2499999975.0,
+     "balance": 11415525,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990009-26-000002": {
+   "period_end": "2026-03-31",
+   "fiscal_year_end": "2026-03-31",
+   "net_assets_usd": 51500000000.0,
+   "total_assets_usd": 51500000000.0,
+   "total_liabilities_usd": 0,
+   "is_final": false,
+   "class_ids": [
+    "C999000001"
+   ],
+   "flows": [
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ],
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ],
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ]
+   ],
+   "returns": {
+    "C999000001": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 2469425000.0,
+     "balance": 51500000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.795,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 2519434233.03,
+     "balance": 45175439,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.892105,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 2570171875.0,
+     "balance": 40234375,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.990625,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 2620334533.5,
+     "balance": 36267606,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.088028,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 2469359010.8,
+     "balance": 33012821,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.794872,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 2519561794.06,
+     "balance": 30294118,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.892353,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 2569961916.6,
+     "balance": 27989130,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.990217,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 2620517675.75,
+     "balance": 26010101,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.088384,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 01 CORP",
+     "title": "FICTIONAL LARGECAP 01 CORP COM",
+     "cusip": "9L01CD101",
+     "value_usd": 2599247876.29,
+     "balance": 21458333,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.047083,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 02 CORP",
+     "title": "FICTIONAL LARGECAP 02 CORP COM",
+     "cusip": "9L02CD109",
+     "value_usd": 2652249958.8,
+     "balance": 19961240,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.15,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 03 CORP",
+     "title": "FICTIONAL LARGECAP 03 CORP COM",
+     "cusip": "9L03CD107",
+     "value_usd": 2705242711.6,
+     "balance": 18659420,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.252898,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 04 CORP",
+     "title": "FICTIONAL LARGECAP 04 CORP COM",
+     "cusip": "9L04CD105",
+     "value_usd": 2758403092.29,
+     "balance": 17517007,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.356123,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 05 CORP",
+     "title": "FICTIONAL LARGECAP 05 CORP COM",
+     "cusip": "9L05CD102",
+     "value_usd": 2599264382.7,
+     "balance": 16506410,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.047115,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 06 CORP",
+     "title": "FICTIONAL LARGECAP 06 CORP COM",
+     "cusip": "9L06CD100",
+     "value_usd": 2652250066.95,
+     "balance": 15606061,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.15,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 07 CORP",
+     "title": "FICTIONAL LARGECAP 07 CORP COM",
+     "cusip": "9L07CD108",
+     "value_usd": 2705229962.8,
+     "balance": 14798851,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.252874,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 08 CORP",
+     "title": "FICTIONAL LARGECAP 08 CORP COM",
+     "cusip": "9L08CD106",
+     "value_usd": 2758345579.14,
+     "balance": 14071038,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.356011,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 09 CORP",
+     "title": "FICTIONAL LARGECAP 09 CORP COM",
+     "cusip": "9L09CD104",
+     "value_usd": 2599140560.4,
+     "balance": 13411458,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.046875,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 10 CORP",
+     "title": "FICTIONAL LARGECAP 10 CORP COM",
+     "cusip": "9L10CD102",
+     "value_usd": 2652249943.35,
+     "balance": 12810945,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.15,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 11 CORP",
+     "title": "FICTIONAL LARGECAP 11 CORP COM",
+     "cusip": "9L11CD100",
+     "value_usd": 2705344100.15,
+     "balance": 12261905,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.253095,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 12 CORP",
+     "title": "FICTIONAL LARGECAP 12 CORP COM",
+     "cusip": "9L12CD108",
+     "value_usd": 2758307108.69,
+     "balance": 11757991,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.355936,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990009-26-000003": {
+   "period_end": "2026-06-30",
+   "fiscal_year_end": "2027-03-31",
+   "net_assets_usd": 53000000000.0,
+   "total_assets_usd": 53000000000.0,
+   "total_liabilities_usd": 0,
+   "is_final": false,
+   "class_ids": [
+    "C999000001"
+   ],
+   "flows": [
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ],
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ],
+    [
+     1000000000.0,
+     0,
+     900000000.0
+    ]
+   ],
+   "returns": {
+    "C999000001": [
+     0.01,
+     0.01,
+     0.01
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 2532340000.0,
+     "balance": 53000000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.778,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 2584447364.52,
+     "balance": 46491228,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.876316,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 2635921875.0,
+     "balance": 41406250,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.973438,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 2687697207.44,
+     "balance": 37323944,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.071127,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 2532448719.86,
+     "balance": 33974359,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.778205,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 2584217681.19,
+     "balance": 31176471,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.875882,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 2635885885.48,
+     "balance": 28804348,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.97337,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 2687742447.57,
+     "balance": 26767677,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.071212,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 01 CORP",
+     "title": "FICTIONAL LARGECAP 01 CORP COM",
+     "cusip": "9L01CD101",
+     "value_usd": 2752908291.78,
+     "balance": 22083333,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.194167,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 02 CORP",
+     "title": "FICTIONAL LARGECAP 02 CORP COM",
+     "cusip": "9L02CD109",
+     "value_usd": 2809000046.64,
+     "balance": 20542636,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.3,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 03 CORP",
+     "title": "FICTIONAL LARGECAP 03 CORP COM",
+     "cusip": "9L03CD107",
+     "value_usd": 2865264559.79,
+     "balance": 19202899,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.40616,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 04 CORP",
+     "title": "FICTIONAL LARGECAP 04 CORP COM",
+     "cusip": "9L04CD105",
+     "value_usd": 2921309542.55,
+     "balance": 18027211,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.511905,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 05 CORP",
+     "title": "FICTIONAL LARGECAP 05 CORP COM",
+     "cusip": "9L05CD102",
+     "value_usd": 2752772356.95,
+     "balance": 16987179,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.19391,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 06 CORP",
+     "title": "FICTIONAL LARGECAP 06 CORP COM",
+     "cusip": "9L06CD100",
+     "value_usd": 2808999989.4,
+     "balance": 16060606,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.3,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 07 CORP",
+     "title": "FICTIONAL LARGECAP 07 CORP COM",
+     "cusip": "9L07CD108",
+     "value_usd": 2865198265.05,
+     "balance": 15229885,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.406034,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 08 CORP",
+     "title": "FICTIONAL LARGECAP 08 CORP COM",
+     "cusip": "9L08CD106",
+     "value_usd": 2921371520.76,
+     "balance": 14480874,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.512022,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 09 CORP",
+     "title": "FICTIONAL LARGECAP 09 CORP COM",
+     "cusip": "9L09CD104",
+     "value_usd": 2752825454.35,
+     "balance": 13802083,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.19401,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 10 CORP",
+     "title": "FICTIONAL LARGECAP 10 CORP COM",
+     "cusip": "9L10CD102",
+     "value_usd": 2809000084.8,
+     "balance": 13184080,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.3,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 11 CORP",
+     "title": "FICTIONAL LARGECAP 11 CORP COM",
+     "cusip": "9L11CD100",
+     "value_usd": 2865154848.4,
+     "balance": 12619048,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.405953,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL LARGECAP 12 CORP",
+     "title": "FICTIONAL LARGECAP 12 CORP COM",
+     "cusip": "9L12CD108",
+     "value_usd": 2921413333.51,
+     "balance": 12100457,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.512101,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
   }
  },
  "strategies": {
@@ -2384,7 +3373,10 @@
    "investment_objective": "The Fund seeks long-term growth of capital.",
    "principal_strategies": "Under normal circumstances, the Fund invests at least 80% of its net assets in equity securities of U.S. companies that the Adviser believes are leaders in technological innovation. The Fund typically holds 10 to 20 companies. The Fund does not use derivatives. The Adviser believes these transformative companies will deliver best-in-class growth.",
    "portfolio_managers": "Jamie Q. Sample, Chief Investment Officer of the Adviser, has managed the Fund since 2020.",
-   "portfolio_turnover_pct": 32.0
+   "portfolio_turnover_pct": 32.0,
+   "benchmark_indexes": [
+    "S&P 500 Index"
+   ]
   }
  },
  "ncen": {

@@ -295,6 +295,17 @@ Object.assign(METRICS, {
     help: '운용사가 운용하는 등록 펀드(뮤추얼 펀드·ETF) 한 개의 분기 순유출입(판매 + 분배금 재투자 − 환매)을 직전 분기말 순자산으로 나눈 값입니다(Form N-PORT). 그 펀드 한 개만의 값이며 일임 계좌·다른 펀드의 자금 흐름은 들어 있지 않습니다.' },
   key_person_departures: { label: '핵심 인력 이탈(1년 전 브로셔 대비)', short: '핵심 인력 이탈', unit: 'count', suffix: '건',
     help: 'Form ADV 2부 B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.' },
+  // 등록 펀드 점검(펀드 모드, 서버 diligent/fund_review.py): N-PORT 보유내역과 수익률로 잰다
+  fund_equity_share: { label: '주식 비중(순자산 대비)', short: '주식 비중', unit: 'pct',
+    help: 'N-PORT 보고 기준일의 보통주·우선주 평가액을 순자산으로 나눈 값입니다. 다른 ETF·펀드와 현금성 자산은 넣지 않습니다.' },
+  fund_cash_share: { label: '현금성 자산 비중(순자산 대비)', short: '현금성 자산 비중', unit: 'pct',
+    help: 'N-PORT 보고 기준일의 단기 운용 수단(머니마켓펀드 등)과 환매조건부채권 평가액을 순자산으로 나눈 값입니다. 보유 종목 목록에 없는 예금 현금은 빠집니다.' },
+  fund_derivative_positions: { label: '파생상품 포지션 수', short: '파생상품 포지션', unit: 'count', suffix: '건',
+    help: 'N-PORT 보유 종목 가운데 파생상품(옵션·선물·스와프·선도, 매도 포지션 포함) 행 수입니다.' },
+  fund_level3_share: { label: '공정가치 3단계 자산 비중', short: '3단계 자산 비중', unit: 'pct',
+    help: '관찰할 수 없는 입력으로 평가한 자산(비상장 주식 등)의 평가액을 순자산으로 나눈 값입니다. 유동성 분류는 아닙니다.' },
+  fund_excess_return_12m: { label: '최근 12개월 벤치마크 대비 차이', short: '12개월 벤치마크 대비', unit: 'pct_signed',
+    help: '펀드 클래스의 최근 12개월 누적 총수익률에서 벤치마크 지수 ETF의 같은 12개월 누적 총수익률을 뺀 값입니다(둘 다 N-PORT 공시 월간 총수익률, 보수 차감 후).' },
   quarterly_turnover: { label: '분기 회전율', unit: 'pct', ref: true,
     help: '참고 수치: 한 분기의 매수·매도 중 작은 쪽을 두 분기말 주식 보유액의 평균으로 나눈 값입니다(연환산하지 않은 한 분기 수치).' },
   annualized_turnover: { label: '분기 회전율(연환산)', unit: 'pct', ref: true,
@@ -310,7 +321,15 @@ Object.assign(EVIDENCE_TYPES, {
   nport: { label: '등록 펀드 자금 흐름', source: 'SEC EDGAR · N-PORT', tone: 'info' },
   performance: { label: '보유 종목 기준 수익률', source: '코드 계산', tone: 'neutral' },
   performance_trend: { label: '수익률 추이', source: '코드 계산', tone: 'neutral' },
+  fund_profile: { label: '펀드 개요', source: 'SEC EDGAR · N-CEN · 투자설명서', tone: 'info' },
+  fund_returns: { label: '펀드 수익률', source: 'SEC EDGAR · N-PORT', tone: 'info' },
+  fund_performance: { label: '성과와 요인', source: 'SEC EDGAR · N-PORT · 코드 계산', tone: 'neutral' },
 });
+/** 펀드 모드에서 같은 종류를 N-PORT 자료로 채운 근거의 이름(13F 가 아니다) */
+export const NPORT_TYPE_LABELS = {
+  filing: { label: 'N-PORT 보유내역', source: 'SEC EDGAR · N-PORT' },
+  quarter_list: { label: 'N-PORT 공시 이력', source: 'SEC EDGAR · N-PORT' },
+};
 
 /** 가정을 깨는 관측을 무엇으로 확인하는지(가정의 falsifiable_by) */
 export const FALSIFIABLE_BY = {
@@ -373,6 +392,13 @@ export const EVIDENCE_FIELDS = {
   net_assets_usd: '순자산', prior_net_assets_usd: '직전 분기말 순자산', sales_usd: '판매액', reinvestment_usd: '분배금 재투자', redemption_usd: '환매액',
   net_flow_usd: '순유출입', net_flow_ex_reinvestment_usd: '재투자를 뺀 순유출입', ratio_base_usd: '비율의 분모 순자산',
   key_person_departures: '1년 전보다 빠진 인물 수', strategy_similarity: '전략 문구 유사도', total_usd: '운용 규모', classes: '클래스 수',
+  // 펀드 모드(N-PORT 자산 구성, 수익률)
+  equity_share: '주식 비중', registered_fund_share: '다른 펀드·ETF 비중', cash_like_share: '현금성 자산 비중', debt_share: '채권 비중',
+  structured_note_share: '구조화 채권 비중', derivative_net_share: '파생상품 순평가 비중', other_share: '그 밖의 자산 비중',
+  derivative_positions: '파생상품 포지션 수', negative_value_rows: '평가액이 음수인 행 수', level3_share: '공정가치 3단계 자산 비중',
+  restricted_share: '처분 제한 자산 비중', securities_on_loan_rows: '대여 중인 증권 행 수', fund_return: '펀드 수익률', benchmark_return: '벤치마크 수익률',
+  difference: '벤치마크 대비 차이', portfolio_turnover_stated: '투자설명서의 포트폴리오 회전율', nport_quarters_available: '공개된 N-PORT 공시 수',
+  statement: '문장',
 };
 
 /* ───────── Form ADV 의 코드값 ───────── */

@@ -122,6 +122,8 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "previous_review": inv.previous,
         "playbook_consultations": inv.playbook_log,
         "skills": skills_used(mode_of(inv)),
+        # 펀드 모드: 코드가 만든 성과 구획(수익률·벤치마크 비교, 성과 요인, 한계)과 브리프의 성과 해석. 운용사 모드는 None
+        "performance": inv.performance_section() if callable(getattr(inv, "performance_section", None)) else None,
         "evidence": inv.store.all(),
     }
 

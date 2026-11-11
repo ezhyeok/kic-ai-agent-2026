@@ -60,10 +60,10 @@
   },
   "asof-2026-02-20": {
    "id": "asof-2026-02-20",
-   "run_id": "20261111-084845-58b4f0",
+   "run_id": "20261111-095128-61beb8",
    "status": "completed",
    "returncode": 0,
-   "seconds": 144.9,
+   "seconds": 377.8,
    "log": "runs/logs/akre_point_in_time/asof-2026-02-20.log",
    "input": {
     "manager": "Akre Capital Management",
@@ -74,15 +74,15 @@
      "max_position_weight": 0.2,
      "allow_options": false
     },
-    "assumptions_file": "runs/20261111-081952-60866b.json"
+    "assumptions_file": "docs/eval/cases/akre_confirmed_assumptions.json"
    }
   },
   "asof-2026-05-20": {
    "id": "asof-2026-05-20",
-   "run_id": "20261111-085110-432a87",
+   "run_id": "20261111-095746-06552e",
    "status": "completed",
    "returncode": 0,
-   "seconds": 173.3,
+   "seconds": 546.5,
    "log": "runs/logs/akre_point_in_time/asof-2026-05-20.log",
    "input": {
     "manager": "Akre Capital Management",
@@ -93,7 +93,26 @@
      "max_position_weight": 0.2,
      "allow_options": false
     },
-    "assumptions_file": "runs/20261111-081952-60866b.json"
+    "assumptions_file": "docs/eval/cases/akre_confirmed_assumptions.json"
+   }
+  },
+  "asof-2026-08-20": {
+   "id": "asof-2026-08-20",
+   "run_id": "20261111-100651-77d978",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 484.8,
+   "log": "runs/logs/akre_point_in_time/asof-2026-08-20.log",
+   "input": {
+    "manager": "Akre Capital Management",
+    "as_of": "2026-08-20",
+    "source": "sec",
+    "thesis_file": "examples/akre_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.2,
+     "allow_options": false
+    },
+    "assumptions_file": "docs/eval/cases/akre_confirmed_assumptions.json"
    }
   }
  }

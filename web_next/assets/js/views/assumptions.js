@@ -9,7 +9,7 @@ import { Chip, EvidenceRefs, Empty, Icon, Skeleton, Segmented, AgentTag } from '
 import { Rich, plain } from '../rich.js';
 import { SegmentBar, BarSeries, BulletBar, ChartKey } from '../charts.js';
 import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS, FALSIFIABLE_BY, THESIS_BIASES } from '../labels.js';
-import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, quarter, quarterShort, isNum, DASH } from '../format.js';
+import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, periodLabel, periodShort, isNum, DASH } from '../format.js';
 
 /* ───────── 표기 도우미 ───────── */
 
@@ -41,7 +41,7 @@ function definitionText(raw) {
 
 /** 측정값이 어디서 왔는지(수치 점검 칸의 작은 출처 표시) */
 function sourceOf(m, a) {
-  const q = m.focus?.period_new ? quarter(m.focus.period_new) : '';
+  const q = m.focus?.period_new ? periodLabel(m.focus.period_new) : '';
   if (IAPD_METRICS.has(a.metric)) return 'SEC IAPD 등록 정보';
   if (ADV_METRICS.has(a.metric)) return 'Form ADV';
   if (!q) return '';
@@ -49,6 +49,8 @@ function sourceOf(m, a) {
   if (AGE_METRICS.has(a.metric)) return `${q} 보유 기준`;
   if (a.metric === 'filing_days_late') return `${q} 13F 제출`;
   if (PERF_METRICS.has(a.metric)) return `${q} 13F 기준 추정`;
+  if (/^fund_(equity|cash|level3)_share$|^fund_derivative_positions$/.test(a.metric)) return `${q} N-PORT`;
+  if (a.metric === 'fund_excess_return_12m') return '최근 12개월 N-PORT';
   if (a.metric === 'fund_net_flow_ratio') return `${q} N-PORT`;
   if (a.metric === 'key_person_departures') return '운용사 브로셔';
   return `${q} 공시`;
@@ -305,10 +307,10 @@ function trendView(a, t) {
     const ok = passes(a, p.value);
     if (ok != null) known += 1;
     if (ok === false) breaches += 1;
-    return { label: quarterShort(p.period), title: quarter(p.period), value: p.value, tone: ok === false ? 'bad' : 'neutral', note: ok === false ? '기준 이탈' : ok ? '기준 충족' : '' };
+    return { label: periodShort(p.period), title: periodLabel(p.period), value: p.value, tone: ok === false ? 'bad' : 'neutral', note: ok === false ? '기준 이탈' : ok ? '기준 충족' : '' };
   });
   return { items, mark: trendMark(a), n: items.length, breaches, judged: known === items.length,
-    range: `${quarter(t.points[0].period)}부터 ${quarter(t.points.at(-1).period)}까지` };
+    range: `${periodLabel(t.points[0].period)}부터 ${periodLabel(t.points.at(-1).period)}까지` };
 }
 
 function Trend({ a, v }) {

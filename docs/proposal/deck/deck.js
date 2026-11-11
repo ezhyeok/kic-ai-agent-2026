@@ -433,7 +433,8 @@
     if (!x || !x.kinds || !x.kinds.length) { el.innerHTML = ph('수치 대조 주입 실험', 'exhibits.injection', '숫자를 인용 근거에 묶기 전과 후의 검출률'); return; }
     // 종류마다 한 줄: 이름 | 전(옅은 막대) · 후(강조 막대). 이름은 짧게
     const short = { absent: '근거에 없는 값', misplaced: '다른 항목의 값', misplaced_cited: '인용 근거 안 다른 값' };
-    const kinds = x.kinds.slice(0, 3), W = 3.86, bx = 1.42, bwMax = 1.62, rowH = 0.34, top = 0.2;
+    const kinds = x.kinds.slice(0, 3), W = 3.86, bx = 1.42, bwMax = 1.45, rowH = 0.34, top = 0.2;
+    const rateLabel = (b) => { const p = b.n ? (100 * b.detected) / b.n : 0; return `${p >= 99.95 ? '100' : p.toFixed(1)}% (${b.detected}/${b.n})`; };
     let s = svgOpen(W, top + rowH * kinds.length + 0.02);
     s += rect(bx, 0.04, 0.09, 0.09, 'f-ctx') + text(bx + 0.13, 0.125, '전: 저장소 전체와 대조', 9, 'f-s6');
     s += rect(bx + 1.3, 0.04, 0.09, 0.09, 'f-accent') + text(bx + 1.43, 0.125, '후: 인용 근거 안에서', 9, 'f-s6');
@@ -443,7 +444,7 @@
       [[kd.before, 'f-ctx', 'f-s6', 0.05], [kd.after, 'f-accent', 'f-accent-dark', 0.18]].forEach((b) => {
         const rate = b[0].n ? b[0].detected / b[0].n : 0;
         s += rect(bx, y + b[3], Math.max(bwMax * rate, 0.012), 0.11, b[1]);
-        s += text(bx + bwMax * rate + 0.06, y + b[3] + 0.095, `${b[0].detected}/${b[0].n}`, 9, b[2] + ' w6');
+        s += text(bx + bwMax * rate + 0.06, y + b[3] + 0.095, rateLabel(b[0]), 9, b[2] + ' w6');
       });
     });
     const foot = [x.n_cases ? `변형 ${x.n_cases}건` : null, x.inputs && x.inputs.n_runs ? `브리프 ${x.inputs.n_runs}건` : null].filter(Boolean).join(' · ');
@@ -509,7 +510,7 @@
       `<div style="font-size:9pt;color:var(--ink-700);line-height:1.3;margin-top:.04in;text-wrap:pretty">${esc(above)}${det ? `. 가장 크게 깎은 종목 ${det}` : ''}</div>` +
       `</div>`;
     // 오른쪽: 이름 | 막대(0 기준, 점선 = 벤치마크) | 값 | 계산에 든 비중 | 업종 미분류
-    const W = 4.57, nameR = 0.95, z = 2.0, half = 0.95, valR = 3.42, covR = 4.0, unR = W;
+    const W = 4.57, nameR = 0.95, z = 1.85, half = 0.85, valR = 3.2, covR = 3.85, unR = W;
     const maxAbs = Math.max(0.25, ...x.rows.map((r) => Math.abs(r.ret)), Math.abs(b.return || 0));
     const k = half / maxAbs, top = 0.24, rowH = Math.min(0.15, (H - top - 0.02) / Math.max(x.rows.length, 1));
     let s = svgOpen(W, H);

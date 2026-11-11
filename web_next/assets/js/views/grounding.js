@@ -7,7 +7,7 @@
 import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Chip, AssumptionTag } from '../ui.js';
 import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionKind } from '../labels.js';
-import { num, pct, pp, usdExact, quarter, issuerName, issuerFull, josa, isNum, DASH } from '../format.js';
+import { num, pct, pp, usdExact, periodLabel, issuerName, issuerFull, josa, isNum, DASH } from '../format.js';
 import { evidenceTitle } from './evidence.js';
 import { plain } from '../rich.js';
 
@@ -106,6 +106,9 @@ const GROUP_WORDS = {
     new_weight: '계산에서 뺀 신규 편입 종목의 비중' },
   aum: { total_usd: '브로셔에 적힌 운용 규모', discretionary_usd: '브로셔에 적힌 재량 운용 규모' },
   unpriced_rows_excluded: { rows: '주가를 알 수 없어 뺀 행 수', value_usd: '주가를 알 수 없어 뺀 금액' },
+  trailing_12m: { fund_return: '최근 12개월 펀드 수익률', benchmark_return: '같은 12개월 벤치마크 수익률', difference: '최근 12개월 벤치마크 대비 차이' },
+  trailing_12m_fund: { fund_return: '펀드만의 최근 12개월 수익률' },
+  prospectus: { portfolio_turnover_stated: '투자설명서의 포트폴리오 회전율' },
 };
 GROUP_WORDS.turnover_ttm_latest = GROUP_WORDS.turnover_ttm;
 /** 분기 비교에서 앞에 분기를 붙이면 읽기 쉬운 항목(그 분기 한 시점의 값이거나 그 분기 동안의 값) */
@@ -122,10 +125,12 @@ function rowWords(listKey, idx, arr, e, m) {
   const pick = r => {
     if (!r || typeof r !== 'object') return '';
     if (r.assumption_id) { const a = m.assumptionById?.[r.assumption_id]; return `가정 ${r.assumption_id}${a?.label ? `(${a.label})` : ''}`; }
-    if (r.period) return quarter(r.period);
-    if (r.date || r.requested_date) return `${quarter(r.date || r.requested_date)}말 시점`;
-    if (r.quarter_end) return quarter(r.quarter_end);
-    if (r.period_end) return quarter(r.period_end);
+    if (listKey === 'assumptions' && /^A\d+$/.test(r.id || '')) { const a = m.assumptionById?.[r.id]; return `가정 ${r.id}${a?.label ? `(${a.label})` : ''}`; }
+    if (r.month) { const x = /^(\d{4})-(\d{2})/.exec(r.month); if (x) return `${x[1]}년 ${Number(x[2])}월`; }
+    if (r.period) return periodLabel(r.period);
+    if (r.date || r.requested_date) { const w = periodLabel(r.date || r.requested_date); return `${/말$/.test(w) ? w : w + '말'} 시점`; }
+    if (r.quarter_end) return periodLabel(r.quarter_end);
+    if (r.period_end) return periodLabel(r.period_end);
     if (r.issuer) return `${issuerName(r.issuer)}${r.put_call ? ` ${optionKind(r.put_call)}` : ''}`;
     if (r.sector) return r.sector;
     if (r.series_name) return issuerFull(r.series_name);
@@ -183,7 +188,7 @@ function placeWords(e, path, m) {
       const r = rowWords(s.key, s.idx, next, e, m);
       const os = /^option_positions_(old|new)$/.exec(s.key);                        // 옵션 목록: 그 분기를 앞에
       ctxWords = r.words; row = r.row; span = r.all ? r : null;
-      listWord = os && d['period_' + os[1]] ? `${quarter(d['period_' + os[1]])} 옵션` : LIST_WORDS[s.key] || '';
+      listWord = os && d['period_' + os[1]] ? `${periodLabel(d['period_' + os[1]])} 옵션` : LIST_WORDS[s.key] || '';
       node = r.row;
     } else node = next;
   }
@@ -208,11 +213,12 @@ function placeWords(e, path, m) {
   const bits = [];
   if (ctxWords) bits.push(listWord ? `${listWord} ${ctxWords}` : ctxWords);
   if (type === 'position' && d.issuer && !ctxWords) bits.push(issuerName(d.issuer));
-  if (side && periodOf(side)) bits.push(quarter(periodOf(side)));
-  else if (type === 'compare' && !ctxWords && COMPARE_POINT.has(leaf) && d.period_new) bits.push(quarter(d.period_new));
-  else if (type === 'filing' && d.period && !ctxWords) bits.push(`${quarter(d.period)} 13F`);
+  if (side && periodOf(side)) bits.push(periodLabel(periodOf(side)));
+  else if (type === 'compare' && !ctxWords && COMPARE_POINT.has(leaf) && d.period_new) bits.push(periodLabel(d.period_new));
+  else if (type === 'filing' && d.period && !ctxWords) bits.push(`${periodLabel(d.period)} ${/^NPORT/i.test(d.form || '') ? 'N-PORT' : '13F'}`);
+  else if (type === 'fund_profile' && keys[0] === 'latest' && d.latest?.period) bits.push(`${periodLabel(d.latest.period)} N-PORT`);
   else if (type === 'quarter_list' && ctxWords && !/13F/.test(ctxWords)) bits[bits.length - 1] = `${bits.at(-1)} 13F`;
-  else if (type === 'performance' && !ctxWords && d.period_new && /return|contribution|drift/.test(leaf)) bits.push(quarter(d.period_new));
+  else if (type === 'performance' && !ctxWords && d.period_new && /return|contribution|drift/.test(leaf)) bits.push(periodLabel(d.period_new));
   if (span) return word ? `${span.all}의 ${[...bits, word].filter(Boolean).join(' ')}` : [...bits, span.each].filter(Boolean).join(' ');
   return [...bits, word].filter(Boolean).join(' ');
 }
@@ -247,7 +253,7 @@ function locationWords(item, m) {
       .map(r => getIn(m.evidence?.[r.eids[0]]?.data, r.path)).filter(v => typeof v === 'string' && /^\d{4}-\d{2}/.test(v)).sort();
     if (dates.length === 2) {
       const months = (Number(dates[1].slice(0, 4)) - Number(dates[0].slice(0, 4))) * 12 + Number(dates[1].slice(5, 7)) - Number(dates[0].slice(5, 7));
-      return { text: `${quarter(dates[0])}말부터 ${quarter(dates[1])}말까지 · ${num(months)}개월`, eids: [...eids] };
+      return { text: `${periodLabel(dates[0])}말부터 ${periodLabel(dates[1])}말까지 · ${num(months)}개월`, eids: [...eids] };
     }
     return { text: `${words[0].text}부터 ${words[2].text}까지`, eids: [...eids] };
   }

@@ -190,6 +190,23 @@ def cmd_summarize(spec_path: Path) -> None:
                                  "value": r["assumptions"][k]["value"]} for r in ok]}
                      for k, i in enumerate(ids)],
         }
+    elif len(ok) > 1:
+        # 같은 입력을 반복해 실행마다 가정을 새로 나눈 경우: 가정 번호가 달라도 지표(정성 가정은 짧은 이름)로 맞춰 판정 분포를 센다
+        by: dict[str, dict] = {}
+        for r in ok:
+            for a in r["assumptions"]:
+                key = a["metric"] if a.get("metric") and a["metric"] != "qualitative" else f"qualitative:{a['label']}"
+                e = by.setdefault(key, {"metric": a.get("metric"), "labels": [], "statuses": {}, "runs": 0})
+                e["runs"] += 1
+                e["statuses"][a["status"] or "NONE"] = e["statuses"].get(a["status"] or "NONE", 0) + 1
+                if a["label"] not in e["labels"]:
+                    e["labels"].append(a["label"])
+        recs: dict[str, int] = {}
+        for r in ok:
+            recs[r["recommendation"] or "NONE"] = recs.get(r["recommendation"] or "NONE", 0) + 1
+        out["repeat"] = {"n": len(ok), "recommendations": recs,
+                         "by_metric": dict(sorted(by.items(), key=lambda kv: -kv[1]["runs"])),
+                         "note": "실행마다 선정 논리를 새로 분해하므로 가정 번호가 다르다. 같은 지표를 잰 가정끼리 판정을 센다."}
     dst = ROOT / "docs" / "eval" / f"{name}.json"
     dst.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"저장: {dst.relative_to(ROOT)}")

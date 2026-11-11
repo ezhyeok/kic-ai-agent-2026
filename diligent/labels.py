@@ -126,6 +126,12 @@ METRICS = {
     'sector_drift_q': {'label': '업종 비중 변화', 'unit': 'pct', 'help': '한 분기 동안 13F 주식 보유액의 업종 구성이 바뀐 정도입니다(½ × 업종별 비중 변화의 절댓값 합, 0이면 그대로). 주가 변동과 매매가 함께 반영됩니다.'},
     'fund_net_flow_ratio': {'label': '등록 펀드 순유출입 비율', 'short': '펀드 순유출입', 'unit': 'pct_signed', 'help': '운용사가 운용하는 등록 펀드(뮤추얼 펀드·ETF) 한 개의 분기 순유출입(판매 + 분배금 재투자 − 환매)을 직전 분기말 순자산으로 나눈 값입니다(Form N-PORT). 그 펀드 한 개만의 값이며 일임 계좌·다른 펀드의 자금 흐름은 들어 있지 않습니다.'},
     'key_person_departures': {'label': '핵심 인력 이탈(1년 전 브로셔 대비)', 'short': '핵심 인력 이탈', 'unit': 'count', 'suffix': '건', 'help': 'Form ADV 2부 B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.'},
+    # 등록 펀드 점검(펀드 모드, diligent/fund_review.py): labels.js 와 같은 값
+    'fund_equity_share': {'label': '주식 비중(순자산 대비)', 'short': '주식 비중', 'unit': 'pct', 'help': 'N-PORT 보고 기준일의 보통주·우선주 평가액을 순자산으로 나눈 값입니다. 다른 ETF·펀드와 현금성 자산은 넣지 않습니다.'},
+    'fund_cash_share': {'label': '현금성 자산 비중(순자산 대비)', 'short': '현금성 자산 비중', 'unit': 'pct', 'help': 'N-PORT 보고 기준일의 단기 운용 수단(머니마켓펀드 등)과 환매조건부채권 평가액을 순자산으로 나눈 값입니다. 보유 종목 목록에 없는 예금 현금은 빠집니다.'},
+    'fund_derivative_positions': {'label': '파생상품 포지션 수', 'short': '파생상품 포지션', 'unit': 'count', 'suffix': '건', 'help': 'N-PORT 보유 종목 가운데 파생상품(옵션·선물·스와프·선도, 매도 포지션 포함) 행 수입니다.'},
+    'fund_level3_share': {'label': '공정가치 3단계 자산 비중', 'short': '3단계 자산 비중', 'unit': 'pct', 'help': '관찰할 수 없는 입력으로 평가한 자산(비상장 주식 등)의 평가액을 순자산으로 나눈 값입니다. 유동성 분류는 아닙니다.'},
+    'fund_excess_return_12m': {'label': '최근 12개월 벤치마크 대비 차이', 'short': '12개월 벤치마크 대비', 'unit': 'pct_signed', 'help': '펀드 클래스의 최근 12개월 누적 총수익률에서 벤치마크 지수 ETF의 같은 12개월 누적 총수익률을 뺀 값입니다(둘 다 N-PORT 공시 월간 총수익률, 보수 차감 후).'},
 }
 
 # 비교 방식
@@ -165,6 +171,9 @@ EVIDENCE_TYPES = {
     'nport': {'label': '등록 펀드 자금 흐름', 'source': 'SEC EDGAR · N-PORT', 'tone': 'info'},
     'performance': {'label': '보유 종목 기준 수익률', 'source': '코드 계산', 'tone': 'neutral'},
     'performance_trend': {'label': '수익률 추이', 'source': '코드 계산', 'tone': 'neutral'},
+    'fund_profile': {'label': '펀드 개요', 'source': 'SEC EDGAR · N-CEN · 투자설명서', 'tone': 'info'},
+    'fund_returns': {'label': '펀드 수익률', 'source': 'SEC EDGAR · N-PORT', 'tone': 'info'},
+    'fund_performance': {'label': '성과와 요인', 'source': 'SEC EDGAR · N-PORT · 코드 계산', 'tone': 'neutral'},
 }
 
 # 도구 이름 → 말(plain 이 예전 실행 글의 도구 이름을 바꿀 때 쓴다)

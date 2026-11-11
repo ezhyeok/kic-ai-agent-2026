@@ -1,0 +1,258 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 업종 자료(실존 기업과 무관).",
+ "securities": {
+  "9F01AB100": {
+   "ticker": "FXI01",
+   "name": "FICTIONAL INNOVATION 01 INC",
+   "security_type": "Common Stock",
+   "cik": 9992000,
+   "company": "FICTIONAL INNOVATION 01 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "9F02AB108": {
+   "ticker": "FXI02",
+   "name": "FICTIONAL INNOVATION 02 INC",
+   "security_type": "Common Stock",
+   "cik": 9992001,
+   "company": "FICTIONAL INNOVATION 02 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "9F03AB106": {
+   "ticker": "FXI03",
+   "name": "FICTIONAL INNOVATION 03 INC",
+   "security_type": "Common Stock",
+   "cik": 9992002,
+   "company": "FICTIONAL INNOVATION 03 INC",
+   "sic": "2836",
+   "sic_description": "Biological Products, (No Diagnostic Substances)"
+  },
+  "9F04AB104": {
+   "ticker": "FXI04",
+   "name": "FICTIONAL INNOVATION 04 INC",
+   "security_type": "Common Stock",
+   "cik": 9992003,
+   "company": "FICTIONAL INNOVATION 04 INC",
+   "sic": "7370",
+   "sic_description": "Services-Computer Programming, Data Processing, Etc."
+  },
+  "9F05AB101": {
+   "ticker": "FXI05",
+   "name": "FICTIONAL INNOVATION 05 INC",
+   "security_type": "Common Stock",
+   "cik": 9992004,
+   "company": "FICTIONAL INNOVATION 05 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "9F06AB109": {
+   "ticker": "FXI06",
+   "name": "FICTIONAL INNOVATION 06 INC",
+   "security_type": "Common Stock",
+   "cik": 9992005,
+   "company": "FICTIONAL INNOVATION 06 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "9F07AB107": {
+   "ticker": "FXI07",
+   "name": "FICTIONAL INNOVATION 07 INC",
+   "security_type": "Common Stock",
+   "cik": 9992006,
+   "company": "FICTIONAL INNOVATION 07 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "9F08AB105": {
+   "ticker": "FXI08",
+   "name": "FICTIONAL INNOVATION 08 INC",
+   "security_type": "Common Stock",
+   "cik": 9992007,
+   "company": "FICTIONAL INNOVATION 08 INC",
+   "sic": "2836",
+   "sic_description": "Biological Products, (No Diagnostic Substances)"
+  },
+  "9F09AB103": {
+   "ticker": "FXI09",
+   "name": "FICTIONAL INNOVATION 09 INC",
+   "security_type": "Common Stock",
+   "cik": 9992008,
+   "company": "FICTIONAL INNOVATION 09 INC",
+   "sic": "7370",
+   "sic_description": "Services-Computer Programming, Data Processing, Etc."
+  },
+  "9F10AB101": {
+   "ticker": "FXI10",
+   "name": "FICTIONAL INNOVATION 10 INC",
+   "security_type": "Common Stock",
+   "cik": 9992009,
+   "company": "FICTIONAL INNOVATION 10 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "9F11AB109": {
+   "ticker": "FXI11",
+   "name": "FICTIONAL INNOVATION 11 INC",
+   "security_type": "Common Stock",
+   "cik": 9992010,
+   "company": "FICTIONAL INNOVATION 11 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "9F12AB107": {
+   "ticker": "FXI12",
+   "name": "FICTIONAL INNOVATION 12 INC",
+   "security_type": "Common Stock",
+   "cik": 9992011,
+   "company": "FICTIONAL INNOVATION 12 INC",
+   "sic": "3559",
+   "sic_description": "Special Industry Machinery, NEC"
+  },
+  "9F13AB105": {
+   "ticker": "FXI13",
+   "name": "FICTIONAL INNOVATION 13 INC",
+   "security_type": "Common Stock",
+   "cik": 9992012,
+   "company": "FICTIONAL INNOVATION 13 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "9F14AB103": {
+   "ticker": "FXI14",
+   "name": "FICTIONAL INNOVATION 14 INC",
+   "security_type": "Common Stock",
+   "cik": 9992013,
+   "company": "FICTIONAL INNOVATION 14 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "9F15AB100": {
+   "ticker": "FXI15",
+   "name": "FICTIONAL INNOVATION 15 INC",
+   "security_type": "Common Stock",
+   "cik": 9992014,
+   "company": "FICTIONAL INNOVATION 15 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "9F16AB108": {
+   "ticker": "FXI16",
+   "name": "FICTIONAL INNOVATION 16 INC",
+   "security_type": "Common Stock",
+   "cik": 9992015,
+   "company": "FICTIONAL INNOVATION 16 INC",
+   "sic": "2836",
+   "sic_description": "Biological Products, (No Diagnostic Substances)"
+  },
+  "9L01CD101": {
+   "ticker": "FXL01",
+   "name": "FICTIONAL LARGECAP 01 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993000,
+   "company": "FICTIONAL LARGECAP 01 CORP",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "9L02CD109": {
+   "ticker": "FXL02",
+   "name": "FICTIONAL LARGECAP 02 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993001,
+   "company": "FICTIONAL LARGECAP 02 CORP",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "9L03CD107": {
+   "ticker": "FXL03",
+   "name": "FICTIONAL LARGECAP 03 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993002,
+   "company": "FICTIONAL LARGECAP 03 CORP",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "9L04CD105": {
+   "ticker": "FXL04",
+   "name": "FICTIONAL LARGECAP 04 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993003,
+   "company": "FICTIONAL LARGECAP 04 CORP",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "9L05CD102": {
+   "ticker": "FXL05",
+   "name": "FICTIONAL LARGECAP 05 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993004,
+   "company": "FICTIONAL LARGECAP 05 CORP",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "9L06CD100": {
+   "ticker": "FXL06",
+   "name": "FICTIONAL LARGECAP 06 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993005,
+   "company": "FICTIONAL LARGECAP 06 CORP",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "9L07CD108": {
+   "ticker": "FXL07",
+   "name": "FICTIONAL LARGECAP 07 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993006,
+   "company": "FICTIONAL LARGECAP 07 CORP",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "9L08CD106": {
+   "ticker": "FXL08",
+   "name": "FICTIONAL LARGECAP 08 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993007,
+   "company": "FICTIONAL LARGECAP 08 CORP",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "9L09CD104": {
+   "ticker": "FXL09",
+   "name": "FICTIONAL LARGECAP 09 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993008,
+   "company": "FICTIONAL LARGECAP 09 CORP",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "9L10CD102": {
+   "ticker": "FXL10",
+   "name": "FICTIONAL LARGECAP 10 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993009,
+   "company": "FICTIONAL LARGECAP 10 CORP",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "9L11CD100": {
+   "ticker": "FXL11",
+   "name": "FICTIONAL LARGECAP 11 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993010,
+   "company": "FICTIONAL LARGECAP 11 CORP",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "9L12CD108": {
+   "ticker": "FXL12",
+   "name": "FICTIONAL LARGECAP 12 CORP",
+   "security_type": "Common Stock",
+   "cik": 9993011,
+   "company": "FICTIONAL LARGECAP 12 CORP",
+   "sic": "2836",
+   "sic_description": "Biological Products, (No Diagnostic Substances)"
+  }
+ }
+}

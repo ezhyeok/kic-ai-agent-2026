@@ -2,7 +2,7 @@
  "name": "six_managers",
  "description": "같은 에이전트로 규모와 스타일이 다른 운용사 여섯 곳을 점검(최신 공시). 선정 논리는 각 운용사의 공개된 운용 방식을 바탕으로 쓴 가상의 것이며 실제 기관의 선정 사유나 투자 의견이 아니다.",
  "generated_from": [
-  "20261111-083402-cb1f79",
+  "20261111-101456-2d5ed2",
   "20261111-083402-80c727",
   "20261111-083402-31ba9b",
   "20261111-083726-9e8266",
@@ -12,7 +12,7 @@
  "runs": [
   {
    "case": "akre",
-   "run_id": "20261111-083402-cb1f79",
+   "run_id": "20261111-101456-2d5ed2",
    "manager": "Akre Capital Management",
    "as_of": null,
    "source": "SEC EDGAR / IAPD",
@@ -24,7 +24,7 @@
     "2026-06-30"
    ],
    "recommendation": "REVIEW",
-   "headline": "회전율 기준 이탈과 옵션·별도 계좌 차입이 이어져 심층 점검 상정을 권고한다.",
+   "headline": "회전율 기준 이탈, 옵션 보유, 별도 계좌 차입이 이어져 심층 점검 상정을 권고한다.",
    "assumptions_source": {
     "kind": "decomposed"
    },
@@ -32,7 +32,7 @@
     {
      "id": "A1",
      "label": "종목 수 15~25개",
-     "statement": "13F 기준 보유 종목 수가 15~25개 범위에 머무는 집중 포트폴리오다.",
+     "statement": "운용사는 15~25개 종목에 집중한 확신형 포트폴리오를 유지한다.",
      "metric": "n_equity_positions",
      "operator": "between",
      "threshold": 15,
@@ -44,13 +44,13 @@
     },
     {
      "id": "A2",
-     "label": "단일 비중 20% 이하",
-     "statement": "집중하더라도 단일 발행인 최대 비중은 위탁 가이드라인 한도인 20% 이하에 머문다.",
+     "label": "단일 종목 20% 이하",
+     "statement": "집중 투자를 하더라도 한 발행인의 비중은 위탁 가이드라인 한도인 20%를 넘지 않는다.",
      "metric": "max_position_weight",
      "operator": "<=",
      "threshold": 0.2,
      "threshold_high": null,
-     "importance": 4,
+     "importance": 3,
      "value": 0.2001,
      "check": "FAIL",
      "status": "WEAKENED"
@@ -58,7 +58,7 @@
     {
      "id": "A3",
      "label": "회전율 20% 이하",
-     "statement": "최근 4개 분기 회전율이 20% 이하인 저회전 운용이다.",
+     "statement": "운용사는 최근 4개 분기 회전율 20% 이하로 우량 기업을 오래 보유한다.",
      "metric": "turnover_ttm",
      "operator": "<=",
      "threshold": 0.2,
@@ -70,21 +70,8 @@
     },
     {
      "id": "A4",
-     "label": "2년 이상 보유 70%",
-     "statement": "현재 주식 보유액의 70% 이상이 2년 이상 빠짐없이 보유해 온 기업이다(기준 수치는 담당자 확인 필요).",
-     "metric": "held_8q_share",
-     "operator": ">=",
-     "threshold": 0.7,
-     "threshold_high": null,
-     "importance": 4,
-     "value": 0.8233,
-     "check": "PASS",
-     "status": "HOLDS"
-    },
-    {
-     "id": "A5",
-     "label": "운용자산 감소 20% 이내",
-     "statement": "규제 기준 운용자산이 1년 사이 20% 넘게 줄지 않아 강제 매도 위험이 낮다(기준 수치는 담당자 확인 필요).",
+     "label": "운용자산 안정",
+     "statement": "운용 규모가 안정적이어서 규제 기준 운용자산의 1년 감소 폭이 20% 이내에 머문다(기준 수치는 담당자 확인 필요).",
      "metric": "raum_change_pct",
      "operator": ">=",
      "threshold": -0.2,
@@ -95,9 +82,9 @@
      "status": "WEAKENED"
     },
     {
-     "id": "A6",
+     "id": "A5",
      "label": "옵션 미사용",
-     "statement": "옵션을 쓰지 않는 롱온리 운용이며 13F에 옵션 포지션이 없다.",
+     "statement": "운용사는 옵션을 쓰지 않는 롱온리 운용을 한다.",
      "metric": "option_rows",
      "operator": "==",
      "threshold": 0,
@@ -108,9 +95,9 @@
      "status": "BROKEN"
     },
     {
-     "id": "A7",
+     "id": "A6",
      "label": "별도계좌 차입 없음",
-     "statement": "별도 운용 계좌에서 차입(레버리지) 거래를 하지 않는다.",
+     "statement": "운용사는 별도 운용 계좌에서 차입을 통한 레버리지를 쓰지 않는다.",
      "metric": "adv_sma_borrowings",
      "operator": "==",
      "threshold": 0,
@@ -121,9 +108,9 @@
      "status": "BROKEN"
     },
     {
-     "id": "A8",
+     "id": "A7",
      "label": "징계·분쟁 공시 없음",
-     "statement": "IAPD 기준 징계·분쟁 공시에 해당하지 않는 깨끗한 이력을 유지한다.",
+     "statement": "운용사는 규제·법률 이슈가 없는 깨끗한 이력을 유지한다.",
      "metric": "adv_disclosures",
      "operator": "==",
      "threshold": 0,
@@ -134,9 +121,22 @@
      "status": "HOLDS"
     },
     {
-     "id": "A9",
+     "id": "A8",
      "label": "핵심 운용역 유지",
-     "statement": "창업자 시절의 운용 철학이 이어지고 있고 현 핵심 운용역이 교체 없이 운용을 맡고 있다.",
+     "statement": "핵심 운용역이 1년 전과 같이 유지되고 있다.",
+     "metric": "key_person_departures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "운용 철학 연속성",
+     "statement": "창업자 시절의 운용 철학과 종목 선정 원칙이 현재 운용진의 의사결정에도 그대로 이어지고 있다.",
      "metric": "qualitative",
      "operator": "none",
      "threshold": null,
@@ -155,21 +155,21 @@
    },
    "top_signals": [
     {
+     "id": "S2",
+     "headline": "Salesforce 콜옵션이 두 분기 연속 공시됐다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    },
+    {
      "id": "S4",
-     "headline": "최근 4개 분기 회전율이 세 분기 연속 기준을 넘었다",
+     "headline": "최근 4개 분기 회전율이 기준을 넘고 계속 올랐다",
      "direction": "CONTRADICTS",
      "redteam": "UPHOLD",
      "assumption_ids": [
       "A3"
-     ]
-    },
-    {
-     "id": "S2",
-     "headline": "운용사 전체 13F에 옵션 포지션이 두 분기 연속 나타났다",
-     "direction": "CONTRADICTS",
-     "redteam": "UPHOLD",
-     "assumption_ids": [
-      "A6"
      ]
     },
     {
@@ -178,38 +178,38 @@
      "direction": "CONTRADICTS",
      "redteam": "UPHOLD",
      "assumption_ids": [
-      "A7"
+      "A6"
      ]
     },
     {
      "id": "S1",
      "headline": "Mastercard 비중이 매수 없이 한도 수준에 닿았다",
      "direction": "CONTRADICTS",
-     "redteam": "DOWNGRADE",
+     "redteam": "UPHOLD",
      "assumption_ids": [
       "A2"
      ]
     },
     {
      "id": "S6",
-     "headline": "여러 분기 순매도로 13F 주식 보유액이 크게 줄었다",
-     "direction": "CONTRADICTS",
+     "headline": "7개 분기 연속 순매도와 운용자산 감소가 기준에 근접했다",
+     "direction": "UNCERTAIN",
      "redteam": "DOWNGRADE",
      "assumption_ids": [
-      "A5"
+      "A4"
      ]
     }
    ],
    "discarded": 1,
    "redteam": {
-    "DOWNGRADE": 2,
-    "UPHOLD": 4
+    "UPHOLD": 5,
+    "DOWNGRADE": 2
    },
-   "questions": 7,
-   "lookups": 10,
+   "questions": 8,
+   "lookups": 13,
    "lookups_by_agent": {
-    "investigator": 9,
-    "redteam": 1
+    "investigator": 11,
+    "redteam": 2
    },
    "tools_by_name": {
     "search_manager": 1,
@@ -217,17 +217,18 @@
     "list_quarters": 1,
     "evaluate_assumptions": 1,
     "screen_signals": 1,
-    "compare_quarters": 1,
-    "trend": 2,
+    "trend": 1,
+    "adv_brochure": 1,
     "form_adv": 1,
-    "propose_signal": 1
+    "compare_quarters": 3,
+    "propose_signal": 2
    },
    "rejections": 1,
-   "signals_proposed_by_agent": 1,
-   "duration_s": 323.3,
-   "cost_usd": 1.5831,
+   "signals_proposed_by_agent": 2,
+   "duration_s": 217.61,
+   "cost_usd": 1.3155,
    "grounding": {
-    "numbers_checked": 34,
+    "numbers_checked": 35,
     "numbers_unmatched": 0,
     "pass": true,
     "scope": "cited-evidence"
@@ -1297,5 +1298,243 @@
     "scope": "cited-evidence"
    }
   }
- ]
+ ],
+ "repeat": {
+  "n": 6,
+  "recommendations": {
+   "REVIEW": 2,
+   "MAINTAIN": 1,
+   "WATCH": 3
+  },
+  "by_metric": {
+   "max_position_weight": {
+    "metric": "max_position_weight",
+    "labels": [
+     "단일 종목 20% 이하",
+     "단일 발행인 12% 이하",
+     "단일 비중 10% 이하",
+     "단일 비중 15% 이하",
+     "단일 종목 5% 이하"
+    ],
+    "statuses": {
+     "WEAKENED": 1,
+     "HOLDS": 4,
+     "BROKEN": 1
+    },
+    "runs": 6
+   },
+   "turnover_ttm": {
+    "metric": "turnover_ttm",
+    "labels": [
+     "회전율 20% 이하",
+     "회전율 25% 이하",
+     "회전율 15% 이하",
+     "회전율 30% 이하"
+    ],
+    "statuses": {
+     "BROKEN": 2,
+     "WEAKENED": 2,
+     "HOLDS": 2
+    },
+    "runs": 6
+   },
+   "raum_change_pct": {
+    "metric": "raum_change_pct",
+    "labels": [
+     "운용자산 안정",
+     "운용 규모 안정",
+     "운용자산 감소 15% 이내"
+    ],
+    "statuses": {
+     "WEAKENED": 1,
+     "BROKEN": 1,
+     "HOLDS": 4
+    },
+    "runs": 6
+   },
+   "option_rows": {
+    "metric": "option_rows",
+    "labels": [
+     "옵션 미사용",
+     "옵션 미보유"
+    ],
+    "statuses": {
+     "BROKEN": 1,
+     "WEAKENED": 1,
+     "HOLDS": 4
+    },
+    "runs": 6
+   },
+   "adv_sma_borrowings": {
+    "metric": "adv_sma_borrowings",
+    "labels": [
+     "별도계좌 차입 없음",
+     "레버리지 미사용",
+     "별도 계좌 차입 없음"
+    ],
+    "statuses": {
+     "BROKEN": 1,
+     "HOLDS": 5
+    },
+    "runs": 6
+   },
+   "adv_disclosures": {
+    "metric": "adv_disclosures",
+    "labels": [
+     "징계·분쟁 공시 없음"
+    ],
+    "statuses": {
+     "HOLDS": 5,
+     "BROKEN": 1
+    },
+    "runs": 6
+   },
+   "n_equity_positions": {
+    "metric": "n_equity_positions",
+    "labels": [
+     "종목 수 15~25개",
+     "종목 수 20~35개",
+     "종목 수 30~60개",
+     "종목 수 80~130개",
+     "종목 수 150~250개"
+    ],
+    "statuses": {
+     "HOLDS": 4,
+     "WEAKENED": 1
+    },
+    "runs": 5
+   },
+   "qualitative:핵심 운용역 유지": {
+    "metric": "qualitative",
+    "labels": [
+     "핵심 운용역 유지"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 2
+    },
+    "runs": 2
+   },
+   "key_person_departures": {
+    "metric": "key_person_departures",
+    "labels": [
+     "핵심 운용역 유지"
+    ],
+    "statuses": {
+     "HOLDS": 1
+    },
+    "runs": 1
+   },
+   "qualitative:운용 철학 연속성": {
+    "metric": "qualitative",
+    "labels": [
+     "운용 철학 연속성"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "qualitative:성장주 철학 일관": {
+    "metric": "qualitative",
+    "labels": [
+     "성장주 철학 일관"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "qualitative:펀드 레버리지 미사용": {
+    "metric": "qualitative",
+    "labels": [
+     "펀드 레버리지 미사용"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "top10_weight": {
+    "metric": "top10_weight",
+    "labels": [
+     "상위 10종목 70% 이상"
+    ],
+    "statuses": {
+     "HOLDS": 1
+    },
+    "runs": 1
+   },
+   "held_8q_share": {
+    "metric": "held_8q_share",
+    "labels": [
+     "2년 이상 보유 80%"
+    ],
+    "statuses": {
+     "HOLDS": 1
+    },
+    "runs": 1
+   },
+   "qualitative:펀드 차입·공매도 없음": {
+    "metric": "qualitative",
+    "labels": [
+     "펀드 차입·공매도 없음"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "qualitative:창업자 직접 운용": {
+    "metric": "qualitative",
+    "labels": [
+     "창업자 직접 운용"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "qualitative:옵션 매도·차입 미사용": {
+    "metric": "qualitative",
+    "labels": [
+     "옵션 매도·차입 미사용"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "qualitative:운용 인력 연속성": {
+    "metric": "qualitative",
+    "labels": [
+     "운용 인력 연속성"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   },
+   "adv_sma_derivatives": {
+    "metric": "adv_sma_derivatives",
+    "labels": [
+     "별도 계좌 파생 없음"
+    ],
+    "statuses": {
+     "BROKEN": 1
+    },
+    "runs": 1
+   },
+   "qualitative:투자위원회 팀 운용": {
+    "metric": "qualitative",
+    "labels": [
+     "투자위원회 팀 운용"
+    ],
+    "statuses": {
+     "UNVERIFIABLE": 1
+    },
+    "runs": 1
+   }
+  },
+  "note": "실행마다 선정 논리를 새로 분해하므로 가정 번호가 다르다. 같은 지표를 잰 가정끼리 판정을 센다."
+ }
 }

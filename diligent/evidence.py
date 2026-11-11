@@ -15,7 +15,7 @@ TYPES += ("performance", "performance_trend")
 TYPES += ("brochure", "fund_search", "nport")
 # 펀드 모드(diligent/fund_review.py)에서만 나오는 근거: fund_profile: 대상 펀드 개요(N-CEN 투자자문사, 최근 N-PORT 자산 구성,
 # 약속 문구 출처), fund_returns: 펀드의 N-PORT 월간 총수익률과 벤치마크 지수 ETF 의 같은 달 수익률 비교
-FUND_TYPES = ("fund_profile", "fund_returns")
+FUND_TYPES = ("fund_profile", "fund_returns", "fund_performance")  # fund_performance: 수익률·벤치마크 비교와 성과 요인(fund_performance 도구)
 TYPES += FUND_TYPES
 
 

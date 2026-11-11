@@ -1020,14 +1020,15 @@ def code_facts() -> dict:
 
 # ---------------------------------------------------------------- 실행 모으기와 집계
 
-def run_set(sources: list, runs: list[dict]) -> list[dict]:
-    """facts.json 의 실행 묶음 정의 → 실행 요약 목록(중복 제거). 항목: {"run": 번호} | {"case_file": 경로[, "case": 케이스]}"""
+def run_set(sources: list, runs: list[dict], main_id: str | None = None) -> list[dict]:
+    """facts.json 의 실행 묶음 정의 → 실행 요약 목록(중복 제거). 항목: {"run": 번호 | "@headline"} | {"case_file": 경로[, "case": 케이스]}
+    "@headline" 은 주 실행(주 실행을 바꿔도 facts.json 을 고치지 않게)."""
     by_id = {r["id"]: r for r in runs}
     out, seen = [], set()
     for src in sources or []:
         ids = []
         if src.get("run"):
-            ids = [src["run"]]
+            ids = [main_id if src["run"] == "@headline" else src["run"]]
         elif src.get("case_file") and (ROOT / src["case_file"]).exists():
             m = (load_json(ROOT / src["case_file"]).get("runs") or {})
             ids = [c.get("run_id") for k, c in m.items() if c.get("status") == "completed" and (not src.get("case") or k == src["case"])]
@@ -1053,10 +1054,20 @@ def time_cost_range(rs: list[dict]) -> dict | None:
             "duration_min": d[0], "duration_max": d[-1], "cost_min": c[0], "cost_max": c[-1], "run_ids": [r["id"] for r in rs]}
 
 
-def all_runs(main_path: Path, facts: dict) -> list[dict]:
+def all_runs(main_path: Path, facts: dict, mode: str = "auto", also: list[str] | None = None) -> tuple[list[dict], dict]:
+    """실행 기록 모으기. demo_runs/(시연용 고정본)를 먼저 읽는다. 같은 실행 번호는 먼저 읽은 것을 쓴다.
+    mode  auto   주 실행이 demo_runs/ 에 있으면 demo_runs/ 만 읽는다(고정본: runs/ 의 새 실행에 숫자가 흔들리지 않게).
+                 없으면 demo_runs/ 다음에 runs/ 도 읽는다(작업 중).
+          frozen demo_runs/ 만.   live  demo_runs/ 와 runs/ 모두.
+    runs/archive/, runs/v2/ 같은 하위 폴더는 읽지 않는다(미리 보기에는 also 로 폴더를 더한다. 고정본에는 쓰지 않는다)."""
+    demo_dir = ROOT / "demo_runs"
+    demo = sorted(Path(p) for p in glob.glob(str(demo_dir / "*.json")))
+    live = sorted(Path(p) for p in glob.glob(str(ROOT / "runs" / "*.json")))
+    main_in_demo = main_path.resolve().parent == demo_dir.resolve()
+    frozen = mode == "frozen" or (mode == "auto" and main_in_demo)
     seen, out = set(), []
-    paths = [main_path] + sorted(Path(p) for p in glob.glob(str(ROOT / "demo_runs" / "*.json"))) \
-        + sorted(Path(p) for p in glob.glob(str(ROOT / "runs" / "*.json")))
+    extra = [Path(p) for d in (also or []) for p in sorted(glob.glob(str((ROOT / d) / "*.json")))]
+    paths = [main_path] + demo + ([] if frozen else live) + extra
     for p in paths:
         try:
             obj = load_json(p)
@@ -1070,8 +1081,42 @@ def all_runs(main_path: Path, facts: dict) -> list[dict]:
         seen.add(rid)
         s = summarize(obj, facts)
         s["_raw"] = obj
+        s["_file"] = rel(p)
         out.append(s)
-    return out
+    info = {"mode": "frozen" if frozen else "live", "main_in_demo": main_in_demo,
+            "demo_files": len(demo), "live_files": 0 if frozen else len(live),
+            "from_demo": sum(1 for r in out if r["_file"].startswith("demo_runs/")),
+            "from_live": sum(1 for r in out if r["_file"].startswith("runs/") and r["_file"].count("/") == 1),
+            "also": list(also or []), "from_also": len(extra)}
+    return out, info
+
+
+def referenced_run_ids(facts: dict, main_id: str) -> dict[str, list[str]]:
+    """facts.json 과 사례 파일이 가리키는 실행 번호(어디서 가리켰는지와 함께)."""
+    refs: dict[str, list[str]] = {}
+
+    def add(i, where):
+        if i:
+            refs.setdefault(i, []).append(where)
+    for x in facts.get("range_runs") or []:
+        add(x, "facts.range_runs")
+    files = set(facts.get("range_case_files") or [])
+    files |= {facts.get("managers_case_file"), facts.get("pit_case_file")}
+    for src in facts.get("repeat_sources") or []:
+        if src.get("run") and src["run"] != "@headline":
+            add(src["run"], "facts.repeat_sources")
+        if src.get("case_file"):
+            files.add(src["case_file"])
+    for f in sorted(x for x in files if x):
+        if (ROOT / f).exists():
+            try:
+                for k, c in (load_json(ROOT / f).get("runs") or {}).items():
+                    if c.get("status") == "completed":
+                        add(c.get("run_id"), f)
+            except Exception:
+                continue
+    refs.pop(main_id, None)
+    return refs
 
 
 def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
@@ -1130,7 +1175,7 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
     rng_runs = run_set([{"run": main_id}] + [{"run": x} for x in facts.get("range_runs") or []]
                        + [{"case_file": f} for f in facts.get("range_case_files") or []], runs)
     trange = time_cost_range(rng_runs)
-    rep_runs = run_set(facts.get("repeat_sources") or [], runs)
+    rep_runs = run_set(facts.get("repeat_sources") or [], runs, main_id)
     repeat = None
     if rep_runs:
         recs = [r["recommendation"] for r in rep_runs]
@@ -1632,6 +1677,9 @@ def main():
     ap.add_argument("--run", default=None)
     ap.add_argument("--baseline", default=DEFAULT_BASELINE)
     ap.add_argument("--out", default=str(DECK / "data.json"))
+    ap.add_argument("--also", action="append", default=[], help="미리 보기용으로 더 읽을 실행 폴더(예: runs/v2). 고정본 빌드에는 쓰지 않는다")
+    ap.add_argument("--runs", choices=["auto", "frozen", "live"], default="auto",
+                    help="auto: 주 실행이 demo_runs/ 에 있으면 demo_runs/ 만, 아니면 runs/ 도. frozen: demo_runs/ 만. live: 둘 다")
     a = ap.parse_args()
 
     facts = load_json(DECK / "facts.json")
@@ -1642,8 +1690,13 @@ def main():
     if not is_run(main_run):
         raise SystemExit(f"{run_path}: 실행 기록 형식이 아니다")
 
-    runs = all_runs(run_path, facts)
+    runs, runs_info = all_runs(run_path, facts, a.runs, a.also)
+    if a.runs == "frozen" and not runs_info["main_in_demo"]:
+        print(f"warn: --runs frozen 인데 주 실행({rel(run_path)})이 demo_runs/ 밖에 있다", file=sys.stderr)
     main_sum = next(r for r in runs if r["id"] == main_run["result"]["run_id"])
+    loaded = {r["id"] for r in runs}
+    missing_refs = {i: w for i, w in referenced_run_ids(facts, main_sum["id"]).items() if i not in loaded}
+    runs_info["missing_referenced"] = sorted(missing_refs)
     hist = merge_history(main_run, [r["_raw"] for r in runs])
     run = detail(main_run, facts, code, hist)
     facts["kic"]["foreign_share_pct"] = round(100 - float(facts["kic"]["domestic_share_pct"]))
@@ -1655,6 +1708,7 @@ def main():
             "history_runs": hist["sources"],
             "baseline_file": rel(base_path),
             "n_run_files": len(runs),
+            "runs_source": runs_info,
         },
         "run": run,
         "baseline": baseline(base_path),
@@ -1699,6 +1753,17 @@ def main():
     print(f"saved {out}")
     print(f"  주 실행 {r['id']} ({rel(run_path)}) · {r['manager']} · {r['duration_label']} · {r['cost_label']} · 수치 대조 {r['grounding']['label']}")
     print(f"  분기 추이 {r['history']['n_quarters']}개 분기, 출처 실행: {', '.join(hist['sources'])}")
+    if runs_info["also"]:
+        print(f"  미리 보기: {', '.join(runs_info['also'])} 도 읽음(파일 {runs_info['from_also']}개). 제출본은 이 옵션 없이 만든다")
+    if runs_info["mode"] == "frozen":
+        print(f"  실행 출처: demo_runs/ 만(고정본 {runs_info['from_demo']}건, runs/ 는 읽지 않음)")
+    else:
+        print(f"  실행 출처: demo_runs/ {runs_info['from_demo']}건 + runs/ {runs_info['from_live']}건"
+              f"(주 실행이 demo_runs/ 에 없어 작업 중 폴더도 읽음. 고정하려면 주 실행을 demo_runs/ 에서 지정)")
+    if missing_refs:
+        print(f"  warn: 사례 파일·facts 가 가리키는데 읽은 폴더에 없는 실행 {len(missing_refs)}건: "
+              + ", ".join(f"{i}({'/'.join(sorted(set(Path(x).name for x in w)))})" for i, w in sorted(missing_refs.items())),
+              file=sys.stderr)
     missing = [k for k, v in data["exhibits"].items() if not v]
     print(f"  비어 있는 도표 자료(exhibits): {', '.join(missing) or '없음'}")
     if not r["copy"]:

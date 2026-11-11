@@ -222,7 +222,6 @@ def test_wrong_count_is_rejected():
     assert bad(status("A1", "징계·분쟁 공시는 1건이다(E4).", ["E4"])) == ["1"]  # sec_registered=1 은 개수가 아니다
 
 
-@pytest.mark.skipif(not DEMO_RUN.exists(), reason="실데이터 시연 실행 파일 없음")
 def test_reviewer_examples_on_the_saved_real_run():
     r = json.loads(DEMO_RUN.read_text(encoding="utf-8"))["result"]
     ev, asm, mandate = r["evidence"], r["assumptions"], r["input"]["mandate"]
@@ -237,7 +236,6 @@ def test_reviewer_examples_on_the_saved_real_run():
         assert any(u["field"] == f"가정 {aid} 상태 설명" for u in new["unmatched"]), sentence
 
 
-@pytest.mark.skipif(not DEMO_RUN.exists(), reason="실데이터 시연 실행 파일 없음")
 def test_arbitrary_percentages_no_longer_pass():
     # 심사자 실험: 0.1~100.0% 임의 값의 49.2% 가 옛 대조를 통과했다. 인용 근거·지표를 맞추면 거의 통과하지 않는다.
     r = json.loads(DEMO_RUN.read_text(encoding="utf-8"))["result"]
@@ -684,3 +682,163 @@ def test_money_subject_right_before_a_percent_is_its_metric():
     # 실제 실행(852f6a): '(주식 보유액 대비)'는 분모라서 대상이 아니다
     assert v2_status("A2", "상위 10종목 비중(주식 보유액 대비)은 87.9%다(E7).", ["E7"])["pass"]
     assert bad(v2_status("A2", "상위 10종목 비중(주식 보유액 대비)은 57.5%다(E7, E23).", ["E7", "E23"])) == ["57.5%"]
+
+
+PERFORMANCE = {"id": "E60", "type": "performance", "data": {
+    "period_old": "2026-03-31", "period_new": "2026-06-30", "measure": "보유 종목 기준 분기 수익률(추정)",
+    "covered_return_pct": 0.0523, "covered_weight": 0.921, "contribution_total_pp": 0.0481, "positions_covered": 18,
+    "n_issuers_covered": 17, "excluded": {"new_positions": 1, "new_weight": 0.022},
+    "top_contributors": [{"issuer": "MASTERCARD INCORPORATED", "ticker": "MA", "sector": "Financials", "weight_old": 0.1864,
+                          "return_pct": 0.1234, "contribution_pp": 0.023}],
+    "sectors": [{"sector": "Financials", "weight_old": 0.352, "weight_new": 0.383, "weight_change_pp": 0.031,
+                 "covered_weight": 0.35, "return_pct": 0.071, "contribution_pp": 0.025}],
+    "sector_drift_pct": 0.045, "benchmark": {"name": "S&P 500", "return_pct": 0.031, "excess_return_pct": 0.0213}}}
+
+
+@pytest.mark.parametrize("text,bad_numbers", [
+    ("보유 종목 기준 분기 수익률(추정)은 5.2%로 벤치마크 3.1%를 2.1%p 웃돌았다(E60).", []),  # 벤치마크와의 비교는 기준 자리가 아니다
+    ("커버리지는 92.1%다(E60).", []),
+    ("계산에 들어간 종목 비중은 92.1%다(E60).", []),
+    ("계산에 들어간 종목은 보유액의 92.1%다(E60).", []),
+    ("기여도 1위는 Mastercard로 수익률 12.3%, 기여도 2.3%p다(E60).", []),
+    ("금융 업종 비중은 35.2%에서 38.3%로 3.1%p 늘었다(E60).", []),
+    ("커버리지는 82.1%다(E60).", ["82.1%"]),
+    ("Mastercard 비중은 92.1%다(E60).", ["92.1%"]),  # 계산에 들어간 비중을 한 종목의 비중 자리에
+    ("보유 종목 기준 분기 수익률(추정)은 5.2%로 벤치마크 3.5%를 웃돌았다(E60).", ["3.5%"]),
+])
+def test_performance_wording(text, bad_numbers):
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.", "summary": "요약이다(E7)."},
+         "assumption_status": [{"assumption_id": "A9", "status": "HOLDS", "summary": text, "evidence_ids": ["E60"]}],
+         "top_signals": [], "discarded": [], "changes_since_last": [], "ddq_questions": []}
+    assert bad(check_brief_scoped(b, EVIDENCE + [PERFORMANCE], V2_ASSUMPTIONS, MANDATE)) == bad_numbers
+
+
+@pytest.mark.parametrize("text,ids,bad_numbers", [
+    # 실제 실행(6c5272): '범위'가 붙어도 두 끝이 모두 인용 근거의 측정값이면 기준값이 아니라 측정 범위다
+    ("보유 종목 수는 8개 분기 동안 18~19개 범위를 지켰다(E21).", ["E21"], []),
+    ("보유 종목 수는 19개로 범위 15~19개 안이다(E8, E21).", ["E8", "E21"], ["19"]),  # 기준 범위(15~25)의 끝을 바꾼 경우는 그대로 잡는다
+])
+def test_live_measured_range_case(text, ids, bad_numbers):
+    assert bad(v2_status("A1", text, ids)) == bad_numbers
+
+
+@pytest.mark.parametrize("text,bad_numbers", [
+    # 실제 실행(a5206d): 숫자 뒤의 '1년 이상 보유'가 그 %의 지표다('1'에서 끊지 않는다)
+    ("지금 보유액의 95.2%가 1년 이상 보유 종목이다(E19).", []),
+    ("지금 보유액의 82.3%가 1년 이상 보유 종목이다(E19).", ["82.3%"]),
+])
+def test_live_post_label_case(text, bad_numbers):
+    assert bad(new_status("A6", text, ["E19"])) == bad_numbers
+
+
+@pytest.mark.parametrize("text,bad_numbers", [
+    # 실제 실행(47dca1·cbe127): '순매도(…)로', '순매도(…) 속에'는 원인·배경이고 %는 보유액의 변화율이다
+    ("13F 주식 보유액이 순매도(자금 유출 가능성)로 57.5% 줄었다(E23).", []),
+    ("13F 주식 보유액은 순매도(자금 유출 가능성) 속에 57.5% 줄었다(E23).", []),
+    ("13F 주식 보유액은 순매도(자금 유출 가능성) 속에 64.0% 줄었다(E23).", ["64.0%"]),
+])
+def test_flow_word_as_cause_is_not_the_metric(text, bad_numbers):
+    assert bad(v2_status("A4", text, ["E23"])) == bad_numbers
+
+
+# 실제 실행(852f6a·70da5a)의 첫 제출에서 반려된 문장
+THEME_EVIDENCE = [
+    {"id": "E5", "type": "nport", "data": {"asset_mix": {"level3_share": 0.027}}},
+    {"id": "E6", "type": "nport", "data": {"asset_mix": {"level3_share": 0.031}}},
+    {"id": "E15", "type": "position", "data": {"issuer": "SPACE EXPLORATION TECHNOLOGIES CORP", "status": "new",
+                                               "shares_new": 2502000, "value_new_usd": 270000000, "price_effect_usd": 0,
+                                               "trade_effect_usd": 270000000}},
+    {"id": "E22", "type": "trend", "data": {"rows": [
+        {"period": "2024-12-31", "max_position_weight": 0.1687, "max_position_issuer": "MASTERCARD INCORPORATED"},
+        {"period": "2026-06-30", "max_position_weight": 0.2001, "max_position_issuer": "MASTERCARD INCORPORATED"}]}},
+]
+THEME_ASSUMPTIONS = [
+    {"id": "A1", "label": "주제 관련 주식 65% 이상", "statement": "주제 관련 주식이 순자산의 65% 이상이다.",
+     "metric": "qualitative", "operator": "none", "threshold": None, "threshold_high": None},
+    {"id": "A2", "label": "최대 비중 20% 이하", "statement": "단일 종목 최대 비중이 한도 20% 이하다.",
+     "metric": "max_position_weight", "operator": "<=", "threshold": 0.2, "threshold_high": None},
+]
+
+
+def theme_status(aid, text, ids):
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.", "summary": "요약이다."},
+         "assumption_status": [{"assumption_id": aid, "status": "HOLDS", "summary": text, "evidence_ids": ids}],
+         "top_signals": [], "discarded": [], "changes_since_last": [], "ddq_questions": []}
+    return check_brief_scoped(b, THEME_EVIDENCE, THEME_ASSUMPTIONS, {})
+
+
+@pytest.mark.parametrize("aid,text,ids,bad_numbers", [
+    ("A1", "공정가치 3단계 자산 비중이 2.7%에서 3.1%로 올랐다(E5, E6).", ["E5", "E6"], []),   # '3단계'는 용어
+    ("A1", "공정가치 3단계 자산 비중이 2.7%에서 3.1%로 올랐다(E6).", ["E6"], ["2.7%"]),      # E5 를 인용하지 않으면 반려(참 오류)
+    ("A1", "반대 측은 12개 공시 분기 추이로 추세임을 확인했다(E5).", ["E5"], []),
+    ("A1", "주제 관련 주식이 순자산의 65% 이상인지는 공개 자료로 잴 수 없다(E5).", ["E5"], []),  # 가정 문장의 수치
+    ("A1", "한 종목으로 65% 합계를 확인할 수는 없다(E5).", ["E5"], []),
+    ("A1", "주제 관련 주식이 순자산의 75% 이상인지는 공개 자료로 잴 수 없다(E5).", ["E5"], ["75%"]),
+    ("A2", "기술주 비중은 20%다(E15).", ["E15"], ["20%"]),  # 기준 수치가 있는 가정의 문장 수치(20%)는 측정값 자리에서 받지 않는다
+    ("A1", "새로 편입한 SpaceX는 250.2만 주, 2.7억 달러어치로 주가 효과 없이 모두 매매 효과다(E15).", ["E15"], []),
+    ("A2", "Mastercard는 매수 없이 오른 비중이지만, 2024년 말 16.9%부터 집중도가 커지는 흐름이다(E22).", ["E22"], []),
+    ("A2", "순매도 국면에서 2024년 말 16.9%부터 집중도가 꾸준히 커지고 있다(E22).", ["E22"], []),
+    ("A2", "순매도 국면에서 2024년 말 18.9%부터 집중도가 꾸준히 커지고 있다(E22).", ["E22"], ["18.9%"]),
+])
+def test_live_first_submission_cases(aid, text, ids, bad_numbers):
+    assert bad(theme_status(aid, text, ids)) == bad_numbers
+
+
+@pytest.mark.parametrize("text,ids,bad_numbers", [
+    # N-PORT 펀드 자금 흐름은 13F 매매 효과·운용자산과 다른 값이다(v2 주입 실험에서 본 놓침)
+    ("매매 효과는 -10.1억 달러다(E7, E50).", ["E7", "E50"], []),
+    ("매매 효과는 -8.5억 달러다(E7, E50).", ["E7", "E50"], ["-8.5억"]),        # 펀드 순유출(판매 − 환매) 값
+    ("Akre Focus Fund 순유출은 8.5억 달러다(E50).", ["E50"], []),
+    ("펀드 순자산은 126.9억 달러다(E50).", ["E50"], []),
+    ("Akre Focus Fund도 2024년 2~4분기 순유출이었다(E50).", ["E50"], []),       # '2~4분기'는 날짜
+])
+def test_fund_flows_are_their_own_metric(text, ids, bad_numbers):
+    assert bad(v2_status("A4", text, ids)) == bad_numbers
+
+
+def test_raum_change_holding_age_and_other_managers_wording():
+    assert new_status("A8", "규제 기준 운용자산 1년 변화율은 -2.7%다(E20, E23).", ["E20", "E23"])["pass"]
+    assert bad(new_status("A8", "규제 기준 운용자산 1년 변화율은 -57.5%다(E20, E23).", ["E20", "E23"])) == ["-57.5%"]
+    assert new_status("A6", "현재 주식 보유액의 82.3%가 8개 분기 전부터 빠짐없이 보유한 종목이다(E19).", ["E19"])["pass"]
+    assert bad(new_status("A6", "현재 주식 보유액의 95.2%가 8개 분기 전부터 빠짐없이 보유한 종목이다(E19).",
+                          ["E19"])) == ["95.2%"]  # 1년 이상 보유 비중 값
+    cover = {"id": "E70", "type": "filing", "data": {"rows": 18, "other_managers_count": 1}}
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.", "summary": "요약이다."},
+         "assumption_status": [], "top_signals": [], "changes_since_last": [], "ddq_questions": [],
+         "discarded": [{"signal_id": "S2", "reason": "13F 표지에 투자 재량을 공유하는 다른 운용사 1곳이 함께 적혔다(E70)."}]}
+    assert check_brief_scoped(b, EVIDENCE + [cover], ASSUMPTIONS, MANDATE)["pass"]
+    b["discarded"][0]["reason"] = "13F 표지에 투자 재량을 공유하는 다른 운용사 18곳이 함께 적혔다(E70)."
+    assert bad(check_brief_scoped(b, EVIDENCE + [cover], ASSUMPTIONS, MANDATE)) == ["18"]  # 보유 종목 행 수
+
+
+def test_older_live_first_submission_cases():
+    # 80c727: 제목처럼 조사 없이 쓴 '13F 보유액 57.5% 감소'도 보유액의 변화율이다
+    assert v2_status("A4", "순매도 지속, 13F 보유액 57.5% 감소(E23).", ["E23"])["pass"]
+    # cb1f79: 옵션 가정 항목에서 '비중'만 적으면 옵션 비중(기초자산 기준)이다
+    assert status("A5", "옵션 미사용은 가이드라인과 직결되는 가정이다. 비중은 0.3%로 작지만 반증 조건이다(E7).", ["E7"])["pass"]
+    assert bad(status("A5", "옵션 미사용은 가이드라인과 직결되는 가정이다. 비중은 20.0%로 작지 않다(E7).", ["E7"])) == ["20.0%"]
+    # b57948: '계좌 245개 기준이어서'는 셈의 바탕이지 기준값이 아니다
+    assert new_status("A7", "이 답은 운용사 전체 일임 계좌 245개 기준이어서 위탁 계좌 해당 여부는 알 수 없다(E20).", ["E20"])["pass"]
+    assert bad(new_status("A7", "이 답은 운용사 전체 일임 계좌 300개 기준이어서 위탁 계좌 해당 여부는 알 수 없다(E20).",
+                          ["E20"])) == ["300"]
+    # 9e8266·74364b: 쉼표로 묶은 수의 소수부('4,665.6억')
+    adv = {"id": "E11", "type": "adv", "data": {"raum_total_usd": 466563043063,
+                                               "raum_change": {"change_pct": 0.1656, "from_usd": 400289337103}}}
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.", "summary": "요약이다."},
+         "assumption_status": [{"assumption_id": "A1", "status": "HOLDS", "evidence_ids": ["E11"],
+                                "summary": "규제 기준 운용자산은 1년 전 공개값보다 16.6% 늘어 4,665.6억 달러다(E11)."}],
+         "top_signals": [], "discarded": [], "changes_since_last": [], "ddq_questions": []}
+    assert check_brief_scoped(b, EVIDENCE + [adv], ASSUMPTIONS, MANDATE)["pass"]
+    b["assumption_status"][0]["summary"] = "규제 기준 운용자산은 466.6억 달러다(E11)."
+    assert bad(check_brief_scoped(b, EVIDENCE + [adv], ASSUMPTIONS, MANDATE)) == ["466.6억"]
+
+
+def test_coverage_written_as_capture_weight():
+    # test_performance 에서 본 문장: '포착 비중'도 커버리지(계산에 들어간 보유 비중)다
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.", "summary": "요약이다."},
+         "assumption_status": [{"assumption_id": "A9", "status": "HOLDS", "evidence_ids": ["E60"],
+                                "summary": "보유 종목 기준 분기 수익률(추정)은 5.2%이고 포착 비중은 92.1%다(E60)."}],
+         "top_signals": [], "discarded": [], "changes_since_last": [], "ddq_questions": []}
+    assert check_brief_scoped(b, EVIDENCE + [PERFORMANCE], V2_ASSUMPTIONS, MANDATE)["pass"]
+    b["assumption_status"][0]["summary"] = "보유 종목 기준 분기 수익률(추정)은 5.2%이고 포착 비중은 20.0%다(E7, E60)."
+    assert bad(check_brief_scoped(b, EVIDENCE + [PERFORMANCE], V2_ASSUMPTIONS, MANDATE)) == ["20.0%"]

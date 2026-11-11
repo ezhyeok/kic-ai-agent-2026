@@ -125,6 +125,18 @@
    "name": "python-pptx",
    "license": "MIT",
    "used_for": "기획서 양식 채우기"
+  },
+  {
+   "name": "python-docx",
+   "license": "MIT",
+   "url": "https://github.com/python-openxml/python-docx",
+   "used_for": "점검 메모 Word 내려받기(diligent/report.py)"
+  },
+  {
+   "name": "openpyxl",
+   "license": "MIT",
+   "url": "https://openpyxl.readthedocs.io",
+   "used_for": "점검 결과 Excel 내려받기(diligent/report.py)"
   }
  ],
  "data": [
@@ -137,6 +149,13 @@
    "name": "SEC IAPD / Form ADV (월별 공식 자료 포함)",
    "license": "미국 정부 공공 정보",
    "used_for": "등록·징계 공시·규제 기준 운용자산"
+  },
+  {
+   "name": "OpenFIGI 매핑 API",
+   "owner": "Bloomberg",
+   "license": "FIGI 식별자는 퍼블릭 도메인(OpenFIGI 이용 약관, 2026-11-11 확인). 상표는 보증·제휴를 암시하지 않게만 사용",
+   "url": "https://www.openfigi.com/docs/terms-of-service",
+   "used_for": "CUSIP → 종목코드 변환(업종 분류, 보유 종목 기준 성과). CUSIP만 보낸다"
   }
  ]
 }

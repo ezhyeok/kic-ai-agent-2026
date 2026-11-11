@@ -6,10 +6,11 @@ import { BulletBar, BarSeries, SplitBar, WeightBar } from '../charts.js';
 import {
   EVIDENCE_TYPES, CHECK_STATUS, ASSUMPTION_STATUS, METRICS, optionKind, metricShort,
   ADV_CLIENT_TYPES, ADV_ITEM11, ADV_OWNERSHIP, ADV_OWNERSHIP_F_HELP, ADV_ENTITY, advFilingTypeWord, FILING_REPORT_TYPES, AMENDMENT_TYPES, COMPOSITION_ROLES,
+  NPORT_TYPE_LABELS,
 } from '../labels.js';
 import {
-  num, pct, pp, usd, usdExact, quarter, quarterShort, quarterRange, dateTime, dateOnly, metricValue, measureTexts, criterionText,
-  issuerName, issuerFull, isNum, DASH,
+  num, pct, pp, usd, usdExact, dateTime, dateOnly, metricValue, measureTexts, criterionText,
+  issuerName, issuerFull, isNum, DASH, periodLabel, periodShort, periodRange, periodEnd,
 } from '../format.js';
 import { evidenceType } from '../model.js';
 import { plain } from '../rich.js';
@@ -18,10 +19,25 @@ import { plain } from '../rich.js';
 
 const typeKey = e => String(e?.type || evidenceType(e) || 'other');                     // 서버가 준 종류 그대로(모르는 종류일 수 있다)
 const typeOf = e => (EVIDENCE_TYPES[typeKey(e)] ? typeKey(e) : 'other');                // 이름을 아는 종류, 모르면 '근거 자료'
-const typeDef = e => EVIDENCE_TYPES[typeOf(e)] || { label: '근거 자료', source: '' };
+/** 펀드 모드: 같은 종류(filing, quarter_list)를 N-PORT 자료로 채운 근거 */
+const isNport = e => {
+  const d = e?.data || {};
+  return /^NPORT/i.test(d.form || '') || /N-PORT/.test(`${d.deadline_rule || ''} ${e?.title || ''}`) || objs(d.quarters).some(q => /^NPORT/i.test(q.form || ''));
+};
+const typeDef = e => (isNport(e) && NPORT_TYPE_LABELS[typeOf(e)] ? { ...EVIDENCE_TYPES[typeOf(e)], ...NPORT_TYPE_LABELS[typeOf(e)] }
+  : EVIDENCE_TYPES[typeOf(e)] || { label: '근거 자료', source: '' });
 const isHttp = u => /^https?:\/\//i.test(u || '');
 const usdS = v => usd(v, { signed: true });
 const bare = s => String(s).replace(/\s*달러$/, '');                 // 단위를 표 머리로 올릴 때
+/** 표의 금액 칸: 1만 달러 이상은 "9.04억"·"2,462만"(머리에 '달러'), 그보다 작으면 "2,462달러"·"−14달러"·"0달러"(단위를 칸에 직접).
+ *  같은 열의 다른 칸이 만·억으로 적혀 있어도 작은 값이 단위 없는 숫자로 보이지 않게 한다. signed 면 양수에 '+'. */
+function moneyCell(v, { signed = false } = {}) {
+  if (!isNum(v)) return DASH;
+  const a = Math.abs(v);
+  if (a >= 1e4) return bare(usd(v, { signed }));
+  const sign = v < 0 ? '−' : signed && v > 0 ? '+' : '';
+  return `${a === 0 ? '' : sign}${num(a, Number.isInteger(Math.round(a * 100) / 100) ? 0 : 2)}달러`;
+}
 const cnt = (v, unit = '개') => (isNum(v) ? `${num(v)}${unit}` : DASH);
 const signedCnt = (v, unit = '개') => (!isNum(v) ? DASH : `${v < 0 ? '−' : '+'}${num(Math.abs(v))}${unit}`);
 const list = v => (Array.isArray(v) ? v : []);
@@ -41,8 +57,8 @@ function lagDays(period, filed) {
 
 /** 제출 기한 대비: −1 → "기한 1일 전", 0 → "기한 당일", 3 → "기한 3일 지연" */
 const deadlineWord = d => (!isNum(d) ? DASH : d > 0 ? `기한 ${num(d)}일 지연` : d === 0 ? '기한 당일' : `기한 ${num(-d)}일 전`);
-/** "2025-06-30" → "2025년 2분기말" */
-const quarterEnd = p => (/^\d{4}-\d{2}/.test(p || '') ? `${quarter(p)}말` : DASH);
+/** "2025-06-30" → "2025년 2분기말"(N-PORT 회계 분기말은 "2025년 7월말") */
+const quarterEnd = periodEnd;
 /** "1999-12" → "1999년 12월" */
 const monthText = s => { const x = /^(\d{4})-(\d{2})/.exec(s || ''); return x ? `${x[1]}년 ${Number(x[2])}월` : ''; };
 /** 억 달러 축(막대 값 표기) */
@@ -62,7 +78,7 @@ function periodsOf(e, m) {
   return found && found.length >= 2 ? [found[0], found[1]] : null;
 }
 
-const rangeOf = (e, m) => { const p = periodsOf(e, m); return p ? quarterRange(p[0], p[1]) : ''; };
+const rangeOf = (e, m) => { const p = periodsOf(e, m); return p ? periodRange(p[0], p[1]) : ''; };
 
 /** 사람이 읽는 근거 제목 (종류별 규칙은 아래 EXHIBITS 표) */
 export function evidenceTitle(e, m) {
@@ -269,9 +285,14 @@ function QuartersBody({ e, compact }) {
   if (!all.length) return html`<${Quiet}>제출 이력이 없습니다.<//>`;
   const s = filingStats(all, 12);
   const n = s.recent.length;
+  const np = isNport(e);                                       // 펀드 모드: N-PORT 공시(회계 분기말 + 60일)
+  const unit = np ? '번의 공시' : '개 분기';
   const rule = s.byDeadline ? '제출 기한' : '기한(분기말 후 45일)';
-  const lead = `최근 ${n}개 분기 ${s.late ? `중 ${s.late}개 분기가 ${rule}을 넘겨 제출됐고` : n > 1 ? `모두 ${rule} 안에 제출됐고` : `${rule} 안에 제출됐고`}, `
-    + (s.amended ? `정정 공시는 ${s.amended}개 분기에 있었습니다.` : '정정 공시는 없었습니다.');
+  const lead = `최근 ${n}${unit} ${s.late ? `중 ${s.late}${np ? '번' : '개 분기'}이 ${rule}을 넘겨 제출됐고` : n > 1 ? `모두 ${rule} 안에 제출됐고` : `${rule} 안에 제출됐고`}, `
+    + (s.amended ? `정정 공시는 ${s.amended}${np ? '번' : '개 분기'} 있었습니다.` : '정정 공시는 없었습니다.');
+  const ruleText = np ? (e.data?.deadline_rule ? `제출 기한은 ${String(e.data.deadline_rule).replace(/,\s*/, '이고, 그날이 ').replace(/이면 다음 영업일$/, '이면 다음 영업일')}입니다.` : '')
+    : '제출 기한은 분기말 후 45일이고, 그날이 주말·미국 연방 공휴일이면 다음 영업일입니다.';
+  const hasNav = np && all.some(q => isNum(q.net_assets_usd));
   const amendChip = q => {
     const types = objs(q.amendment_types), ids = list(q.amendments), k = Math.max(types.length, ids.length);
     if (!k) return html`<span class="faint">없음</span>`;
@@ -282,26 +303,27 @@ function QuartersBody({ e, compact }) {
     return html`<${Chip} tone="warn" class="evb-tag" title=${tip}>${one}<//>`;
   };
   return html`
-    <p class="evb-lead">${lead}${s.byDeadline && html` <span class="evb-lead-sub">제출 기한은 분기말 후 45일이고, 그날이 주말·미국 연방 공휴일이면 다음 영업일입니다.</span>`}</p>
+    <p class="evb-lead">${lead}${s.byDeadline && ruleText && html` <span class="evb-lead-sub">${ruleText}</span>`}</p>
     <div class="evb-table table-wrap">
       <table class="table table-compact evb-quarters">
-        <thead><tr><th>분기</th><th>제출일</th><th class="r">${s.byDeadline ? '기한 대비' : '분기말 후 경과'}</th><th>정정 공시</th></tr></thead>
+        <thead><tr><th>${np ? '보고 기준일' : '분기'}</th><th>제출일</th><th class="r">${s.byDeadline ? '기한 대비' : '분기말 후 경과'}</th>${hasNav && html`<th class="r evb-wide-only">순자산</th>`}<th>정정 공시</th></tr></thead>
         <tbody>${all.slice(0, limit).map(q => {
           const late = isLate(q);
           const byDeadline = isNum(q.days_past_deadline);
           return html`<tr key=${q.period} title=${q.accession ? `접수 번호 ${q.accession}` : undefined}>
-            <td class="evb-q num"><span class="evb-q-long">${quarter(q.period)}</span><span class="evb-q-short" title=${quarter(q.period)}>${quarterShort(q.period)}</span></td>
+            <td class="evb-q num"><span class="evb-q-long">${periodLabel(q.period)}</span><span class="evb-q-short" title=${periodLabel(q.period)}>${periodShort(q.period)}</span></td>
             <td class="num nowrap">${q.filing_date || html`<span class="faint">제출 없음</span>`}${q.notice_filing && html`<${Chip} tone="neutral" outline class="evb-tag" title="보유내역 없이 다른 운용사 보고서에 포함됐다고 알리는 통지(13F-NT)">통지 제출<//>`}
               ${byDeadline && q.deadline && html`<div class="evb-cell-sub">기한 ${q.deadline}</div>`}</td>
             <td class="r">${byDeadline
               ? html`<span class=${cx('evb-lag', late && 'is-late')} title=${q.deadline_status || undefined}>${late && html`<span class="evb-lag-flag">지연</span>`}${q.days_past_deadline > 0 ? `${num(q.days_past_deadline)}일 늦음` : q.days_past_deadline === 0 ? '당일' : `${num(-q.days_past_deadline)}일 전`}</span>`
               : isNum(q.filing_lag_days) ? html`<span class=${cx('evb-lag', late && 'is-late')}>${late && html`<span class="evb-lag-flag"><span class="evb-wide-only">기한 </span>초과</span>`}${num(q.filing_lag_days)}일</span>` : DASH}</td>
+            ${hasNav && html`<td class="r num evb-wide-only" title=${usdExact(q.net_assets_usd)}>${moneyCell(q.net_assets_usd)}</td>`}
             <td>${amendChip(q)}</td>
           </tr>`;
         })}</tbody>
       </table>
     </div>
-    ${toggle(`전체 ${num(all.length)}개 분기 보기`, `최근 ${Math.min(first, all.length)}개 분기만 보기`)}`;
+    ${toggle(np ? `전체 ${num(all.length)}번의 공시 보기` : `전체 ${num(all.length)}개 분기 보기`, np ? `최근 ${Math.min(first, all.length)}번만 보기` : `최근 ${Math.min(first, all.length)}개 분기만 보기`)}`;
 }
 
 /* ───────────────────────── 13F 공시 원문 ───────────────────────── */
@@ -317,7 +339,7 @@ function HoldingsTable({ rows, unit = '종목' }) {
       <tbody>${rows.slice(0, limit).map((r, i) => html`<tr key=${(r.cusip || r.issuer_code || r.issuer) + i}>
         <td><${Issuer} row=${r} />${list(r.cusips).length > 1 && html` <${Chip} tone="neutral" outline class="evb-tag" title=${`종목코드 ${list(r.cusips).join(', ')}를 합산했습니다`}>주식 종류 ${list(r.cusips).length}개 합산<//>`}</td>
         <td class="r evb-weight"><${WeightBar} value=${r.weight} max=${max} tone="neutral" /><span>${pct(r.weight)}</span></td>
-        <td class="r" title=${usdExact(r.value_usd)}>${bare(usd(r.value_usd))}</td>
+        <td class="r" title=${usdExact(r.value_usd)}>${moneyCell(r.value_usd)}</td>
         ${hasShares && html`<td class="r evb-wide-only">${num(r.shares)}</td>`}
       </tr>`)}</tbody></table></div>
     ${toggle(`상위 ${num(rows.length)}개 모두 보기`, '상위 10개만 보기')}`;
@@ -359,7 +381,13 @@ function filingChecks(d, display) {
   if (isNum(d.days_past_deadline)) {
     out.push({ key: 'deadline', label: '제출 기한', state: d.days_past_deadline > 0 ? 'warn' : 'ok',
       value: d.deadline_status || deadlineWord(d.days_past_deadline),
-      sub: [d.deadline && `기한 ${d.deadline}`, d.original_filing_date && d.original_filing_date !== d.filing_date && `원본 제출 ${d.original_filing_date}`].filter(Boolean).join(' · ') || null });
+      sub: [d.deadline && `기한 ${d.deadline}`, d.deadline_rule && `${String(d.deadline_rule).replace(/\s*\(N-PORT\)/, '')}`,
+        d.original_filing_date && d.original_filing_date !== d.filing_date && `원본 제출 ${d.original_filing_date}`].filter(Boolean).join(' · ') || null });
+  }
+  if (d.reconciled == null && isNum(d.net_assets_usd) && d.net_assets_usd > 0 && isNum(d.value_parsed_usd ?? d.total_reported_value_usd)) {
+    const v = d.value_parsed_usd ?? d.total_reported_value_usd, ratio = v / d.net_assets_usd;          // N-PORT: 표지 대신 순자산과 견준다
+    out.push({ key: 'nav', label: '순자산 대조', state: Math.abs(ratio - 1) <= 0.05 ? 'ok' : 'note',
+      value: `보유 종목 평가액이 순자산의 ${pct(ratio)}`, sub: `평가액 합계 ${usd(v)} · 순자산 ${usd(d.net_assets_usd)}` });
   }
   if (d.reconciled === true || d.reconciled === false) {
     const ok = d.reconciled;
@@ -379,7 +407,7 @@ function filingChecks(d, display) {
   }
   if (d.value_unit_note) {
     out.push({ key: 'unit', label: '금액 단위', state: /판단 보류|의심|주의|다를 수/.test(d.value_unit_note) ? 'note' : 'ok',
-      value: String(d.value_unit_note).replace(/^금액 단위\s*/, '') });
+      value: /N-PORT/.test(d.value_unit_note) ? '달러(N-PORT 보고 단위)' : String(d.value_unit_note).replace(/^금액 단위\s*/, '').replace(/\s*\([A-Za-z]+\)/g, '') });
   }
   if (isNum(d.excluded_rows) && d.excluded_rows > 0) {
     out.push({ key: 'excl', label: '계산에서 뺀 행', state: 'note',
@@ -423,16 +451,42 @@ function HoldingsSection({ display }) {
   <//>`;
 }
 
+const MIX_KEYS = [['equity_share', '주식'], ['registered_fund_share', '다른 펀드·ETF'], ['cash_like_share', '현금성 자산'], ['debt_share', '채권'],
+  ['structured_note_share', '구조화 채권'], ['derivative_net_share', '파생상품(순평가)'], ['other_share', '그 밖의 자산']];
+/** 자산 구성(N-PORT 보고 기준일, 순자산 대비) */
+function AssetMix({ mix, title = '자산 구성', note }) {
+  if (!mix || typeof mix !== 'object') return null;
+  const rows = MIX_KEYS.map(([k, label]) => ({ k, label, v: mix[k] })).filter(r => isNum(r.v) && Math.abs(r.v) > 0).sort((a, b) => b.v - a.v);
+  if (!rows.length) return null;
+  const max = Math.max(...rows.map(r => Math.abs(r.v)), 0.0001);
+  const risk = [
+    isNum(mix.derivative_positions) && { k: '파생상품 포지션', v: mix.derivative_positions > 0 ? `${num(mix.derivative_positions)}건` : '없음', warn: mix.derivative_positions > 0 },
+    isNum(mix.level3_share) && { k: '공정가치 3단계 자산', v: pct(mix.level3_share), warn: mix.level3_share >= 0.05, tip: METRICS.fund_level3_share?.help },
+    isNum(mix.restricted_share) && mix.restricted_share > 0 && { k: '처분 제한 자산', v: pct(mix.restricted_share) },
+    isNum(mix.securities_on_loan_rows) && mix.securities_on_loan_rows > 0 && { k: '대여 중인 증권', v: `${num(mix.securities_on_loan_rows)}행` },
+    isNum(mix.negative_value_rows) && mix.negative_value_rows > 0 && { k: '평가액이 음수인 행', v: `${num(mix.negative_value_rows)}행` },
+  ].filter(Boolean);
+  return html`<${Sec} title=${title} note=${note || '순자산 대비'}>
+    <div class="evb-panel evb-mix">
+      <ul class="evb-mix-rows">${rows.map(r => html`<li key=${r.k}><span class="evb-mix-name">${r.label}</span>
+        <${WeightBar} value=${Math.abs(r.v)} max=${max} tone="neutral" /><b class="num">${pct(r.v)}</b></li>`)}</ul>
+      ${risk.length > 0 && html`<dl class="evb-mix-risk">${risk.map(x => html`<div key=${x.k} title=${x.tip}><dt>${x.k}</dt><dd class=${cx('num', x.warn && 'evb-warn')}>${x.v}</dd></div>`)}</dl>`}
+    </div>
+  <//>`;
+}
+
 function FilingBody({ e, m, compact }) {
   const d = e.data || {};
   const lag = lagDays(d.period, d.filing_date);
   const accession = d.accession || (/\d{10}-\d{2}-\d{6}/.exec(`${e.title || ''} ${e.url || ''}`) || [])[0];
   const holdings = objs(e.display?.top_holdings), options = objs(e.display?.options);
   const late = isLate(isNum(d.days_past_deadline) ? d : { filing_lag_days: lag });
+  const np = isNport(e);
   return html`
     <div class="evb-doc">
       <dl class="kv evb-kv">
-        <dt>기준 분기</dt><dd class="num">${d.period ? html`${quarter(d.period)} <span class="faint">${d.period} 기준</span>` : DASH}</dd>
+        <dt>${np ? '보고 기준일' : '기준 분기'}</dt><dd class="num">${d.period ? html`${periodLabel(d.period)} <span class="faint">${d.period} 기준</span>` : DASH}</dd>
+        ${np && isNum(d.net_assets_usd) && html`<dt>순자산</dt><dd class="num" title=${usdExact(d.net_assets_usd)}>${usd(d.net_assets_usd)}</dd>`}
         <dt>제출일</dt><dd class="num">${d.filing_date || DASH}${isNum(d.days_past_deadline)
           ? html` <span class=${late ? 'evb-warn' : 'faint'}>${d.deadline_status || deadlineWord(d.days_past_deadline)}</span>`
           : isNum(lag) && html` <span class=${lag > 45 ? 'evb-warn' : 'faint'}>분기말 후 ${num(lag)}일${lag > 45 ? ' · 기한(45일) 초과' : ''}</span>`}</dd>
@@ -446,6 +500,7 @@ function FilingBody({ e, m, compact }) {
         : e.synthetic ? html`<div class="evb-doc-foot"><span>개발용 가상 데이터라 SEC 원문이 없습니다.</span></div>` : null}
     </div>
     ${!compact && html`<${FilingQuality} d=${d} display=${e.display} />`}
+    ${!compact && np && html`<${AssetMix} mix=${d.asset_mix} />`}
     ${!compact && html`<${HoldingsSection} display=${e.display} />`}
     ${options.length > 0 && !compact && html`<${Sec} title="옵션 포지션" note="금액은 기초자산 기준"><${OptionsTable} rows=${options.map(optionRow)} single /><//>`}`;
 }
@@ -503,8 +558,8 @@ function ChangesTable({ rows }) {
         <td><${Issuer} row=${r} /></td>
         <td class="r"><${BeforeAfter} a=${r.status === 'new' ? DASH : pct(r.weight_old)} b=${r.status === 'exited' ? DASH : pct(r.weight_new)} />
           ${isNum(dw) && html`<div class="evb-cell-sub">${pp(dw)}</div>`}</td>
-        <td class="r" title=${usdExact(r.price_effect_usd)}>${bare(usdS(r.price_effect_usd))}</td>
-        <td class="r" title=${usdExact(r.trade_effect_usd)}>${bare(usdS(r.trade_effect_usd))}</td>
+        <td class="r" title=${usdExact(r.price_effect_usd)}>${moneyCell(r.price_effect_usd, { signed: true })}</td>
+        <td class="r" title=${usdExact(r.trade_effect_usd)}>${moneyCell(r.trade_effect_usd, { signed: true })}</td>
       </tr>`;
     })}</tbody></table></div>`;
 }
@@ -593,7 +648,7 @@ function FilingsLine({ f, periods }) {
   for (const [side, p] of [['old', periods?.[0]], ['new', periods?.[1]]]) {
     const x = f[side];
     if (!x) continue;
-    const q = p ? quarter(p) : side === 'old' ? '직전 분기' : '이번 분기';
+    const q = p ? periodLabel(p) : side === 'old' ? '직전 분기' : '이번 분기';
     if (x.composition_label && x.composition_label !== '원본') issues.push(`${q}: ${x.composition_label}`);
     if (isNum(x.days_past_deadline) && x.days_past_deadline > 0) issues.push(`${q}: ${x.deadline_status || deadlineWord(x.days_past_deadline)}`);
     if (x.reconciled === false) issues.push(`${q}: 표지 합계와 다름`);
@@ -638,7 +693,7 @@ function CompareBody({ e, m, compact }) {
   const unpriced = d.unpriced_rows_excluded && typeof d.unpriced_rows_excluded === 'object' ? d.unpriced_rows_excluded : null;
   const unpricedText = unpriced ? [['old', d.period_old], ['new', d.period_new]]
     .filter(([k]) => isNum(unpriced[k]?.rows) && unpriced[k].rows > 0)
-    .map(([k, p]) => `${p ? quarter(p) : k === 'old' ? '직전 분기' : '이번 분기'} ${num(unpriced[k].rows)}개 행${isNum(unpriced[k].value_usd) && unpriced[k].value_usd > 0 ? `(${usd(unpriced[k].value_usd)})` : ''}`).join(', ') : '';
+    .map(([k, p]) => `${p ? periodLabel(p) : k === 'old' ? '직전 분기' : '이번 분기'} ${num(unpriced[k].rows)}개 행${isNum(unpriced[k].value_usd) && unpriced[k].value_usd > 0 ? `(${usd(unpriced[k].value_usd)})` : ''}`).join(', ') : '';
   return html`
     <${Kpis} items=${kpis} />
     <${FilingsLine} f=${d.filings} periods=${[d.period_old, d.period_new]} />
@@ -745,7 +800,7 @@ function trendReading(rows, { withValue = true } = {}) {
   const a = rows[0], b = rows.at(-1);
   if (withValue && rows.length > 1 && isNum(a.equity_value_usd) && isNum(b.equity_value_usd) && a.equity_value_usd > 0) {
     const chg = b.equity_value_usd / a.equity_value_usd - 1;
-    out.push(`주식 보유액은 ${quarter(a.period)} ${usd(a.equity_value_usd)}에서 ${quarter(b.period)} ${usd(b.equity_value_usd)}로 ${pct(Math.abs(chg))} ${chg < 0 ? '줄었습니다' : '늘었습니다'}.`);
+    out.push(`주식 보유액은 ${periodLabel(a.period)} ${usd(a.equity_value_usd)}에서 ${periodLabel(b.period)} ${usd(b.equity_value_usd)}로 ${pct(Math.abs(chg))} ${chg < 0 ? '줄었습니다' : '늘었습니다'}.`);
   }
   return out;
 }
@@ -799,11 +854,11 @@ function HoldingAgeSection({ age, rows, compact, standalone }) {
         <td class="r">${pct(r.weight)}</td>
         <td><span class="evb-age-cell"><${WeightBar} value=${r.quarters_held} max=${span} tone="neutral" />
           <span class="num">${num(r.quarters_held)}분기</span>${r.whole_window && html`<span class="evb-age-all" title="집계 구간의 첫 분기말부터 보유했습니다. 실제로는 더 오래 보유했을 수 있습니다">구간 내내</span>`}</span></td>
-        <td class="r num evb-wide-only">${r.held_since ? `${quarter(r.held_since)}${r.whole_window ? ' 이전' : ''}` : DASH}</td>
+        <td class="r num evb-wide-only">${r.held_since ? `${periodLabel(r.held_since)}${r.whole_window ? ' 이전' : ''}` : DASH}</td>
       </tr>`)}</tbody></table></div>`}
     ${!compact && all.length > 0 && toggle(`${num(all.length)}개 발행인 모두 보기`, '비중이 큰 8개만 보기')}
-    ${!compact && html`<${Quiet} icon="info">최근 ${isNum(age.quarter_ends) ? `${num(age.quarter_ends)}개 분기말` : '13개 분기말'}${age.period_start && age.period_end ? `(${quarter(age.period_start)}~${quarter(age.period_end)})` : ''} 안에서만 세므로 실제 보유 기간은 이보다 길 수 있습니다.${isNum(age.whole_window_share) ? ` 구간 내내 보유한 발행인의 비중은 ${pct(age.whole_window_share)}입니다.` : ''}${isNum(age.new_this_quarter_share) && age.new_this_quarter_share > 0 ? ` 이번 분기에 새로 편입한 비중은 ${pct(age.new_this_quarter_share)}입니다.` : ''}<//>`}`;
-  return standalone ? body : html`<${Sec} title="보유 기간" note=${age.period_end ? `${quarter(age.period_end)} 보유 기준` : null}>${body}<//>`;
+    ${!compact && html`<${Quiet} icon="info">최근 ${isNum(age.quarter_ends) ? `${num(age.quarter_ends)}개 분기말` : '13개 분기말'}${age.period_start && age.period_end ? `(${periodLabel(age.period_start)}~${periodLabel(age.period_end)})` : ''} 안에서만 세므로 실제 보유 기간은 이보다 길 수 있습니다.${isNum(age.whole_window_share) ? ` 구간 내내 보유한 발행인의 비중은 ${pct(age.whole_window_share)}입니다.` : ''}${isNum(age.new_this_quarter_share) && age.new_this_quarter_share > 0 ? ` 이번 분기에 새로 편입한 비중은 ${pct(age.new_this_quarter_share)}입니다.` : ''}<//>`}`;
+  return standalone ? body : html`<${Sec} title="보유 기간" note=${age.period_end ? `${periodLabel(age.period_end)} 보유 기준` : null}>${body}<//>`;
 }
 
 /** 분기 추이 자료 없이 보유 기간만 계산한 근거 */
@@ -828,13 +883,13 @@ function TrendBody({ e, m, compact }) {
   const ttmByPeriod = new Map(objs(e.display?.turnover_ttm).filter(t => t.period).map(t => [t.period, t]));
   const tFlow = thresholdOf(m, 'net_flow_ratio'), tTurn = thresholdOf(m, ttmKey);
   const breach = (t, x) => t && isNum(x) && (t.op === '<=' ? x > t.value : x < t.value);
-  const lab = r => quarterShort(r.period);
+  const lab = r => periodShort(r.period);
   const hasMax = rows.some(r => isNum(r.max_position_weight));
   const flowChart = html`<${TrendChart} title="순매매 비율" note="직전 분기 보유액 대비" latest=${pct(last.net_flow_ratio, { signed: true })} threshold=${tFlow}
     format=${x => pct0(x, true)}
     items=${rows.map(r => {
       const sgn = isNum(r.net_flow_ratio) ? shown(r.net_flow_ratio) : 0;
-      return { label: lab(r), value: r.net_flow_ratio, title: quarter(r.period), tone: sgn < 0 ? 'bad' : sgn > 0 ? 'good' : 'neutral', dim: Boolean(tFlow) && !breach(tFlow, r.net_flow_ratio) };
+      return { label: lab(r), value: r.net_flow_ratio, title: periodLabel(r.period), tone: sgn < 0 ? 'bad' : sgn > 0 ? 'good' : 'neutral', dim: Boolean(tFlow) && !breach(tFlow, r.net_flow_ratio) };
     })} />`;
   if (compact) return html`${lead && html`<p class="evb-lead">${lead}</p>`}<div class="evb-charts">${flowChart}</div>`;
   const overTurn = tTurn ? rows.filter(r => breach(tTurn, r[ttmKey])).length : 0;
@@ -847,11 +902,11 @@ function TrendBody({ e, m, compact }) {
     ${lead && html`<p class="evb-lead">${lead}${sub && html` <span class="evb-lead-sub">${sub}</span>`}</p>`}
     <div class="evb-charts">
       <${TrendChart} title="주식 보유액" note="억 달러" latest=${usd(last.equity_value_usd)} format=${x => num(x / 1e8)}
-        items=${rows.map((r, i) => ({ label: lab(r), value: r.equity_value_usd, tone: i === rows.length - 1 ? 'ink' : 'neutral', title: quarter(r.period) }))} />
+        items=${rows.map((r, i) => ({ label: lab(r), value: r.equity_value_usd, tone: i === rows.length - 1 ? 'ink' : 'neutral', title: periodLabel(r.period) }))} />
       ${flowChart}
       <${TrendChart} title=${ttmKey === 'turnover_ttm' ? '최근 4개 분기 회전율' : '보유내역 기반 회전율 추정'} note=${tTurn && overTurn > 0 ? `${ttmNote} · ${overTurn}개 분기가 기준 초과` : ttmNote}
         latest=${pct(last[ttmKey])} threshold=${tTurn} format=${x => pct0(x)}
-        items=${rows.map(r => ({ label: lab(r), value: r[ttmKey], tone: breach(tTurn, r[ttmKey]) ? 'warn' : 'neutral', title: quarter(r.period), note: turnTip(r) }))} />
+        items=${rows.map(r => ({ label: lab(r), value: r[ttmKey], tone: breach(tTurn, r[ttmKey]) ? 'warn' : 'neutral', title: periodLabel(r.period), note: turnTip(r) }))} />
     </div>
     <${WindowSection} w=${d.window} />
     <${HoldingAgeSection} age=${d.holding_age} rows=${e.display?.holding_age_positions} />
@@ -861,10 +916,10 @@ function TrendBody({ e, m, compact }) {
           <th class="r" title=${METRICS[ttmKey]?.label}>${ttmKey === 'turnover_ttm' ? html`<span class="evb-wide-only">4분기 </span>회전율` : '회전율 추정'}</th><th class="r">종목 수</th><th class="r evb-wide-only">상위 10</th>
           ${hasMax && html`<th class="r evb-wide-only" title=${METRICS.max_position_weight.label}>최대 발행인</th>`}<th class="r">옵션</th></tr></thead>
         <tbody>${rows.slice().reverse().map(r => html`<tr key=${r.period}>
-          <td class="evb-q num" title=${quarter(r.period)}>${quarterShort(r.period)}${r.composition_label && r.composition_label !== '원본'
+          <td class="evb-q num" title=${periodLabel(r.period)}>${periodShort(r.period)}${r.composition_label && r.composition_label !== '원본'
             ? html`<span class="evb-q-flag" title=${r.composition_label}>정정</span>` : null}${isNum(r.days_past_deadline) && r.days_past_deadline > 0
             ? html`<span class="evb-q-flag" title=${`제출 ${deadlineWord(r.days_past_deadline)}`}>지연</span>` : null}</td>
-          <td class="r" title=${usdExact(r.equity_value_usd)}>${bare(usd(r.equity_value_usd))}</td>
+          <td class="r" title=${usdExact(r.equity_value_usd)}>${moneyCell(r.equity_value_usd)}</td>
           <td class=${cx('r', breach(tFlow, r.net_flow_ratio) && 'evb-warn')}>${pct(r.net_flow_ratio, { signed: true })}</td>
           <td class=${cx('r', breach(tTurn, r[ttmKey]) && 'evb-warn')} title=${turnTip(r) || undefined}>${pct(r[ttmKey])}</td>
           <td class="r">${num(r.n_equity_positions)}</td>
@@ -978,7 +1033,7 @@ function AumHistory({ history, rc }) {
   if (rows.length < 2) return null;
   const marks = rc && !rc.same_filing ? new Set([rc.from_date, rc.to_date]) : null;
   const items = rows.map((h, i) => ({
-    label: quarterShort(h.date), title: `${quarterEnd(h.date)} 시점`, value: h.raum_total_usd, note: h.adv_filing_date ? `Form ADV ${h.adv_filing_date} 제출분` : '',
+    label: periodShort(h.date), title: `${quarterEnd(h.date)} 시점`, value: h.raum_total_usd, note: h.adv_filing_date ? `Form ADV ${h.adv_filing_date} 제출분` : '',
     tone: i === rows.length - 1 ? 'ink' : 'neutral', dim: marks ? !marks.has(h.date) : false,
   }));
   return html`
@@ -992,7 +1047,7 @@ function AumHistory({ history, rc }) {
 function CoveragePanel({ c }) {
   if (!c || !isNum(c.ratio)) return null;
   const w = Math.max(0, Math.min(100, c.ratio * 100));
-  return html`<${Sec} title="13F 포착 비율" note=${c.period ? `${quarter(c.period)} 13F 기준` : null}>
+  return html`<${Sec} title="13F 포착 비율" note=${c.period ? `${periodLabel(c.period)} 13F 기준` : null}>
     <div class="evb-panel evb-cov">
       <div class="evb-cov-top">
         <b class="evb-cov-value num">${pct(c.ratio)}</b>
@@ -1022,8 +1077,8 @@ function SmaSection({ d, disp }) {
       <thead><tr><th>총명목 노출도</th><th class="r">해당 계좌 자산<span class="evb-th-unit">달러</span></th><th class="r">차입액<span class="evb-th-unit">달러</span></th>${hasDeriv && html`<th class="r">파생상품</th>`}</tr></thead>
       <tbody>${rows.map((x, i) => html`<tr key=${i}>
         <td>${bucketWord(x.bucket)}</td>
-        <td class="r" title=${usdExact(x.raum_usd)}>${bare(usd(x.raum_usd))}</td>
-        <td class="r" title=${usdExact(x.borrowings_usd)}>${isNum(x.borrowings_usd) && x.borrowings_usd > 0 ? bare(usd(x.borrowings_usd)) : html`<span class="faint">없음</span>`}</td>
+        <td class="r" title=${usdExact(x.raum_usd)}>${moneyCell(x.raum_usd)}</td>
+        <td class="r" title=${usdExact(x.borrowings_usd)}>${isNum(x.borrowings_usd) && x.borrowings_usd > 0 ? moneyCell(x.borrowings_usd) : html`<span class="faint">없음</span>`}</td>
         ${hasDeriv && html`<td class="r">${isNum(x.derivatives_pct) ? `${num(x.derivatives_pct, 1)}%` : DASH}</td>`}
       </tr>`)}</tbody></table></div>`}
     <${Quiet} icon="info">펀드가 아닌 일임 계좌(별도 운용 계좌) 기준입니다. 펀드 안의 차입·파생상품은 이 답변에 들어가지 않습니다.${rows.length ? ` 표는 ${period === 'mid_year' ? '연중' : '연말'} 기준입니다.` : ''}<//>
@@ -1090,7 +1145,7 @@ function ClientTypes({ rows }) {
         <td>${ADV_CLIENT_TYPES[String(t.code || '').toLowerCase()] || '그 밖의 고객'}</td>
         <td class="r">${isNum(t.clients) && t.clients > 0 ? num(t.clients) : t.fewer_than_5 ? '5 미만' : DASH}</td>
         <td class="r evb-weight"><${WeightBar} value=${t.raum_usd} max=${max} tone="neutral" />
-          <span title=${usdExact(t.raum_usd)}>${bare(usd(t.raum_usd))}</span>${total > 0 && isNum(t.raum_usd) && html`<span class="evb-share num">${t.raum_usd > 0 && t.raum_usd / total < 0.005 ? '1% 미만' : pct(t.raum_usd / total, { digits: 0 })}</span>`}</td>
+          <span title=${usdExact(t.raum_usd)}>${moneyCell(t.raum_usd)}</span>${total > 0 && isNum(t.raum_usd) && html`<span class="evb-share num">${t.raum_usd > 0 && t.raum_usd / total < 0.005 ? '1% 미만' : pct(t.raum_usd / total, { digits: 0 })}</span>`}</td>
       </tr>`)}</tbody></table></div>
   <//>`;
 }
@@ -1108,7 +1163,7 @@ function AdvBody({ e, m, compact }) {
       sub: !isNum(raum) ? null : nonDisc ? `재량 ${usd(d.raum_discretionary_usd)} · 비재량 ${usd(d.raum_non_discretionary_usd)}` : '전액 재량 운용' },
     { label: '1년 변화', value: rc ? (rc.same_filing ? '잴 수 없음' : pct(rc.change_pct, { signed: true })) : DASH,
       sub: rc ? (rc.same_filing ? '1년 전과 같은 제출분' : `${quarterEnd(rc.from_date)} ${usd(rc.from_usd)}에서`) : null },
-    { label: '13F 포착 비율', value: cov && isNum(cov.ratio) ? pct(cov.ratio) : DASH, sub: cov?.period ? `${quarter(cov.period)} 13F 기준` : null, tip: METRICS.coverage_13f_ratio?.help },
+    { label: '13F 포착 비율', value: cov && isNum(cov.ratio) ? pct(cov.ratio) : DASH, sub: cov?.period ? `${periodLabel(cov.period)} 13F 기준` : null, tip: METRICS.coverage_13f_ratio?.help },
     { label: '계좌', value: cnt(d.accounts_total),
       sub: isNum(d.accounts_discretionary) ? (d.accounts_discretionary === d.accounts_total ? '모두 재량 계좌' : `재량 ${cnt(d.accounts_discretionary)}`) : null },
     { label: '직원', value: cnt(d.employees, '명'), sub: isNum(d.employees_investment) ? `투자 인력 ${num(d.employees_investment)}명` : null },
@@ -1187,7 +1242,7 @@ function PerformanceBody({ e, m, compact }) {
   const d = e.data || {};
   const b = d.benchmark && typeof d.benchmark === 'object' ? d.benchmark : null;
   const r = d.covered_return_pct;
-  const q = d.period_new ? quarter(d.period_new) : '이번 분기';
+  const q = d.period_new ? periodLabel(d.period_new) : '이번 분기';
   const kpis = [
     { label: '분기 수익률(추정)', value: pct(r, { signed: true }), sub: isNum(d.covered_weight) ? `직전 보유액의 ${pct(d.covered_weight, { digits: 0 })}로 계산` : null, tip: METRICS.holdings_return_q?.help },
     { label: '벤치마크', value: b ? pct(b.return_pct, { signed: true }) : '비교 없음', sub: b ? (b.ticker ? `${b.ticker} 총수익률` : '지수 ETF 총수익률') : null },
@@ -1253,16 +1308,16 @@ function PerformanceTrendBody({ e, m, compact }) {
     <${Kpis} items=${kpis} />
     ${rows.length > 1 && html`<div class="evb-charts">
       <${TrendChart} title="분기별 수익률(추정)" note="보유 종목 기준" latest=${pct(rows.at(-1).covered_return_pct, { signed: true })} format=${x => pct0(x, true)}
-        items=${rows.map(r => ({ label: quarterShort(r.period), title: quarter(r.period), value: r.covered_return_pct, tone: isNum(r.covered_return_pct) && r.covered_return_pct < 0 ? 'bad' : 'good',
+        items=${rows.map(r => ({ label: periodShort(r.period), title: periodLabel(r.period), value: r.covered_return_pct, tone: isNum(r.covered_return_pct) && r.covered_return_pct < 0 ? 'bad' : 'good',
           note: isNum(r.covered_weight) ? `포착 비중 ${pct(r.covered_weight, { digits: 0 })}` : '' }))} />
       ${hasBench && html`<${TrendChart} title="벤치마크 대비 차이" note="%p" latest=${ppx(rows.at(-1).excess_return_pct)} format=${x => (Math.abs(x * 100) < 0.05 ? '0' : pp(x, 1).replace('%p', ''))}
-        items=${rows.filter(r => isNum(r.excess_return_pct)).map(r => ({ label: quarterShort(r.period), title: quarter(r.period), value: r.excess_return_pct, tone: r.excess_return_pct < 0 ? 'bad' : 'good' }))} />`}
+        items=${rows.filter(r => isNum(r.excess_return_pct)).map(r => ({ label: periodShort(r.period), title: periodLabel(r.period), value: r.excess_return_pct, tone: r.excess_return_pct < 0 ? 'bad' : 'good' }))} />`}
     </div>`}
     ${rows.length > 0 && html`<${Sec} title="분기별 수치" note="최신 분기부터">
       <div class="evb-table table-wrap"><table class="table table-compact">
         <thead><tr><th>분기</th><th class="r">수익률</th>${hasBench && html`<th class="r">벤치마크</th><th class="r">차이</th>`}<th class="r">포착 비중</th><th class="r evb-wide-only">업종 변화</th></tr></thead>
         <tbody>${rows.slice().reverse().map(r => html`<tr key=${r.period}>
-          <td class="evb-q num" title=${quarter(r.period)}>${quarterShort(r.period)}</td>
+          <td class="evb-q num" title=${periodLabel(r.period)}>${periodShort(r.period)}</td>
           <td class=${cx('r', isNum(r.covered_return_pct) && r.covered_return_pct < 0 && 'evb-neg')}>${pct(r.covered_return_pct, { signed: true })}</td>
           ${hasBench && html`<td class="r">${pct(r.benchmark_return_pct, { signed: true })}</td><td class="r">${ppx(r.excess_return_pct)}</td>`}
           <td class="r">${pct(r.covered_weight, { digits: 0 })}</td>
@@ -1272,7 +1327,7 @@ function PerformanceTrendBody({ e, m, compact }) {
     ${(objs(d.top_cumulative_contributors).length > 0 || objs(d.top_cumulative_detractors).length > 0) && html`<${Sec} title="누적 기여가 큰 발행인" note="분기 기여도의 단순 합">
       <${ContribBars} rows=${[...objs(d.top_cumulative_contributors), ...objs(d.top_cumulative_detractors).slice().reverse()]} value="contribution_sum_pp" />
     <//>`}
-    ${sectorRows.length > 0 && html`<${Sec} title="업종 구성 변화" note=${`${quarter(first.period)} → ${quarter(last.period)}`}>
+    ${sectorRows.length > 0 && html`<${Sec} title="업종 구성 변화" note=${`${periodLabel(first.period)} → ${periodLabel(last.period)}`}>
       <div class="evb-table table-wrap"><table class="table table-compact">
         <thead><tr><th>업종</th><th class="r">비중</th><th class="r">변화</th></tr></thead>
         <tbody>${sectorRows.map((s, i) => html`<tr key=${i}><td>${s.name}</td><td class="r"><${BeforeAfter} a=${pct(s.a)} b=${pct(s.b)} /></td><td class="r">${ppx(s.b - s.a)}</td></tr>`)}</tbody>
@@ -1308,9 +1363,9 @@ function NportBody({ e, m, compact }) {
   const outs = cq.filter(c => isNum(c.net_flow_ratio) && shown(c.net_flow_ratio) < 0).length;
   const name = issuerFull(d.series_name) || '등록 펀드';
   const kpis = [
-    { label: '최근 분기 순유출입 비율', value: last ? pct(last.net_flow_ratio, { signed: true }) : DASH, sub: last ? quarter(last.quarter_end) : null, tip: METRICS.fund_net_flow_ratio?.help },
+    { label: '최근 분기 순유출입 비율', value: last ? pct(last.net_flow_ratio, { signed: true }) : DASH, sub: last ? periodLabel(last.quarter_end) : null, tip: METRICS.fund_net_flow_ratio?.help },
     { label: '최근 분기 순유출입', value: last && isNum(last.net_flow_usd) ? html`<${Money} v=${last.net_flow_usd} signed />` : DASH, sub: '판매 + 재투자 − 환매' },
-    { label: '순자산', value: lastF && isNum(lastF.net_assets_usd) ? html`<${Money} v=${lastF.net_assets_usd} />` : DASH, sub: lastF ? `${lastF.period_end} 기준` : null },
+    { label: '순자산', value: lastF && isNum(lastF.net_assets_usd) ? html`<${Money} v=${lastF.net_assets_usd} />` : DASH, sub: lastF ? `${periodLabel(lastF.period_end)} 기준` : null },
   ];
   if (compact) return html`<${Kpis} items=${kpis} />`;
   return html`
@@ -1318,19 +1373,21 @@ function NportBody({ e, m, compact }) {
       <span class="evb-lead-sub">13F와 같은 달력 분기로 묶었습니다.</span></p>
     <${Kpis} items=${kpis} />
     ${cq.length > 1 && html`<div class="evb-charts"><${TrendChart} title="분기 순유출입 비율" note="직전 분기말 순자산 대비" latest=${pct(last.net_flow_ratio, { signed: true })} format=${x => pct0(x, true)}
-      items=${cq.map(c => { const s = isNum(c.net_flow_ratio) ? shown(c.net_flow_ratio) : 0; return { label: quarterShort(c.quarter_end), title: quarter(c.quarter_end), value: c.net_flow_ratio, tone: s < 0 ? 'bad' : s > 0 ? 'good' : 'neutral' }; })} /></div>`}
+      items=${cq.map(c => { const s = isNum(c.net_flow_ratio) ? shown(c.net_flow_ratio) : 0; return { label: periodShort(c.quarter_end), title: periodLabel(c.quarter_end), value: c.net_flow_ratio, tone: s < 0 ? 'bad' : s > 0 ? 'good' : 'neutral' }; })} /></div>`}
     ${cq.length > 0 && html`<${Sec} title="분기별 자금 흐름" note="달력 분기 · 최신 분기부터">
-      <div class="evb-table table-wrap"><table class="table table-compact">
-        <thead><tr><th>분기</th><th class="r">판매<span class="evb-th-unit">달러</span></th><th class="r evb-wide-only">재투자</th><th class="r">환매</th><th class="r">순유출입</th><th class="r">비율</th></tr></thead>
+      <div class="evb-table table-wrap evb-flows"><table class="table table-compact">
+        <thead><tr><th>분기</th><th class="r">판매<span class="evb-th-unit">달러</span></th><th class="r">재투자</th><th class="r">환매</th><th class="r">순유출입</th><th class="r">비율</th></tr></thead>
         <tbody>${cq.slice().reverse().map(c => html`<tr key=${c.quarter_end}>
-          <td class="evb-q num" title=${quarter(c.quarter_end)}>${quarterShort(c.quarter_end)}</td>
-          <td class="r" title=${usdExact(c.sales_usd)}>${bare(usd(c.sales_usd))}</td>
-          <td class="r evb-wide-only" title=${usdExact(c.reinvestment_usd)}>${bare(usd(c.reinvestment_usd))}</td>
-          <td class="r" title=${usdExact(c.redemption_usd)}>${bare(usd(c.redemption_usd))}</td>
-          <td class=${cx('r', isNum(c.net_flow_usd) && c.net_flow_usd < 0 && 'evb-neg')} title=${usdExact(c.net_flow_usd)}>${bare(usdS(c.net_flow_usd))}</td>
+          <td class="evb-q num" title=${periodLabel(c.quarter_end)}>${periodShort(c.quarter_end)}</td>
+          <td class="r" title=${usdExact(c.sales_usd)}>${moneyCell(c.sales_usd)}</td>
+          <td class="r" title=${usdExact(c.reinvestment_usd)}>${moneyCell(c.reinvestment_usd)}</td>
+          <td class="r" title=${usdExact(c.redemption_usd)}>${moneyCell(c.redemption_usd)}</td>
+          <td class=${cx('r', isNum(c.net_flow_usd) && c.net_flow_usd < 0 && 'evb-neg')} title=${usdExact(c.net_flow_usd)}>${moneyCell(c.net_flow_usd, { signed: true })}</td>
           <td class="r">${pct(c.net_flow_ratio, { signed: true })}</td>
         </tr>`)}</tbody></table></div>
     <//>`}
+    ${cq.some(c => ['sales_usd', 'reinvestment_usd', 'redemption_usd'].some(k => isNum(c[k]) && c[k] < 0)) && html`<${Quiet} icon="info">판매·재투자·환매가 음수인 분기는 N-PORT 보고서에 적힌 조정분(앞선 달의 금액 정정 등)을 그대로 옮긴 것입니다.<//>`}
+    ${d.etf_flow_note && html`<${Quiet} icon="info">ETF의 판매·환매는 지정 참가회사의 설정·환매 금액이고 거래소에서 투자자가 사고판 금액이 아닙니다. 세금 관리를 위한 대량 설정·환매로 총액이 커질 수 있어 순유출입으로 판단합니다.<//>`}
     <${Quiet} icon="info">이 펀드 한 개의 값입니다. 운용사의 일임 계좌·다른 펀드·사모펀드의 자금 흐름은 들어 있지 않습니다. 순유출입에는 분배금 재투자가 들어 있어 분배가 있는 분기(대개 연말)에는 유입이 커 보입니다.<//>
     <${NotesFold} notes=${d.notes} title="계산 메모" />
     ${isHttp(e.url) && html`<a class="btn evb-open" href=${e.url} target="_blank" rel="noopener noreferrer"><${Icon} name="external" />최근 N-PORT 원문 열기</a>`}`;
@@ -1338,12 +1395,12 @@ function NportBody({ e, m, compact }) {
 
 /* ───────────────────────── 운용사 브로셔(Form ADV 2부) ───────────────────────── */
 
-function MaterialChanges({ short, full }) {
+function MaterialChanges({ short, full, title = '중요 변경 사항', note = '브로셔 Item 2 · 원문' }) {
   const [open, setOpen] = useState(false);
   const text = String((open && full) || short || full || '').trim();
   if (!text) return null;
   const more = Boolean(full) && String(full).trim().length > String(short || '').trim().length + 20;
-  return html`<${Sec} title="중요 변경 사항" note="브로셔 Item 2 · 원문">
+  return html`<${Sec} title=${title} note=${note}>
     <blockquote class=${cx('evb-orig', !open && more && 'is-clamped')} lang="en">${text}</blockquote>
     ${more && html`<button type="button" class="btn btn-ghost btn-sm evb-more" aria-expanded=${open} onClick=${() => setOpen(o => !o)}>
       <${Icon} name="chevronDown" class=${open ? 'is-flipped' : ''} />${open ? '접기' : '원문 전체 보기'}</button>`}
@@ -1371,11 +1428,14 @@ function BrochureBody({ e, m, compact }) {
     ${d.point_in_time === false && html`<${Notice} tone="warn" icon="clock">기준 시점에 공개돼 있던 판을 찾지 못해 다른 시점의 판을 읽었습니다. 참고로만 봐야 합니다.<//>`}
     <${Kpis} items=${kpis} cols=${4} />
     <${MaterialChanges} short=${d.material_changes} full=${disp.material_changes_full} />
-    ${people.length > 0 && html`<${Sec} title="핵심 인력" note="핵심 인력 설명서(2부 B)">
-      <div class="evb-table table-wrap"><table class="table table-compact">
-        <thead><tr><th>이름</th><th>직함</th><th class="r">합류</th></tr></thead>
-        <tbody>${people.map((p, i) => html`<tr key=${i}><td><b class="evb-issuer-name">${personName(p.name, 'I')}</b></td><td>${titleWords(p.title) || DASH}</td>
-          <td class="r num">${isNum(p.joined_year) ? `${p.joined_year}년` : DASH}</td></tr>`)}</tbody></table></div>
+    ${people.length > 0 && html`<${Sec} title="핵심 인력" note=${`핵심 인력 설명서(2부 B) · ${num(isNum(d.key_personnel_count) ? d.key_personnel_count : people.length)}명`}>
+      ${people.some(p => p.title) || people.some(p => isNum(p.joined_year))
+        ? html`<div class="evb-table table-wrap"><table class="table table-compact">
+            <thead><tr><th>이름</th>${people.some(p => p.title) && html`<th>직함</th>`}${people.some(p => isNum(p.joined_year)) && html`<th class="r">합류</th>`}</tr></thead>
+            <tbody>${people.map((p, i) => html`<tr key=${i}><td><b class="evb-issuer-name">${personName(p.name, 'I')}</b></td>
+              ${people.some(x => x.title) && html`<td>${titleWords(p.title) || DASH}</td>`}
+              ${people.some(x => isNum(x.joined_year)) && html`<td class="r num">${isNum(p.joined_year) ? `${p.joined_year}년` : DASH}</td>`}</tr>`)}</tbody></table></div>`
+        : html`<ul class="evb-names">${people.map((p, i) => html`<li key=${i}><${Icon} name="user" size=${13} />${personName(p.name, 'I')}</li>`)}</ul>`}
     <//>`}
     ${ch && (list(ch.added).length > 0 || list(ch.removed).length > 0) && html`<${Sec} title="1년 전 판과 달라진 인물" note=${ch.compared_with ? `${ch.compared_with} 판 대비` : null}>
       <ul class="evb-people-ch">
@@ -1392,6 +1452,104 @@ function BrochureBody({ e, m, compact }) {
     <//>`}
     <${NotesFold} notes=${d.notes} title="읽기 메모" />
     ${isHttp(e.url) && html`<a class="btn evb-open" href=${e.url} target="_blank" rel="noopener noreferrer"><${Icon} name="external" />IAPD 브로셔 열기</a>`}`;
+}
+
+/* ───────────────────────── 펀드 개요(펀드 모드) ───────────────────────── */
+
+const monthWord = s => { const x = /^(\d{4})-(\d{2})/.exec(s || ''); return x ? `${x[1]}년 ${Number(x[2])}월` : DASH; };
+const monthShort = s => { const x = /^(\d{4})-(\d{2})/.exec(s || ''); return x ? `${x[1].slice(2)}.${Number(x[2])}월` : DASH; };
+
+function FundProfileBody({ e, m, compact }) {
+  const d = e.data || {};
+  const latest = d.latest && typeof d.latest === 'object' ? d.latest : null;
+  const mix = latest?.asset_mix || null;
+  const pr = d.prospectus && typeof d.prospectus === 'object' ? d.prospectus : null;
+  const src = d.promise_source && typeof d.promise_source === 'object' ? d.promise_source : null;
+  const advisers = objs(d.advisers);
+  const kpis = [
+    { label: '순자산', value: latest && isNum(latest.net_assets_usd) ? html`<${Money} v=${latest.net_assets_usd} />` : DASH, sub: latest?.period ? `${periodLabel(latest.period)} 기준` : null },
+    { label: '주식 비중', value: mix && isNum(mix.equity_share) ? pct(mix.equity_share) : DASH, sub: '순자산 대비', tip: METRICS.fund_equity_share?.help },
+    { label: '공개된 N-PORT 공시', value: isNum(d.nport_quarters_available) ? `${num(d.nport_quarters_available)}번` : DASH, sub: d.first_period ? `${periodLabel(d.first_period)}부터` : null },
+    { label: '투자설명서의 회전율', value: pr && isNum(pr.portfolio_turnover_stated) ? pct(pr.portfolio_turnover_stated, { digits: 0 }) : DASH, sub: '직전 회계연도 · 재무제표 기준' },
+  ];
+  if (compact) return html`<${Kpis} items=${kpis} cols=${4} />`;
+  const name = issuerFull(d.name) || '이 펀드';
+  return html`
+    <p class="evb-lead">${name}${d.fund_type ? `는 ${d.fund_type}이고` : ''}${advisers[0] ? `${d.fund_type ? ',' : '의'} 투자자문사는 ${issuerFull(advisers[0].name)}입니다.` : d.fund_type ? '입니다.' : '입니다.'}
+      ${d.adviser_source?.form && html` <span class="evb-lead-sub">${d.adviser_source.form} ${d.adviser_source.filing_date || ''} 제출분 기준입니다.</span>`}</p>
+    <${Kpis} items=${kpis} cols=${4} />
+    ${objs(d.classes).length > 0 && html`<${Sec} title="클래스" note=${`${num(objs(d.classes).length)}개`}>
+      <ul class="evb-ents">${objs(d.classes).map((c, i) => html`<li class="evb-ent" key=${c.class_id || i}>
+        <div class="evb-ent-main"><div class="evb-ent-name"><span>${issuerFull(c.class_name) || '클래스'}</span>${c.ticker && html`<span class="evb-ticker mono">${c.ticker}</span>`}</div>
+          ${c.class_id && html`<div class="evb-ent-ids mono">${c.class_id}</div>`}</div></li>`)}</ul>
+    <//>`}
+    ${advisers.length > 0 ? html`<${Sec} title="투자자문사" note=${d.adviser_source?.form ? `${d.adviser_source.form} 기준` : null}>
+      <ul class="evb-ents">${advisers.map((a, i) => html`<li class="evb-ent" key=${a.crd || i}>
+        <div class="evb-ent-main"><div class="evb-ent-name"><span>${issuerFull(a.name)}</span>${a.role && html`<${Chip} tone="neutral" outline class="evb-tag">${a.role}<//>`}</div>
+          <div class="evb-ent-ids num">${[a.crd && `CRD ${a.crd}`, a.sec_file_no && `SEC 번호 ${a.sec_file_no}`].filter(Boolean).join(' · ')}</div></div></li>`)}</ul>
+    <//>` : d.adviser_identified === false && html`<${Quiet} icon="info">투자자문사를 N-CEN 공시로 특정하지 못했습니다. 운용 인력과 조직은 추가 질의로 확인합니다.<//>`}
+    <${AssetMix} mix=${mix} title="자산 구성" note=${latest?.period ? `${periodLabel(latest.period)} · 순자산 대비` : null} />
+    ${src && html`<${Sec} title="운용 약속의 출처">
+      <dl class="kv evb-kv">
+        <dt>문서</dt><dd>${src.kind === 'prospectus' ? '투자설명서' : '공시 문서'}${src.form ? ` (${src.form})` : ''}</dd>
+        ${src.filing_date && html`<dt>제출일</dt><dd class="num">${src.filing_date}</dd>`}
+        ${src.accession && html`<dt>접수 번호</dt><dd class="mono">${src.accession}</dd>`}
+      </dl>
+      ${isHttp(src.source_url) && html`<a class="btn evb-open" href=${src.source_url} target="_blank" rel="noopener noreferrer"><${Icon} name="external" />투자설명서 원문 열기</a>`}
+    <//>`}
+    ${pr?.portfolio_managers && html`<${MaterialChanges} short=${pr.portfolio_managers} title="투자설명서의 운용역 문단" note="원문" />`}
+    <${NotesFold} notes=${d.notes} title="읽기 메모" />`;
+}
+
+/* ───────────────────────── 펀드 수익률(펀드 모드) ───────────────────────── */
+
+function FundReturnsBody({ e, m, compact }) {
+  const d = e.data || {};
+  const t = d.trailing_12m && typeof d.trailing_12m === 'object' ? d.trailing_12m : null;
+  const own = d.trailing_12m_fund && typeof d.trailing_12m_fund === 'object' ? d.trailing_12m_fund : null;
+  const fund = d.fund || {}, bench = d.benchmark || {};
+  const tk = fund.ticker || issuerName(fund.name) || '펀드';
+  const bl = String(bench.label || '벤치마크').replace(/^iShares Core S&P 500 ETF\(IVV\)$/, 'S&P 500 ETF(IVV)');
+  const span = !t ? '' : String(t.start_month).slice(0, 4) === String(t.end_month).slice(0, 4)
+    ? `${monthWord(t.start_month)}~${Number(String(t.end_month).slice(5, 7))}월` : `${monthWord(t.start_month)}~${monthWord(t.end_month)}`;
+  const kpis = [
+    { label: '최근 12개월 수익률', value: t ? pct(t.fund_return, { signed: true }) : own ? pct(own.fund_return, { signed: true }) : DASH, sub: t ? span : own ? `${monthWord(own.start_month)}~${monthWord(own.end_month)}` : null },
+    { label: '같은 기간 벤치마크', value: t && isNum(t.benchmark_return) ? pct(t.benchmark_return, { signed: true }) : '비교 없음', sub: bl },
+    { label: '벤치마크 대비 차이', value: t && isNum(t.difference) ? ppx(t.difference) : DASH, sub: '총수익률 차이(보수 차감 후)', tip: METRICS.fund_excess_return_12m?.help },
+  ];
+  if (own) kpis.push({ label: '펀드만의 최근 12개월', value: pct(own.fund_return, { signed: true }), sub: `${monthWord(own.start_month)}~${monthWord(own.end_month)} · 벤치마크 미공개` });
+  if (compact) return html`<${Kpis} items=${kpis.slice(0, 3)} />`;
+  const monthly = objs(d.monthly).filter(r => r.month).sort((a, b) => String(a.month).localeCompare(String(b.month)));
+  const fq = objs(d.fiscal_quarters).filter(r => r.period_end);
+  return html`
+    <p class="evb-lead">${t ? `최근 12개월(${span}) ${tk} 총수익률은 ${pct(t.fund_return, { signed: true })}입니다.` : `${tk}의 공시 수익률입니다.`}
+      ${t && isNum(t.difference) && html` <span class="evb-lead-sub">같은 기간 ${bl} ${pct(t.benchmark_return, { signed: true })}보다 ${ppAbs(t.difference)} ${t.difference >= 0 ? '높습니다' : '낮습니다'}.</span>`}</p>
+    <${Kpis} items=${kpis} cols=${kpis.length === 4 ? 4 : 3} />
+    ${monthly.length > 1 && html`<div class="evb-charts">
+      <${TrendChart} title="월간 수익률" note="펀드 · 보수 차감 후" latest=${pct(monthly.at(-1).fund_return, { signed: true })} format=${x => pct0(x, true)}
+        items=${monthly.map(r => ({ label: monthShort(r.month), title: monthWord(r.month), value: r.fund_return, tone: isNum(r.fund_return) && r.fund_return < 0 ? 'bad' : 'good',
+          note: isNum(r.benchmark_return) ? `벤치마크 ${pct(r.benchmark_return, { signed: true })}` : '' }))} />
+      ${monthly.some(r => isNum(r.difference)) && html`<${TrendChart} title="벤치마크 대비 차이" note="월 · %p" latest=${ppx(monthly.filter(r => isNum(r.difference)).at(-1)?.difference)}
+        format=${x => (Math.abs(x * 100) < 0.05 ? '0' : pp(x, 0).replace('%p', ''))}
+        items=${monthly.filter(r => isNum(r.difference)).map(r => ({ label: monthShort(r.month), title: monthWord(r.month), value: r.difference, tone: r.difference < 0 ? 'bad' : 'good' }))} />`}
+    </div>`}
+    ${fq.length > 0 && html`<${Sec} title="회계 분기별" note="최신 분기부터">
+      <div class="evb-table table-wrap"><table class="table table-compact">
+        <thead><tr><th>보고 기준일</th><th class="r">펀드</th><th class="r">벤치마크</th><th class="r">차이</th></tr></thead>
+        <tbody>${fq.slice().reverse().map(r => html`<tr key=${r.period_end}>
+          <td class="evb-q num" title=${periodLabel(r.period_end)}>${periodLabel(r.period_end)}</td>
+          <td class=${cx('r', isNum(r.fund_return) && r.fund_return < 0 && 'evb-neg')}>${pct(r.fund_return, { signed: true })}</td>
+          <td class="r">${pct(r.benchmark_return, { signed: true })}</td>
+          <td class="r">${ppx(r.difference)}</td>
+        </tr>`)}</tbody></table></div>
+    <//>`}
+    ${objs(d.classes).length > 1 && html`<${Sec} title="클래스별 최근 12개월">
+      <ul class="evb-ents">${objs(d.classes).map((c, i) => html`<li class="evb-ent" key=${c.class_id || i}>
+        <div class="evb-ent-main"><div class="evb-ent-name"><span>${issuerFull(c.class_name) || '클래스'}</span>${c.ticker && html`<span class="evb-ticker mono">${c.ticker}</span>`}</div></div>
+        <div class="evb-ent-side num"><b>${pct(c.trailing_12m_return, { signed: true })}</b><span>${c.window_end_month ? `${monthWord(c.window_end_month)}까지` : ''}</span></div></li>`)}</ul>
+    <//>`}
+    <${Quiet} icon="info">벤치마크는 시장 비교용 지수 ETF입니다. 투자설명서가 정한 비교 지수가 아닐 수 있습니다. 두 수익률 모두 N-PORT에 공시된 월간 총수익률(분배금 재투자, 보수 차감 후)을 이어 붙인 값입니다.<//>
+    <${NotesFold} notes=${d.notes} title="계산 메모" />`;
 }
 
 /** 정리된 보기가 없는 자료(모르는 종류, 그리다 실패한 자료): 원자료 키를 그대로 내보이지 않고 내려받기만 준다. */
@@ -1424,7 +1582,7 @@ const EXHIBITS = {
   },
   quarter_list: {
     body: QuartersBody,
-    title: () => '13F 제출 이력',
+    title: e => (isNport(e) ? 'N-PORT 공시 이력' : '13F 제출 이력'),
     facts: e => {
       const qs = objs(e.data?.quarters), st = filingStats(qs), n = st.recent.length;
       return [n > 0 && (st.late ? `최근 ${n}개 분기 중 ${st.late}개 기한 초과` : `최근 ${n}개 분기 기한 내 제출`),
@@ -1433,9 +1591,14 @@ const EXHIBITS = {
   },
   filing: {
     body: FilingBody,
-    title: e => (e.data?.period ? `${quarter(e.data.period)} 13F 보유내역` : '13F 보유내역'),
+    title: e => (isNport(e) ? (e.data?.period ? `${periodLabel(e.data.period)} 기준 N-PORT 보유내역` : 'N-PORT 보유내역')
+      : e.data?.period ? `${periodLabel(e.data.period)} 13F 보유내역` : '13F 보유내역'),
     facts: e => {
       const d = e.data || {};
+      if (isNport(e)) {
+        return [d.filing_date && `제출 ${d.filing_date}${isNum(d.days_past_deadline) && d.days_past_deadline > 0 ? ' · 지연' : ''}`,
+          isNum(d.net_assets_usd) && `순자산 ${usd(d.net_assets_usd)}`, isNum(d.asset_mix?.equity_share) && `주식 비중 ${pct(d.asset_mix.equity_share)}`];
+      }
       const warn = filingChecks(d, e.display).filter(c => c.state === 'warn').length;
       return [d.filing_date && `제출 ${d.filing_date}${isNum(d.days_past_deadline) && d.days_past_deadline > 0 ? ' · 지연' : ''}`,
         d.composition_label && d.composition_label !== '원본' ? d.composition_label : warn ? `공시 품질 확인할 점 ${warn}개` : isNum(d.rows) && `보유내역 ${num(d.rows)}행`,
@@ -1468,12 +1631,12 @@ const EXHIBITS = {
       const rows = objs(e.data?.rows), d = e.data || {};
       if (!rows.length) {
         return isNum(d.holding_age_quarters) ? [`평균 보유 ${num(d.holding_age_quarters, Number.isInteger(d.holding_age_quarters) ? 0 : 1)}분기`,
-          isNum(d.held_8q_share) && `2년 이상 보유 ${pct(d.held_8q_share)}`, d.period_start && d.period_end && `${quarterShort(d.period_start)}~${quarterShort(d.period_end)}`] : [];
+          isNum(d.held_8q_share) && `2년 이상 보유 ${pct(d.held_8q_share)}`, d.period_start && d.period_end && `${periodShort(d.period_start)}~${periodShort(d.period_end)}`] : [];
       }
       const a = rows[0], b = rows.at(-1), flows = rows.filter(r => isNum(r.net_flow_ratio));
       return [isNum(a.equity_value_usd) && isNum(b.equity_value_usd) && `보유액 ${bare(usd(a.equity_value_usd))} → ${usd(b.equity_value_usd)}`,
         flows.length > 0 && `${flows.length}개 분기 중 ${flows.filter(r => shown(r.net_flow_ratio) < 0).length}개 순매도`,
-        `${quarterShort(a.period)}~${quarterShort(b.period)}`];
+        `${periodShort(a.period)}~${periodShort(b.period)}`];
     },
   },
   position: {
@@ -1502,7 +1665,7 @@ const EXHIBITS = {
       const d = e.data || {}, rc = d.raum_change, cov = d.coverage_13f;
       return [isNum(d.raum_total_usd) && `운용자산 ${usd(d.raum_total_usd)}`,
         rc && isNum(rc.change_pct) && !rc.same_filing ? `1년 ${pct(rc.change_pct, { signed: true })}` : d.item11_any_yes != null && `징계 이력 ${d.item11_any_yes ? '해당 있음' : '해당 없음'}`,
-        cov && isNum(cov.ratio) && `13F 포착 ${pct(cov.ratio)}${cov.period ? ` · ${quarterShort(cov.period)}` : ''}`];
+        cov && isNum(cov.ratio) && `13F 포착 ${pct(cov.ratio)}${cov.period ? ` · ${periodShort(cov.period)}` : ''}`];
     },
   },
   performance: {
@@ -1522,7 +1685,24 @@ const EXHIBITS = {
       const d = e.data || {};
       return [isNum(d.cumulative_return_pct) && `누적(추정) ${pct(d.cumulative_return_pct, { signed: true })}`,
         isNum(d.cumulative_excess_return_pct) && `벤치마크 대비 ${ppx(d.cumulative_excess_return_pct)}`,
-        d.period_start && d.period_end && `${quarterShort(d.period_start)}~${quarterShort(d.period_end)}`];
+        d.period_start && d.period_end && `${periodShort(d.period_start)}~${periodShort(d.period_end)}`];
+    },
+  },
+  fund_profile: {
+    body: FundProfileBody,
+    title: e => (issuerFull(e.data?.name) ? `${issuerFull(e.data.name)} 펀드 개요` : '펀드 개요'),
+    facts: e => {
+      const d = e.data || {}, l = d.latest || {};
+      return [d.fund_type, isNum(l.net_assets_usd) && `순자산 ${usd(l.net_assets_usd)}`, objs(d.advisers)[0] && `자문사 ${issuerName(objs(d.advisers)[0].name)}`];
+    },
+  },
+  fund_returns: {
+    body: FundReturnsBody,
+    title: e => (e.data?.fund?.ticker ? `${e.data.fund.ticker} 수익률과 벤치마크 비교` : '펀드 수익률과 벤치마크 비교'),
+    facts: e => {
+      const t = e.data?.trailing_12m;
+      return [t && isNum(t.fund_return) && `12개월 ${pct(t.fund_return, { signed: true })}`, t && isNum(t.difference) && `벤치마크 대비 ${ppx(t.difference)}`,
+        t?.end_month && `${monthShort(t.end_month)}까지`];
     },
   },
   fund_search: {
@@ -1536,7 +1716,7 @@ const EXHIBITS = {
     facts: e => {
       const cq = objs(e.data?.calendar_quarters).filter(c => c.quarter_end).sort((a, b) => String(a.quarter_end).localeCompare(String(b.quarter_end)));
       const last = cq.at(-1);
-      return [last && isNum(last.net_flow_ratio) && `${quarterShort(last.quarter_end)} 순유출입 ${pct(last.net_flow_ratio, { signed: true })}`,
+      return [last && isNum(last.net_flow_ratio) && `${periodShort(last.quarter_end)} 순유출입 ${pct(last.net_flow_ratio, { signed: true })}`,
         cq.length > 0 && `${num(cq.length)}개 분기 중 ${num(cq.filter(c => isNum(c.net_flow_ratio) && shown(c.net_flow_ratio) < 0).length)}개 순유출`,
         list(e.data?.tickers).slice(0, 2).join(', ')];
     },
@@ -1709,8 +1889,8 @@ export function EvidenceDrawer({ e, missingId, m, ctx }) {
 
 /* ───────────────────────── 근거 자료 탭(색인) ───────────────────────── */
 
-const TYPE_ORDER = ['assumptions', 'manager_search', 'adviser', 'adv', 'brochure', 'quarter_list', 'checks', 'compare', 'trend', 'position',
-  'performance', 'performance_trend', 'fund_search', 'nport', 'filing', 'other'];
+const TYPE_ORDER = ['assumptions', 'manager_search', 'fund_profile', 'adviser', 'adv', 'brochure', 'quarter_list', 'checks', 'compare', 'trend', 'position',
+  'performance', 'performance_trend', 'fund_returns', 'fund_search', 'nport', 'filing', 'other'];
 const periodKey = e => e.data?.period_new || e.data?.period || '';
 
 function sortGroup(type, items, m) {
@@ -1745,8 +1925,11 @@ export function EvidenceList({ m, ctx }) {
   const groups = useMemo(() => {
     const present = [...new Set(all.map(typeOf))];
     const order = [...TYPE_ORDER.filter(t => t !== 'other'), ...present.filter(t => !TYPE_ORDER.includes(t)), 'other'];   // 새 종류는 '근거 자료' 앞에
-    return order.map(type => ({ type, def: EVIDENCE_TYPES[type] || { label: '근거 자료', source: '' }, items: sortGroup(type, all.filter(e => typeOf(e) === type), m) }))
-      .filter(g => g.items.length);
+    return order.map(type => {
+      const items = sortGroup(type, all.filter(e => typeOf(e) === type), m);
+      const def = items.length && items.every(isNport) && NPORT_TYPE_LABELS[type] ? { ...EVIDENCE_TYPES[type], ...NPORT_TYPE_LABELS[type] } : EVIDENCE_TYPES[type] || { label: '근거 자료', source: '' };
+      return { type, def, items };
+    }).filter(g => g.items.length);
   }, [m]);
 
   if (!all.length) {

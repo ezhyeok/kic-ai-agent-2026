@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T00:44:02+00:00",
+  "generated_at": "2026-11-11T00:48:07+00:00",
   "run_id": "20261111-081952-60866b",
   "run_file": "runs/20261111-081952-60866b.json",
   "history_runs": [
@@ -10,7 +10,22 @@
    "20261111-084343-83ce27"
   ],
   "baseline_file": "docs/eval/baseline_akre_single_llm.json",
-  "n_run_files": 26
+  "n_run_files": 26,
+  "runs_source": {
+   "mode": "live",
+   "main_in_demo": false,
+   "demo_files": 1,
+   "live_files": 27,
+   "from_demo": 1,
+   "from_live": 25,
+   "also": [],
+   "from_also": 0,
+   "missing_referenced": [
+    "20261111-092402-17116d",
+    "20261111-092931-482869",
+    "20261111-093308-6733ed"
+   ]
+  }
  },
  "run": {
   "id": "20261111-081952-60866b",
@@ -6490,7 +6505,7 @@
     "case_file": "docs/eval/akre_repeat_dev.runs.json"
    },
    {
-    "run": "20261111-081952-60866b"
+    "run": "@headline"
    },
    {
     "case_file": "docs/eval/six_managers.runs.json",
@@ -7072,7 +7087,7 @@
    "screen_drop": -0.25,
    "redteam_checks": 9,
    "default_model": "claude-opus-5-5",
-   "n_tests": 415
+   "n_tests": 416
   },
   "tool_families_present": [
    {

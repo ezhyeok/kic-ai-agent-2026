@@ -3,6 +3,7 @@
 #
 #   scripts/deck/make.sh --team 닉네임 --leader 성명 [--out 경로.pdf] [--allow-placeholders]
 #                        [--theme orange|cobalt] [--run 실행기록.json] [--baseline 기준선.json] [--work 폴더]
+#                        [--runs auto|frozen|live]  (auto: 주 실행이 demo_runs/ 에 있으면 demo_runs/ 만 읽는다)
 #
 # 순서: 실행 기록 → data.json → 양식에서 frame.pptx → frame.pdf(LibreOffice) → deck.html 을 찍어 겹침 → 검수와 PNG
 # 자리 표시(PLACEHOLDER)가 남아 있으면 --allow-placeholders 없이는 실패한다.
@@ -26,8 +27,10 @@ while [[ $# -gt 0 ]]; do
     --theme) THEME="$2"; shift 2 ;;
     --run) COLLECT+=(--run "$2"); shift 2 ;;
     --baseline) COLLECT+=(--baseline "$2"); shift 2 ;;
+    --runs) COLLECT+=(--runs "$2"); shift 2 ;;
+    --also) COLLECT+=(--also "$2"); shift 2 ;;
     --allow-placeholders) ALLOW=(--allow-placeholders); shift ;;
-    -h|--help) sed -n '2,8p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,9p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "모르는 인자: $1" >&2; exit 2 ;;
   esac
 done

@@ -9,6 +9,7 @@ import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MAND
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
 import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
 import { runPath } from '../routes.js';
+import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 
 /* ── 신호 → 수치 ───────────────────────────────────────────────────────────────────── */
 
@@ -527,6 +528,7 @@ export function Brief({ m, ctx }) {
   return html`
     <div class="bf">
       <${SinceLast} m=${m} ctx=${ctx} />
+      <${FundPerformance} m=${m} ctx=${ctx} />
       <h2 class="section-title bf-title">
         <span>선정 논리와 어긋나는 신호</span>${total > 0 && html`<span class="count num">${total}</span>`}
         ${total > 0 && html`<span class="bf-title-note">반대 측 검증을 거쳐 남은 신호 · 영향이 큰 순서</span>`}

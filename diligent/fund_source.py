@@ -797,6 +797,25 @@ class FundSource(DataSource):
         self.strategy()
         return getattr(self, "_strategy_raw", None)
 
+    def prospectus_indexes(self) -> list[str]:
+        """투자설명서의 성과 비교 표에 나온 지수 이름(나온 순서, fund_performance.INDEX_ETFS 가 아는 것만). 읽지 못하면 빈 목록."""
+        from .fund_performance import prospectus_indexes
+
+        s = self.fund
+        if s is None:
+            return []
+        rec = (self._records.get("strategies") or {}).get(s.series_id)
+        if rec is not None:  # 가상 데이터: 투자설명서 기록에 benchmark_indexes 를 적어 둔다
+            return list(rec.get("benchmark_indexes") or [])
+        st = self.strategy_record()
+        url = getattr(st, "source_url", None) if st is not None else None
+        if not url or self.client is None:
+            return []
+        try:
+            return prospectus_indexes(" ".join(nport.html_lines(self.client.get(url).text)))
+        except (SecAccessError, ValueError, OSError):
+            return []
+
     def strategy(self) -> dict | None:
         """대상 펀드의 투자목적·주요 투자전략 문구와 출처({"kind": "prospectus", "text", "form", "filing_date", "source_url", ...}).
         찾지 못하면 None(이유는 notes)."""

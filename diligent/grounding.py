@@ -124,6 +124,11 @@ def check_texts(fields: dict[str, str], evidence_numbers: list[float], quoted: l
 
 _EID = re.compile(r"(?<![A-Za-z0-9])E\d+(?![A-Za-z0-9])")
 _AID = re.compile(r"(?<![A-Za-z0-9])A\d+(?![A-Za-z0-9])")
+# 인용 근거 범위 대조의 숫자: _NUM 과 같되 쉼표로 묶은 수의 소수부('4,665.6억')도 읽는다(check_texts 는 그대로 _NUM)
+_NUM_SCOPED = re.compile(
+    r"(?<![A-Za-z0-9_.])(-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?)\s*"
+    r"(%p|%|pp|bp|조|억|만|십억|백만|bn|B|M|K|배)?(?![A-Za-z0-9])"
+)
 _GENERIC_KEYS = frozenset({"old", "new", "value", "threshold", "threshold_high", "limit", "actual", "before", "after"})
 _BOUND_KEYS = frozenset({"threshold", "threshold_high", "limit"})
 
@@ -133,7 +138,9 @@ _SKIP = re.compile(
     r"|\d{4}\.\s*\d{1,2}\.(?:\s*\d{1,2}\.?)?"
     r"|\d{4}\s*년(?:\s*\d{1,2}\s*월)?(?:\s*\d{1,2}\s*일)?"
     r"|\d{1,2}\s*월(?:\s*\d{1,2}\s*일|\s*말)?"
-    r"|Q[1-4]|(?<![\d.])\d+\s*개?\s*분기"
+    r"|Q[1-4]|(?<![\d.])\d\s*[~∼〜–-]\s*\d\s*분기"  # '2~4분기'
+    r"|(?<![\d.])\d+\s*개?\s*분기|(?<![\d.])\d+\s*개\s*(?:공시|보고|회계|달력)\s*분기"
+    r"|공정가치\s*\d\s*단계|(?<![\d.])\d\s*단계\s*(?:자산|평가|분류)|[Ll]evel\s*\d"  # 공정가치 3단계(Level 3)는 용어
     r"|상위\s*\d+|[Tt]op\s*\d+|×\s*\d+"
     r"|(?:최근|지난|향후|앞으로|과거)\s*\d+(?:\s*개)?(?:\s*(?:년간|년|연도|개월|분기|주간|일))?"
     r"|13\(?f\)?|13F(?:-HR)?(?:/A)?|Form\s*ADV"
@@ -142,7 +149,7 @@ _SKIP = re.compile(
     r"(?:\s*\.?\s*\(\s*[0-9A-Za-z]{1,3}\s*\))*"
     r"|(?<![\w.])\d+\.[A-Z](?:\s*\.\s*\(\s*\d+\s*\))?(?![\w])"
     # 지표 이름 속 숫자: '2년 이상 (빠짐없이 보유한 종목의) 비중', '1년 변화율'
-    r"|\d+\s*년\s*이상[^.,%\d]{0,20}?비중|\d+\s*년\s*(?:변화율|증감률|변동률|수익률|성장률)"
+    r"|\d+\s*년\s*이상(?:[^.,%\d]{0,20}?비중|\s*(?:빠짐없이\s*|연속\s*)?보유)|\d+\s*년\s*(?:변화율|증감률|변동률|수익률|성장률)"
     r"|연\s*\d+\s*회"  # '연 1회 갱신'(지표 설명의 갱신 주기)
     r"|10-[KQ]|8-K|N-PORT|N-CSR|S&P\s*500"
     r"|\d+\s*회성"
@@ -176,12 +183,15 @@ _LABELS = {
         (re.compile(r"최근\s*4\s*개\s*분기[^.]{0,4}?회전율|연간\s*회전율|1년\s*회전율"), frozenset({"turnover_y"})),
         (re.compile(r"회전율"), _TURNOVER),
         (re.compile(r"순매매|순매도|순매수|순유출|순유입"), frozenset({"flow"})),
-        (re.compile(r"운용자산[^.%\d]{0,14}?(?:변화율|증감률|변동률|감소율|증가율)"), frozenset({"raum_change"})),
+        (re.compile(r"운용자산[^.%]{0,16}?(?:변화율|증감률|변동률|감소율|증가율)"), frozenset({"raum_change"})),  # '운용자산 1년 변화율'
         (re.compile(r"변화율|증감률|변동률"), frozenset({"change", "raum_change"})),
-        (re.compile(r"포착\s*비율|커버리지"), frozenset({"coverage"})),
+        # 포착 비율·커버리지: 13F 보유액 ÷ 운용자산(coverage_13f), 성과 계산에 들어간 보유 비중(covered_weight)
+        (re.compile(r"포착\s*(?:비율|비중)|커버리지|계산에\s*(?:들어간|포함된|넣은)[^.%\d]{0,12}?비중"), frozenset({"coverage"})),
         (re.compile(r"지분|소유\s*비율"), frozenset({"ownership"})),
-        (re.compile(r"(?:1\s*년|4\s*개?\s*분기)\s*이상(?:[^.,%\d]{0,20}?비중|[^.,%\d]{0,12}?보유)"), frozenset({"held4"})),
-        (re.compile(r"(?:2\s*년|8\s*개?\s*분기)\s*이상(?:[^.,%\d]{0,20}?비중|[^.,%\d]{0,12}?보유)"), frozenset({"held8"})),
+        (re.compile(r"(?:1\s*년|4\s*개?\s*분기)\s*(?:이상|전부터)(?:[^.,%\d]{0,20}?비중|[^.,%\d]{0,12}?보유)"),
+         frozenset({"held4"})),
+        (re.compile(r"(?:2\s*년|8\s*개?\s*분기)\s*(?:이상|전부터)(?:[^.,%\d]{0,20}?비중|[^.,%\d]{0,12}?보유)"),
+         frozenset({"held8"})),
         (re.compile(r"상위\s*(?:10|열|십)[^.]{0,12}?비중|집중도"), frozenset({"top10"})),
         (re.compile(r"신규\s*편입[^.]{0,10}?비중|편입\s*비중"), frozenset({"newweight", "weight"})),
         (re.compile(r"비중\s*(?:변화|증감|증가폭|감소폭)"), frozenset({"wchange"})),
@@ -190,7 +200,9 @@ _LABELS = {
         (re.compile(r"비중"), _GENERIC_WEIGHT),
     ),
     "usd": (
-        (re.compile(r"매매\s*효과|거래\s*효과|순매매|순매도|순매수|순유출|순유입"), frozenset({"trade"})),
+        (re.compile(r"판매\s*[−\-–]\s*환매|판매|환매|재투자|분배금|순자산|자금\s*유출입|자금\s*흐름"), frozenset({"fund"})),  # N-PORT
+        (re.compile(r"순유출|순유입"), frozenset({"trade", "fund"})),
+        (re.compile(r"매매\s*효과|거래\s*효과|순매매|순매도|순매수"), frozenset({"trade"})),
         (re.compile(r"주가\s*효과|가격\s*효과"), frozenset({"price"})),
         (re.compile(r"기초자산|옵션|풋|콜|[Pp]ut|[Cc]all"), frozenset({"underlying"})),
         (re.compile(r"평가액|보유\s*금액"), frozenset({"holding", "posvalue"})),
@@ -211,6 +223,7 @@ _LABELS = {
         (re.compile(r"계좌"), frozenset({"accounts"})),
         (re.compile(r"직원|임직원|인력|운용역"), frozenset({"employees"})),
         (re.compile(r"고객\s*수|고객"), frozenset({"clients"})),
+        (re.compile(r"다른\s*운용사|투자\s*재량을\s*공유"), frozenset({"othermgr"})),
     ),
 }
 _WEIGHT_TYPES = frozenset({"weight", "maxweight", "newweight", "optshare", "top10", "wchange"})
@@ -220,6 +233,7 @@ _FAMILIES = {
     "ratio": (("quarterly_turnover", "turnover_q"), ("turnover_ttm", "turnover_y"), ("turnover", "turnover_a"),
               ("net_flow", "flow"), ("raum_change", "raum_change"), ("change_pct", "change"), ("top10", "top10"),
               ("option_value_share", "optshare"), ("held_4q", "held4"), ("held_8q", "held8"), ("coverage", "coverage"),
+              ("covered_weight", "coverage"),
               ("ownership", "ownership"), ("effect_share", "effshare"), ("whole_window", "heldall"),
               ("new_this_quarter", "newweight"),
               ("new_positions_total_weight", "newweight"), ("weight_change_pp", "wchange"), ("max_position", "maxweight"),
@@ -227,11 +241,15 @@ _FAMILIES = {
     "usd": (("trade_effect", "trade"), ("price_effect", "price"), ("underlying", "underlying"), ("change_usd", "changeusd"),
             ("sells", "flowusd"), ("buys", "flowusd"), ("matched", "flowusd"), ("residual", "residual"),
             ("table_", "parse"), ("parsed", "parse"),
+            # N-PORT 펀드 자금 흐름·순자산(판매·환매·재투자·순유출입·순자산): 13F 매매 효과·운용자산과 다른 값
+            ("sales_usd", "fund"), ("redemption", "fund"), ("reinvestment", "fund"), ("net_flow", "fund"),
+            ("net_assets", "fund"), ("ratio_base", "fund"),
             ("equity_value", "holding"), ("reported_value", "holding"), ("raum", "raum"), ("value_old", "posvalue"),
             ("value_new", "posvalue"), ("value_usd", "posvalue")),
     "shares": (("underlying", "underlying"), ("shares", "held")),
     "count": (("n_equity_positions", "npos"), ("new_positions", "newpos"), ("exited", "exited"), ("option", "option"),
-              ("accounts", "accounts"), ("employees", "employees"), ("clients", "clients"), ("positions", "npos")),
+              ("accounts", "accounts"), ("employees", "employees"), ("clients", "clients"), ("positions", "npos"),
+              ("other_managers", "othermgr"), ("rows", "rowcount")),
     "flag": (("adv_disclosures", "adv"), ("sec_registered", "registered")),
 }
 _TOKEN_LEAF_KIND = {"pct": "ratio", "usd": "usd", "amount": "usd", "count": "count", "days": "days", "shares": "shares",
@@ -252,6 +270,9 @@ _DIFF_BEFORE = re.compile(r"(?:차이|격차|증감|증가폭|감소폭|변화�
 _SHARE_BEFORE = re.compile(r"(?:중|가운데|의|에서)\s*$")
 _MULT_AFTER = re.compile(r"\s?(?:를|을)\s?곱|\s?(?:으로|로)\s?나")
 _IMPORTANCE_GAP = re.compile(r"중요도\D{0,4}$")
+# 원인·배경을 말하는 지표 낱말('순매도로', '순매도(자금 유출 가능성) 속에'): 뒤 숫자의 지표가 아니다
+_CAUSE = re.compile(r"\s*(?:\([^()]{0,24}\))?\s*(?:으로|로|속에서|속에|가운데|중에|와\s?함께|과\s?함께|에\s?따라|때문에|여파로|탓에"
+                    r"|국면(?:에서|에)?|상황에서|흐름(?:에서|\s?속에))(?![가-힣])")
 # 비교 대상이 기준값이 아니라 다른 측정값인 자리: '벤치마크 3.1%를 밑돌았다'
 _COMPARATOR = re.compile(r"(?:벤치마크|지수|시장|평균|동종|업계|BM|S&P\s*500)\S{0,3}\s*(?:수익률\S{0,2}\s*)?$")
 _SUM_WORD = re.compile(r"합계|합산|누적|총합|합은|합이|합으로|합\)|더하면|모두 합")
@@ -560,7 +581,7 @@ def scan_numbers(text: str, quoted: list[str] | None = None) -> list[_Tok]:
     masked = _SKIP.sub(_blank, masked)
     prev = None  # 직전 조각이 조·억·만이면 (끝 위치, 단위)
     plain: list[_Tok] = []
-    for m in _NUM.finditer(masked):
+    for m in _NUM_SCOPED.finditer(masked):
         raw, unit = m.group(1), (m.group(2) or "")
         value = float(raw.replace(",", ""))
         if not unit and 1900 <= value <= 2100 and raw.isdigit():
@@ -696,20 +717,29 @@ def _direct(t: _Tok, leaves: list[_Leaf], rank: dict, bound: bool, check=True) -
     return best[1] if best else None
 
 
-def _labels_in(kind: str, seg: str, start_within: int | None = None) -> list[tuple[int, frozenset]]:
+# 숫자 뒤 지표 낱말과 숫자 사이에 올 수 있는 말: 단위·명사·조사만('26개 종목을 새로 편입', '4.9%는 기초자산', '95.2%가 1년 이상')
+_POST_LEAD = re.compile(r"\s?(?:개|건|종목|주|명|곳|%p|%|달러|억|만)?\s?(?:종목|주식|자산|펀드)?\s?(?:가|이|는|은|를|을|의|도)?\s*")
+
+
+def _labels_in(kind: str, seg: str, start_within: int | None = None, lead: re.Pattern | None = None
+               ) -> list[tuple[int, frozenset]]:
     """seg 안의 지표 낱말 (끝 위치, 지표군). 같은 위치에서 끝나는 것은 먼저 놓인 패턴만.
-    start_within: 숫자 바로 뒤의 낱말만 볼 때, 낱말이 seg 의 이 위치 안에서 시작해야 한다('26개가 새로 편입')."""
+    start_within: 숫자 바로 뒤의 낱말만 볼 때, 낱말이 seg 의 이 위치 안에서 시작해야 한다('26개가 새로 편입').
+    lead: 낱말 앞의 말(seg 처음부터 낱말까지)이 이 패턴과 통째로 맞아야 한다."""
     found: dict[int, frozenset] = {}
     for pat, fams in _LABELS.get("usd" if kind == "amount" else kind, ()):
         for m in pat.finditer(seg):
-            if start_within is None or m.start() <= start_within:
+            if ((start_within is None or m.start() <= start_within)
+                    and (lead is None or lead.fullmatch(seg[:m.start()]))):
                 found.setdefault(m.end(), fams)
     return sorted(found.items())
 
 
 def _subject(head: str):
-    """% 숫자 앞(같은 문장)의 금액·개수 지표 낱말: 변화율·비율 계산의 대상."""
-    return (_labels_in("usd", head)[-1:] or _labels_in("count", head)[-1:] or [(0, None)])[0][1]
+    """% 숫자 앞(같은 문장)의 금액·개수 지표 낱말: 변화율·비율 계산의 대상. 원인을 말하는 낱말('순매도로')은 뺀다."""
+    def named(kind):
+        return [(e, f) for e, f in _labels_in(kind, head) if not _CAUSE.match(head[e:])][-1:]
+    return (named("usd") or named("count") or [(0, None)])[0][1]
 
 
 def _ref(a: _Leaf, home: str) -> str:
@@ -1112,6 +1142,16 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
                     out.append(_Leaf("", f"assumptions[{aid}].{key}", a[key], (key,), a.get("metric")))
         return out
 
+    def statement_values(aids) -> list[_Leaf]:
+        """가정 문장에 적힌 수치('주제 관련 주식이 순자산의 65% 이상'): 그 가정을 옮겨 적는 숫자는 근거 없이 받는다."""
+        out = []
+        for aid in aids:
+            text = str((asm_of.get(aid) or {}).get("statement") or "")
+            if any(ch.isdigit() for ch in text):
+                out += _string_leaves("", f"assumptions[{aid}].statement", text, ("statement",), None, "", -1, "", None,
+                                      False)
+        return out
+
     items = _brief_items(brief, set(leaves_of), set(asm_of))
     statuses = brief.get("assumption_status") or []
     n_tops, n_disc = len(brief.get("top_signals") or []), len(brief.get("discarded") or [])
@@ -1138,6 +1178,8 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
         cands = [(b, "threshold") for b in bounds_of(aids)
                  if _side_ok(b.key, (asm_of.get(b.path[12:b.path.index("]")]) or {}).get("operator"), side)]
         cands += [(m, "mandate") for m in mandate_leaves] if side not in ("lo", "hi") else []
+        # 가정 문장의 수치는 기준 수치(threshold)가 없는 가정만(있으면 지표가 맞는 기준 수치로 이미 대조한다)
+        cands += [(s, "threshold") for s in statement_values([a for a in aids if not _num((asm_of.get(a) or {}).get("threshold"))])]
         for lf, rule in cands:
             if t.label is not None and lf.family is not None and not _compatible(lf.family, t.label):
                 continue
@@ -1163,7 +1205,11 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
         return None
 
     def structural(t: _Tok, gap: str, after: str, aids: list[str], prefix: str):
-        """근거 없이 허용되는 그 밖의 값: 가정 중요도, 브리프 구조에서 세어지는 개수."""
+        """근거 없이 허용되는 그 밖의 값: 가정 문장의 수치, 가정 중요도, 브리프 구조에서 세어지는 개수.
+        가정 문장의 수치는 기준 수치(threshold)가 없는 가정(예: 정성 가정의 '순자산의 65% 이상')만 자리와 관계없이 받는다."""
+        for lf in statement_values([a for a in aids if not _num((asm_of.get(a) or {}).get("threshold"))]):
+            if any(_fit(t, c) is not None for c in _views(t, lf)):
+                return None, lf.path, "assumption_text"
         if t.kind == "plain" and re.search(r"중요도\D{0,4}$", gap):
             for aid in aids:
                 imp = (asm_of.get(aid) or {}).get("importance")
@@ -1242,6 +1288,8 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
                     for tk, lk in _TOKEN_LEAF_KIND.items():
                         if lk == b.kind:
                             defaults.setdefault(tk, set()).add(b.family)
+            if "option" in defaults.get("count", set()):  # 옵션 가정 항목의 '비중'은 옵션 비중(기초자산 기준)이다
+                defaults.setdefault("pct", set()).add("optshare")
         results: dict[int, tuple] = {}
         ctx: dict[int, tuple] = {}
         sent_of = {}
@@ -1261,16 +1309,19 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
             t.issuer = next((iss for pos, iss in reversed(mentions) if s0 <= pos < t.start), None)
             # 지표: 숫자 앞 → 바로 앞 숫자(지표 낱말 없는 짧은 간격) → 숫자 뒤 → 같은 문장 앞쪽의 쓰이지 않은 낱말 → 가정의 지표
             head = text[s0:t.start]
-            gap_labels = _labels_in(t.kind, gap)
-            post_labels = _labels_in(t.kind, after[:24], start_within=8)
-            free_labels = [(e, f) for e, f in _labels_in(t.kind, head)
-                           if not any(o is not t and o.kind == t.kind and s0 + e <= o.start < t.start for o in toks)]
+            gap_labels = [(e, f) for e, f in _labels_in(t.kind, gap) if not _CAUSE.match(gap[e:])]
+            # 숫자 뒤 낱말은 같은 종류의 다음 숫자 앞까지만 본다('95.2%가 1년 이상 보유'의 '1'에서 끊지 않는다)
+            nxt_same = next((o for o in toks[i + 1:] if o.kind == t.kind and o.start < s1), None)
+            post_labels = _labels_in(t.kind, text[t.end:(nxt_same.start if nxt_same else s1)][:24], start_within=8,
+                                     lead=_POST_LEAD)
+            free_labels = [(e, f) for e, f in _labels_in(t.kind, head) if not _CAUSE.match(head[e:])
+                           and not any(o is not t and o.kind == t.kind and s0 + e <= o.start < t.start for o in toks)]
             bare_gap = _SKIP.sub("", gap).strip(" ,와과및")
             if gap_labels:
                 lab = gap_labels[-1][1]
                 money = _labels_in("usd", gap)[-1:] if t.kind == "pct" else []
                 if (money and money[0][0] > gap_labels[-1][0]  # '보유액 대비', '보유액의'처럼 분모를 말하면 대상이 아니다
-                        and re.fullmatch(r"\s*(?:이|가|은|는|도)\s*(?:[^.,%]{0,16}?(?:동안|사이|새|만에))?\s*", gap[money[0][0]:])):
+                        and re.fullmatch(r"\s*(?:이|가|은|는|도)?\s*(?:[^.,%]{0,16}?(?:동안|사이|새|만에))?\s*", gap[money[0][0]:])):
                     # '순매도로 13F 주식 보유액이 15.6% 줄었다': % 바로 앞의 금액 지표(보유액·운용자산)가 그 %의 대상이다
                     mapped = frozenset(f for k, f in (("holding", "change"), ("raum", "raum_change")) if k in money[0][1])
                     lab = mapped if (mapped and not _SHARE_BEFORE.search(gap)) else None
@@ -1303,7 +1354,9 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
             if t.kind == "pct":
                 t.subject = _subject(head)
             t.thr = bool(((_THRESHOLD_WORD.search(gap) and not _BASIS_WORD.search(gap)) or _THRESHOLD_AFTER.match(after))
-                         and not _COMPARATOR.search(gap))
+                         and not _COMPARATOR.search(gap)
+                         # '일임 계좌 268개 기준이어서': 셈의 바탕(기준)이지 기준값이 아니다
+                         and not re.match(r"\s?(?:개|건|종목|곳|명)\s?기준(?:이어서|이라|이며|으로|이다|인|의)", after))
             rank = dict(base_rank)
             for k, eid in enumerate(_EID.findall(sentence)):
                 rank[eid] = k - 1000  # 같은 문장에 적은 근거를 먼저 본다
@@ -1341,6 +1394,11 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
                     keys = {"lo": ("threshold",), "hi": ("threshold_high",)}.get(side)
                     lf = _direct(t, [x for x in scope_leaves if keys is None or x.key in keys], {}, bound=True)
                     if lf is not None:
+                        r = (lf.eid, lf.path, "direct")
+                if r is None and t.partner is not None:
+                    # '8개 분기 동안 18~19개 범위를 지켰다': 기준값이 아니고 두 끝이 모두 인용 근거의 측정값이면 측정 범위다
+                    lf = _direct(t, scope_leaves, rank, bound=False)
+                    if lf is not None and _direct(t.partner, scope_leaves, rank, bound=False) is not None:
                         r = (lf.eid, lf.path, "direct")
             if r is None and not t.thr and not special:  # 그 밖의 자리: 측정값만
                 lf = _direct(t, scope_leaves, rank, bound=False)

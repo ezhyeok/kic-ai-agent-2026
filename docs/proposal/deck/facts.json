@@ -13,7 +13,7 @@
   "range_case_files": ["docs/eval/six_managers.runs.json", "docs/eval/akre_point_in_time.runs.json"],
   "repeat_sources": [
     {"case_file": "docs/eval/akre_repeat_dev.runs.json"},
-    {"run": "20261111-081952-60866b"},
+    {"run": "@headline"},
     {"case_file": "docs/eval/six_managers.runs.json", "case": "akre"}
   ],
 

@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from diligent import agents, analytics, edgar, run, skills
+from diligent import fund_performance as fperf
 from diligent.evidence import FUND_TYPES
 from diligent.fund_review import FUND_METRICS, FUND_ROLE_TOOLS, FundInvestigation, fund_playbooks, group_nport_filings
 from diligent.fund_source import FundEntity, FundSource, asset_class, nport_days_late, nport_deadline, series_id_of, series_key
@@ -205,9 +206,18 @@ def test_fund_flows_reuses_the_nport_tool_and_reads_etf_flows_as_creations():
     assert jun["net_flow_ratio"] == pytest.approx(-0.1267, abs=1e-4)
 
 
+def test_etf_share_class_inside_a_multi_class_fund_reads_flows_as_fund_wide(monkeypatch):
+    inv = _inv()
+    real = inv.source.series(ETF)
+    two = type("S", (), {"series_id": ETF, "name": real.name, "classes": list(real.classes) * 2})()
+    monkeypatch.setattr(inv.source, "series", lambda sid: two)
+    out = _tools(inv)["fund_flows"].handler({"series": ETF, "quarters": 4})
+    assert "ETF 클래스와 일반 펀드 클래스를 함께 둔 펀드" in out["etf_flow_note"] and "클래스 2개" in out["etf_flow_note"]
+
+
 def test_fund_returns_compares_same_months_with_the_benchmark():
     inv = _inv()
-    out = _tools(inv)["fund_returns"].handler({"series_id": ETF, "n_quarters": 4})
+    out = inv.fund_returns({"series_id": ETF, "n_quarters": 4})  # 내부 근거(지표·신호가 쓴다). 에이전트에게는 성과와 요인 도구로 보인다
     assert inv.store.get(out["evidence_id"]).type == "fund_returns"
     # 벤치마크는 2026-05 까지만 있어 12개월 비교는 그달까지, 펀드만의 최근 12개월은 따로
     assert (out["trailing_12m"]["start_month"], out["trailing_12m"]["end_month"]) == ("2025-06", "2026-05")
@@ -218,7 +228,7 @@ def test_fund_returns_compares_same_months_with_the_benchmark():
     assert q[NEW]["benchmark_return"] is None and q[OLD]["difference"] is not None
     assert "시장 비교용" in out["benchmark"]["note"] and "보수 차감 후" in out["note"]
     g = _inv("SGRIX")
-    gout = _tools(g)["fund_returns"].handler({"series_id": GROWTH, "n_quarters": 4})
+    gout = g.fund_returns({"series_id": GROWTH, "n_quarters": 4})
     assert gout["fund"]["ticker"] == "SGRIX"  # 요청한 클래스
     assert {c["ticker"] for c in gout["classes"]} == {"SGRAX", "SGRIX"}
 
@@ -341,7 +351,9 @@ def test_fund_prompts_replace_firm_wide_rules_and_manager_prompts_are_unchanged(
     assert "보수 차감 후 총수익률 기준" in agents.FUND_BRIEF and "## 추가 질의" in agents.FUND_BRIEF
     # 성과는 벤치마크와 정직한 이름으로 견주어 종합 요약에 늘 들어가고, 조사 단계에서 한 번씩 확인한다
     assert "셋째 문장은 약속 점검과 별개인 참고 정보" in agents.FUND_BRIEF and "셋째 문장은 유지되는 가정" not in agents.FUND_BRIEF
-    assert "자금 흐름(순유출입)과 벤치마크 대비 성과" in agents.FUND_INVESTIGATOR
+    assert "자금 흐름(순유출입)과 성과·성과 요인" in agents.FUND_INVESTIGATOR
+    assert "## 성과 분석" in agents.FUND_INVESTIGATOR and "상위 10종목의 기여" in agents.FUND_INVESTIGATOR
+    assert "## 성과 해석" in agents.FUND_BRIEF and "evidence_ids에는 성과와 요인 근거의 ID" in agents.FUND_BRIEF
     # 운용사 모드 지시문은 그대로다
     assert skills.load_skill("investigating-13f-signals").strip() in agents.INVESTIGATOR
     assert "13F의 한계를 잊지 않는다" in agents.INVESTIGATOR and "N-PORT" not in agents.INVESTIGATOR
@@ -410,6 +422,7 @@ def _investigate(s, prompt):
     args = {**ARGS, "crd": 999501}
     s.checks = s.call("evaluate_assumptions", args)
     signals = s.call("screen_signals", args)["signals"]
+    s.perf = s.call("fund_performance", ARGS)
     last = signals[-1]["id"]
     js = [{"signal_id": x["id"], "assumption_ids": [] if x["id"] == last else ["A1"],
            "label": "IRRELEVANT" if x["id"] == last else "CONTRADICTS", "magnitude": 0.5, "confidence": 0.6,
@@ -428,6 +441,16 @@ def _redteam(s, prompt):
          "reasoning_flags": [], "assumption_ids": [], "argument": "논거다.", "evidence_ids": x["evidence_ids"]} for x in judged]})
 
 
+def _performance_text(pe: str) -> dict:
+    """가상 데이터의 성과 근거(2026-03-31 → 2026-06-30)에 있는 숫자만 쓴 성과 해석."""
+    return {"summary": f"최근 12개월(2025-06~2026-05) 수익률은 −3.7%로 벤치마크 24.2%보다 27.9%p 낮았고 12개월 가운데 2개월만 "
+                       f"벤치마크보다 높았다(보수 차감 후 총수익률 기준)({pe}).",
+            "drivers": f"보유 종목으로 추정한 점검 구간 가격 수익률은 −3.2%로 공시 수익률 −3.1%와 비슷했고, 종목 선택 효과 −3.7%p가 "
+                       f"업종 배분 효과 −1.1%p보다 컸다({pe}).",
+            "promise_link": f"상위 10종목의 기여도가 −2.8%p로 대부분을 차지해 집중 투자가 성과를 좌우했다({pe}).",
+            "evidence_ids": [pe]}
+
+
 def _brief(s, prompt):
     assert "보수 차감 후 총수익률 기준" in prompt  # 펀드 모드 브리프 지시문
     sig, last = s.signals[0], s.signals[-1]
@@ -444,6 +467,7 @@ def _brief(s, prompt):
                          "review_evidence_id": sig["evidence_ids"][0]}],
         "discarded": [{"signal_id": last["id"], "reason": "약속과 무관하다."}],
         "changes_since_last": [],
+        "performance": _performance_text(s.perf["evidence_id"]),
         "ddq_questions": [
             {"question": "보유 종목이 혁신 주제와 맞는지 판단한 기준을 설명해 주십시오.", "priority": "must", "assumption_id": "A4",
              "signal_id": "", "reason": "공개 자료로 확인할 수 없다.", "catch_all": False},
@@ -477,6 +501,14 @@ def test_cli_fund_mode_runs_the_pipeline_on_fund_source_with_prospectus_thesis(t
     filing = next(e for e in result["evidence"] if e["type"] == "filing" and e["data"]["period"] == NEW)
     assert filing["title"] == f"{NEW} 기준 N-PORT 보유내역" and filing["data"]["deadline_rule"] == "보고 기준일 + 60일(N-PORT)"
     assert filing["data"]["asset_mix"]["equity_share"] == 0.79 and "report_type" not in filing["data"]
+    # 성과 구획: 코드가 만든 수치(수익률 비교·요인·한계)와 브리프의 성과 해석이 결과에 함께 남는다
+    perf = result["performance"]
+    assert perf["data"]["returns"]["trailing_12m"]["excess_return_pct"] == -0.2786
+    assert perf["data"]["attribution"]["available"] is True and perf["display"]["chart"]
+    assert perf["interpretation"]["summary"].startswith("최근 12개월(2025-06~2026-05) 수익률은 −3.7%")
+    assert result["brief"]["performance"]["evidence_ids"] == [perf["evidence_id"]]
+    assert any(m["field"].startswith("성과 해석") for m in result["grounding"].get("matches") or []) or \
+        result["grounding"]["numbers_checked"] >= 9
     saved = json.loads((tmp_path / "runs" / f"{result['run_id']}.json").read_text(encoding="utf-8"))
     assert saved["events"][0]["title"] == "① 펀드의 약속 → 가정 분해"
     assert run.verify_integrity(saved["events"], saved["result"]["integrity"]) is True
@@ -556,3 +588,138 @@ def test_server_fund_search_finds_series_by_ticker_and_name(monkeypatch):
     by_name = c.get("/api/funds/search", params={"q": "Sample Innovation", "source": "fixture"}).json()
     assert [x["series_id"] for x in by_name["candidates"]] == [ETF, GROWTH]
     assert c.get("/api/funds/search", params={"q": "S"}).json()["candidates"] == []
+
+
+# ================================================================ 성과와 요인(fund_performance)
+def test_return_window_math_counts_beats_and_uses_common_months_when_benchmark_lags():
+    fund = {"2026-01": 0.10, "2026-02": -0.05, "2026-03": 0.02}
+    bench = {"2026-01": 0.05, "2026-02": 0.01}
+    s = fperf.window_stats(fund, bench, fperf.months_after("2025-12-31", "2026-03-31"))
+    assert (s["start_month"], s["end_month"], s["months"]) == ("2026-01", "2026-03", 3)
+    assert s["fund_return_pct"] == pytest.approx(1.10 * 0.95 * 1.02 - 1, abs=1e-4) and s["benchmark_return_pct"] is None
+    assert s["months_compared"] == 2 and s["months_beat"] == 1 and s["benchmark_missing_months"] == ["2026-03"]
+    assert s["common"]["excess_return_pct"] == pytest.approx(1.10 * 0.95 - 1.05 * 1.01, abs=1e-4)
+    assert fperf.months_after("2026-01-30", "2026-04-30") == ["2026-02", "2026-03", "2026-04"]  # 회계 분기(1·4·7·10월 말)
+    g = fperf.growth_series(fund, bench)
+    assert [r["benchmark_index"] is None for r in g] == [False, False, True] and g[-1]["fund_index"] == pytest.approx(1.0659, abs=1e-4)
+
+
+def test_attribution_identity_and_coverage_gate():
+    def raw(ret, sectors):
+        return {"covered_return": ret, "sectors": [{"sector_key": k, "sector": k, "covered_weight": w, "return": r} for k, w, r in sectors]}
+
+    f = raw(0.04, [("tech", 0.6, 0.06), ("bank", 0.4, 0.01)])
+    b = raw(0.02, [("tech", 0.3, 0.05), ("bank", 0.5, 0.00), ("energy", 0.2, 0.025)])
+    a = fperf.attribution_block(f, b)
+    assert a["available"] and a["allocation_pp"] + a["selection_pp"] == pytest.approx(0.04 - 0.02, abs=2e-4)
+    tech = next(x for x in a["by_sector"] if x["sector_key"] == "tech")
+    assert tech["allocation_pp"] == pytest.approx((0.6 - 0.3) * (0.05 - 0.02), abs=1e-4)
+    assert tech["selection_pp"] == pytest.approx(0.6 * (0.06 - 0.05), abs=1e-4)
+    gated = fperf.attribution_block(raw(0.04, [("unclassified", 0.5, 0.02), ("tech", 0.5, 0.06)]), b)
+    assert not gated["available"] and "80%" in gated["reason"]
+    assert fperf.attribution_block(f, None, unavailable="기준일이 다름")["reason"] == "기준일이 다름"
+    assert fperf.match_period(["2026-03-31", "2026-06-30"], "2026-07-01") == "2026-06-30"
+    assert fperf.match_period(["2026-03-31", "2026-06-30"], "2026-07-31") is None
+
+
+def test_prospectus_benchmark_indexes_map_to_index_etfs():
+    text = ("Principal Risks ... uses the S&P 500 Growth Index as a reference. Performance. The table shows how the Fund's average "
+            "annual returns compare with those of the S&P 500 Index and the MSCI World Index.")
+    assert fperf.prospectus_indexes(text) == ["S&P 500 Index", "MSCI World Index"]  # 성과 구획 앞의 지수 이름은 보지 않는다
+    assert fperf.index_etf("Russell 1000 Growth Index") == ("IWF", "Russell 1000 Growth Index")
+    assert fperf.index_etf("S&P 500 Index") == ("IVV", "S&P 500 Index") and fperf.index_etf("Nikkei 225") is None
+    inv = _inv()
+    cfg = inv._benchmark_config()  # 가상 데이터의 투자설명서는 S&P 500 Index 를 비교 지수로 적었다(기본 벤치마크 IVV 와 같음)
+    assert cfg["matched_index"] == "S&P 500 Index" and "기본 벤치마크와 같음" in cfg["selection"]
+
+
+def test_prospectus_indexes_read_the_returns_table_even_after_long_risk_text():
+    # 요약 투자설명서: 'performance' 가 앞쪽(보수·회전율 설명)에 먼저 나오고, 성과 표는 긴 위험 설명 뒤에 있다
+    text = ("Portfolio turnover may affect the Fund's performance. " + "Principal risk text. " * 600
+            + "Average Annual Total Returns as of December 31, 2024 1 Year Returns Before Taxes 8.36 % "
+              "S&P 500 Index (reflects no deduction for fees) 25.02 % MSCI World Index (reflects no deduction) 18.67 %")
+    assert fperf.prospectus_indexes(text) == ["S&P 500 Index", "MSCI World Index"]
+    # 좁은 지수 이름만 두 번 나오면 넓은 지수(S&P 500)로 세지 않는다
+    narrow = "Average annual total returns compare with the S&P 500 Growth Index. The S&P 500 Growth Index is ..."
+    assert fperf.prospectus_indexes(narrow) == ["S&P 500 Growth Index"]
+
+
+def test_index_fund_is_not_compared_with_itself(monkeypatch):
+    inv = _inv()
+    target = inv.target_series_id
+    monkeypatch.setattr(inv.source, "prospectus_indexes", lambda: ["CRSP US Large Cap Growth Index"])
+    monkeypatch.setattr(inv.source, "resolve_fund_series", lambda key: (inv.source.fund, None))
+    cfg = inv._benchmark_config()
+    assert inv.source.fund.series_id == target and cfg["id"] != target and cfg["matched_index"] is None
+    assert "CRSP US Large Cap Growth Index는 이 펀드가 따르는 지수 자체라" in cfg["selection"]
+    assert "추종 차이" in cfg["selection"]
+
+
+def test_fund_performance_tool_builds_returns_drivers_attribution_and_caveats():
+    inv = _inv()
+    out = _tools(inv)["fund_performance"].handler(ARGS)
+    assert inv.store.get(out["evidence_id"]).type == "fund_performance"
+    r = out["returns"]
+    assert r["window"]["months"] == 3 and r["window"]["benchmark_missing_months"] == ["2026-06"]
+    assert r["window"]["common"]["months"] == 2 and r["trailing_12m"]["months_beat"] == 2
+    assert (r["trailing_12m"]["start_month"], r["trailing_12m"]["end_month"]) == ("2025-06", "2026-05")
+    assert r["quarters_compared"] == 3 and r["quarters_beat"] == 0
+    d = out["drivers"]
+    assert d["covered_return_pct"] == pytest.approx(-0.0316, abs=1e-4) and len(d["top_detractors"]) == 5
+    assert out["reported_vs_estimate"]["reported_return_pct"] == pytest.approx(-0.0309, abs=1e-4)
+    a = out["attribution"]
+    assert a["available"] and a["benchmark_holdings"]["period_old"] == OLD
+    assert a["allocation_pp"] + a["selection_pp"] == pytest.approx(a["estimated_excess_pp"], abs=2e-4)
+    assert out["concentration"]["top_n"] == 10 and out["coverage"]["cash_like_share"] == 0.19
+    assert any("보수 차감 후" in c for c in out["caveats"]) and any("현금성 자산" in c for c in out["caveats"])
+    assert "매수·매도 판단의 근거가 아니다" in out["note"]
+    disp = inv.store.get(out["evidence_id"]).display
+    assert disp["chart"][-1]["month"] == "2026-06" and disp["chart"][-1]["benchmark_index"] is None
+    with pytest.raises(ToolInputError, match="앞서야"):
+        _tools(inv)["fund_performance"].handler({**ARGS, "period_old": NEW, "period_new": OLD})
+
+
+def test_attribution_is_skipped_with_a_reason_when_benchmark_holdings_dates_differ():
+    inv = _inv()
+    out = _tools(inv)["fund_performance"].handler({"series_id": ETF, "period_old": "2025-06-30", "period_new": "2025-09-30"})
+    a = out["attribution"]
+    assert not a["available"] and "공개 보유 종목 기준일" in a["reason"] and "재지 않음" in a["reason"]
+    assert any("공개 보유 종목 기준일" in c for c in out["caveats"])
+
+
+def test_brief_requires_a_grounded_performance_section_in_fund_mode():
+    inv = _inv()
+    inv.submit_assumptions({"assumptions": _asm(), "thesis_bias_flags": []})
+    t = _tools(inv)
+    t["fund_profile"].handler({"series_id": ETF})
+    ceid = t["evaluate_assumptions"].handler({**ARGS, "crd": 999501})["evidence_id"]
+    signals = t["screen_signals"].handler({**ARGS, "crd": 999501})["signals"]
+    inv.plans.append({"agent": "investigator", "change": False, "text": "계획"})
+    t["submit_assessment"].handler({"judgments": [{"signal_id": s["id"], "assumption_ids": [], "label": "IRRELEVANT", "magnitude": 0.1,
+                                                  "confidence": 0.5, "rationale": "r"} for s in signals], "investigation_summary": "s"})
+    inv.submit_verdicts({"verdicts": [{"signal_id": s["id"], "verdict": "UPHOLD", "checks_performed": ["⑨"], "argument": "a",
+                                       "evidence_ids": s["evidence_ids"]} for s in signals]})
+    status = {"A1": "BROKEN", "A2": "BROKEN", "A3": "HOLDS", "A4": "UNVERIFIABLE", "A5": "UNVERIFIABLE"}
+    brief = {"overall": {"recommendation": "WATCH", "headline": "주식 비중이 약속 아래로 내려가 관찰대상 편입 검토를 권고한다.",
+                         "summary": f"요약이다({ceid})."},
+             "assumption_status": [{"assumption_id": a, "status": st, "summary": f"설명({ceid}).", "evidence_ids": [ceid]}
+                                   for a, st in status.items()],
+             "top_signals": [], "discarded": [{"signal_id": s["id"], "reason": "무관하다."} for s in signals], "changes_since_last": [],
+             "ddq_questions": [
+                 {"question": "주제 판단 기준을 설명해 주십시오.", "priority": "must", "assumption_id": "A4", "signal_id": "", "reason": "r"},
+                 {"question": "운용 인력 변동을 알려 주십시오.", "priority": "must", "assumption_id": "A5", "signal_id": "", "reason": "r"},
+                 {"question": "알아야 할 변화가 있으면 알려 주십시오.", "priority": "should", "assumption_id": "", "signal_id": "",
+                  "reason": "r", "catch_all": True}]}
+    assert "performance" in t["submit_brief"].schema["required"]
+    with pytest.raises(ToolInputError, match="성과 해석"):
+        t["submit_brief"].handler(json.loads(json.dumps(brief)))
+    with pytest.raises(ToolInputError, match="성과와 요인 근거"):
+        t["submit_brief"].handler({**json.loads(json.dumps(brief)), "performance": {**_performance_text(ceid), "evidence_ids": [ceid]}})
+    pe = t["fund_performance"].handler(ARGS)["evidence_id"]
+    wrong = _performance_text(pe)
+    wrong["summary"] = wrong["summary"].replace("27.9%p", "31.5%p")
+    with pytest.raises(ToolInputError, match="성과 해석 성과 요약의 '31.5%p'"):
+        t["submit_brief"].handler({**json.loads(json.dumps(brief)), "performance": wrong})
+    ok = t["submit_brief"].handler({**json.loads(json.dumps(brief)), "performance": _performance_text(pe)})
+    assert ok["accepted"] and ok["grounding"]["pass"] is True and ok["grounding"]["numbers_checked"] >= 9
+    assert inv.performance_section()["evidence_id"] == pe and inv.performance_section()["interpretation"]["drivers"]

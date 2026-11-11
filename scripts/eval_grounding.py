@@ -42,7 +42,12 @@ from diligent.grounding import (_SCALE, _name_kind, check_brief_scoped, check_te
 
 DEFAULT_SEED = 20261111
 DEFAULT_OUT = ROOT / "docs" / "eval" / "grounding_injection.json"
-REVIEWER_RUN = "demo_runs/20261110-111535-5208ab.json"  # 심사자가 3-2절 실험에 쓴 실데이터 실행
+REVIEWER_RUN = "tests/fixtures/old_runs/20261110-111535-5208ab.json"  # 심사자가 3-2절 실험에 쓴 실데이터 실행
+DEFAULT_RUNS = ["runs/2026*.json", "tests/fixtures/old_runs/*.json"]
+
+
+class MissingInput(SystemExit):
+    """입력 실행 파일이 없을 때: 빈 결과를 쓰지 않고 멈춘다."""
 GENERIC = {"old", "new", "value", "threshold", "threshold_high", "before", "after", "limit", "actual"}
 NUMERIC = re.compile(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[+-]?\d+(?:\.\d+)?")
 
@@ -50,13 +55,19 @@ NUMERIC = re.compile(r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[+-]?\d+(?:\.\d+)?")
 # ---------------------------------------------------------------- 입력
 
 def load_runs(patterns: list[str]) -> list[tuple[str, dict]]:
-    """실행 결과 파일 → (파일, result). 같은 run_id 는 한 번만. 브리프가 접수된 실행만."""
+    """실행 결과 파일 → (파일, result). 같은 run_id 는 한 번만. 브리프가 접수된 실행만.
+    패턴(또는 파일 경로)에 맞는 파일이 하나도 없거나 읽을 수 없는 파일이 있으면 멈춘다(빈 결과를 쓰지 않는다)."""
     seen, out = set(), []
     for pat in patterns:
-        for p in sorted(glob.glob(str(ROOT / pat))):
+        files = sorted(glob.glob(str(ROOT / pat)))
+        if not files:
+            raise MissingInput(f"입력 실행이 없습니다: {pat} (파일을 옮겼다면 --runs 또는 DEFAULT_RUNS 를 고치세요)")
+        for p in files:
             try:
                 r = json.load(open(p, encoding="utf-8")).get("result") or {}
-            except (OSError, ValueError, AttributeError):
+            except (OSError, ValueError, AttributeError) as e:
+                if Path(p).name.startswith("2026"):  # baseline_*.json 같은 실행 결과가 아닌 파일은 건너뛴다
+                    raise MissingInput(f"실행 파일을 읽을 수 없습니다: {p}: {e}") from e
                 continue
             if not r.get("brief") or r.get("run_id") in seen or r.get("status") != "completed":
                 continue
@@ -233,7 +244,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
     ap.add_argument("--out", default=str(DEFAULT_OUT))
-    ap.add_argument("--runs", nargs="*", default=["runs/2026*.json", "demo_runs/*.json"])
+    ap.add_argument("--runs", nargs="*", default=DEFAULT_RUNS)
     args = ap.parse_args()
     rng = random.Random(args.seed)
 
@@ -385,11 +396,31 @@ def main():
 
     report = summarize(args, inputs, originals, false_rejections, variants)
     report["reviewer_random_percent"] = reviewer_random_percent(args.seed)
+    report["inputs"]["patterns"] = list(args.runs)
+    check_complete(report)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print_table(report)
     print(f"\n→ {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
+
+
+def check_complete(report: dict) -> None:
+    """빈 절이 있는 보고서는 쓰지 않는다(입력 파일이 옮겨져 일부 절이 비는 일을 막는다)."""
+    problems = []
+    if not report["inputs"]["runs"]:
+        problems.append("입력 실행 0건")
+    kinds = {k["key"]: k for k in report.get("kinds") or []}
+    for key in ("absent", "misplaced", "misplaced_cited"):
+        if key not in kinds or not kinds[key]["after"]["n"]:
+            problems.append(f"변형 {key} 0건")
+    if not report["original_briefs"]["numbers_checked_new"]:
+        problems.append("원래 브리프의 숫자 0개")
+    rv = report.get("reviewer_random_percent") or {}
+    if not (rv.get("random_sample", {}).get("n") and rv.get("all_one_decimal_values", {}).get("n")):
+        problems.append("심사자 실험 결과 없음")
+    if problems:
+        raise MissingInput("보고서에 빈 절이 있어 쓰지 않습니다: " + ", ".join(problems))
 
 
 def reviewer_random_percent(seed: int, n: int = 1000) -> dict | None:
@@ -398,7 +429,7 @@ def reviewer_random_percent(seed: int, n: int = 1000) -> dict | None:
     옛 대조는 근거 저장소 전체와, 새 대조는 그 항목이 인용한 근거 안에서 대조한다."""
     p = ROOT / REVIEWER_RUN
     if not p.exists():
-        return None
+        raise MissingInput(f"심사자 실험의 실행 파일이 없습니다: {REVIEWER_RUN} (옮겼다면 REVIEWER_RUN 을 고치세요)")
     r = json.load(open(p, encoding="utf-8"))["result"]
     evidence, assumptions, mandate = r["evidence"], r["assumptions"], (r.get("input") or {}).get("mandate")
     old_nums, old_strs = numbers_for_old(evidence), strings_for_old(evidence)
