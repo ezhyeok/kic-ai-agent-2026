@@ -110,7 +110,8 @@ def check_texts(fields: dict[str, str], evidence_numbers: list[float], quoted: l
 #   종류     %는 비율, 달러는 금액, 주는 주식 수, 일은 일수, 개·건은 개수하고만 맞춘다.
 #   지표     숫자 앞뒤·같은 문장의 '회전율', '최대 비중', '순매매', '매매 효과', '종목 수' 같은 말(없으면 그 항목이
 #            가리키는 가정의 지표)에 맞는 값하고만 맞춘다.
-#   종목     숫자 앞(같은 문장)에 종목명이 있으면 종목별 값은 그 종목의 값이어야 한다.
+#   종목     숫자 앞(같은 문장)에 종목명이 있으면 종목별 값은 그 종목의 값이어야 한다. 그 사이에 운용사·펀드 전체의
+#            지표(운용자산·보유 종목 수…)나 다른 대상(업종·지수·벤치마크…)이 끼면 종목에 묶지 않는다.
 #   허용폭   적힌 자릿수의 반올림 폭(20.0% ↔ 19.95~20.05%, 51.1억 ↔ 51.05억~51.15억). '+'·'-'를 적었으면 부호도 맞아야 한다.
 #   기준값   '기준 20%', '20% 이하', '한도 10%를', '범위 40~60개'처럼 기준 자리에 놓인 숫자는 기준값(가정 기준값·
 #            가이드라인 값·근거의 threshold·법정 기한 45일)하고만, 그 밖의 숫자는 측정값하고만 맞춘다.
@@ -206,7 +207,7 @@ _LABELS = {
         (re.compile(r"주가\s*효과|가격\s*효과"), frozenset({"price"})),
         (re.compile(r"기초자산|옵션|풋|콜|[Pp]ut|[Cc]all"), frozenset({"underlying"})),
         (re.compile(r"평가액|보유\s*금액"), frozenset({"holding", "posvalue"})),
-        (re.compile(r"보유액|보유\s*규모"), frozenset({"holding"})),
+        (re.compile(r"보유액|보유\s*규모|13F(?:는|가|은|이)(?![가-힣])"), frozenset({"holding"})),  # '13F는 46.2% 줄었고'
         (re.compile(r"운용자산|RAUM|AUM"), frozenset({"raum"})),
         (re.compile(r"신규\s*편입|편입"), frozenset({"posvalue"})),
     ),
@@ -275,6 +276,13 @@ _CAUSE = re.compile(r"\s*(?:\([^()]{0,24}\))?\s*(?:으로|로|속에서|속에|�
                     r"|국면(?:에서|에)?|상황에서|흐름(?:에서|\s?속에))(?![가-힣])")
 # 비교 대상이 기준값이 아니라 다른 측정값인 자리: '벤치마크 3.1%를 밑돌았다'
 _COMPARATOR = re.compile(r"(?:벤치마크|지수|시장|평균|동종|업계|BM|S&P\s*500)\S{0,3}\s*(?:수익률\S{0,2}\s*)?$")
+# 종목 이름과 숫자 사이에 끼면 그 숫자는 그 종목의 값이 아니다: 운용사·펀드 전체의 지표, 업종·지수 같은 다른 대상.
+# '펀드 수익률을 1.8%p 끌어내렸다'·'펀드 성과에 기여'처럼 펀드가 기여의 대상이면 숫자는 그대로 그 종목의 기여도다.
+_NOT_ISSUER = re.compile(
+    r"운용자산|RAUM|AUM|순자산|종목\s*수|회전율|계좌|임?직원|인력|고객\s*수|다른\s*운용사|징계|분쟁|상위\s*(?:10|열|십)|집중도"
+    r"|포착\s*(?:비율|비중)|커버리지|[12]\s*년\s*이상|[48]\s*개?\s*분기\s*이상"
+    r"|업종|섹터|산업|벤치마크|지수|ETF|시장|(?:펀드|포트폴리오)(?!\s*(?:전체\s*)?(?:수익률|성과)\s*(?:을|를|에))"
+    r"|운용사|현금|채권|주식\s*(?:투자\s*)?(?:비중|비율)|나머지|그\s*밖|기타\s*종목|합계|합산")
 _SUM_WORD = re.compile(r"합계|합산|누적|총합|합은|합이|합으로|합\)|더하면|모두 합")
 _MEAN_WORD = re.compile(r"평균")
 # 조건을 만족하는 분기 수를 셀 때: 지표 낱말 → 목록 행의 키
@@ -521,16 +529,28 @@ def quoted_strings(evidence_items: list[dict], assumptions: list[dict] | None = 
 def _issuer_patterns(issuers) -> dict[str, re.Pattern]:
     """종목명 → 문장 속 언급을 찾는 패턴. 다른 종목과 구별되는 가장 짧은 앞부분(단어 단위)으로 찾는다.
 
-    'MASTERCARD INCORPORATED' → 'Mastercard', 'FICTIONAL HOLDINGS 01 INC' → 'FICTIONAL HOLDINGS 01', "MOODYS" ↔ "Moody's"."""
-    words = {i: re.sub(r"[^A-Z0-9& ]", "", i.upper()).split() for i in issuers}
+    'MASTERCARD INCORPORATED' → 'Mastercard', 'FICTIONAL HOLDINGS 01 INC' → 'FICTIONAL HOLDINGS 01', "MOODYS" ↔ "Moody's".
+    대소문자·문장부호만 다른 이름('TESLA INC'·'Tesla Inc')은 한 종목으로 보고 같은 패턴을 쓴다. 다른 종목 이름의 앞부분과
+    같은 이름('BRERA HOLDINGS PLC' ↔ '…PLC CL B')은 이름 전체로 찾는다. 짧거나 '&'가 든 한 단어('S&P' ← 'S&P GLOBAL INC')
+    뒤에 숫자가 이어지면 지수 이름('S&P 500')이므로 종목 언급으로 보지 않는다."""
+    groups: dict[tuple, list[str]] = {}
+    for i in issuers:
+        groups.setdefault(tuple(re.sub(r"[^A-Z0-9& ]", "", i.upper()).split()), []).append(i)
     out = {}
-    for i, w in words.items():
+    for w, names in groups.items():
+        if not w:
+            continue
+        head = w
         for n in range(1, len(w) + 1):
-            head = w[:n]
-            if len("".join(head)) >= 3 and not any(o != i and ow[:n] == head for o, ow in words.items()):
-                body = r"\s*".join("".join(re.escape(ch) + "['’.]?" for ch in word) for word in head)
-                out[i] = re.compile(r"(?<![A-Za-z0-9])" + body + r"(?![A-Za-z0-9])", re.IGNORECASE)
+            if len("".join(w[:n])) >= 3 and not any(o != w and o[:n] == w[:n] for o in groups):
+                head = w[:n]
                 break
+        body = r"\s*".join("".join(re.escape(ch) + "['’.]?" for ch in word) for word in head)
+        short = len(head) == 1 and ("&" in head[0] or len(head[0]) < 4)
+        index = r"(?!\s*\d+(?![\d.,]*\s*(?:%|억|만|조|달러|주|개|건|배|bp|pp|년|분기|월|일)))"  # 'S&P 500', 'KLA 3.1%'는 언급
+        pat = re.compile(r"(?<![A-Za-z0-9])" + body + r"(?![A-Za-z0-9])" + (index if short else ""), re.IGNORECASE)
+        for i in names:
+            out[i] = pat
     return out
 
 
@@ -549,7 +569,7 @@ class _Tok:
         self.label = None     # 이 숫자가 가리키는 지표군
         self.explicit = False  # 지표군을 문장의 낱말에서 찾았는가(가정 지표로 채운 것이 아닌가)
         self.subject = None   # 비율(%) 숫자 앞의 금액·개수 지표 낱말(변화율 계산 대상)
-        self.issuer = None    # 숫자 앞(같은 문장)에서 가장 가까운 종목명
+        self.issuer = None    # 숫자 앞(같은 문장)에서 가장 가까운 종목 언급: 그 이름 표기들의 frozenset
         self.hit = None       # 직접 대조로 찾은 근거 값(같은 문장의 계산값 확인에 쓴다)
         self.thr = False      # 기준 자리에 놓인 숫자인가
 
@@ -698,7 +718,7 @@ def _allowed(lf: _Leaf, t: _Tok, fams="label") -> bool:
     if t.issuer is not None:
         if lf.issuer is None and (lf.family is None or lf.family in ("weight", "newweight", "heldall")):
             return False  # 종목 이름 뒤의 숫자에 운용사 전체·여러 종목 합계 값을 쓰지 않는다
-        return lf.issuer == t.issuer or (lf.issuer is None and t.explicit)
+        return lf.issuer in t.issuer or (lf.issuer is None and t.explicit)
     return True
 
 
@@ -1278,7 +1298,7 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
         ends = [0] + [m.end() for m in _SENT_END.finditer(text)] + [len(text)]
         scope_leaves = [lf for eid in scope for lf in leaves_of[eid]]
         base_rank = {eid: i for i, eid in enumerate(scope)}
-        mentions = sorted((m.start(), iss) for iss, pat in issuer_pats.items() for m in pat.finditer(text))
+        spans = sorted((m.start(), m.end(), iss) for iss, pat in issuer_pats.items() for m in pat.finditer(text))
         is_overall = field in ("한 줄 결론", "종합 요약")
         # 항목이 가리키는 가정의 지표(지표 낱말이 없는 숫자의 기본 지표). 종합 요약·한 줄 결론은 두지 않는다.
         defaults: dict[str, set] = {}
@@ -1306,15 +1326,21 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
             gap = text[g0:t.start]
             nxt = toks[i + 1] if i + 1 < len(toks) and toks[i + 1].start < s1 else None
             after = text[t.end:(nxt.start if nxt else s1)]
-            t.issuer = next((iss for pos, iss in reversed(mentions) if s0 <= pos < t.start), None)
+            # 종목: 같은 문장에서 숫자 바로 앞의 종목 언급(같은 이름의 표기들). 그 사이에 운용사 전체 지표·다른 대상(업종·지수…)이
+            # 끼면 종목에 묶지 않는다('Intuit가 부진했으며, 업종은 …가 14.2%p')
+            near = [(a, b, iss) for a, b, iss in spans if s0 <= a < t.start]
+            group = [(b, iss) for a, b, iss in near if a == near[-1][0]] if near else []
+            t.issuer = (frozenset(iss for _, iss in group)
+                        if group and not _NOT_ISSUER.search(text[max(b for b, _ in group):t.start]) else None)
             # 지표: 숫자 앞 → 바로 앞 숫자(지표 낱말 없는 짧은 간격) → 숫자 뒤 → 같은 문장 앞쪽의 쓰이지 않은 낱말 → 가정의 지표
             head = text[s0:t.start]
-            gap_labels = [(e, f) for e, f in _labels_in(t.kind, gap) if not _CAUSE.match(gap[e:])]
+            # 원인 낱말('순매도로') 빼기는 % 숫자에만: '매매 효과로 41.8억 달러 줄었다'의 금액은 바로 그 매매 효과다
+            gap_labels = [(e, f) for e, f in _labels_in(t.kind, gap) if t.kind != "pct" or not _CAUSE.match(gap[e:])]
             # 숫자 뒤 낱말은 같은 종류의 다음 숫자 앞까지만 본다('95.2%가 1년 이상 보유'의 '1'에서 끊지 않는다)
             nxt_same = next((o for o in toks[i + 1:] if o.kind == t.kind and o.start < s1), None)
             post_labels = _labels_in(t.kind, text[t.end:(nxt_same.start if nxt_same else s1)][:24], start_within=8,
                                      lead=_POST_LEAD)
-            free_labels = [(e, f) for e, f in _labels_in(t.kind, head) if not _CAUSE.match(head[e:])
+            free_labels = [(e, f) for e, f in _labels_in(t.kind, head) if (t.kind != "pct" or not _CAUSE.match(head[e:]))
                            and not any(o is not t and o.kind == t.kind and s0 + e <= o.start < t.start for o in toks)]
             bare_gap = _SKIP.sub("", gap).strip(" ,와과및")
             if gap_labels:

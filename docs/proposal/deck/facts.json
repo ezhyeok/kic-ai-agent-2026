@@ -2,20 +2,20 @@
   "_note": "손으로 관리하는 사실과 문구. scripts/deck/collect_data.py 가 data.json 의 facts 로 옮긴다. 실행 기록에서 계산할 수 있는 숫자는 여기에 적지 않는다. 문구 안의 {경로} 는 data.json 의 값으로 바뀐다.",
 
   "headline_run": [
-    "demo_runs/20261111-081952-60866b.json",
-    "runs/20261111-081952-60866b.json",
-    "demo_runs/20261111-022019-79cb52.json",
-    "demo_runs/20261110-111535-5208ab.json"
+    "demo_runs/20261111-101456-2d5ed2.json"
   ],
 
-  "_runs_note": "range_*: 시간·비용 범위를 내는 새 버전 실데이터 실행(주 실행은 자동 포함). repeat_sources: 같은 입력 반복 실행의 권고 비교.",
-  "range_runs": ["20261111-082617-78ec07"],
-  "range_case_files": ["docs/eval/six_managers.runs.json", "docs/eval/akre_point_in_time.runs.json"],
+  "_runs_note": "주 실행이 demo_runs/ 에 있으면 demo_runs/ 와 frozen_extra_dirs 만 읽는다(고정본). range_mode all_real: 시간·비용 범위는 읽은 실데이터 실행 전부(현재 코드 실행만 고정본에 있다). repeat: 같은 입력 반복 실행(docs/eval/akre_repeat.json 의 집계). p4_source: 4쪽 표의 행과 '공시로 본 값·상태'를 가져올 실행(주 실행의 가정 번호가 확정 가정 A1~A10 과 달라서).",
+  "frozen_extra_dirs": ["runs/eval"],
+  "range_mode": "all_real",
+  "range_runs": [],
+  "range_case_files": [],
   "repeat_sources": [
-    {"case_file": "docs/eval/akre_repeat_dev.runs.json"},
-    {"run": "@headline"},
-    {"case_file": "docs/eval/six_managers.runs.json", "case": "akre"}
+    {"case_file": "docs/eval/akre_repeat.runs.json"}
   ],
+  "repeat_file": "docs/eval/akre_repeat.json",
+  "p4_source": {"case_file": "docs/eval/akre_point_in_time.runs.json", "case": "asof-2026-08-20"},
+  "fund_example_run": "20261111-101253-a8f689",
 
   "exhibit_files": {
     "baseline_plain": "docs/eval/baseline_akre_plain.json",
@@ -37,9 +37,9 @@
     {"label": "회전율", "plain": "분기 {exhibits.baseline3.plain.q_turnover}%로 ‘{exhibits.baseline3.plain.status.2}’(매도 쏠림 지적)", "rich": "최근 4개 분기 {exhibits.baseline3.rich.turnover_ttm}%로 ‘{exhibits.baseline3.rich.status.2}’", "ours": "최근 4개 분기 {run.by_metric.turnover_ttm.value_text}로 ‘{run.by_metric.turnover_ttm.status_ko}’"},
     {"label": "운용 규모", "plain": "13F −{exhibits.baseline3.plain.f13_change}%로 ‘{exhibits.baseline3.plain.status.3}’", "rich": "Form ADV −{exhibits.baseline3.rich.raum_change}%로 ‘{exhibits.baseline3.rich.status.3}’", "ours": "Form ADV {run.by_metric.raum_change_pct.value_text}로 ‘{run.by_metric.raum_change_pct.status_ko}’. 13F 감소는 따로 등록, 반대 측이 낮춤"},
     {"label": "옵션 · 차입", "plain": "콜옵션으로 ‘{exhibits.baseline3.plain.status.4}’. 차입은 확인 불가", "rich": "콜옵션·별도 계좌 차입으로 ‘{exhibits.baseline3.rich.status.4}’", "ours": "옵션과 별도 계좌 차입을 각각 판정: ‘{run.by_metric.option_rows.status_ko}’ · ‘{run.by_metric.adv_sma_borrowings.status_ko}’"},
-    {"label": "숫자 추적", "plain": "대조 수단 없음", "rich": "숫자 {exhibits.baseline3.rich.numbers_checked}개 중 {exhibits.baseline3.rich.numbers_unmatched}개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님", "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). 반려 {run.grounding.rejections}회 뒤 고쳐 냄"},
+    {"label": "숫자 추적", "plain": "대조 수단 없음", "rich": "숫자 {exhibits.baseline3.rich.numbers_checked}개 중 {exhibits.baseline3.rich.numbers_unmatched}개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님", "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). {run.grounding.retry_label}"},
     {"label": "반대 측 검증", "plain": "없음", "rich": "없음", "ours": "별도 컨텍스트에서 {run.verdicts.total}건 재검토({run.verdicts_label}). 버린 신호 {run.discarded.n}건도 다시 확인"},
-    {"label": "분기 간 비교", "plain": "자유 서술 브리프", "rich": "자유 서술 브리프", "ours": "같은 가정·상태·질의 구조. 지난 점검 대비 바뀐 가정 {run.n_changes}건 표시"},
+    {"label": "분기 간 비교", "plain": "자유 서술 브리프", "rich": "자유 서술 브리프", "ours": "같은 가정·상태·질의 구조. 지난 점검 대비 {run.changes_label}"},
     {"label": "비용 · 시간", "plain": "{exhibits.baseline3.plain.cost_label} · {exhibits.baseline3.plain.duration_label}", "rich": "{exhibits.baseline3.rich.cost_label} · {exhibits.baseline3.rich.duration_label}", "ours": "{run.cost_label} · {run.duration_label}. 새 버전 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"}
   ],
 
@@ -146,11 +146,23 @@
     },
     "20261111-081952-60866b": {
       "A1": "1", "A2": "G", "A3": "2", "A4": "2", "A5": "3", "A6": "4", "A7": "4", "A8": "4", "A9": "5", "A10": "6"
+    },
+    "20261111-100651-77d978": {
+      "A1": "1", "A2": "G", "A3": "2", "A4": "2", "A5": "3", "A6": "4", "A7": "4", "A8": "4", "A9": "5", "A10": "6"
     }
   },
 
   "run_copy": {
     "_note": "그 실행에서만 맞는 문장. 키는 실행 번호. 주 실행을 바꾸면 그 실행의 기록을 읽고 새로 쓴다(없으면 PLACEHOLDER).",
+    "20261111-101456-2d5ed2": {
+      "p7_headline": "계획부터 놓친 신호 등록까지, 판단은 에이전트가 했습니다",
+      "quality": "반대 측이 조사 에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})가 기준 안({run.by_metric.raum_change_pct.criterion_text})이라는 점을 짚어 영향을 낮췄습니다.",
+      "cover_note": "Form ADV 운용자산은 직전 제출 대비 {run.by_metric.raum_change_pct.value_text}로 기준 안이어서, 반대 측이 운용자산 감소 신호의 영향을 낮춤"
+    },
+    "20261111-100651-77d978": {
+      "p4_lede": "회전율은 이번 분기에 처음, 근소하게 기준을 넘었습니다. 옵션 보유와 별도 계좌 차입은 그보다 먼저부터 선정 논리와 어긋나 있었습니다.",
+      "p4_hot_metrics": ["turnover_ttm", "option_rows", "adv_sma_borrowings"]
+    },
     "20261111-081952-60866b": {
       "p4_lede": "13F 보유액이 크게 줄었다는 신호보다, 옵션 {run.by_metric.option_rows.value_text}과 별도 계좌 차입 ‘{run.by_metric.adv_sma_borrowings.value_text}’이 선정 논리를 더 크게 흔들었습니다.",
       "p4_hot_metrics": ["option_rows", "adv_sma_borrowings"],
@@ -214,8 +226,8 @@
     {
       "dates": "12/10~16",
       "name": "일괄 점검 · 펀드 모드",
-      "todo": "운용사 동시 점검. ETF는 목표·전략을 N-PORT 보유내역으로 점검",
-      "done": "10곳 일괄 실행, ETF 1종"
+      "todo": "운용사 동시 점검. 펀드 모드를 다른 ETF·공모펀드로 넓힘",
+      "done": "10곳 일괄 실행, 펀드 여러 종 무중단"
     },
     {
       "dates": "12/17~22",

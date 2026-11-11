@@ -26,6 +26,8 @@ PUBLIC_REFUSAL = "공개 시연에서는 여러 운용사 일괄 점검을 막�
 INTERRUPTED = "서버가 다시 시작되면서 진행 중이던 점검이 중단됐습니다."
 NOT_FOUND = "다시 점검할 최근 점검 기록을 찾지 못했습니다."
 NO_THESIS = "최근 점검에 선정 논리가 없어 다시 점검할 수 없습니다."
+NO_FUND = "최근 점검에 대상 펀드의 시리즈 ID가 없어 다시 점검할 수 없습니다."
+FUND_PREP_FAILED = "펀드를 다시 점검할 준비를 하지 못했습니다"
 START_FAILED = "점검을 시작하지 못했습니다."
 RUN_FAILED = "점검이 중단됐습니다. 점검 기록에서 어디까지 진행됐는지 볼 수 있습니다."
 RUN_INCOMPLETE = "브리프를 내지 못하고 끝났습니다. 점검 기록에서 어디까지 진행됐는지 볼 수 있습니다."
@@ -191,6 +193,7 @@ class BatchQueue:
                        "key": s["key"], "manager": s.get("manager") or "", "synthetic": bool(s.get("synthetic")),
                        "from_run": s["from_run"], "assumptions": s.get("assumptions") or 0,
                        "mode": s.get("mode") or "thesis_only", "estimate_s": s.get("estimate_s"),
+                       "target": s.get("target") or "manager",  # manager: 위탁운용사(13F), fund: 펀드·ETF(N-PORT)
                        "status": "queued", "run_id": None, "run_status": None, "recommendation": None,
                        "error": None, "note": None, "created_at": _now(), "started_at": None, "finished_at": None}
                 jobs.append(job)
@@ -307,7 +310,7 @@ def job_seed(row: dict) -> dict:
     n = latest.get("assumptions") or 0
     return {"key": row["key"], "manager": row["manager"], "synthetic": row["synthetic"], "from_run": latest["run_id"],
             "assumptions": n, "mode": "confirmed" if n and confirmed_supported() else "thesis_only",
-            "estimate_s": row.get("estimate_s")}
+            "estimate_s": row.get("estimate_s"), "target": "fund" if row.get("mode") == "fund" else "manager"}
 
 
 def load_run(run_id: str, dirs) -> dict:
@@ -324,21 +327,32 @@ def load_run(run_id: str, dirs) -> dict:
 
 
 def review_inputs(doc: dict) -> dict:
-    """최근 점검에서 다시 쓸 입력: 운용사명, 선정 논리, 위탁 가이드라인, 데이터 종류, 가정 목록."""
+    """최근 점검에서 다시 쓸 입력: 운용사명, 선정 논리, 위탁 가이드라인, 데이터 종류, 가정 목록.
+
+    펀드 모드 점검이면 대상 펀드(시리즈 ID)도 담는다. 약속 문구를 투자설명서에서 읽었던 점검(thesis_source.kind='prospectus')은
+    다시 점검할 때 그때의 글을 쓰지 않고 지금의 투자설명서를 다시 읽는다(fund_thesis=None). 담당자가 적은 글이면 그대로 쓴다."""
     r = doc["result"]
     inp = r.get("input") or {}
     thesis = str(inp.get("thesis") or "").strip()
-    if not thesis:
+    fund_mode = inp.get("mode") == "fund"
+    fund_id = ((inp.get("fund") or {}).get("series_id") or (r.get("focus") or {}).get("series_id")) if fund_mode else None
+    if fund_mode and not fund_id:
+        raise BatchInputError(NO_FUND)
+    from_prospectus = fund_mode and (inp.get("thesis_source") or {}).get("kind") != "user"
+    if not thesis and not from_prospectus:
         raise BatchInputError(NO_THESIS)
     return {"manager": inp.get("manager") or "", "thesis": thesis, "mandate": inp.get("mandate") or {},
             "synthetic": bool((r.get("source") or {}).get("synthetic")),
-            "assumptions": [a for a in r.get("assumptions") or [] if isinstance(a, dict)], "from_run": r.get("run_id")}
+            "assumptions": [a for a in r.get("assumptions") or [] if isinstance(a, dict)], "from_run": r.get("run_id"),
+            "review_mode": "fund" if fund_mode else "manager", "fund": fund_id,
+            "fund_thesis": None if from_prospectus else (thesis or None)}
 
 
 def _meta(inputs: dict) -> dict:
     """진행 중인 실행의 입력(server.start_run 이 Recorder.meta 에 두는 것과 같은 모양)."""
     return {"manager": inputs["manager"], "thesis": inputs["thesis"], "as_of": None, "mandate": inputs["mandate"],
-            "synthetic": inputs["synthetic"], "created_at": datetime.now().astimezone().replace(microsecond=0).isoformat()}
+            "synthetic": inputs["synthetic"], "mode": inputs.get("review_mode") or "manager",
+            "created_at": datetime.now().astimezone().replace(microsecond=0).isoformat()}
 
 
 def _outcome(run_id: str, result: dict) -> dict:
@@ -347,14 +361,60 @@ def _outcome(run_id: str, result: dict) -> dict:
             "recommendation": (brief.get("overall") or {}).get("recommendation")}
 
 
+async def real_fund_run(inputs: dict, doc: dict, on_start, *, active: dict, runs_dir: Path, demo_dir: Path,
+                        fund_fixture_dir: str | Path, backend_factory=None) -> dict:
+    """펀드 모드 점검 한 건(server.start_run 의 펀드 길과 같다). 펀드를 찾고 투자설명서를 읽는 데 SEC 요청이 들어가 이벤트 루프 밖에서
+    만들되, 그 전에 실행을 active 에 올려 둔다(바쁜지 확인한 뒤 다른 실행이 끼어들지 않게)."""
+    from . import run as run_mod
+    from .nport import NportInputError
+    from .run import Recorder, execute
+    from .sec_client import SecAccessError
+    from .tools import ToolInputError
+
+    run_id = new_run_id()
+    rec = Recorder(verbose=False)
+    rec.meta = {**_meta(inputs), "mode": "fund"}
+    active[run_id] = rec
+    try:
+        try:
+            inv = await asyncio.to_thread(run_mod.build_fund_investigation, inputs["fund"], inputs.get("fund_thesis"),
+                                          source="fixture" if inputs["synthetic"] else "sec", fixture_dir=fund_fixture_dir,
+                                          mandate=inputs["mandate"], runs_dirs=(runs_dir, demo_dir))
+        except (ToolInputError, NportInputError, SecAccessError) as e:
+            raise BatchInputError(f"{FUND_PREP_FAILED}: {e}") from None
+        rec.meta.update(manager=inv.manager_query, thesis=inv.thesis, synthetic=inv.source.synthetic,
+                        fund=run_mod.fund_input(inv), thesis_source=getattr(inv, "thesis_source", None))
+        mode, note = "thesis_only", None
+        if inputs["assumptions"] and confirmed_supported():
+            try:  # 모델을 부르기 전에 submit_assumptions 와 같은 검증을 거친다(펀드 지표 목록 기준)
+                run_mod.load_confirmed(inv, run_mod.parse_confirmed(doc))
+                mode = "confirmed"
+            except ToolInputError:
+                note = ASSUMPTIONS_REJECTED
+        if backend_factory is None:
+            from .llm import ClaudeCodeBackend
+
+            backend_factory = ClaudeCodeBackend
+        on_start(run_id, mode, note)
+        result = await execute(inv, backend_factory(), rec, runs_dir, run_id=run_id)
+    finally:
+        active.pop(run_id, None)
+    return _outcome(run_id, result)
+
+
 async def real_run(inputs: dict, doc: dict, on_start, *, active: dict, runs_dir: Path, demo_dir: Path,
-                   fixture_dir: str | Path, backend_factory=None) -> dict:
-    """실제 점검 한 건: 최근 점검의 입력으로 새 점검을 돌려 runs_dir 에 저장한다(server.start_run 과 같은 길)."""
+                   fixture_dir: str | Path, backend_factory=None, fund_fixture_dir: str | Path | None = None) -> dict:
+    """실제 점검 한 건: 최근 점검의 입력으로 새 점검을 돌려 runs_dir 에 저장한다(server.start_run 과 같은 길).
+    최근 점검이 펀드 모드였으면 펀드 모드로 다시 점검한다(real_fund_run)."""
     from . import run as run_mod
     from .run import Recorder, execute
     from .sources import FixtureSource, SecSource
     from .tools import Investigation, ToolInputError
 
+    if inputs.get("review_mode") == "fund":
+        return await real_fund_run(inputs, doc, on_start, active=active, runs_dir=runs_dir, demo_dir=demo_dir,
+                                   fund_fixture_dir=fund_fixture_dir or run_mod.FUND_FIXTURE_DIR,
+                                   backend_factory=backend_factory)
     source = FixtureSource(fixture_dir) if inputs["synthetic"] else SecSource()
     inv = Investigation(source=source, manager_query=inputs["manager"], thesis=inputs["thesis"], as_of=None,
                         mandate=inputs["mandate"], runs_dirs=(runs_dir, demo_dir))
@@ -422,8 +482,9 @@ async def fake_run(inputs: dict, doc: dict, on_start, *, active: dict, out_dir: 
 
 
 def make_runner(*, active: dict, runs_dir: Callable[[], Path], demo_dir: Callable[[], Path],
-                fixture_dir: str | Path, backend_factory=None) -> Runner:
-    """서버가 쓰는 실행기. 폴더는 부를 때마다 읽는다(테스트가 서버의 RUNS 를 바꿔도 맞는 곳에 쓴다)."""
+                fixture_dir: str | Path, backend_factory=None, fund_fixture_dir: str | Path | None = None) -> Runner:
+    """서버가 쓰는 실행기. 폴더는 부를 때마다 읽는다(테스트가 서버의 RUNS 를 바꿔도 맞는 곳에 쓴다).
+    펀드 모드로 점검한 펀드는 펀드 모드로 다시 점검한다(가상 데이터면 fund_fixture_dir)."""
 
     async def runner(job: dict, on_start) -> dict:
         doc = load_run(job["from_run"], (runs_dir(), demo_dir()))
@@ -431,6 +492,6 @@ def make_runner(*, active: dict, runs_dir: Callable[[], Path], demo_dir: Callabl
         if os.environ.get("DILIGENT_FAKE_BATCH") == "1":
             return await fake_run(inputs, doc, on_start, active=active, out_dir=runs_dir())
         return await real_run(inputs, doc, on_start, active=active, runs_dir=runs_dir(), demo_dir=demo_dir(),
-                              fixture_dir=fixture_dir, backend_factory=backend_factory)
+                              fixture_dir=fixture_dir, backend_factory=backend_factory, fund_fixture_dir=fund_fixture_dir)
 
     return runner

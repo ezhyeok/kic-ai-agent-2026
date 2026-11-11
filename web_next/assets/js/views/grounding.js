@@ -6,7 +6,7 @@
 // 숫자별 내역이 없는 예전 실행은 요약 수치만 보여 준다.
 import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Chip, AssumptionTag } from '../ui.js';
-import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionKind } from '../labels.js';
+import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionKind, evidenceTypeDef } from '../labels.js';
 import { num, pct, pp, usdExact, periodLabel, issuerName, issuerFull, josa, isNum, DASH } from '../format.js';
 import { evidenceTitle } from './evidence.js';
 import { plain } from '../rich.js';
@@ -217,7 +217,9 @@ function placeWords(e, path, m) {
   else if (type === 'compare' && !ctxWords && COMPARE_POINT.has(leaf) && d.period_new) bits.push(periodLabel(d.period_new));
   else if (type === 'filing' && d.period && !ctxWords) bits.push(`${periodLabel(d.period)} ${/^NPORT/i.test(d.form || '') ? 'N-PORT' : '13F'}`);
   else if (type === 'fund_profile' && keys[0] === 'latest' && d.latest?.period) bits.push(`${periodLabel(d.latest.period)} N-PORT`);
-  else if (type === 'quarter_list' && ctxWords && !/13F/.test(ctxWords)) bits[bits.length - 1] = `${bits.at(-1)} 13F`;
+  else if (type === 'quarter_list' && ctxWords && !/13F|N-PORT/.test(ctxWords)) {
+    bits[bits.length - 1] = `${bits.at(-1)} ${(Array.isArray(d.quarters) ? d.quarters : []).some(q => /^NPORT/i.test(q?.form || '')) ? 'N-PORT' : '13F'}`;
+  }
   else if (type === 'performance' && !ctxWords && d.period_new && /return|contribution|drift/.test(leaf)) bits.push(periodLabel(d.period_new));
   if (span) return word ? `${span.all}의 ${[...bits, word].filter(Boolean).join(' ')}` : [...bits, span.each].filter(Boolean).join(' ');
   return [...bits, word].filter(Boolean).join(' ');
@@ -356,7 +358,7 @@ function trapFocus(ev, root) {
 
 const EvChip = ({ id, m, ctx }) => {
   const e = m.evidence?.[id];
-  return html`<button type="button" class="ref ref-ev" title=${e ? `${EVIDENCE_TYPES[e.type]?.label || '근거 자료'} · ${evidenceTitle(e, m)}` : '근거 자료 열기'}
+  return html`<button type="button" class="ref ref-ev" title=${e ? `${evidenceTypeDef(e.type, m.mode)?.label || '근거 자료'} · ${evidenceTitle(e, m)}` : '근거 자료 열기'}
     onClick=${ev => { ev.stopPropagation(); ctx.openEvidence(id); }}>${id}</button>`;
 };
 
@@ -380,7 +382,7 @@ function MatchRow({ item, info, m, ctx }) {
         <div class="grd-src">
           ${item.evidence_id ? html`<${EvChip} id=${item.evidence_id} m=${m} ctx=${ctx} />`
             : a ? html`<${AssumptionTag} a=${a} onOpen=${() => ctx.setTab('assumptions', 'asm-' + a.id)} />` : html`<span class="grd-nosrc">근거 밖 기준</span>`}
-          ${ev && html`<span class="grd-src-type">${EVIDENCE_TYPES[ev.type]?.label || '근거 자료'}</span>`}
+          ${ev && html`<span class="grd-src-type">${evidenceTypeDef(ev.type, m.mode)?.label || '근거 자료'}</span>`}
           <span class="grd-where">${loc.text}${rule.cond ? html`<span class="grd-cond"> · ${rule.cond}</span>` : null}</span>
           ${others.length > 0 && html`<span class="grd-also">${others.map(id => html`<${EvChip} key=${id} id=${id} m=${m} ctx=${ctx} />`)}</span>`}
         </div>

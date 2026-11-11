@@ -341,7 +341,7 @@ def test_labels_plain_and_measure_texts_match_the_ui():
     ]
     names = ["RECOMMENDATION", "ASSUMPTION_STATUS", "CHECK_STATUS", "DIRECTION", "REDTEAM", "REDTEAM_CHECKS", "DISCARD_VERDICT",
              "REASONING_FLAGS", "DDQ_PRIORITY", "RUN_STATUS", "METRICS", "OPERATORS", "MANDATE_RULES", "EVIDENCE_TYPES", "TOOLS",
-             "SIGNAL_CODES", "FIELD_WORDS"]
+             "SIGNAL_CODES", "FIELD_WORDS", "FUND_WORDING"]
     script = f"""
       const L = await import({json.dumps((WEB / 'labels.js').as_uri())});
       const R = await import({json.dumps((WEB / 'rich.js').as_uri())});

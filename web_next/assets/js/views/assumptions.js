@@ -227,7 +227,8 @@ function Source({ m, ctx }) {
         ${items.length
           ? html`<dl class="asm-mandate">${items.map(it => html`<div><dt>${it.label}</dt><dd class="num">${it.value}</dd></div>`)}</dl>`
           : html`<p class="asm-source-note">입력된 위탁 가이드라인이 없습니다.</p>`}
-        ${items.length > 0 && html`<p class="asm-source-note">13F는 운용사 전체 계좌를 합친 자료여서 운용사 전체 수준만 보여 줍니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.</p>`}
+        ${items.length > 0 && html`<p class="asm-source-note">${m.mode === 'fund' ? 'N-PORT는 이 펀드 한 개의 분기말 자료입니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.'
+          : '13F는 운용사 전체 계좌를 합친 자료여서 운용사 전체 수준만 보여 줍니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.'}</p>`}
         <p class="asm-source-note">${n > 0
           ? confirmed
             ? html`앞선 점검에서 담당자가 확정한 가정 <b class="num">${n}개</b>를 그대로 점검했습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}
@@ -265,7 +266,7 @@ function Toolbar({ m, filter, setFilter, sort, setSort, differ }) {
         </div>
       </div>
       <p class="asm-legend">
-        <span><b>수치 점검</b>은 코드가 공시 수치(운용사 전체)를 가정의 기준과 비교한 결과이고, <b>최종 판정</b>은 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론입니다.</span>
+        <span><b>수치 점검</b>은 코드가 공시 수치(${m.mode === 'fund' ? '이 펀드의 N-PORT' : '운용사 전체'})를 가정의 기준과 비교한 결과이고, <b>최종 판정</b>은 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론입니다.</span>
         ${differ > 0 && html`<span class="asm-legend-differ"><${Icon} name="split" size=${13} />둘이 다른 가정 <b class="num">${differ}개</b></span>`}
         ${!judged && m.running && html`<span class="asm-legend-differ"><span class="dot dot-live tone-info"></span>최종 판정은 조사가 끝나면 채워집니다</span>`}
       </p>

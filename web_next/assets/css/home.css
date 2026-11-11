@@ -343,6 +343,16 @@
 .nr-preset.is-used p { color: var(--warn-fg); font-weight: 500; }
 .nr-preset.is-used .btn { flex: none; border-color: var(--warn-border); }
 
+/* 점검 대상(위탁운용사 / 펀드·ETF) */
+.nr-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 16px var(--s-6); border-bottom: 1px solid var(--border); }
+.nr-mode-k { font-size: var(--fs-13); font-weight: 700; color: var(--text); }
+.nr-mode-hint { flex: 1 1 260px; margin: 0; font-size: var(--fs-13); color: var(--text-3); line-height: 1.5; }
+/* 펀드 후보: 둥근 자리에 티커, 오른쪽에 티커 칩 */
+.mgr-opt-side.fund-tickers { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; max-width: 168px; }
+.fund-ticker { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; background: var(--n-100);
+  color: var(--text-2); font-size: var(--fs-11); font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.fund-ticker mark { background: none; color: var(--brand); }
+
 .nr-fields { margin: 0; padding: 0; border: 0; min-width: 0; }
 /* 줄: 이름과 설명을 위에, 입력은 카드 폭 그대로 아래에(운용사 후보 목록·작성 도우미가 넓게 쓴다). 오른쪽 위에 그 줄의 도구를 둔다. */
 .nr-row { padding: var(--s-6) var(--s-6) 26px; border-top: 1px solid var(--n-100); }
@@ -438,6 +448,8 @@
 @media (max-width: 720px) {
   .nr-title { font-size: var(--fs-24); }
   .nr-preset { flex-wrap: wrap; padding: 14px var(--s-4); }
+  .nr-mode { padding: 14px var(--s-4); }
+  .mgr-opt-side.fund-tickers { justify-content: flex-start; max-width: none; }
   .nr-preset p { flex-basis: calc(100% - 44px); }
   .nr-preset-btns, .nr-preset.is-used .btn { margin-left: 44px; }
   .nr-row { padding: var(--s-5) var(--s-4) 22px; }

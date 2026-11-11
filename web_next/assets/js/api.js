@@ -49,6 +49,11 @@ export const startRun = payload => fetch('/api/runs', {
 export const searchManagers = (q, { signal } = {}) =>
   fetch(`/api/managers/search?q=${encodeURIComponent(q)}`, { signal }).then(json);
 
+/** 펀드 찾기(새 점검 화면의 펀드·ETF 자동완성): SEC 투자회사 시리즈·클래스 목록에서 이름·티커로 찾은 후보.
+ *  응답: { query, synthetic, source, candidates[{ series_id, name, registrant_name, registrant_cik, tickers[], classes[] }] } */
+export const searchFunds = (q, { signal, source } = {}) =>
+  fetch(`/api/funds/search?q=${encodeURIComponent(q)}&limit=12${source === 'fixture' ? '&source=fixture' : ''}`, { signal }).then(json);
+
 /** 이 서버에서 점검을 마친 운용사(운용사마다 최신 점검의 권고). 응답: { suggestions[] } */
 export const managerSuggestions = () => fetch('/api/managers/suggestions').then(json);
 
@@ -95,6 +100,9 @@ export const getPortfolio = () => fetch('/api/portfolio').then(json);
 /** 한 운용사의 13F 신선도(EDGAR 최신 공시 목록과 지난 점검 분기 비교, 다음 제출 기한) */
 export const getFreshness = (cik, synthetic) =>
   fetch(`/api/portfolio/freshness?cik=${encodeURIComponent(cik)}${synthetic ? '&synthetic=true' : ''}`).then(json);
+/** 한 펀드의 N-PORT 공개 공시 신선도(최근 공개 분기와 지난 점검 분기 비교, 다음 공개 예정일: 회계 분기말 + 60일) */
+export const getFundFreshness = (series, synthetic) =>
+  fetch(`/api/portfolio/freshness?series=${encodeURIComponent(series)}${synthetic ? '&synthetic=true' : ''}`).then(json);
 /** 일괄 다시 점검 대기열: { jobs, waiting_for, batch: { allowed, reason, assumptions } } */
 export const listBatch = () => fetch('/api/portfolio/reviews').then(json);
 /** 고른 운용사(운용사 현황의 key 목록)를 최근 점검의 입력으로 다시 점검하도록 대기열에 넣는다 */

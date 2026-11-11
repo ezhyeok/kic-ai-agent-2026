@@ -4,7 +4,7 @@ import { html, cx, useState } from '../lib.js';
 import { Chip, AssumptionTag, Icon, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, DDQ_PRIORITY, DDQ_PRIORITY_ORDER } from '../labels.js';
-import { quarter, dateOnly } from '../format.js';
+import { quarter, periodLabel, dateOnly } from '../format.js';
 import { downloadExport } from './download.js';
 
 const REFS = '(?:[ESA]\\d{1,3})(?:\\s*,\\s*[ESA]\\d{1,3})*';
@@ -48,8 +48,10 @@ const today = () => dateOnly(new Date().toISOString());
 
 /** 면담에 들고 갈 추가 질의 목록(일반 텍스트) */
 export function buildLetter(m, items, { withReason = true } = {}) {
-  const lines = ['추가 질의 목록', '', `운용사: ${m.manager || '운용사'}`, `작성일: ${today()}`];
-  if (m.focus?.period_new) lines.push(`대상 공시: ${quarter(m.focus.period_new)} 13F 보유내역(직전 분기 대비), 투자자문사 등록 정보`);
+  const lines = ['추가 질의 목록', '', m.mode === 'fund' ? `펀드: ${m.manager || '펀드'}` : `운용사: ${m.manager || '운용사'}`, `작성일: ${today()}`];
+  if (m.focus?.period_new) lines.push(m.mode === 'fund'
+    ? `대상 공시: ${periodLabel(m.focus.period_new)} N-PORT 보유내역(직전 공시 대비), 투자설명서, 투자자문사 등록 정보`
+    : `대상 공시: ${quarter(m.focus.period_new)} 13F 보유내역(직전 분기 대비), 투자자문사 등록 정보`);
   lines.push('', '정기 점검에서 공개 공시만으로 확인할 수 없었던 사항입니다. 운용사 면담에서 확인합니다.', '');
   items.forEach((q, n) => {
     const tag = q.catchAll ? '[마무리 질문] ' : q.priority ? `[${DDQ_PRIORITY[q.priority].label}] ` : '';
@@ -196,9 +198,9 @@ export function Questions({ m, ctx }) {
         </header>
 
         <dl class="qs-meta">
-          <div><dt>운용사</dt><dd>${m.manager || '운용사'}</dd></div>
+          <div><dt>${m.mode === 'fund' ? '펀드' : '운용사'}</dt><dd>${m.manager || (m.mode === 'fund' ? '펀드' : '운용사')}</dd></div>
           <div><dt>작성일</dt><dd class="num">${today()}</dd></div>
-          ${m.focus?.period_new && html`<div><dt>대상 공시</dt><dd>${quarter(m.focus.period_new)} 13F · 등록 정보</dd></div>`}
+          ${m.focus?.period_new && html`<div><dt>대상 공시</dt><dd>${m.mode === 'fund' ? `${periodLabel(m.focus.period_new)} N-PORT · 투자설명서` : `${quarter(m.focus.period_new)} 13F · 등록 정보`}</dd></div>`}
           <div><dt>문항</dt><dd><span class="num">${items.length}</span>개
             ${ranked ? html`<span class="qs-tally">${priorityTally.map(t => html`<span class=${'qs-tally-item qs-tally-' + t.k}><span class="dot"></span>${t.def.label} <span class="num">${t.n}</span></span>`)}</span>`
               : tally.length > 0 && html`<span class="qs-tally">${tally.map(t => html`<span class=${'qs-tally-item tone-' + t.def.tone}><span class="dot"></span>${t.def.label} <span class="num">${t.n}</span></span>`)}</span>`}</dd></div>

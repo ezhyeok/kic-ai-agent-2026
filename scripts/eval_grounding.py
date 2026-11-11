@@ -4,6 +4,11 @@
   uv run python scripts/eval_grounding.py                  # docs/eval/grounding_injection.json 을 쓰고 표를 출력
   uv run python scripts/eval_grounding.py --seed 7 --out /tmp/x.json
 
+입력(기본): 저장소에 커밋된 실행만 쓴다. demo_runs/*.json(고정한 실데이터 실행)과 tests/fixtures/old_runs/*.json(옛 형식 실행).
+  runs/ 는 .gitignore 대상이라 이 서버에만 있으므로 기본 입력에 넣지 않는다. 출력의 inputs.runs 에 실행마다 run_id·git 경로·
+  내용 해시(git blob)·커밋 여부를 적어, 같은 커밋에서 같은 시드로 다시 돌리면 같은 결과가 나오는지 확인할 수 있게 한다.
+  커밋되지 않았거나 커밋 뒤 바뀐 입력은 inputs.not_committed 에 적고 경고를 낸다.
+
 바꾸는 방식(숫자 하나당 변형 하나씩, 고정 시드)
   (a) absent           근거 어디에도 없는 값. 적힌 자릿수로 반올림했을 때 같은 값이 되는 근거 수치(그대로 또는 ×100),
                        가정 기준값, 가이드라인 값이 하나도 없는 값으로 바꾼다. 단위·자릿수·부호 표기는 원래대로 둔다.
@@ -30,6 +35,7 @@ import glob
 import json
 import random
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -43,7 +49,7 @@ from diligent.grounding import (_SCALE, _name_kind, check_brief_scoped, check_te
 DEFAULT_SEED = 20261111
 DEFAULT_OUT = ROOT / "docs" / "eval" / "grounding_injection.json"
 REVIEWER_RUN = "tests/fixtures/old_runs/20261110-111535-5208ab.json"  # 심사자가 3-2절 실험에 쓴 실데이터 실행
-DEFAULT_RUNS = ["runs/2026*.json", "tests/fixtures/old_runs/*.json"]
+DEFAULT_RUNS = ["demo_runs/*.json", "tests/fixtures/old_runs/*.json"]  # 커밋된 입력만(runs/ 는 .gitignore 대상)
 
 
 class MissingInput(SystemExit):
@@ -74,6 +80,22 @@ def load_runs(patterns: list[str]) -> list[tuple[str, dict]]:
             seen.add(r["run_id"])
             out.append((str(Path(p).relative_to(ROOT)), r))
     return out
+
+
+def _git(*args: str) -> str | None:
+    try:
+        p = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def git_info(path: str) -> dict:
+    """입력 파일의 git 경로·내용 해시(git blob)·커밋 여부. git 이 없으면 해시와 여부는 None."""
+    blob = _git("hash-object", "--", path)
+    committed = _git("rev-parse", "--verify", "-q", f"HEAD:{path}")
+    return {"git_path": path, "git_blob": blob, "committed": committed is not None if blob else None,
+            "unchanged_since_commit": (blob == committed) if blob and committed else (False if blob else None)}
 
 
 def brief_fields(brief: dict) -> list[tuple[str, tuple]]:
@@ -394,9 +416,17 @@ def main():
         inputs.append({"run_id": r["run_id"], "file": path, "source": source, "manager": (r.get("input") or {}).get("manager"),
                        "numbers_new": new0["numbers_checked"], "targets": n_targets})
 
+    for i in inputs:
+        i.update(git_info(i["file"]))
     report = summarize(args, inputs, originals, false_rejections, variants)
     report["reviewer_random_percent"] = reviewer_random_percent(args.seed)
+    report["reviewer_random_percent"].update(git_info(REVIEWER_RUN))
     report["inputs"]["patterns"] = list(args.runs)
+    report["inputs"]["git_head"] = _git("rev-parse", "HEAD")
+    report["inputs"]["not_committed"] = [i["git_path"] for i in inputs if i["unchanged_since_commit"] is False]
+    for path in report["inputs"]["not_committed"]:
+        print(f"경고: 커밋되지 않았거나 커밋 뒤 바뀐 입력: {path} (이 상태로는 저장소에서 같은 결과를 재현할 수 없다)",
+              file=sys.stderr)
     check_complete(report)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -545,6 +575,9 @@ def print_table(rep: dict):
 
     print(f"seed={rep['seed']}  runs={rep['inputs']['n_runs']} (real {rep['inputs']['n_real']}, synthetic "
           f"{rep['inputs']['n_synthetic']})  target numbers={rep['inputs']['n_target_numbers']}  variants={rep['n_cases']}")
+    nc = rep["inputs"].get("not_committed") or []
+    print(f"inputs: {', '.join(rep['inputs'].get('patterns') or [])}  (git HEAD {str(rep['inputs'].get('git_head'))[:10]}, "
+          f"not committed: {len(nc)}{' ' + str(nc) if nc else ''})")
     print(f"{'':<40} {'n':>5}  {'old detected':>14}  {'new detected':>14}")
     for kind, label in (("absent", "(a) value absent from evidence"), ("misplaced", "(b) real value, other item"),
                         ("misplaced_cited", "(b') real value from cited evidence")):

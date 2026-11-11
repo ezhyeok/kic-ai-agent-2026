@@ -112,13 +112,13 @@ const Kpi = ({ label, value, sub, tone }) => html`<div class=${cx('pf-kpi', tone
 const ContribBar = ({ value, max }) => (!isNum(value) || !max ? null : html`<span class="pf-cbar">
   <span class=${cx('pf-cbar-fill', value < 0 ? 'is-neg' : 'is-pos')} style=${`width:${Math.min(50, Math.abs(value) / max * 50).toFixed(1)}%`}></span></span>`);
 
-function Movers({ title, rows, max }) {
+function Movers({ title, rows, max, names = {} }) {
   return html`<div class="pf-movers">
     <div class="pf-sub-title">${title}</div>
     ${rows.length ? html`<div class="pf-scroll"><table class="pf-table">
       <thead><tr><th>종목</th><th class="pf-col-sector">업종</th><th class="r">직전 비중</th><th class="r">수익률</th><th class="r">기여도</th></tr></thead>
       <tbody>${rows.map(x => html`<tr key=${x.issuer}>
-        <td title=${issuerFull(x.issuer)}><span class="pf-issuer">${issuerName(x.issuer)}</span>${x.ticker && html`<span class="pf-ticker">${x.ticker}</span>`}</td>
+        <td title=${issuerFull(names[x.issuer] || x.issuer)}><span class="pf-issuer">${issuerName(names[x.issuer] || x.issuer)}</span>${x.ticker && html`<span class="pf-ticker">${x.ticker}</span>`}</td>
         <td class="pf-col-sector">${x.sector || '—'}</td><td class="r num">${pct(x.weight_old)}</td>
         <td class="r num">${signedPct(x.return_pct)}</td>
         <td class="r num pf-contrib"><span>${pp(x.contribution_pp)}</span><${ContribBar} value=${x.contribution_pp} max=${max} /></td></tr>`)}</tbody>
@@ -215,8 +215,8 @@ export function FundPerformance({ m, ctx }) {
         ${perf && html`<${EvidenceRefs} ids=${perf.evidence_ids} text=${texts.map(([, t]) => t).join(' ')} ctx=${ctx} />`}</div>`}
 
       <div class="pf-grid">
-        <${Movers} title="기여도 상위 종목" rows=${list(drivers.top_contributors)} max=${max} />
-        <${Movers} title="기여도 하위 종목" rows=${list(drivers.top_detractors)} max=${max} />
+        <${Movers} title="기여도 상위 종목" rows=${list(drivers.top_contributors)} max=${max} names=${disp.names || {}} />
+        <${Movers} title="기여도 하위 종목" rows=${list(drivers.top_detractors)} max=${max} names=${disp.names || {}} />
       </div>
       <ul class="pf-factors">${factorLines(d).map((t, i) => html`<li key=${i}>${t}</li>`)}</ul>
       <${Sectors} sectors=${drivers.sectors} attribution=${d.attribution} />

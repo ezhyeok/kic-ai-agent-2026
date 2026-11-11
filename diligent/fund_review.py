@@ -627,7 +627,7 @@ class FundInvestigation(Investigation):
         data["caveats"] = self._performance_caveats(data)
         display = {"chart": fperf.growth_series(fund_m, bench_m), "issuers": disp.get("issuers", [])[:40],
                    "sectors": disp.get("sectors", []), "sources": disp.get("sources", []),
-                   "mapping_stats": disp.get("mapping_stats", {})}
+                   "mapping_stats": disp.get("mapping_stats", {}), "names": _official_names(disp)}
         eid = self.store.add("computed", f"성과와 요인: {old} → {new}", data, type="fund_performance", display=display,
                              derived_from=[eo, en, reid], key=f"fundperf:{cik}:{old}:{new}")
         self._fund_cache[k] = (data, eid)
@@ -1056,6 +1056,19 @@ def _fund_signal_metrics(sig: dict) -> tuple:
     if sig["code"] == "MANDATE_BREACH":
         return MANDATE_RULE_METRICS.get(sig["facts"].get("rule"), ())
     return FUND_SIGNAL_METRICS.get(sig["code"], ())
+
+
+def _official_names(disp: dict) -> dict:
+    """화면에 보일 공식 표기: 종목 이름(N-PORT 원문은 대문자일 때가 많다) → SEC 회사 이름(대소문자가 섞인 공식 표기일 때만).
+    근거 데이터가 아니라 표시용이다(숫자 대조에 들어가지 않는다)."""
+    company = {s.get("cusip"): s.get("company") for s in disp.get("securities") or [] if s.get("company")}
+    out = {}
+    for i in disp.get("issuers") or []:
+        issuer = i.get("issuer") or ""
+        name = next((company[c] for c in i.get("cusips") or [] if c in company), None)
+        if issuer and name and re.search(r"[a-z]", name) and not re.search(r"[a-z]", issuer):
+            out[issuer] = name
+    return out
 
 
 def fund_title(title: str) -> str:

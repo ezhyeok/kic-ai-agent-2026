@@ -631,14 +631,19 @@ def _focus(run_id: str, path_of: Callable[[str], Path]) -> dict:
 
 
 def suggestions(runs: list[dict], path_of: Callable[[str], Path], limit: int = 6) -> dict:
-    """점검을 마친 운용사(가상 데이터 실행 제외), 운용사마다 최신 점검 한 건과 권고. 네트워크를 쓰지 않는다."""
+    """점검을 마친 운용사(가상 데이터 실행 제외), 운용사마다 최신 점검 한 건과 권고. 네트워크를 쓰지 않는다.
+    펀드 모드 점검은 넣지 않는다(펀드 이름이 운용사로 보이고, focus.cik 자리의 숫자는 CIK 가 아니라 시리즈 번호다)."""
     src, today = _source(), date.today()
     picked: dict[str, dict] = {}
     counts: dict[str, int] = {}
     for r in runs:
         if r.get("status") != "completed" or r.get("synthetic") or not r.get("recommendation"):
             continue
+        if (r.get("mode") or "manager") == "fund":
+            continue
         focus = _focus(r["run_id"], path_of)
+        if focus.get("mode") == "fund":  # 실행 목록에 mode 가 없던 기록도 걸러 낸다
+            continue
         cik, crd = focus.get("cik"), focus.get("crd")
         key = f"cik:{int(cik)}" if cik else f"name:{Name(r.get('manager') or '').core}"
         counts[key] = counts.get(key, 0) + 1

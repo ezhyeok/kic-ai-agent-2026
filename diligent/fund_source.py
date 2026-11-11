@@ -107,6 +107,18 @@ def nport_days_late(period: str | date, filing_date: str | date) -> int:
     return (edgar._to_date(filing_date) - nport_deadline(period)).days
 
 
+FILING_INDEX = "https://www.sec.gov/Archives/edgar/data/{cik}/{acc_nodash}/{acc}-index.htm"
+_PERIOD_OF_REPORT = re.compile(r"Period of Report</div>\s*<div class=\"info\">\s*(\d{4}-\d{2}-\d{2})\s*</div>")
+
+
+def filing_period(client, filing) -> str | None:
+    """공시의 보고 기준일: EDGAR 공시 색인 쪽(…-index.htm, 10KB 안팎)의 'Period of Report'. 보유 종목 원문을 받지 않고 기준일만
+    알아낼 때 쓴다(운용사 현황의 N-PORT 신선도). 색인 쪽은 바뀌지 않아 SecClient 캐시를 그대로 쓴다. 찾지 못하면 None."""
+    url = FILING_INDEX.format(cik=filing.cik, acc_nodash=filing.accession.replace("-", ""), acc=filing.accession)
+    m = _PERIOD_OF_REPORT.search(client.get(url).text)
+    return m.group(1) if m else None
+
+
 def _accept_key(f) -> tuple[str, str]:
     return (f.accepted or f.filing_date, f.accession)
 

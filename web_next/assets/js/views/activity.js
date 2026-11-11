@@ -4,9 +4,9 @@ import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Empty, Segmented } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import {
-  AGENTS, AGENT_ORDER, PHASES, TOOLS, RECOMMENDATION, DIRECTION, REDTEAM, agentDef, agentName, signalKind, PLAN_LABEL,
+  AGENTS, AGENT_ORDER, PHASES, TOOLS, RECOMMENDATION, DIRECTION, REDTEAM, agentDef, agentName, PLAN_LABEL, toolDef, signalKindOf,
 } from '../labels.js';
-import { num, pct, usd, usdCents, quarter, duration, issuerName, isNum, DASH, tokenCount, runIdTime, dateTime } from '../format.js';
+import { num, pct, usd, usdCents, quarter, periodLabel, duration, issuerName, isNum, DASH, tokenCount, runIdTime, dateTime } from '../format.js';
 import { signalTitle } from '../model.js';
 import { errorText, nudgeText, parseGrounding, failureText } from '../wording.js';
 import { runPath } from '../routes.js';
@@ -54,15 +54,16 @@ const LOOKUPS = {
   },
   list_quarters: {
     icon: 'list',
-    facts(o) {
+    facts(o, it, m) {
+      const fund = m?.mode === 'fund', form = fund ? 'N-PORT' : '13F';
       const q = (o.quarters || []).filter(x => x.period);
-      if (!q.length) return ['제출된 13F 공시가 없습니다'];
+      if (!q.length) return [`제출된 ${form} 공시가 없습니다`];
       const periods = q.map(x => x.period).sort();
       const latest = q.find(x => x.period === periods.at(-1));
       const amended = q.filter(x => (x.amendments || []).length).length;
       return [
-        fact('13F 공시', `${num(q.length)}개 분기`),
-        periods.length > 1 ? `${quarter(periods[0])} ~ ${quarter(periods.at(-1))}` : quarter(periods[0]),
+        fact(`${form} 공시`, `${num(q.length)}개 ${fund ? '공시 분기' : '분기'}`),
+        periods.length > 1 ? `${periodLabel(periods[0])} ~ ${periodLabel(periods.at(-1))}` : periodLabel(periods[0]),
         isNum(latest?.filing_lag_days) && fact('최신 분기는 분기 말 뒤', `${num(latest.filing_lag_days)}일 만에 제출`),
         amended ? fact('정정 공시', `${num(amended)}개 분기`) : '정정 공시 없음',
       ];
@@ -144,12 +145,12 @@ const LOOKUPS = {
   screen_signals: {
     icon: 'flag',
     detail: it => periodPair(it.input),
-    facts(o) {
+    facts(o, it, m) {
       const sig = o.signals || [];
       if (!sig.length) return ['후보 신호 없음'];
       const kinds = new Map();
       sig.forEach(s => {
-        const k = signalKind(s.code) || '그 밖의 신호', cur = kinds.get(k) || { n: 0, rank: 9 };
+        const k = signalKindOf(s.code, m?.mode) || '그 밖의 신호', cur = kinds.get(k) || { n: 0, rank: 9 };
         kinds.set(k, { n: cur.n + 1, rank: Math.min(cur.rank, SEVERITY_RANK[s.severity_hint] ?? 3) });
       });
       const sorted = [...kinds].sort((a, b) => a[1].rank - b[1].rank || b[1].n - a[1].n);
@@ -263,7 +264,7 @@ function describeLookup(it, m, ctx) {
   }
   return {
     icon: def.icon || 'database',
-    label: TOOLS[it.tool]?.label || '자료 조회',
+    label: toolDef(it.tool, m?.mode)?.label || '자료 조회',
     detail: safe(() => (def.generic ? genericDetail(it) : def.detail?.(it))) || '',
     facts,
     who: Boolean(def.who),
@@ -562,8 +563,8 @@ function GroundingRows({ rows, m, signals, richCtx }) {
       const a = m.assumptionById?.[x[1]];
       return html`${a ? html`<span class="ref ref-asm" title=${a.statement}>${a.label}</span>` : `가정 ${x[1]}`} 상태 설명`;
     }
-    if ((x = /^signal\[(\w+)\]\.(\w+)$/.exec(field))) return html`<span title=${signals[x[1]] ? signalTitle(signals[x[1]], m.assumptionById) : undefined}>신호 ${x[1]}</span> ${SIGNAL_FIELD[x[2]] || '설명'}`;
-    if ((x = /^discarded\[(\w+)\]$/.exec(field))) return html`<span title=${signals[x[1]] ? signalTitle(signals[x[1]], m.assumptionById) : undefined}>버린 신호 ${x[1]}</span> 사유`;
+    if ((x = /^signal\[(\w+)\]\.(\w+)$/.exec(field))) return html`<span title=${signals[x[1]] ? signalTitle(signals[x[1]], m.assumptionById, m.mode) : undefined}>신호 ${x[1]}</span> ${SIGNAL_FIELD[x[2]] || '설명'}`;
+    if ((x = /^discarded\[(\w+)\]$/.exec(field))) return html`<span title=${signals[x[1]] ? signalTitle(signals[x[1]], m.assumptionById, m.mode) : undefined}>버린 신호 ${x[1]}</span> 사유`;
     if (field === 'overall.summary') return '종합 요약';
     // 새 문구는 이미 한국어다("가정 A4 상태 설명"). 가정 번호는 짧은 이름 표식으로 바뀐다.
     return /[가-힣]/.test(field) ? inline(plain(field).replace(/^가정 (?=A\d+\b)/, ''), richCtx) : '브리프 문장';
@@ -821,7 +822,7 @@ export function Activity({ m, ctx }) {
   const pending = live ? phases.flatMap(p => p.items).filter(x => x.kind === 'tool' && x.status === 'running').at(-1) : null;
   const nowAgent = pending?.agent || lastPhase.items.at(-1)?.agent || lastPhase.agent || 'investigator';
   const nowAgentKey = AGENTS[nowAgent] && nowAgent !== 'harness' ? nowAgent : lastPhase.agent || 'investigator';
-  const nowVerb = pending ? (TOOLS[pending.tool]?.verb || '자료를 조회하는 중') : '생각하는 중';
+  const nowVerb = pending ? (toolDef(pending.tool, m.mode)?.verb || '자료를 조회하는 중') : '생각하는 중';
 
   const renderItem = it => (it.kind === 'say'
     ? html`<${SayItem} key=${it.key} it=${it} open=${opened.has(it.key)} onToggle=${() => toggle(setOpened, it.key)} richCtx=${richCtx} />`

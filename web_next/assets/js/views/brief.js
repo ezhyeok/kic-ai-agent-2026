@@ -5,9 +5,9 @@ import { html, cx, useState } from '../lib.js';
 import { Chip, EvidenceRefs, AssumptionTag, Icon, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { BulletBar, BarSeries, Sparkline, SplitBar, ChartKey } from '../charts.js';
-import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionKind, magnitudeWord, confidenceWord } from '../labels.js';
+import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionKind, magnitudeWord, confidenceWord, redteamCheck } from '../labels.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
-import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
+import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
 import { runPath } from '../routes.js';
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 
@@ -183,7 +183,7 @@ function Figure({ f, compact }) {
 }
 
 /** 반대 측 검증: 결과, 짚은 추론 오류, 따져 본 반박, 한 줄 사유. 보라색이 반대 측의 색이다. */
-function RedTeam({ s, richCtx }) {
+function RedTeam({ s, richCtx, mode }) {
   const code = REDTEAM[s.redteam] ? s.redteam : s.verdict?.verdict;
   const outcome = REDTEAM[code] || null;
   const checks = (s.verdict?.checks_performed || []).filter(c => REDTEAM_CHECKS[c]);
@@ -210,7 +210,7 @@ function RedTeam({ s, richCtx }) {
       </div>`}
       ${checks.length > 0 && html`<div class="bf-checks">
         <span class="bf-checks-label">따져 본 반박 ${checks.length}가지</span>
-        <ul>${checks.map(c => html`<li title="반대 측이 이 가능성을 따져 봤습니다"><${Icon} name="check" size=${12} />${REDTEAM_CHECKS[c]}</li>`)}</ul>
+        <ul>${checks.map(c => html`<li title="반대 측이 이 가능성을 따져 봤습니다"><${Icon} name="check" size=${12} />${redteamCheck(c, mode)}</li>`)}</ul>
       </div>`}
     </section>`;
 }
@@ -351,14 +351,15 @@ function SignalCard({ s, rank, m, ctx }) {
             <div class="bf-label">왜 중요한가</div>
             <${Rich} text=${s.why} ctx=${richCtx} />
           </section>`}
-          <${RedTeam} s=${s} richCtx=${richCtx} />
+          <${RedTeam} s=${s} richCtx=${richCtx} mode=${m.mode} />
           <${FullReasoning} s=${s} ctx=${cardCtx} richCtx=${richCtx} />
         </div>
         ${figs.length > 0 && html`<aside class="bf-figs" aria-label="코드가 계산한 수치">
           <div class="bf-figs-cap"><span><${Icon} name="shieldCheck" size=${13} />코드가 계산한 수치</span>
-            ${m.focus?.period_new && html`<span class="num">${quarter(m.focus.period_new)}</span>`}</div>
+            ${m.focus?.period_new && html`<span class="num">${periodLabel(m.focus.period_new)}</span>`}</div>
           ${figs.map((f, i) => html`<${Figure} f=${f} compact=${i > 0} key=${f.key} />`)}
-          ${firmWide && html`<p class="bf-figs-note">13F는 운용사 전체 계좌를 합친 수치입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.</p>`}
+          ${firmWide && html`<p class="bf-figs-note">${m.mode === 'fund' ? 'N-PORT는 이 펀드 한 개의 분기말 보유내역입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'
+            : '13F는 운용사 전체 계좌를 합친 수치입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'}</p>`}
         </aside>`}
       </div>
 

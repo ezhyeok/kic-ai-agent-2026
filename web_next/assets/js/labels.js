@@ -331,6 +331,44 @@ export const NPORT_TYPE_LABELS = {
   quarter_list: { label: 'N-PORT 공시 이력', source: 'SEC EDGAR · N-PORT' },
 };
 
+/** 펀드 모드의 후보 신호(서버 diligent/fund_review.py 의 FUND_* 코드). 제목은 서버가 사실 값으로 만든 한국어 문장을 쓴다. */
+Object.assign(SIGNAL_CODES, {
+  FUND_LATE_FILING: 'N-PORT 지연 제출',
+  FUND_ASSET_MIX_SHIFT: '자산 구성 변화',
+  FUND_CASH_HIGH: '현금성 자산 비중 높음',
+  FUND_DERIVATIVES: '파생상품 포지션',
+  FUND_LEVEL3: '공정가치 3단계 자산 비중',
+  FUND_NET_OUTFLOW: '자금 순유출',
+  FUND_NET_INFLOW: '자금 순유입',
+  FUND_UNDERPERFORMANCE: '벤치마크 대비 낮은 수익률',
+});
+Object.assign(SIGNAL_METRIC, {
+  FUND_NET_OUTFLOW: 'fund_net_flow_ratio', FUND_NET_INFLOW: 'fund_net_flow_ratio', FUND_ASSET_MIX_SHIFT: 'fund_equity_share',
+  FUND_CASH_HIGH: 'fund_cash_share', FUND_DERIVATIVES: 'fund_derivative_positions', FUND_LEVEL3: 'fund_level3_share',
+  FUND_UNDERPERFORMANCE: 'fund_excess_return_12m',
+});
+
+/* ───────── 펀드 모드(등록 펀드·ETF 한 개, N-PORT 기준)에서 바꿔 읽는 말 ─────────
+   운용사 모드와 같은 도구·근거·점검 항목·신호 이름 가운데 13F·운용사 전체를 가리키는 것만 바꾼다(diligent/labels.py 와 같은 값).
+   펀드 실행인지는 실행 결과의 input.mode 로 안다(model.js 의 m.mode). */
+export const FUND_WORDING = {
+  TOOLS: { list_quarters: { label: 'N-PORT 공시 이력 확인', verb: 'N-PORT 공개 공시 이력을 확인하는 중' } },
+  EVIDENCE_TYPES: {
+    quarter_list: { label: 'N-PORT 공시 이력', source: 'SEC EDGAR · N-PORT', tone: 'info' },
+    filing: { label: 'N-PORT 보유내역', source: 'SEC EDGAR · N-PORT', tone: 'info' },
+  },
+  REDTEAM_CHECKS: { '④': 'N-PORT의 한계 때문인가' },
+  SIGNAL_CODES: { MANDATE_BREACH: '가이드라인 한도 수준(펀드 기준)', LATE_FILING: 'N-PORT 지연 제출' },
+};
+const WORDING_TABLES = { TOOLS, EVIDENCE_TYPES, REDTEAM_CHECKS, SIGNAL_CODES };
+/** 실행 방식에 맞는 이름: mode 가 'fund' 이면 FUND_WORDING 을 먼저 본다. 없으면 undefined. */
+export const wording = (table, key, mode) =>
+  (mode === 'fund' && FUND_WORDING[table]?.[key] !== undefined ? FUND_WORDING[table][key] : WORDING_TABLES[table]?.[key]);
+export const toolDef = (name, mode) => wording('TOOLS', name, mode);
+export const evidenceTypeDef = (type, mode) => wording('EVIDENCE_TYPES', type, mode);
+export const redteamCheck = (code, mode) => wording('REDTEAM_CHECKS', code, mode);
+export const signalKindOf = (code, mode) => wording('SIGNAL_CODES', code, mode) || null;
+
 /** 가정을 깨는 관측을 무엇으로 확인하는지(가정의 falsifiable_by) */
 export const FALSIFIABLE_BY = {
   public_data: { label: '공시로 판정', long: '공개 공시만으로 이 관측이 나타났는지 확인할 수 있습니다.', icon: 'database' },

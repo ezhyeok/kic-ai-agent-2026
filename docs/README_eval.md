@@ -1,7 +1,7 @@
 # DiliGent 평가
 
-케이스 정의는 `docs/eval/cases/`, 결과 요약은 `docs/eval/`에 있다. 이 문서의 표는 아래 출처 파일에서 옮긴다.
-`TODO(평가 확정 후)` 칸은 다시 돌린 실행의 요약이 확정되면 채운다.
+케이스 정의는 `docs/eval/cases/`, 결과 요약은 `docs/eval/`에 있다. 이 문서의 표와 수치는 각 절에 적은 출처 파일에서 옮겼다.
+평가 실행(여섯 운용사, 과거 시점, 반복, 기준선)은 모두 SEC 실데이터(EDGAR·IAPD)와 같은 모델(`claude-opus-5-5`)로 돌렸고 모두 완료됐다. 비용은 SDK가 보고한 정가 기준이다.
 
 > [!NOTE]
 > 모든 실험의 선정 논리는 각 운용사의 공개된 운용 방식을 바탕으로 쓴 **가상** 글이다(`examples/`). KIC나 어느 기관의 실제 선정 사유가 아니며 투자 의견이 아니다. 데이터는 SEC 공개 공시다.
@@ -13,7 +13,7 @@
 | 여섯 운용사 | 규모·스타일이 다른 운용사 여섯 곳에서 같은 에이전트가 끝까지 돌고, 브리프의 숫자가 근거와 맞는가 | `cases/six_managers.json` | `six_managers.json` |
 | Akre 과거 시점 6개 | 확정한 같은 가정으로 시점을 옮기면 판정이 어떻게 바뀌는가(미래 공시 차단, 지난 점검 기억) | `cases/akre_point_in_time.json` | `akre_point_in_time.json` |
 | Akre 반복 6회 | 같은 입력을 여섯 번 돌리면 권고와 판정이 같은가 | `cases/akre_repeat.json` | `akre_repeat.json` |
-| 단일 LLM 기준선 | 같은 모델에 같은 자료를 붙여 넣고 한 번 부르면 무엇이 빠지는가 | `scripts/baseline_single_llm.py` | `baseline_akre_plain.json`, `baseline_akre_rich.json` |
+| 단일 LLM 기준선 | 같은 모델에 같은 자료를 붙여 넣고 한 번 부르면 무엇이 다른가 | `scripts/baseline_single_llm.py` | `baseline_akre_plain.json`, `baseline_akre_rich.json` |
 | 수치 대조 주입 | 브리프의 숫자 하나를 바꾸면 수치 대조가 잡아내는가 | `scripts/eval_grounding.py` | `grounding_injection.json` |
 
 ## 돌리는 법
@@ -29,115 +29,141 @@ uv run python scripts/run_cases.py summarize docs/eval/cases/six_managers.json
 
 # 단일 LLM 기준선(모델 호출 한 번). plain: 13F 두 분기 표만, rich: DiliGent 실행이 모은 자료와 같은 해석 규칙까지
 PYTHONPATH=. uv run python scripts/baseline_single_llm.py --out docs/eval/baseline_akre_plain.json
-PYTHONPATH=. uv run python scripts/baseline_single_llm.py --from-run runs/<실행 번호>.json --out docs/eval/baseline_akre_rich.json
+PYTHONPATH=. uv run python scripts/baseline_single_llm.py --from-run demo_runs/<실행 번호>.json --out docs/eval/baseline_akre_rich.json
 
 # 수치 대조 주입 실험(모델 호출 없음). 입력: runs/2026*.json, demo_runs/*.json. 출력: docs/eval/grounding_injection.json(--out 으로 바꾼다)
 uv run python scripts/eval_grounding.py
 ```
 
 - `run`의 다른 옵션: `--jobs N`(동시 실행 수), `--only <케이스 id…>`(일부만), `--out <폴더>`(실행 결과 폴더). 케이스 파일의 `defaults`를 케이스마다 덮어쓸 수 있고, 케이스에 `out`을 주면 그 폴더에 저장한다(`akre_repeat`은 실행마다 다른 폴더를 써서 서로를 지난 점검으로 보지 않게 한다).
+- 요약은 `runs/`, `demo_runs/`, `runs/archive/`, `runs/eval/`에서 실행 파일을 찾는다. 케이스의 `out` 폴더가 이 밖이면 요약 전에 옮긴다(`akre_repeat`의 최종 실행은 `runs/eval/`에 있다).
+- 같은 가정으로 여러 시점을 돌린 케이스는 요약에 가정 × 시점 표(`matrix`)가, 가정을 매번 새로 분해한 반복 케이스는 지표별 판정 분포(`repeat`)가 붙는다.
 - 기준선 스크립트는 패키지를 설치하지 않은 채로 `diligent`를 불러오므로 `PYTHONPATH=.`가 필요하다.
 - 실행 로그는 `runs/logs/<name>/`에 남는다(저장소에 올리지 않음).
 
 ## 1. 여섯 운용사
 
-같은 에이전트로 운용사 여섯 곳을 최신 공시로 점검했다. 위탁 가이드라인은 단일 종목 비중 한도(Akre 20%, Polen 12%, Weitz 10%, Gardner Russo & Quinn 15%, Davis 10%, Dodge & Cox 5%)와 옵션 사용 금지다.
+같은 에이전트로 운용사 여섯 곳을 최신 공시로 점검했다(모두 첫 점검). 위탁 가이드라인은 단일 종목 비중 한도(Akre 20%, Polen 12%, Weitz 10%, Gardner Russo & Quinn 15%, Davis 10%, Dodge & Cox 5%)와 옵션 사용 금지다.
 출처: `docs/eval/six_managers.json`의 `runs[]`.
 
-요약: 완료 TODO(평가 확정 후)/6 · 브리프 숫자 근거 일치 합계 TODO(평가 확정 후) (`grounding.numbers_checked` 합계 대비 `grounding.numbers_unmatched` 합계)
+- 6곳 모두 완료. 권고는 심층 점검 2, 관찰대상 검토 3, 유지 1.
+- 브리프 숫자 170개가 모두 그 항목이 인용한 근거와 맞았다(불일치 0).
+- 반대 측 판정 합계: 유지 15, 하향 8, 추가 조사 1. 조사 에이전트가 직접 등록한 신호 12건.
+- 실행 시간 3분 23초~5분 43초(평균 4분 46초), 정가 합계 $8.67(평균 $1.45).
 
-| 운용사 | 비교 분기 `periods` | 권고 `recommendation` | 가정 상태 유지·약화·훼손·확인 불가 `status_counts` | 핵심 신호 `top_signals` | 버린 신호 `discarded` | 반대 측 판정 `redteam` |
+| 운용사 | 비교 분기 | 권고 | 가정 상태 유지·약화·훼손·확인 불가 | 핵심 신호 | 버린 신호 | 반대 측 판정 |
 |---|---|---|---|---|---|---|
-| Akre Capital Management | TODO | TODO | TODO | TODO | TODO | TODO |
-| Polen Capital Management | TODO | TODO | TODO | TODO | TODO | TODO |
-| Weitz Investment Management | TODO | TODO | TODO | TODO | TODO | TODO |
-| Gardner Russo & Quinn | TODO | TODO | TODO | TODO | TODO | TODO |
-| Davis Selected Advisers | TODO | TODO | TODO | TODO | TODO | TODO |
-| Dodge & Cox | TODO | TODO | TODO | TODO | TODO | TODO |
+| Akre Capital Management | 2026Q1→Q2 | 심층 점검 | 3 · 2 · 3 · 1 | 5 | 1 | 유지 5, 하향 2 |
+| Polen Capital Management | 2026Q1→Q2 | 심층 점검 | 3 · 3 · 1 · 2 | 5 | 0 | 유지 2, 하향 3 |
+| Weitz Investment Management | 2026Q1→Q2 | 유지 | 7 · 0 · 0 · 2 | 3 | 0 | 유지 1, 하향 1, 추가 조사 1 |
+| Gardner Russo & Quinn | 2026Q1→Q2 | 관찰대상 검토 | 7 · 0 · 1 · 2 | 3 | 0 | 유지 2, 하향 1 |
+| Davis Selected Advisers | 2026Q2→Q3 | 관찰대상 검토 | 5 · 0 · 2 · 2 | 4 | 0 | 유지 3, 하향 1 |
+| Dodge & Cox | 2026Q1→Q2 | 관찰대상 검토 | 6 · 1 · 1 · 1 | 2 | 0 | 유지 2 |
 
-| 운용사 | 조회 수 `lookups` | 직접 등록한 신호 `signals_proposed_by_agent` | 반려 `rejections` | 추가 질의 `questions` | 걸린 시간 `duration_s` | 비용(정가) `cost_usd` | 숫자 확인·불일치 `grounding` |
+| 운용사 | 도구 호출(제출 제외) | 직접 등록한 신호 | 실패한 도구 호출 | 추가 질의 | 걸린 시간 | 비용(정가) | 브리프 숫자 확인 / 불일치 |
 |---|---|---|---|---|---|---|---|
-| Akre Capital Management | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Polen Capital Management | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Weitz Investment Management | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Gardner Russo & Quinn | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Davis Selected Advisers | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| Dodge & Cox | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| Akre Capital Management | 13 | 2 | 1 | 8 | 3분 38초 | $1.32 | 35 / 0 |
+| Polen Capital Management | 14 | 2 | 2 | 9 | 5분 41초 | $1.67 | 41 / 0 |
+| Weitz Investment Management | 15 | 3 | 1 | 6 | 3분 23초 | $1.20 | 30 / 0 |
+| Gardner Russo & Quinn | 13 | 2 | 2 | 6 | 4분 42초 | $1.38 | 18 / 0 |
+| Davis Selected Advisers | 16 | 2 | 1 | 6 | 5분 27초 | $1.56 | 29 / 0 |
+| Dodge & Cox | 12 | 1 | 3 | 6 | 5분 43초 | $1.54 | 17 / 0 |
+
+반대 측 판정의 '유지'는 반박에 실패해 신호가 그대로 남았다는 뜻이다. 실패한 도구 호출은 제출물 반려(구조 검증·수치 대조), 입력 오류, 조회 실패를 모두 센 값이다(`rejections`). Davis는 2026년 3분기 13F를 이미 제출해 비교 분기가 다르다.
 
 ## 2. Akre 과거 시점 6개
 
 담당자가 확정한 같은 가정 10개(`cases/akre_confirmed_assumptions.json`, 가상의 선정 논리에서 분해한 것)로 여섯 시점을 시간 순서대로 점검했다. 시점마다 그날까지 SEC에 접수된 공시만 쓰고, 지난 점검으로는 그 이전 시점의 점검만 참고한다.
-출처: `docs/eval/akre_point_in_time.json`의 `matrix`(가정 × 기준 시점, 칸마다 최종 상태 `status`, 코드 점검 `check`, 측정값 `value`).
+출처: `docs/eval/akre_point_in_time.json`의 `matrix`(칸마다 최종 판정, 괄호 안은 코드가 잰 값).
 
 | 가정 | 2025-05-20 | 2025-08-20 | 2025-11-20 | 2026-02-20 | 2026-05-20 | 2026-08-20 |
 |---|---|---|---|---|---|---|
-| 비교 분기 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 권고 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A1 종목 수 15~25개 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A2 단일 종목 20% 이하 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A3 회전율 20% 이하 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A4 2년 보유 비중 60%↑ | TODO | TODO | TODO | TODO | TODO | TODO |
-| A5 운용자산 감소 20% 이내 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A6 옵션 미사용 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A7 별도 계좌 차입 없음 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A8 공매도·옵션매도 미사용 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A9 징계·분쟁 공시 없음 | TODO | TODO | TODO | TODO | TODO | TODO |
-| A10 핵심 운용역 유지 | TODO | TODO | TODO | TODO | TODO | TODO |
+| 비교 분기 | 2024Q4→2025Q1 | 2025Q1→Q2 | 2025Q2→Q3 | 2025Q3→Q4 | 2025Q4→2026Q1 | 2026Q1→Q2 |
+| **권고** | 관찰대상 검토 | 관찰대상 검토 | 관찰대상 검토 | 관찰대상 검토 | 심층 점검 | 심층 점검 |
+| A1 종목 수 15~25개 | 유지 (18개) | 유지 (19개) | 유지 (19개) | 유지 (18개) | 유지 (19개) | 유지 (19개) |
+| A2 단일 종목 20% 이하 | 유지 (17.6%) | 유지 (18.1%) | 유지 (17.9%) | 유지 (18.8%) | 유지 (18.6%) | 약화 (20.01%) |
+| A3 회전율 20% 이하 | 유지 (6.4%) | 유지 (5.0%) | 유지 (7.3%) | 유지 (13.4%) | 약화 (19.5%) | 훼손 (20.5%) |
+| A4 2년 보유 비중 60%↑ | 유지 (95.4%) | 유지 (93.3%) | 유지 (88.3%) | 유지 (84.0%) | 유지 (80.9%) | 유지 (82.3%) |
+| A5 운용자산 감소 20% 이내 | 약화 (+7.8%) | 유지 (−2.7%) | 유지 (−2.7%) | 약화 (−2.7%) | 약화 (−2.7%) | 약화 (−17.8%) |
+| A6 옵션 미사용 | 유지 (0건) | 유지 (0건) | 유지 (0건) | 유지 (0건) | 훼손 (1건) | 훼손 (1건) |
+| A7 별도 계좌 차입 없음 | 훼손 (해당) | 훼손 (해당) | 훼손 (해당) | 훼손 (해당) | 훼손 (해당) | 훼손 (해당) |
+| A8 공매도·옵션매도 미사용 | 확인 불가 | 확인 불가 | 확인 불가 | 확인 불가 | 확인 불가 | 확인 불가 |
+| A9 징계·분쟁 공시 없음 | 유지 (해당 없음) | 유지 (해당 없음) | 유지 (해당 없음) | 유지 (해당 없음) | 유지 (해당 없음) | 유지 (해당 없음) |
+| A10 핵심 운용역 유지 | 확인 불가 | 확인 불가 | 확인 불가 | 확인 불가 | 유지 | 유지 |
 
-A8과 A10은 운용사 답변으로만 반증할 수 있는 가정이다(`falsifiable_by: manager_answer`). 코드 점검은 '공시로 측정 불가'가 되고, 최종 상태가 확인 불가이면 그 가정에 연결된 추가 질의가 있어야 브리프가 접수된다.
+- 권고는 관찰대상 검토 4회 뒤 심층 점검 2회다.
+- 회전율(A3)은 유지 → 약화 → 훼손으로 바뀌었다. 2026-05-20 시점은 코드 점검으로는 기준 안(19.5%)이었지만 최종 판정은 약화였고, 2026-08-20 시점에 20.5%로 기준을 넘어 훼손이 됐다.
+- 옵션 미사용(A6)은 2026-05-20 시점부터 훼손이다(13F에 옵션 1건). 별도 계좌 차입(A7)은 여섯 시점 모두 Form ADV에 해당 있음으로 보고돼 훼손이다.
+- 핵심 운용역 유지(A10)는 1년 전 브로셔가 공개 자료로 생긴 뒤(2026-05-20 시점부터) 확인 불가에서 유지로 바뀌었다. A8은 운용사 답변으로만 반증할 수 있는 가정이라(`falsifiable_by: manager_answer`) 여섯 시점 모두 확인 불가이고, 확인 불가 가정에는 추가 질의가 붙어야 브리프가 접수된다.
+- 두 번째 시점부터는 직전 시점의 점검을 지난 점검으로 불러와 상태가 바뀐 가정을 차례로 1, 0, 1, 3, 2건 적었다(각 실행 파일의 `previous_review`, `brief.changes_since_last`).
+- 실행 시간 3분 35초~9분 04초(평균 6분 32초), 정가 평균 $1.89. 브리프 숫자 197개가 모두 인용 근거와 맞았다.
 
 ## 3. Akre 반복 6회
 
-같은 입력(가상의 선정 논리, 같은 가이드라인, 최신 공시)을 여섯 번 돌렸다. 실행마다 다른 폴더에 저장해 모두 첫 점검으로 돌았다. 확정 가정을 주지 않았으므로 가정은 실행마다 새로 분해한다.
-출처: `docs/eval/akre_repeat.json`의 `runs[]`.
+같은 입력(가상의 선정 논리, 같은 가이드라인, 최신 공시, 2026Q1→Q2 비교)을 여섯 번 돌렸다. 실행마다 다른 폴더에 저장해 모두 첫 점검으로 돌았다. 확정 가정을 주지 않았으므로 가정은 실행마다 새로 분해했다(9~10개).
+출처: `docs/eval/akre_repeat.json`의 `runs[]`와 `repeat`(가정 번호가 실행마다 달라 같은 지표를 잰 가정끼리 판정을 센다).
 
-요약: 권고 일치 TODO(평가 확정 후)/6
+- 권고는 심층 점검 5, 관찰대상 검토 1.
+- 여섯 번 모두 잰 지표 7개 가운데 5개는 판정이 같았다: 종목 수(유지), 단일 발행인 비중(약화), 옵션 미사용(훼손), 별도 계좌 차입(훼손), 징계·분쟁 공시(유지).
+- 회전율(20.5%, 기준 20%)과 운용자산 감소(−17.8%)는 판정이 갈렸다. 회전율은 코드 점검이 여섯 번 모두 기준 이탈이었고 최종 판정은 약화 4, 훼손 2였다. 운용자산 감소는 약화 5, 훼손 1이었다(훼손으로 본 r1은 분해 단계에서 기준을 −15%로 잡았고, 나머지는 −20%).
+- 실행 시간 4분 12초~7분 12초(평균 5분 58초), 정가 $1.48~$2.00(평균 $1.79). 핵심 신호는 매번 5개, 브리프 숫자 206개가 모두 인용 근거와 맞았다.
 
-| 반복 | 권고 | 가정 수 | 가정 상태 유지·약화·훼손·확인 불가 | 핵심 신호 | 반대 측 판정 | 걸린 시간 | 비용(정가) |
-|---|---|---|---|---|---|---|---|
-| r1 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| r2 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| r3 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| r4 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| r5 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| r6 | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| 반복 | 권고 | 가정 상태 유지·약화·훼손·확인 불가 | 회전율 판정 | 운용자산 감소 판정 | 반대 측 판정 | 걸린 시간 | 비용(정가) | 브리프 숫자 확인 / 불일치 |
+|---|---|---|---|---|---|---|---|---|
+| r1 | 심층 점검 | 3 · 2 · 3 · 2 | 약화 | 훼손(기준 −15%) | 유지 4, 하향 3 | 4분 12초 | $1.48 | 46 / 0 |
+| r2 | 심층 점검 | 4 · 2 · 3 · 1 | 훼손 | 약화 | 유지 4, 하향 2 | 5분 05초 | $1.59 | 24 / 0 |
+| r3 | 심층 점검 | 3 · 3 · 2 · 2 | 약화 | 약화 | 유지 3, 하향 3 | 6분 12초 | $1.88 | 21 / 0 |
+| r4 | 심층 점검 | 3 · 3 · 2 · 2 | 약화 | 약화 | 유지 5, 하향 1 | 7분 12초 | $1.99 | 41 / 0 |
+| r5 | 심층 점검 | 3 · 2 · 3 · 1 | 훼손 | 약화 | 유지 4, 하향 4 | 6분 54초 | $2.00 | 39 / 0 |
+| r6 | 관찰대상 검토 | 4 · 3 · 2 · 1 | 약화 | 약화 | 유지 5, 하향 2 | 6분 13초 | $1.83 | 35 / 0 |
 
 ## 4. 단일 LLM 기준선
 
 같은 모델(`ClaudeCodeBackend`, 결과의 `model`)을 도구 없이 한 번 부른다. 두 조건이 있다.
 - plain: 담당자가 일반 챗봇에 선정 논리, 가이드라인, 13F 두 분기 보유내역 표를 붙여 넣는 상황.
-- rich(`--from-run`): 공정한 비교용. DiliGent 실행이 모은 자료(여러 분기 추이, 13F 제출 이력, IAPD 등록 정보, Form ADV 정보)를 사람이 미리 다 모아 붙여 주고, 해석 규칙도 DiliGent 에이전트와 같은 것을 준다. 남는 차이는 반대 측 검증, 근거 번호와 수치 대조, 조사 범위를 스스로 정하는지다.
+- rich(`--from-run`): 공정한 비교용. DiliGent 실행이 모은 자료(여러 분기 추이, 13F 제출 이력, IAPD 등록 정보, Form ADV 정보)를 사람이 미리 다 모아 붙여 주고, 해석 규칙도 DiliGent 에이전트와 같은 것을 준다.
 
+비교 대상은 여섯 운용사 실험의 Akre 실행(`demo_runs/20261111-101456-2d5ed2.json`)이고, rich 조건은 이 실행의 근거로 다시 돌렸다. 세 경우 모두 2026Q1→Q2를 본다.
 rich 조건의 답변 숫자는 그 실행의 근거 데이터 전체와 대조한다(기준선은 근거 번호를 달지 않으므로 옛 대조 `check_texts`를 쓴다). plain 조건은 대조할 근거가 없어 `numbers_vs_data`가 비어 있다.
+출처: `docs/eval/baseline_akre_rich.json`, `docs/eval/baseline_akre_plain.json`, 비교 대상은 `docs/eval/six_managers.json`의 Akre 행.
 
-| 항목 | DiliGent(rich의 `from_run` 실행) | 기준선 rich | 기준선 plain |
+| 항목 | DiliGent | 기준선 rich | 기준선 plain |
 |---|---|---|---|
-| 도구·조사 범위 | 에이전트가 정함 | 없음(붙여 준 자료만) | 없음(13F 두 분기 표만) |
-| 반대 측 검증 | 있음 | 없음 | 없음 |
-| 근거 번호 인용·수치 대조 | 항목별 인용 근거 안에서 대조 | 없음 | 없음 |
-| 답변·브리프 숫자의 자료 일치 | TODO | TODO(`numbers_vs_data`) | 해당 없음 |
-| 걸린 시간 | TODO | TODO(`elapsed_s`) | TODO(`elapsed_s`) |
-| 비용(정가) | TODO | TODO(`cost_usd`) | TODO(`cost_usd`) |
+| 권고 | 심층 점검 | 심층 점검 | 심층 점검 |
+| 자료 | 에이전트가 도구 13회 호출(제출 제외)로 모음 | DiliGent가 모은 자료를 붙여 줌 | 13F 두 분기 표만 |
+| 반대 측 검증 | 판정 7건(유지 5, 하향 2) | 없음 | 없음 |
+| 숫자 대조 | 브리프 숫자 35개, 항목별 인용 근거 안에서 모두 일치 | 답변 숫자 156개 중 23개를 붙여 준 자료에서 찾지 못함 | 대조할 자료 없음 |
+| 걸린 시간 | 217.6초 | 108.9초 | 103.7초 |
+| 비용(정가) | $1.32 | $0.30 | $0.24 |
+
+권고는 같고 기준선이 더 싸고 빠르다. DiliGent가 더하는 것은 다음 다섯 가지다.
+- 자료 조립: rich 조건에서 사람이 미리 붙여 준 자료를 DiliGent는 조사 단계에서 스스로 모으고, 수치마다 출처를 근거 번호로 남긴다.
+- 인용 범위 수치 대조: 브리프의 숫자를 그 항목이 인용한 근거 안에서 대조한다. 기준선은 근거를 인용하지 않아 숫자가 어디서 왔는지 확인할 방법이 없다.
+- 반대 측 검증: 별도 맥락의 반대 측이 판정 7건을 다시 따져 2건의 영향 크기를 낮췄다.
+- 시점 간 구조화된 비교: 지난 점검(2026-08-20 시점 실행)을 불러와 가정별로 견줬다(이번에는 상태가 바뀐 가정 없음). 과거 시점 표(2절)도 같은 구조에서 나온다. 기준선은 지난 점검을 모른다.
+- 옵션과 별도 계좌 차입의 분리 판정: DiliGent는 옵션 미사용(13F)과 별도 계좌 차입 없음(Form ADV)을 다른 가정으로 따로 판정했다(둘 다 훼손). 기준선 rich는 둘을 한 선정 사유('콜옵션 보유와 SMA 차입')로 묶어 판정했다.
 
 ## 5. 수치 대조 주입 실험
 
-저장된 실행의 접수된 브리프에서 숫자를 하나씩 바꿔(고정 시드 20261111), 옛 대조(`check_texts`: 근거 저장소 전체의 숫자와 대조, 추가 질의는 보지 않음)와 지금의 대조(`check_brief_scoped`: 그 항목이 인용한 근거 안에서 지표·종목·자릿수를 맞춰 대조, 추가 질의 포함)가 바뀐 숫자를 잡는지 잰다. 모델을 부르지 않는다.
-출처: `docs/eval/grounding_injection.json`의 `kinds`, `breakdown`, `original_briefs`.
+저장된 실행 25건(SEC 실데이터 19건, 가상 데이터 6건)의 접수된 브리프에서 숫자를 하나씩 바꿔(고정 시드 20261111, 변형 2,583개), 옛 대조(`check_texts`: 근거 저장소 전체의 숫자와 대조, 추가 질의는 보지 않음)와 지금의 대조(`check_brief_scoped`: 그 항목이 인용한 근거 안에서 지표·종목·자릿수를 맞춰 대조, 추가 질의 포함)가 바뀐 숫자를 잡는지 쟀다. 모델을 부르지 않는다.
+출처: `docs/eval/grounding_injection.json`의 `kinds`, `breakdown`, `original_briefs`, `reviewer_random_percent`.
 
 | 바꾼 방식 | 사례 수 | 옛 대조 탐지 | 지금 대조 탐지 |
 |---|---|---|---|
-| (a) 근거 어디에도 없는 값 | TODO | TODO | TODO |
-| (b) 근거에 있는 다른 항목의 값 | TODO | TODO | TODO |
-| (b') 그 항목이 인용한 근거 안의 다른 항목 값 | TODO | TODO | TODO |
-| 그 가운데 b3: 인용 근거의 같은 필드, 다른 분기·행의 값 | TODO | TODO | TODO |
-| 바꾸지 않은 원래 브리프에서 반려된 숫자(오탐) | TODO | TODO | TODO |
+| (a) 근거 어디에도 없는 값 | 834 | 628 (75.3%) | 833 (99.9%) |
+| (b) 근거에 있는 다른 항목의 값 | 878 | 12 (1.4%) | 781 (89.0%) |
+| (b') 그 항목이 인용한 근거 안의 다른 항목 값 | 871 | 4 (0.5%) | 723 (83.0%) |
+| b3: 인용 근거의 같은 필드, 다른 분기·행의 값((b) 안 / (b') 안) | 73 / 92 | 0 / 1 | 1 / 0 |
+| 바꾸지 않은 원래 브리프에서 반려된 숫자(대조한 숫자: 옛 693, 지금 918) | | 0 | 4 |
 
-b3(같은 필드의 다른 분기 값을 이번 분기 값이라고 쓴 경우)는 문맥 대조로도 구별하기 어려운 경우라 따로 센다(`scripts/eval_grounding.py` 머리말).
+- b3(같은 필드의 다른 분기 값을 이번 분기 값이라고 쓴 경우)는 문맥 대조로도 구별하기 어려운 경우라 따로 센다. 지금 대조도 거의 잡지 못한다.
+- 지금 대조가 바꾸지 않은 원래 브리프에서 반려한 숫자 4개는 모두 브리프 쪽 문제였다: 항목이 근거를 하나도 인용하지 않음 2, 맞는 값이지만 그 값이 든 근거를 인용하지 않음 1, 근거 수치가 아닌 에이전트의 판정 점수를 문장에 씀 1.
+- 심사자 실험 재현: 0.1~100.0% 사이 임의 값 1,000개를 "Mastercard 비중은 X%다"로 써서 가정 A2 상태 설명(인용 근거 E7, E22)에 넣으면 옛 대조는 490개(49.0%)를 통과시키고 지금 대조는 하나도 통과시키지 않았다. 소수 첫째 자리 값 1,000개 전부를 넣어 보면 지금 대조가 받는 값은 2개로, 인용 근거에 있는 Mastercard 비중과 그 한도뿐이다. 직전 분기 값을 이번 분기 값이라고 쓴 경우는 구별하지 못한다(입력 실행: `tests/fixtures/old_runs/20261110-111535-5208ab.json`).
 
 ## 해석할 때 주의
 
 - 비용은 SDK가 보고한 정가 기준 금액(`cost_usd_list_price`)을 더한 값이다. 실제 청구액과 다를 수 있다(구독 로그인 실행은 사용량별로 청구되지 않는다).
-- 결과 요약(`docs/eval/*.json`)은 저장소에 있지만, 요약의 바탕인 실행 파일 전체는 `runs/`(저장소에 올리지 않음)에 있다. 저장소에 포함된 실행 결과는 `demo_runs/`뿐이다.
-- 주식분할 판정 규칙(`analytics._split_guess`)을 고친 뒤 다시 돌린 실행만 싣는다. 그 전 실행의 Akre 회전율 수치는 쓰지 않는다.
+- 여섯 운용사와 Akre 과거 시점 실행 12건은 `demo_runs/`에 고정해 저장소에 넣었다(기준선 rich의 바탕 실행 포함). 반복 실행 6건은 `runs/eval/`, 대체된 옛 실행은 `runs/archive/`에 있고, `runs/`는 저장소에 올리지 않는다. 수치 대조 주입 실험의 입력도 일부가 `runs/`에 있다.
+- Akre 실행은 주식분할 판정 규칙(`analytics._split_guess`)을 고친 뒤 다시 돌린 것만 싣는다. 고치기 전의 옛 실행(`runs/archive/`)의 Akre 회전율 수치는 쓰지 않는다.
 - `cases/akre_repeat_dev.json`과 `akre_repeat_dev.json`은 개발 중 같은 입력으로 돌린 실행 6건이다. 실행 사이에 코드가 바뀌었으므로 반복 안정성 지표로 쓰지 않는다. `baseline_akre_single_llm.json`은 plain·rich 조건으로 나누기 전의 기준선(이전 형식, 참고용)이다.
 - 13F는 운용사 전체의 분기말 롱 포지션이다. 위탁 계좌 하나의 숫자가 아니며, 회전율과 보유 종목 기준 수익률은 추정치다(README의 '데이터와 한계').

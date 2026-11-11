@@ -195,7 +195,7 @@ const NAME_WORDS = {
   ETF: 'ETF', REIT: 'REIT', ADR: 'ADR', ADS: 'ADS', USA: 'USA', US: 'US', UK: 'UK', SPDR: 'SPDR', ISHARES: 'iShares', JPMORGAN: 'JPMorgan',
   HLDGS: 'Holdings', HLDG: 'Holding', GRP: 'Group', INTL: 'International', MGMT: 'Management', FINL: 'Financial', SVCS: 'Services', TR: 'Trust', CL: 'Class',
 };
-const NAME_KEEP = new Set(['IBM', 'AMD', 'AIG', 'CME', 'UPS', 'HCA', 'EOG', 'ITT', 'MSCI', 'NYSE', 'GE', 'UBS', 'HSBC', 'ING', 'SAP', 'ASML', 'TSMC', 'KLA', 'AES', 'ADP', 'EQT', 'IAC', 'SEI', 'KKR', 'CCC', 'II', 'III', 'IV']);
+const NAME_KEEP = new Set(['IBM', 'AMD', 'AIG', 'CME', 'UPS', 'HCA', 'EOG', 'ITT', 'MSCI', 'NYSE', 'GE', 'UBS', 'HSBC', 'ING', 'SAP', 'ASML', 'TSMC', 'KLA', 'AES', 'ADP', 'EQT', 'IAC', 'SEI', 'KKR', 'CCC', 'II', 'III', 'IV', 'AI']);
 const NAME_SMALL = new Set(['OF', 'AND', 'THE', 'FOR', 'IN', 'ON', 'AT', 'DE', 'LA', 'DU', 'VAN', 'VON']);
 const NAME_TAIL = new Set(['DEL', 'NEW']);                              // 법인 접미사 뒤에 붙는 설립지·구분 표시
 const NAME_SUFFIX = new Set(['INC', 'INCORPORATED', 'CORP', 'CORPORATION', 'CO', 'COMPANY', 'LLC', 'LP', 'LLP', 'LTD', 'LIMITED', 'PLC', 'NV', 'SA', 'AG', 'TR']);
@@ -214,7 +214,7 @@ function readableWords(words) {
     else if (NAME_WORDS[mid]) out = NAME_WORDS[mid];
     else if (NAME_KEEP.has(mid) || (mid.includes('&') && mid.length <= 5)) out = mid;
     else if (i > 0 && NAME_SMALL.has(mid)) out = mid.toLowerCase();
-    else out = mid.split(/([-/.'&])/).map(p => (p.length === 1 || (p.length <= 3 && /^[A-Z]+$/.test(p) && !/[AEIOU]/.test(p)) ? p : capWord(p))).join('');
+    else out = mid.split(/([-/.'&])/).map(p => (p.length === 1 || NAME_KEEP.has(p) || (p.length <= 3 && /^[A-Z]+$/.test(p) && !/[AEIOU]/.test(p)) ? p : capWord(p))).join('');
     return pre + out + post;
   }).join(' ').trim();
 }

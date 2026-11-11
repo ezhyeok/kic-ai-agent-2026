@@ -8,11 +8,14 @@
   (짧은 이름 → 같은 기준 → 같은 번호·지표) 최종 상태를 견준다. 권고가 바뀌었는지도 함께 본다.
 - 13F 신선도는 EDGAR 를 불러야 하므로 build_portfolio 는 부르지 않고 한 시간 동안 저장해 둔 값만 싣는다(없으면 None).
   화면은 /api/portfolio/freshness 로 운용사마다 따로 묻는다(freshness). 짧은 시간 안에 답이 없으면 저장된 공시 목록으로 답한다.
+- 펀드 모드 점검(등록 펀드·ETF 한 개)도 한 줄이 된다. 펀드는 시리즈 ID(focus.series_id)로 묶고(focus.cik 자리의 숫자는 시리즈
+  번호라 운용사 CIK 와 섞지 않는다), 13F 대신 N-PORT 공개 공시로 신선도를 본다(fund_freshness, 규칙은 NPORT_RULE).
 """
 
 from __future__ import annotations
 
 import asyncio
+import calendar
 import json
 import os
 import re
@@ -67,10 +70,20 @@ def summarize(doc: dict) -> dict | None:
     cik = focus.get("cik")
     csl = brief.get("changes_since_last")
     prev = r.get("previous_review")
+    # 펀드 모드: focus.cik 자리는 시리즈 번호(S000042977 → 42977)라 CIK 로 쓰지 않는다. 시리즈 ID 로 묶는다.
+    fund_in = inp.get("fund") if isinstance(inp.get("fund"), dict) else {}
+    is_fund = (inp.get("mode") or focus.get("mode")) == "fund"
+    series_id = (fund_in.get("series_id") or focus.get("series_id")) if is_fund else None
+    if is_fund:
+        cik = None
     return {
         "run_id": r["run_id"], "created_at": r.get("created_at"), "status": r.get("status"),
         "manager": inp.get("manager") or "", "as_of": inp.get("as_of"),
         "synthetic": bool(src.get("synthetic")),
+        "mode": "fund" if is_fund else "manager",
+        "series_id": str(series_id) if series_id else None,
+        "fund": ({k: fund_in.get(k) for k in ("label", "name", "ticker", "registrant_name", "registrant_cik", "class_id")}
+                 if is_fund else None),
         "cik": int(cik) if isinstance(cik, (int, str)) and str(cik).isdigit() and int(cik) > 0 else None,
         "crd": focus.get("crd"), "period_old": focus.get("period_old"), "period_new": focus.get("period_new"),
         "has_brief": bool(brief),
@@ -139,10 +152,18 @@ def _rank(s: dict) -> tuple[str, str]:
 
 
 def group_runs(summaries: Iterable[dict]) -> dict[str, list[dict]]:
-    """완료된 점검을 운용사별로 묶는다(키 → 최신 순 목록). 키 예: 'sec:cik:1112520', 'fixture:name:sample value partners'."""
+    """완료된 점검을 운용사별로 묶는다(키 → 최신 순 목록). 키 예: 'sec:cik:1112520', 'fixture:name:sample value partners'.
+    펀드 모드 점검은 펀드별로 따로 묶는다: 'sec:fund:S000042977'(시리즈 ID 가 없으면 'sec:fundname:…'). 운용사와 섞지 않는다."""
     done = [s for s in summaries if s.get("status") == "completed" and s.get("has_brief")]
     groups: dict[str, list[dict]] = {}
     names: dict[tuple[bool, str], str] = {}  # (가상 여부, 정규화한 이름) → CIK 묶음 키
+    for s in [s for s in done if s.get("mode") == "fund"]:
+        kind = "fixture" if s["synthetic"] else "sec"
+        n = normalize_name(s["manager"])
+        key = (f"{kind}:fund:{s['series_id']}" if s.get("series_id") else f"{kind}:fundname:{n}" if n
+               else f"run:{s['run_id']}")
+        groups.setdefault(key, []).append(s)
+    done = [s for s in done if s.get("mode") != "fund"]
     for s in done:
         if s["cik"]:
             key = f"{'fixture' if s['synthetic'] else 'sec'}:cik:{s['cik']}"
@@ -424,6 +445,136 @@ async def freshness(cik: int, synthetic: bool, reviewed_period: str | None, *, f
     return with_review(state, reviewed_period)
 
 
+# ---------------------------------------------------------------- 펀드: N-PORT 공개 공시 신선도
+NPORT_RULE = ("N-PORT는 회계 분기 셋째 달 보고서만 공개됩니다. 분기말 뒤 60일 안에 제출하고(그날이 주말·미국 연방 공휴일이면 "
+              "다음 영업일), 다음 공개 예정일은 다음 회계 분기말에 이 기한을 적용한 날입니다.")
+FUND_PERIODS_MAX = 4  # 보고 기준일을 알아내는 최근 원본 공시(NPORT-P) 수
+_PERIOD_BY_ACC: dict[str, str] = {}  # 접수번호 → 보고 기준일(공시 색인에서 읽은 값. 바뀌지 않는다)
+
+
+def fund_key(synthetic: bool, series_id: str) -> tuple[bool, str]:
+    return (bool(synthetic), f"fund:{series_id}")
+
+
+def _month_end_after(d: date, months: int) -> date:
+    y, m = divmod(d.month - 1 + months, 12)
+    return date(d.year + y, m + 1, calendar.monthrange(d.year + y, m + 1)[1])
+
+
+def fund_filing_state(periods: dict[str, str], today: date | None = None) -> dict:
+    """N-PORT 공개 공시(보고 기준일 → 제출일) → 가장 최근 공개 분기, 다음 공개 예정(다음 회계 분기말 + 60일, 영업일 보정),
+    공개 기한이 지났는데 나오지 않은 분기. 회계 분기는 가장 최근 보고 기준일에서 석 달씩 센다(NPORT_RULE)."""
+    from .fund_source import nport_deadline
+
+    today = today or date.today()
+    ps = sorted(periods, reverse=True)
+    out = {"kind": "nport", "rule": NPORT_RULE, "periods": ps, "latest_period": ps[0] if ps else None,
+           "latest_filed": periods.get(ps[0]) if ps else None, "latest_form": "NPORT-P" if ps else None,
+           "next_due": None, "overdue": None}
+    if not ps:
+        return out
+    q = _month_end_after(date.fromisoformat(ps[0]), 3)
+    while nport_deadline(q) < today:  # 기한이 지났는데 공개되지 않은 분기(처음 것만 알린다)
+        if out["overdue"] is None:
+            d = nport_deadline(q)
+            out["overdue"] = {"period": q.isoformat(), "deadline": d.isoformat(), "days_past": (today - d).days}
+        q = _month_end_after(q, 3)
+    d = nport_deadline(q)
+    out["next_due"] = {"period": q.isoformat(), "deadline": d.isoformat(), "days_left": (d - today).days}
+    return out
+
+
+def _fund_unavailable(source: str) -> dict:
+    return {"kind": "nport", "rule": NPORT_RULE, "status": "unavailable", "source": source, "checked_at": None}
+
+
+def _fund_sec_state(series_id: str, today: date | None, reviewed: str | None = None, *, stored_only: bool = False) -> dict:
+    """시리즈의 EDGAR 공시 목록(첫 쪽, stored_only 면 저장본)과 최근 원본 공시의 색인 쪽으로 N-PORT 신선도를 만든다.
+    보고 기준일은 공시 목록에 없어 공시 색인(10KB 안팎)에서 읽는다. 보유 종목 원문은 받지 않는다."""
+    from . import nport
+    from .fund_source import filing_period
+
+    url = nport.SERIES_FILINGS.format(key=series_id, form="NPORT-P", start=0)
+    fetched, status, client = None, "stale", _sec_client(offline=True)
+    if not stored_only:
+        live = _sec_client()
+        try:
+            fetched = live.get(url, refresh=not live.offline)
+            status, client = ("stale" if fetched.from_cache else "ok"), live
+        except Exception:  # 네트워크·정책 차단 → 저장본
+            fetched = None
+    if fetched is None:
+        try:
+            fetched = _sec_client(offline=True).get(url)
+        except Exception:
+            return _fund_unavailable("sec")
+    try:
+        filings = nport.parse_filing_feed(fetched.text, series_id, ("NPORT-P",))
+    except Exception:  # 목록을 읽지 못함
+        return _fund_unavailable("sec")
+    filings.sort(key=lambda f: (f.accepted or f.filing_date, f.accession), reverse=True)
+    periods: dict[str, str] = {}
+    for f in filings[:FUND_PERIODS_MAX]:
+        p = _PERIOD_BY_ACC.get(f.accession)
+        if p is None:
+            for c in ([client] if client.offline else [client, _sec_client(offline=True)]):
+                try:
+                    p = filing_period(c, f)
+                    break
+                except Exception:  # 이 공시의 색인을 받지 못함 → 저장본으로, 그래도 없으면 건너뛴다
+                    continue
+        if not p:
+            continue
+        _PERIOD_BY_ACC[f.accession] = p
+        periods[p] = min(periods.get(p) or f.filing_date, f.filing_date)
+        if reviewed and p <= reviewed:
+            break  # 지난 점검의 분기까지 왔으면 더 오래된 공시는 볼 필요가 없다
+    return {**fund_filing_state(periods, today), "status": status, "source": "sec", "checked_at": fetched.fetched_at}
+
+
+def _fund_fixture_state(series_id: str, fixture_dir: str | Path, today: date | None) -> dict:
+    from .fund_source import FundSource
+
+    try:
+        src = FundSource.fixture(fixture_dir, series_id)
+        periods: dict[str, str] = {}
+        for f in src.nport_filings(series_id):
+            if f.form == "NPORT-P":
+                p = src.report(f).period_end
+                periods[p] = min(periods.get(p) or f.filing_date, f.filing_date)
+    except Exception:  # 가상 데이터에 이 펀드가 없음
+        return _fund_unavailable("fixture")
+    return {**fund_filing_state(periods, today), "status": "ok", "source": "fixture", "checked_at": None}
+
+
+async def fund_freshness(series_id: str, synthetic: bool, reviewed_period: str | None, *, fixture_dir: str | Path,
+                         budget_s: float | None = None, today: date | None = None) -> dict:
+    """펀드 한 개의 N-PORT 신선도(freshness 와 같은 규칙: 한 시간 저장, budget_s 안에 답이 없으면 저장된 공시 목록으로)."""
+    key = fund_key(synthetic, series_id)
+    state = cached_state(key)
+    if state is None:
+        budget = budget_s if budget_s is not None else float(os.environ.get("DILIGENT_FRESHNESS_BUDGET_S", "5"))
+
+        def fetch() -> dict:
+            st = (_fund_fixture_state(series_id, fixture_dir, today) if synthetic
+                  else _fund_sec_state(series_id, today, reviewed_period))
+            _remember(key, st)
+            return st
+
+        loop = asyncio.get_running_loop()
+        task = _INFLIGHT.get(key)
+        if task is None or task.done() or task.get_loop() is not loop:
+            task = loop.create_task(asyncio.to_thread(fetch))
+            _INFLIGHT[key] = task
+            task.add_done_callback(lambda t, k=key: _INFLIGHT.pop(k, None) if _INFLIGHT.get(k) is t else None)
+        try:
+            state = await asyncio.wait_for(asyncio.shield(task), timeout=budget)
+        except Exception:  # 시간 초과·예상하지 못한 오류 → 저장본
+            state = (await asyncio.to_thread(_fund_sec_state, series_id, today, reviewed_period, stored_only=True)
+                     if not synthetic else _fund_unavailable("fixture"))
+    return with_review(state, reviewed_period)
+
+
 # ---------------------------------------------------------------- 화면 한 줄
 def _signal(s: dict) -> dict:
     return {"id": s.get("id"), "headline": s.get("headline"), "redteam": s.get("redteam"), "direction": s.get("direction")}
@@ -465,6 +616,8 @@ def build_row(key: str, runs: list[dict], fallback_estimate: float) -> dict:
         "key": key,
         "manager": latest.get("manager") or "",
         "cik": latest.get("cik"), "crd": latest.get("crd"),
+        # 펀드 모드 점검이면 mode='fund', 시리즈 ID, 펀드 이름·티커(cik 는 None, crd 는 N-CEN 의 투자자문사)
+        "mode": latest.get("mode") or "manager", "series_id": latest.get("series_id"), "fund": latest.get("fund"),
         "synthetic": latest["synthetic"],
         "reviews": len(runs),
         "latest": {**_run_ref(latest), "headline": latest.get("headline"), "demo": bool(latest.get("demo")),
@@ -497,11 +650,14 @@ def build_rows(dirs: Iterable[Path]) -> list[dict]:
 
 
 def find_row(dirs: Iterable[Path], *, cik: int | None = None, synthetic: bool | None = None,
-             key: str | None = None) -> dict | None:
+             key: str | None = None, series_id: str | None = None) -> dict | None:
     for row in build_rows(dirs):
         if key is not None and row["key"] == key:
             return row
-        if cik is not None and row["cik"] == cik and (synthetic is None or row["synthetic"] == bool(synthetic)):
+        same_kind = synthetic is None or row["synthetic"] == bool(synthetic)
+        if cik is not None and row["cik"] == cik and same_kind:
+            return row
+        if series_id is not None and row.get("series_id") == series_id and same_kind:
             return row
     return None
 
@@ -517,25 +673,35 @@ def build_portfolio(dirs: Iterable[Path], *, active: dict | None = None, today: 
     running = []
     for rid, rec in (active or {}).items():
         meta = getattr(rec, "meta", None) or {}
-        running.append((normalize_name(meta.get("manager")), bool(meta.get("synthetic")), rid, meta.get("created_at")))
+        running.append((normalize_name(meta.get("manager")), bool(meta.get("synthetic")), rid, meta.get("created_at"),
+                        "fund" if meta.get("mode") == "fund" else "manager"))
     for row in rows:
-        if row["cik"]:
+        if row.get("mode") == "fund" and row.get("series_id"):
+            st = cached_state(fund_key(row["synthetic"], row["series_id"]))
+            if st is not None:
+                row["freshness"] = with_review(st, row["latest"]["period_new"])
+        elif row["cik"]:
             st = cached_state((row["synthetic"], row["cik"]))
             if st is not None:
                 row["freshness"] = with_review(st, row["latest"]["period_new"])
         else:
             row["freshness"] = {"status": "unavailable", "source": None, "checked_at": None, "reviewed_period":
-                                row["latest"]["period_new"], "new_filing": False, "newer_periods": []}
-        hit = next((r for r in running if r[0] and r[0] in row["_names"] and r[1] == row["synthetic"]), None)
+                                row["latest"]["period_new"], "new_filing": False, "newer_periods": [],
+                                **({"kind": "nport", "rule": NPORT_RULE} if row.get("mode") == "fund" else {})}
+        hit = next((r for r in running if r[0] and r[0] in row["_names"] and r[1] == row["synthetic"]
+                    and r[4] == (row.get("mode") or "manager")), None)
         if hit:
             row["running"] = {"run_id": hit[2], "started_at": hit[3]}
     real = [r for r in rows if not r["synthetic"]]
+    funds = [r for r in real if r.get("mode") == "fund"]
     by_rec = {k: sum(1 for r in real if r["latest"]["recommendation"] == k) for k in ("REVIEW", "WATCH", "MAINTAIN")}
     by_rec["NONE"] = len(real) - sum(by_rec.values())
     return {
         "generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "managers": [public_row(r) for r in rows],
-        "summary": {"managers": len(real), "synthetic": len(rows) - len(real), "by_recommendation": by_rec,
+        # managers 는 운용사 행만, funds 는 펀드 행만 센다(둘 다 실데이터 점검). total = managers + funds
+        "summary": {"managers": len(real) - len(funds), "funds": len(funds), "total": len(real),
+                    "synthetic": len(rows) - len(real), "by_recommendation": by_rec,
                     "changed": sum(1 for r in real if r["change"]["changed"]),
                     "worse": sum(1 for r in real if r["change"]["direction"] in ("worse", "mixed")),
                     "new_filings": sum(1 for r in real if (r["freshness"] or {}).get("new_filing")),

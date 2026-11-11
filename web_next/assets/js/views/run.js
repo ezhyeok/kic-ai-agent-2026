@@ -4,7 +4,7 @@ import { Icon, Chip, Stat, Empty, Notice, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { SegmentBar } from '../charts.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES } from '../labels.js';
-import { quarter, dateTime, duration, num } from '../format.js';
+import { periodLabel, dateTime, duration, num } from '../format.js';
 import { failureText } from '../wording.js';
 import { Brief } from './brief.js';
 import { Assumptions } from './assumptions.js';
@@ -72,7 +72,7 @@ function Verdict({ m, ctx }) {
         </div>
         <${Stat} value=${m.topSignals.length} label="선정 논리와 어긋나는 신호" class="verdict-kpi" />
         <${GroundingStat} m=${m} ctx=${ctx} />
-        <${Stat} value=${m.ddq.length} label="운용사에 물을 추가 질의" class="verdict-kpi" />
+        <${Stat} value=${m.ddq.length} label=${m.mode === 'fund' ? '투자자문사에 물을 추가 질의' : '운용사에 물을 추가 질의'} class="verdict-kpi" />
       </div>
     </section>`;
 }
@@ -83,14 +83,15 @@ function RunHeader({ m, ctx }) {
   return html`
     <header class="run-head">
       <div class="run-head-eyebrow">
-        <span class="eyebrow">위탁운용사 정기 점검</span>
-        ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || 'SEC EDGAR / IAPD'} 공개 공시</${Chip}>`}
+        <span class="eyebrow">${m.mode === 'fund' ? '펀드·ETF 정기 점검' : '위탁운용사 정기 점검'}</span>
+        ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || (m.mode === 'fund' ? 'SEC EDGAR N-PORT·N-CEN' : 'SEC EDGAR / IAPD')} 공개 공시</${Chip}>`}
         ${m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
         <${DownloadMenu} m=${m} ctx=${ctx} />
       </div>
       <h1 class="run-title">${m.manager || '이름 없는 점검'}</h1>
       <dl class="run-meta">
-        ${m.focus?.period_new && html`<div><dt>비교 분기</dt><dd>${quarter(m.focus.period_old)} → ${quarter(m.focus.period_new)}</dd></div>`}
+        ${m.focus?.period_new && html`<div><dt>${m.mode === 'fund' ? '비교 공시' : '비교 분기'}</dt><dd>${periodLabel(m.focus.period_old)} → ${periodLabel(m.focus.period_new)}</dd></div>`}
+        ${m.mode === 'fund' && m.fund?.series_id && html`<div><dt>시리즈 ID</dt><dd class="num">${m.fund.series_id}</dd></div>`}
         <div><dt>기준 시점</dt><dd>${m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
         ${m.createdAt && html`<div><dt>실행</dt><dd class="num">${dateTime(m.createdAt)}</dd></div>`}
         ${m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`

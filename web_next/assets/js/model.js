@@ -1,6 +1,6 @@
 // 실행 문서(/api/runs/{id}) → 화면이 쓰는 모델. 화면 코드는 원본 문서 대신 이 모델을 읽는다.
 // 필드가 없는 예전 실행도 깨지지 않게 모든 접근에 기본값을 둔다.
-import { METRICS, MANDATE_RULES, SIGNAL_CODES, metricLabel, PHASES } from './labels.js';
+import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf } from './labels.js';
 import { isNum, num, quarter, issuerName } from './format.js';
 
 const list = v => (Array.isArray(v) ? v : []);
@@ -31,11 +31,14 @@ function assumptionLabel(a) {
 }
 
 /** 후보 신호의 제목. 코드가 붙인 원제목은 예전 실행에서 내부 이름이나 단정하는 말이 섞여 있어,
- *  신호 종류와 사실 값으로 다시 만든다(운용사 전체 자료이므로 가이드라인을 어겼다고 쓰지 않는다). */
-export function signalTitle(raw, assumptionById = {}) {
+ *  신호 종류와 사실 값으로 다시 만든다(운용사 전체 자료이므로 가이드라인을 어겼다고 쓰지 않는다).
+ *  mode 가 'fund'(펀드 모드)이면 13F·운용사 전체 대신 N-PORT·펀드 기준으로 부른다. */
+export function signalTitle(raw, assumptionById = {}, mode = 'manager') {
   if (!raw) return '후보 신호';
   const f = raw.facts || {};
-  const kind = SIGNAL_CODES[raw.code];
+  const kind = signalKindOf(raw.code, mode);
+  // 펀드 모드 신호(FUND_*): 서버가 사실 값으로 만든 한국어 제목(내부 이름 없음)을 그대로 쓴다
+  if (String(raw.code || '').startsWith('FUND_')) return String(raw.title || '').trim() || kind || '후보 신호';
   // 종목 이름: 사실 값에 없으면(예전 실행) 원제목의 쌍점 뒤에서 가져온다. 내부 이름이 섞인 꼬리는 쓰지 않는다.
   const tail = String(raw.title || '').split(':').slice(1).join(':').replace(/\s*\(.*$/, '').trim();
   const issuer = issuerName(f.issuer || (/^[A-Z0-9][A-Z0-9 &.,'/-]+$/.test(tail) ? tail : ''));
@@ -43,7 +46,7 @@ export function signalTitle(raw, assumptionById = {}) {
     case 'ASSUMPTION_CHECK_FAIL':
       return `${kind}: ${assumptionById[f.assumption_id]?.label || f.assumption_label || METRICS[f.metric]?.short || METRICS[f.metric]?.label || '수치 기준'}`;
     case 'MANDATE_BREACH':
-      return `${MANDATE_RULES[f.rule]?.label || '가이드라인 조항'} · 운용사 전체 기준`;
+      return `${MANDATE_RULES[f.rule]?.label || '가이드라인 조항'} · ${mode === 'fund' ? '펀드 기준' : '운용사 전체 기준'}`;
     case 'POSITION_COUNT_SHIFT':
       return isNum(f.n_old) && isNum(f.n_new) ? `${kind}: ${num(f.n_old)}개 → ${num(f.n_new)}개` : kind;
     case 'AMENDED_FILING': case 'LATE_FILING': case 'AMENDMENT_APPLIED':
@@ -201,6 +204,7 @@ export function buildModel(doc) {
   const activity = buildActivity(doc?.events);
   const r = hydrate(doc, activity);
   const input = r.input || {};
+  const mode = input.mode === 'fund' || r.focus?.mode === 'fund' ? 'fund' : 'manager';   // 펀드 모드: N-PORT·펀드 기준으로 부른다
   const brief = r.brief || null;
   const checks = byId(r.checks, 'assumption_id');
   const finals = byId(brief?.assumption_status, 'assumption_id');
@@ -233,8 +237,8 @@ export function buildModel(doc) {
     return {
       id: sid,
       raw,                                    // 코드가 고른 후보 신호 { code, title, severity_hint, facts }
-      kind: SIGNAL_CODES[raw?.code] || null,  // 신호 종류 이름
-      title: signalTitle(raw, assumptionById),  // 코드가 고른 신호의 사람이 읽는 제목(내부 이름 없음)
+      kind: signalKindOf(raw?.code, mode),    // 신호 종류 이름
+      title: signalTitle(raw, assumptionById, mode),  // 코드가 고른 신호의 사람이 읽는 제목(내부 이름 없음)
       judgment: judgments[sid] || null,       // 조사 에이전트 판정 { label, magnitude, confidence, rationale }
       verdict: verdicts[sid] || null,         // 반대 측 판정 { verdict, checks_performed, argument }
       ...extra,
@@ -260,6 +264,7 @@ export function buildModel(doc) {
   const g = r.grounding || null;
   return {
     id: r.run_id, status: r.status, running: r.status === 'running', error: r.error, createdAt: r.created_at || input.created_at,
+    mode, fund: mode === 'fund' ? (input.fund || null) : null, thesisSource: input.thesis_source || null,
     manager: input.manager, thesis: input.thesis, asOf: input.as_of, mandate: input.mandate || {},
     synthetic: Boolean(r.source?.synthetic || input.synthetic),
     sourceName: r.source?.name || null,

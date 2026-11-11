@@ -7,7 +7,7 @@ import * as api from '../api.js';
 import { Icon, Chip, Dot, Skeleton } from '../ui.js';
 import { SegmentBar } from '../charts.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, BATCH_STATUS, metricShort } from '../labels.js';
-import { num, quarter, quarterRange, duration, dateTime, isNum } from '../format.js';
+import { num, quarter, periodLabel, periodRange, duration, dateTime, isNum } from '../format.js';
 import { plain } from '../rich.js';
 import { runPath } from '../routes.js';
 
@@ -86,6 +86,8 @@ function sortRows(rows, sort) {
 /* ───────── 데이터 ───────── */
 
 const memo = { data: null };      // 다른 화면에 다녀오면 받는 동안 이전 표를 그대로 보여 준다
+/** 펀드 모드로 점검한 펀드·ETF 줄(시리즈 ID로 묶이고 신선도는 N-PORT로 본다) */
+const isFund = r => r?.mode === 'fund' && Boolean(r.series_id);
 const freshMemo = new Map();      // `${운용사}|${점검 분기}` → 13F 신선도 (서버도 한 시간 저장한다)
 const fkey = r => `${r.key}|${r.latest?.period_new || ''}`;
 
@@ -100,13 +102,14 @@ function useFreshness(rows) {
     for (const r of rows) if (r.freshness) freshMemo.set(fkey(r), r.freshness);
     // 확인하지 못한 값(요청 실패, 서버도 공시 목록을 못 받음)은 2분 뒤 다시 묻는다
     const stale = f => !f || (f.status === 'unavailable' && Date.now() - (f._at || 0) > FRESH_RETRY_MS);
-    const todo = rows.filter(r => r.cik && stale(freshMemo.get(fkey(r))));
+    const todo = rows.filter(r => (r.cik || isFund(r)) && stale(freshMemo.get(fkey(r))));
     let i = 0;
     const worker = async () => {
       while (alive && i < todo.length) {
         const r = todo[i++];
         let f;
-        try { f = await api.getFreshness(r.cik, r.synthetic); } catch { f = { status: 'unavailable' }; }
+        try { f = isFund(r) ? await api.getFundFreshness(r.series_id, r.synthetic) : await api.getFreshness(r.cik, r.synthetic); }
+        catch { f = { status: 'unavailable', ...(isFund(r) ? { kind: 'nport' } : {}) }; }
         freshMemo.set(fkey(r), { ...f, _at: Date.now() });
         if (alive) bump(x => x + 1);
       }
@@ -154,17 +157,19 @@ function Summary({ rows, fresh, schedule, filter, setFilter, synthIncluded }) {
   const changeParts = [worse && html`<span class="tone-bad pf-tone-text">나빠짐 ${num(worse)}</span>`,
     better && html`<span class="tone-good pf-tone-text">나아짐 ${num(better)}</span>`].filter(Boolean);
   if (!changeParts.length && changed.length) changeParts.push(html`<span>확인 기준이 바뀐 가정</span>`);
-  const pending = rows.filter(r => r.cik && fresh[r.key] === undefined).length;
+  const pending = rows.filter(r => (r.cik || isFund(r)) && fresh[r.key] === undefined).length;
   const newer = rows.filter(r => fresh[r.key]?.new_filing).length;
   const synth = rows.filter(r => r.synthetic).length;
+  const funds = rows.filter(isFund).length, managers = rows.length - funds;
   const segs = REC_KEYS.map(k => ({ label: RECOMMENDATION[k].label, value: by[k], tone: RECOMMENDATION[k].tone }));
   const toggle = only => setFilter({ only: filter.only === only ? null : only });
   return html`
     <section class="card pf-stats" aria-label="운용사 현황 요약">
       <div class="pf-stat">
-        <span class="pf-stat-k">점검한 운용사</span>
+        <span class="pf-stat-k">${funds ? '점검 대상' : '점검한 운용사'}</span>
         <span class="pf-stat-v num">${num(rows.length)}<small>곳</small></span>
-        <span class="pf-stat-s">${synthIncluded && synth ? `가상 데이터 ${num(synth)}곳 포함` : 'SEC 공개 공시로 점검'}</span>
+        <span class="pf-stat-s">${[funds ? `운용사 ${num(managers)}곳 · 펀드 ${num(funds)}곳` : '',
+          synthIncluded && synth ? `가상 데이터 ${num(synth)}곳 포함` : funds ? '' : 'SEC 공개 공시로 점검'].filter(Boolean).join(' · ')}</span>
       </div>
       <div class="pf-stat pf-stat-rec">
         <span class="pf-stat-k">최근 점검의 권고</span>
@@ -181,13 +186,13 @@ function Summary({ rows, fresh, schedule, filter, setFilter, synthIncluded }) {
         <span class="pf-stat-s pf-parts">${changeParts.length ? changeParts : '달라진 운용사 없음'}</span>
       </button>
       <button type="button" class=${cx('pf-stat pf-stat-btn', filter.only === 'fresh' && 'is-on')} aria-pressed=${filter.only === 'fresh'}
-        title="지난 점검 뒤에 새 분기 13F가 공시된 운용사만 보기" onClick=${() => toggle('fresh')}>
-        <span class="pf-stat-k">새 13F 공시</span>
+        title=${funds ? '지난 점검 뒤에 새 분기 13F 또는 N-PORT가 공시된 곳만 보기' : '지난 점검 뒤에 새 분기 13F가 공시된 운용사만 보기'} onClick=${() => toggle('fresh')}>
+        <span class="pf-stat-k">${funds ? '새 공시' : '새 13F 공시'}</span>
         <span class="pf-stat-v num">${num(newer)}<small>곳</small></span>
         <span class="pf-stat-s">${pending ? html`<span class="pf-checking"><span class="pf-spin pf-spin-xs" aria-hidden="true"></span>${num(pending)}곳 확인 중</span>`
-          : newer ? '지난 점검 뒤 새 분기 공시' : '모두 최신 분기로 점검함'}</span>
+          : newer ? (funds ? '지난 점검 뒤 새 13F·N-PORT' : '지난 점검 뒤 새 분기 공시') : '모두 최신 분기로 점검함'}</span>
       </button>
-      <div class="pf-stat" title="13F는 분기말 45일 뒤까지 제출합니다(주말·미국 연방 공휴일이면 다음 영업일). 이때 위탁운용사 전체를 다시 점검합니다.">
+      <div class="pf-stat" title=${`13F는 분기말 45일 뒤까지 제출합니다(주말·미국 연방 공휴일이면 다음 영업일). 이때 위탁운용사 전체를 다시 점검합니다.${funds ? ' 펀드의 N-PORT는 회계 분기말 60일 뒤까지 공개되며, 펀드마다 다음 공개 예정일은 표의 최신 공시 칸에 있습니다.' : ''}`}>
         <span class="pf-stat-k">다음 13F 제출 기한</span>
         <span class="pf-stat-v">${schedule ? monthDay(schedule.deadline) : '—'}</span>
         <span class="pf-stat-s">${schedule ? `${quarter(schedule.period)} 보유내역 · ${daysLeft(schedule.days_left)}` : ''}</span>
@@ -208,7 +213,7 @@ function Toolbar({ rows, filter, setFilter, q, setQ, sort, setSort, synthCount, 
             <span class="pf-pill-n num">${num(n(k))}</span></button>`)}
         ${filter.only && html`
           <button type="button" class="pf-pill is-filter" onClick=${() => setFilter({ only: null })} title="이 조건 지우기">
-            ${filter.only === 'changed' ? '변화 있음' : '새 13F 공시'}<${Icon} name="x" size=${12} /></button>`}
+            ${filter.only === 'changed' ? '변화 있음' : '새 공시'}<${Icon} name="x" size=${12} /></button>`}
       </div>
       <div class="pf-tools-r">
         ${synthCount > 0 && html`
@@ -217,7 +222,7 @@ function Toolbar({ rows, filter, setFilter, q, setQ, sort, setSort, synthCount, 
             <span class="pf-switch-knob" aria-hidden="true"></span>가상 데이터 ${num(synthCount)}곳</button>`}
         <label class="pf-search">
           <${Icon} name="search" size=${15} />
-          <input type="search" placeholder="운용사 검색" value=${q} onInput=${e => setQ(e.target.value)} aria-label="운용사 검색" />
+          <input type="search" placeholder="운용사·펀드 검색" value=${q} onInput=${e => setQ(e.target.value)} aria-label="운용사·펀드 검색" />
         </label>
         <label class="pf-sort">
           <span class="sr-only">정렬</span>
@@ -254,7 +259,7 @@ function Head({ rows, sel, busyKeys, onAll }) {
       <div class="pf-c pf-c-sig" role="columnheader">핵심 신호</div>
       <div class="pf-c pf-c-recent" role="columnheader">최근 점검</div>
       <div class="pf-c pf-c-chg" role="columnheader">지난 점검 대비</div>
-      <div class="pf-c pf-c-fresh" role="columnheader">13F 공시</div>
+      <div class="pf-c pf-c-fresh" role="columnheader">최신 공시</div>
     </div>`;
 }
 
@@ -264,6 +269,7 @@ function NameCell({ row, job, open, onHistory }) {
     <div class="pf-c pf-c-name" role="cell">
       <a class="pf-name" href=${runPath(row.latest.run_id)} onClick=${stop} title=${`${row.manager} 최근 점검 열기`}>${row.manager || '이름 없는 운용사'}</a>
       <div class="pf-meta">
+        ${isFund(row) && html`<span class="pf-tag is-fund" title=${`펀드 모드 점검(N-PORT 기준) · 시리즈 ID ${row.series_id}`}>펀드·ETF</span>`}
         ${row.synthetic && html`<span class="pf-tag">가상 데이터</span>`}
         <button type="button" class=${cx('pf-hist-btn', open && 'is-open')} aria-expanded=${open ? 'true' : 'false'}
           onClick=${e => { e.stopPropagation(); onHistory(); }} title="점검 이력 보기">
@@ -271,7 +277,7 @@ function NameCell({ row, job, open, onHistory }) {
         ${running ? html`<span class="pf-state tone-info"><${Dot} tone="info" live />점검 중</span>`
           : job?.status === 'queued' ? html`<span class="pf-state"><${Icon} name="clock" size=${12} />다시 점검 대기</span>` : null}
       </div>
-      <span class="pf-fold">${[row.latest.period_new && quarter(row.latest.period_new), reviewWhen(row.latest)].filter(Boolean).join(' · ')}</span>
+      <span class="pf-fold">${[row.latest.period_new && periodLabel(row.latest.period_new), reviewWhen(row.latest)].filter(Boolean).join(' · ')}</span>
     </div>`;
 }
 
@@ -320,7 +326,7 @@ function SignalCell({ latest }) {
 function RecentCell({ latest }) {
   return html`
     <div class="pf-c pf-c-recent" role="cell">
-      <span class="pf-strong">${latest.period_new ? quarter(latest.period_new) : '분기 미상'}</span>
+      <span class="pf-strong">${latest.period_new ? periodLabel(latest.period_new) : '분기 미상'}</span>
       <span class=${cx('pf-sub', latest.as_of && 'is-asof')}>${reviewWhen(latest)}</span>
     </div>`;
 }
@@ -360,10 +366,41 @@ function ChangeCell({ row }) {
     </div>`;
 }
 
+/** 펀드(N-PORT 공개 공시): 최근 공개 분기와 지난 점검 분기, 다음 공개 예정일(회계 분기말 + 60일, f.rule) */
+function NportCell({ f }) {
+  const rule = f.rule ? `\n규칙: ${f.rule}` : '';
+  const checked = f.checked_at ? `\n확인: ${dateTime(f.checked_at)}${f.status === 'stale' ? ' (저장해 둔 공시 목록 기준)' : ''}` : '';
+  if (f.status === 'unavailable') {
+    return html`<div class="pf-c pf-c-fresh" role="cell" title=${`펀드는 13F가 아니라 N-PORT 공개 공시로 봅니다. 공시 목록은 잠시 뒤 다시 확인합니다.${rule}`}>
+      <span class="pf-muted">N-PORT 기준</span><span class="pf-sub">공시 목록 확인 전</span></div>`;
+  }
+  const reviewed = f.reviewed_period ? `지난 점검: ${periodLabel(f.reviewed_period)}` : '';
+  if (f.new_filing) {
+    const first = f.newer_periods?.[0];
+    const more = (f.newer_periods?.length || 1) - 1;
+    return html`<div class="pf-c pf-c-fresh" role="cell" title=${`${reviewed} 뒤에 ${periodLabel(first)} N-PORT가 공개됐습니다${f.latest_filed ? `(${monthDay(f.latest_filed)} 제출)` : ''}. 다시 점검하면 최신 공시로 점검합니다.${rule}${checked}`}>
+      <span class="pf-badge tone-info"><span class="dot"></span>새 N-PORT</span>
+      <span class="pf-sub">${periodLabel(first)}${more > 0 ? ` 외 ${num(more)}개` : ''}</span></div>`;
+  }
+  if (f.overdue) {
+    return html`<div class="pf-c pf-c-fresh" role="cell" title=${`${periodLabel(f.overdue.period)} N-PORT의 공개 기한(${monthDay(f.overdue.deadline)})이 지났는데 EDGAR에 공개분이 없습니다.${rule}${checked}`}>
+      <span class="pf-badge tone-warn"><span class="dot"></span>공개 늦음</span>
+      <span class="pf-sub">${periodLabel(f.overdue.period)} 미공개</span></div>`;
+  }
+  if (!f.latest_period) {
+    return html`<div class="pf-c pf-c-fresh" role="cell" title=${`EDGAR에 이 펀드의 N-PORT 공개분이 없습니다.${rule}${checked}`}><span class="pf-muted">N-PORT 공시 없음</span></div>`;
+  }
+  const nd = f.next_due;
+  return html`<div class="pf-c pf-c-fresh" role="cell" title=${`${reviewed}. EDGAR의 가장 최근 N-PORT 공개분도 ${periodLabel(f.latest_period)}입니다.${nd ? ` 다음 공개 예정일은 ${monthDay(nd.deadline)}(${periodLabel(nd.period)} 보고분)입니다.` : ''}${rule}${checked}`}>
+    <span class="pf-ok"><${Icon} name="check" size=${13} />최신 N-PORT</span>
+    <span class="pf-sub">${nd ? `다음 공개 ${shortDay(nd.deadline)}` : periodLabel(f.latest_period)}</span></div>`;
+}
+
 function FreshCell({ f }) {
   if (f === undefined) {
-    return html`<div class="pf-c pf-c-fresh" role="cell" aria-label="13F 공시 확인 중"><${Skeleton} w=${58} h=${18} /><${Skeleton} w=${84} h=${11} /></div>`;
+    return html`<div class="pf-c pf-c-fresh" role="cell" aria-label="최신 공시 확인 중"><${Skeleton} w=${58} h=${18} /><${Skeleton} w=${84} h=${11} /></div>`;
   }
+  if (f?.kind === 'nport') return html`<${NportCell} f=${f} />`;
   const checked = f.checked_at ? `\n확인: ${dateTime(f.checked_at)}${f.status === 'stale' ? ' (저장해 둔 공시 목록 기준)' : ''}` : '';
   if (!f || f.status === 'unavailable') {
     return html`<div class="pf-c pf-c-fresh" role="cell" title="EDGAR 공시 목록을 가져오지 못했습니다. 잠시 뒤 다시 확인합니다.">
@@ -409,7 +446,7 @@ function History({ row }) {
               <span class=${cx('pf-hist-when', h.as_of && 'is-asof')}>${reviewWhenLong(h)}
                 ${i === 0 && html`<span class="pf-hist-tag">최근</span>`}
                 ${h.run_id === row.previous?.run_id && html`<span class="pf-hist-tag is-prev">비교 대상</span>`}</span>
-              <span class="pf-hist-period">${h.period_old && h.period_new ? `${quarterRange(h.period_old, h.period_new)} 비교` : quarter(h.period_new)}</span>
+              <span class="pf-hist-period">${h.period_old && h.period_new ? `${periodRange(h.period_old, h.period_new)} 비교` : periodLabel(h.period_new)}</span>
               <span class="pf-hist-bar"><${SegmentBar} segments=${segs} legend=${false} height=${5} /></span>
               <span class="pf-hist-rec">${rec ? html`<${Chip} def=${rec} dot />` : html`<span class="pf-muted">권고 없음</span>`}</span>
               <${Icon} name="chevronRight" size=${14} class="pf-hist-go" />
@@ -488,7 +525,7 @@ function ConfirmSheet({ rows, policy, onClose, onConfirm }) {
         <header class="pf-sheet-head">
           <span class="pf-sheet-icon" aria-hidden="true"><${Icon} name="refresh" size=${18} /></span>
           <div class="pf-sheet-titles">
-            <h2 id="pf-sheet-t">운용사 ${num(rows.length)}곳을 다시 점검합니다</h2>
+            <h2 id="pf-sheet-t">${rows.some(isFund) ? `${num(rows.length)}곳을 다시 점검합니다` : `운용사 ${num(rows.length)}곳을 다시 점검합니다`}</h2>
             <p>운용사마다 최근 점검에서 확정한 입력을 그대로 써서, 가장 최근 공시로 다시 점검합니다.</p>
           </div>
           <button type="button" class="pf-sheet-x" onClick=${onClose} aria-label="닫기" disabled=${busy}><${Icon} name="x" /></button>
@@ -500,6 +537,8 @@ function ConfirmSheet({ rows, policy, onClose, onConfirm }) {
               <li><span class="pf-reuse-i"><${Icon} name="scale" size=${14} /></span><div><b>확정된 가정</b><p>최근 점검의 가정 목록으로 점검하고 가정 분해 단계를 건너뜁니다. 지난 점검과 같은 기준으로 견줄 수 있습니다.</p></div></li>` : html`
               <li><span class="pf-reuse-i"><${Icon} name="scale" size=${14} /></span><div><b>가정은 다시 나눕니다</b><p>이 서버는 확정된 가정을 다시 쓰지 못해, 선정 논리에서 가정을 새로 나눕니다.</p></div></li>`}
             <li><span class="pf-reuse-i"><${Icon} name="calendar" size=${14} /></span><div><b>가장 최근 공시까지</b><p>기준 시점 없이 오늘까지 SEC에 접수된 공시를 씁니다.</p></div></li>
+            ${rows.some(isFund) && html`
+              <li><span class="pf-reuse-i"><${Icon} name="layers" size=${14} /></span><div><b>펀드는 펀드 모드로</b><p>펀드·ETF는 N-PORT로 다시 점검합니다. 약속 문구를 투자설명서에서 읽었던 펀드는 지금의 투자설명서를 다시 읽습니다.</p></div></li>`}
           </ul>
           <ol class="pf-sheet-list">${rows.map((r, i) => html`
             <li key=${r.key}>
@@ -548,7 +587,7 @@ function JobRow({ j, policy, onCancel }) {
   return html`
     <li class=${'pf-job is-' + j.status}>
       <span class=${'pf-job-icon tone-' + st.tone}>${jobIcon(j.status)}</span>
-      <span class="pf-job-name">${j.manager || '이름 없는 운용사'}${j.synthetic && html`<span class="pf-tag">가상</span>`}</span>
+      <span class="pf-job-name">${j.manager || '이름 없는 운용사'}${j.target === 'fund' && html`<span class="pf-tag is-fund">펀드·ETF</span>`}${j.synthetic && html`<span class="pf-tag">가상</span>`}</span>
       <span class="pf-job-st">
         <span class=${'pf-job-label tone-' + st.tone}>${st.label}</span>
         ${rec && j.status === 'done' && html`<${Chip} def=${rec} dot />`}
@@ -671,6 +710,7 @@ export function Portfolio({ ctx }) {
 
   const all = data?.managers || [];
   const real = all.filter(r => !r.synthetic);
+  const hasFunds = all.some(isFund);
   const synthCount = all.length - real.length;
   const synthIncluded = withSynth || !real.length;
   const scoped = synthIncluded ? all : real;
@@ -689,7 +729,8 @@ export function Portfolio({ ctx }) {
     if (filter.only === 'changed') out = out.filter(r => r.change?.changed);
     if (filter.only === 'fresh') out = out.filter(r => fresh[r.key]?.new_filing);
     const s = q.trim().toLowerCase();
-    if (s) out = out.filter(r => r.manager.toLowerCase().includes(s) || String(r.cik || '').includes(s));
+    if (s) out = out.filter(r => r.manager.toLowerCase().includes(s) || String(r.cik || '').includes(s)
+      || String(r.series_id || '').toLowerCase().includes(s) || String(r.fund?.ticker || '').toLowerCase().includes(s));
     return sortRows(out, sort);
   }, [scoped, filter, q, sort, fresh]);
 
@@ -723,14 +764,15 @@ export function Portfolio({ ctx }) {
     <div class=${cx('page pf-page', selected.length > 0 && 'has-bar')}>
       <header class="pf-head">
         <div class="pf-head-text">
-          <p class="eyebrow">위탁운용사 정기 점검</p>
+          <p class="eyebrow">정기 점검</p>
           <h1 class="pf-title">운용사 현황</h1>
-          <p class="pf-lede">점검한 운용사의 최근 점검을 한 표로 봅니다. 13F가 새로 공시되면 여러 운용사를 골라 확정된 가정으로 한 번에 다시 점검합니다.</p>
+          <p class="pf-lede">${hasFunds ? '점검한 운용사와 펀드의 최근 점검을 한 표로 봅니다. 13F나 N-PORT가 새로 공시되면 여러 곳을 골라 확정된 가정으로 한 번에 다시 점검합니다.'
+            : '점검한 운용사의 최근 점검을 한 표로 봅니다. 13F가 새로 공시되면 여러 운용사를 골라 확정된 가정으로 한 번에 다시 점검합니다.'}</p>
         </div>
         ${freshPickable.length > 0 && html`
           <div class="pf-head-actions">
-            <button type="button" class="btn" onClick=${() => setSel(new Set(freshPickable.map(r => r.key)))} title="지난 점검 뒤에 새 13F가 공시된 운용사를 모두 고릅니다">
-              <${Icon} name="refresh" size=${15} />새 13F 운용사 ${num(freshPickable.length)}곳 고르기</button>
+            <button type="button" class="btn" onClick=${() => setSel(new Set(freshPickable.map(r => r.key)))} title="지난 점검 뒤에 새 공시가 나온 곳을 모두 고릅니다">
+              <${Icon} name="refresh" size=${15} />${freshPickable.some(isFund) ? `새 공시 ${num(freshPickable.length)}곳 고르기` : `새 13F 운용사 ${num(freshPickable.length)}곳 고르기`}</button>
           </div>`}
       </header>
 
@@ -754,7 +796,9 @@ export function Portfolio({ ctx }) {
                     <${Icon} name="search" size=${18} /><b>조건에 맞는 운용사가 없습니다</b>
                     <button type="button" class="btn btn-sm" onClick=${clearFilters}>조건 지우기</button></div></div>`}
             </div>
-            <p class="pf-foot"><${Icon} name="info" size=${13} />권고와 신호는 운용사의 모든 계좌를 합친 13F 기준입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.</p>`}
+            <p class="pf-foot"><${Icon} name="info" size=${13} />${hasFunds
+              ? '운용사 줄의 권고와 신호는 운용사의 모든 계좌를 합친 13F 기준이고, 펀드 줄은 그 펀드 한 개의 N-PORT 기준입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'
+              : '권고와 신호는 운용사의 모든 계좌를 합친 13F 기준입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'}</p>`}
       </div>
 
       ${selected.length > 0 && html`<${SelectionBar} rows=${selected} policy=${policy} onClear=${() => setSel(new Set())} onRun=${() => setSheet(true)} />`}

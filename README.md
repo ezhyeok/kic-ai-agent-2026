@@ -170,7 +170,7 @@ uv run python -m diligent.run --source sec --manager "Akre Capital Management" \
 uv run python -m diligent.serve        # http://127.0.0.1:8767
 ```
 
-> 새 화면은 지금 저장소의 `web_next/`에 있고 곧 `web/`으로 이름을 바꾼다. 그 전에는 `DILIGENT_WEB_DIR=web_next uv run python -m diligent.serve`로 띄운다(서버 기본값은 `web/`).
+> 새 화면은 지금 저장소의 `web_next/`에 있고 곧 `web/`으로 이름을 바꾼다(운영 배포 폴더에는 이미 `web/`으로 복사된다). 그 전에 저장소에서 띄울 때는 `DILIGENT_WEB_DIR=web_next uv run python -m diligent.serve`로 한다(서버 기본값은 `web/`).
 
 화면(`web/`, Preact + htm, 빌드 단계 없음)
 - 소개 `#/`: 저장된 SEC 실데이터 점검 한 건에서 수치와 사례를 그 자리에서 계산해 보여 준다(그런 점검이 없으면 일반 설명).
@@ -228,7 +228,7 @@ API(`diligent/server.py`)
 | `DILIGENT_BATCH_POLL_S` | `2` | 일괄 점검 대기열이 다른 실행이 끝나기를 확인하는 간격(초) |
 | `DILIGENT_FAKE_BATCH`, `_SECONDS`, `_FAIL` | 꺼짐, `8`, 없음 | 개발용. `1`이면 일괄 점검이 모델·네트워크 없이 가짜 실행기로 돈다(화면 점검용) |
 
-배포 스크립트만 쓰는 셸 변수: `WEB_DIR`(올릴 화면 폴더, 기본 `web`), `VERCEL_CLI`(Vercel CLI 경로, 기본 `vercel`).
+배포 스크립트만 쓰는 셸 변수: `WEB_DIR`(올릴 화면 폴더, 기본 `web`, 운영 배포는 `deploy/release/web`), `VERCEL_CLI`(Vercel CLI 경로, 기본 `vercel`).
 
 ## 배포
 
@@ -246,38 +246,61 @@ uv run python -m diligent.serve
 - 실행 기록 스트림은 `Last-Event-ID`로 이어받으므로 프록시가 연결을 끊어도 중복 없이 계속된다.
 - 공개 배포 전에는 `.env`에 `ANTHROPIC_API_KEY`를 넣는다(구독 로그인은 개인 사용 용도).
 
-상시 실행은 systemd 사용자 서비스로 한다. `deploy/diligent.service`는 이 서버의 경로가 적힌 예시이므로 `WorkingDirectory`와 `ExecStart`를 맞춘 뒤 쓴다.
+### 운영 서버: 배포 폴더에서 돌린다
+
+운영 서버는 저장소가 아니라 배포 폴더 `deploy/release/`에서 돈다. 저장소에서 코드를 고치는 중이어도 운영 서버는 마지막으로 만든 배포 폴더의 코드로만 동작한다(반쯤 고친 파일을 불러오지 않게). 배포는 두 단계다.
 
 ```bash
+python3 scripts/make_release.py       # 배포 폴더를 새로 만든다(이전 것은 deploy/release.prev/로 남는다)
+systemctl --user restart diligent     # 운영 서버가 새 배포 폴더의 코드로 다시 뜬다
+```
+
+- `scripts/make_release.py`는 지금 작업 트리의 코드(`diligent/`, `scripts/`, `examples/`, `docs/`, `tests/` 등)를 복사하고, 화면은 `web_next/`를 `web/`으로 복사한다. 실행 기록(`runs`), 원문 캐시(`data`), 시연 실행(`demo_runs`), `.env`, `.venv`는 저장소 것을 가리키는 링크로 둔다. 만든 시각과 git 커밋은 `deploy/release/RELEASE.txt`에 적힌다. 배포 폴더는 저장소에 올리지 않는다(`.gitignore`).
+- `.env`만 바꿨으면 배포 폴더를 다시 만들 필요 없이 다시 시작만 한다(배포 폴더의 `.env`는 저장소 것을 가리키는 링크다).
+- 상시 실행은 systemd 사용자 서비스(`deploy/diligent.service`)로 하고, 드롭인으로 작업 폴더를 배포 폴더로 바꾼다. 서비스는 저장소 `.venv`의 파이썬으로 `python -m diligent.serve`를 실행하므로 작업 폴더에 있는 배포 폴더의 코드를 불러온다.
+
+드롭인 `~/.config/systemd/user/diligent.service.d/release.conf`(저장소의 예시: `deploy/diligent.service.d/release.conf`):
+
+```ini
+[Service]
+# 운영 서버는 저장소 대신 배포 폴더에서 돈다(scripts/make_release.py 가 만든 코드 사본, 실행 기록·캐시·.env 는 링크)
+WorkingDirectory=<저장소>/deploy/release
+```
+
+처음 설치할 때는 두 파일의 경로를 이 서버에 맞춘 뒤 복사한다(`deploy/diligent.service`에도 이 서버의 경로가 적혀 있다).
+
+```bash
+mkdir -p ~/.config/systemd/user/diligent.service.d
 cp deploy/diligent.service ~/.config/systemd/user/
+cp deploy/diligent.service.d/release.conf ~/.config/systemd/user/diligent.service.d/
+systemctl --user daemon-reload
 systemctl --user enable --now diligent
-systemctl --user restart diligent     # 코드나 .env를 바꾼 뒤
 ```
 
 ### 화면: Vercel
 
-화면(`web/`)은 정적 파일이라 Vercel에 올리고, `/api/*` 요청은 Vercel이 분석 서버의 공개 주소로 넘기면서 `x-origin-secret` 헤더를 붙인다(`deploy/vercel.template.json`). 분석 코드와 데이터는 분석 서버에서만 돈다.
+화면은 정적 파일이라 Vercel에 올리고, `/api/*` 요청은 Vercel이 분석 서버의 공개 주소로 넘기면서 `x-origin-secret` 헤더를 붙인다(`deploy/vercel.template.json`). 분석 코드와 데이터는 분석 서버에서만 돈다. 운영 화면은 배포 폴더의 화면을 올린다.
 
 ```bash
-scripts/deploy_vercel.sh       # 운영 배포
+WEB_DIR=deploy/release/web scripts/deploy_vercel.sh       # 운영 배포
 ```
 
-- 스크립트는 `web/`을 `deploy/vercel_site/`로 복사하고, 템플릿의 `__BACKEND_BASE__`를 `.env`의 `DILIGENT_PUBLIC_BASE_URL`로 바꿔 `vercel.json`을 만든 뒤 `vercel deploy --prod --yes`를 실행한다.
+- 스크립트는 `WEB_DIR`(주지 않으면 `web/`)의 화면 파일을 `deploy/vercel_site/`로 복사하고, 템플릿의 `__BACKEND_BASE__`를 `.env`의 `DILIGENT_PUBLIC_BASE_URL`로 바꿔 `vercel.json`을 만든 뒤 `vercel deploy --prod --yes`를 실행한다.
 - 처음에는 `deploy/vercel_site/`에서 `vercel link`로 Vercel 프로젝트를 연결해 둔다(연결 정보가 없으면 스크립트가 멈춘다). 이 폴더에는 서버 주소가 든 설정과 프로젝트 연결 정보가 있으므로 저장소에 올리지 않는다(`.gitignore`).
 - Vercel 프로젝트 환경 변수에 `DILIGENT_ORIGIN_SECRET`을 서버 `.env`와 같은 값으로 등록한다.
 - 주소 뒤에 `#/runs/<실행 번호>`를 붙이면 그 실행이 바로 열린다(예전 형식 `#run=<실행 번호>`도 열린다).
 
 ## 평가
 
-케이스 정의는 `docs/eval/cases/`, 결과 요약은 `docs/eval/`에 있다. 방법, 돌리는 명령, 결과 표 전체는 [docs/README_eval.md](docs/README_eval.md)에 있다.
+케이스 정의는 `docs/eval/cases/`, 결과 요약은 `docs/eval/`에 있다. 방법, 돌리는 명령, 결과 표 전체는 [docs/README_eval.md](docs/README_eval.md)에 있다. 에이전트 실행(여섯 운용사, 과거 시점, 반복, 기준선)은 모두 SEC 실데이터와 같은 모델(`claude-opus-5-5`)로 돌렸고, 비용은 SDK가 보고한 정가 기준이다.
 
 | 실험 | 보는 것 | 결과 | 출처 |
 |---|---|---|---|
-| 여섯 운용사 | 규모·스타일이 다른 운용사 여섯 곳에서 같은 에이전트가 끝까지 도는가 | TODO(평가 확정 후): 완료 _/6, 권고 분포, 브리프 숫자 근거 일치 _/_ | `docs/eval/six_managers.json` |
-| Akre 과거 시점 6개 | 확정한 같은 가정으로 시점마다 판정이 어떻게 바뀌는가 | TODO(평가 확정 후): 시점별 권고와 상태가 바뀐 가정 | `docs/eval/akre_point_in_time.json` |
-| Akre 반복 6회 | 같은 입력에서 권고와 가정 판정이 같은가 | TODO(평가 확정 후): 권고 일치 _/6 | `docs/eval/akre_repeat.json` |
-| 단일 LLM 기준선 | 같은 모델에 같은 자료를 붙여 넣고 한 번 부르면 무엇이 빠지는가 | TODO(평가 확정 후): 답변 숫자의 자료 일치, 시간, 비용 | `docs/eval/baseline_akre_rich.json`, `docs/eval/baseline_akre_plain.json` |
-| 수치 대조 주입 | 브리프 숫자 하나를 바꾸면 대조가 잡아내는가(옛 대조와 비교) | TODO(평가 확정 후): 유형별 탐지율 | `docs/eval/grounding_injection.json` |
+| 여섯 운용사 | 규모·스타일이 다른 운용사 여섯 곳에서 같은 에이전트가 끝까지 도는가 | 6곳 모두 완료. 권고는 심층 점검 2, 관찰대상 검토 3, 유지 1. 브리프 숫자 170개가 모두 인용 근거와 맞았다. 실행당 평균 4분 46초, 정가 $1.45 | `docs/eval/six_managers.json` |
+| Akre 과거 시점 6개 | 확정한 같은 가정으로 시점마다 판정이 어떻게 바뀌는가 | 관찰대상 검토 4회 뒤 심층 점검 2회. 회전율 가정은 유지 → 약화 → 훼손, 옵션 미사용은 2026-05-20 시점부터 훼손, 핵심 운용역 유지는 1년 전 브로셔가 생긴 뒤 확인 불가에서 유지로 바뀌었다 | `docs/eval/akre_point_in_time.json` |
+| Akre 반복 6회 | 같은 입력에서 권고와 가정 판정이 같은가 | 권고는 심층 점검 5, 관찰대상 검토 1. 여섯 번 모두 잰 지표 7개 가운데 5개는 판정이 같았고, 회전율(20.5%, 기준 20%)과 운용자산 감소는 판정이 갈렸다 | `docs/eval/akre_repeat.json` |
+| 단일 LLM 기준선 | 같은 모델에 같은 자료를 붙여 넣고 한 번 부르면 무엇이 다른가 | 권고는 같고(심층 점검) 기준선이 더 싸고 빠르다(rich 조건 108.9초·$0.30, DiliGent 217.6초·$1.32). 기준선 답변 숫자 156개 중 23개는 붙여 준 자료에서 찾지 못했다. DiliGent에만 있는 것은 자료 조립, 인용 범위 수치 대조, 반대 측 검증, 시점 간 구조화된 비교, 옵션과 별도 계좌 차입의 분리 판정이다 | `docs/eval/baseline_akre_rich.json`, `docs/eval/baseline_akre_plain.json` |
+| 수치 대조 주입 | 브리프 숫자 하나를 바꾸면 대조가 잡아내는가(옛 대조와 비교, 변형 2,583개) | 탐지율(옛 대조 → 지금 대조): 근거에 없는 값 75.3% → 99.9%, 근거의 다른 항목 값 1.4% → 89.0%, 인용 근거 안 다른 항목 값 0.5% → 83.0%. 같은 필드의 다른 분기 값은 지금 대조도 거의 잡지 못한다 | `docs/eval/grounding_injection.json` |
 
 ## 거버넌스와 라이선스
 
@@ -304,11 +327,11 @@ scripts/deploy_vercel.sh       # 운영 배포
 | `diligent/search.py`, `portfolio.py`, `batch.py` | 운용사 찾기, 운용사 현황, 일괄 다시 점검 대기열 |
 | `diligent/report.py`, `labels.py` | Word·Excel 내보내기, 사람이 읽는 말(화면의 `labels.js`와 같은 표) |
 | `web/` | 화면(Preact + htm, 빌드 없음) |
-| `deploy/` | systemd 서비스 예시, Vercel 설정 템플릿 |
-| `scripts/` | 평가(`run_cases.py`, `baseline_single_llm.py`, `eval_grounding.py`), 화면 배포(`deploy_vercel.sh`), 기획서(`build_proposal.py`, `pptx_to_pdf.py`, `deck/`), 가상 데이터 생성(`make_dev_fixture.py`), 화면 캡처(`screenshot.py`) |
+| `deploy/` | systemd 서비스와 드롭인 예시, Vercel 설정 템플릿. `deploy/release/`(운영 배포 폴더)와 `deploy/vercel_site/`는 만들어 쓰는 폴더라 저장소에 올리지 않는다 |
+| `scripts/` | 평가(`run_cases.py`, `baseline_single_llm.py`, `eval_grounding.py`), 배포(`make_release.py`, `deploy_vercel.sh`), 기획서(`build_proposal.py`, `pptx_to_pdf.py`, `deck/`), 가상 데이터 생성(`make_dev_fixture.py`), 화면 캡처(`screenshot.py`) |
 | `examples/` | 시연용 가상 선정 논리(실제 기관의 선정 사유 아님) |
 | `docs/eval/`, `docs/governance/` | 평가 케이스와 결과, FINOS 대응표와 공개 자료 사용 목록 |
 | `docs/design.md`, `docs/proposal/` | 초기 설계 문서(2026-11-10 기준, 현재 동작은 이 README와 코드가 기준), 예선 기획서 |
-| `demo_runs/` | 저장소에 포함하는 시연용 실행 결과 |
+| `demo_runs/` | 저장소에 넣어 고정한 실행 결과(평가에 쓴 여섯 운용사·Akre 과거 시점 실행 등). 화면의 실행 목록과 지난 점검 조회에도 쓰인다 |
 | `tests/` | 단위 테스트. `tests/fixtures/dev_manager`, `dev_fund`는 **개발용 가상 데이터**(실존 기업·운용사 아님, 화면에 항상 표시) |
-| `runs/`, `data/` | 실행 결과, 원문 캐시와 에이전트 작업 폴더(저장소에 올리지 않음) |
+| `runs/`, `data/` | 실행 결과(`runs/eval/` 반복 실험, `runs/archive/` 대체된 옛 실행), 원문 캐시와 에이전트 작업 폴더(저장소에 올리지 않음) |

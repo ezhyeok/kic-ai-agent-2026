@@ -842,3 +842,69 @@ def test_coverage_written_as_capture_weight():
     assert check_brief_scoped(b, EVIDENCE + [PERFORMANCE], V2_ASSUMPTIONS, MANDATE)["pass"]
     b["assumption_status"][0]["summary"] = "보유 종목 기준 분기 수익률(추정)은 5.2%이고 포착 비중은 20.0%다(E7, E60)."
     assert bad(check_brief_scoped(b, EVIDENCE + [PERFORMANCE], V2_ASSUMPTIONS, MANDATE)) == ["20.0%"]
+
+
+# 펀드 모드 실제 실행(VUG d59a06·ARKK a8f689)에서 반려된 문장. 근거 모양은 fund_performance(수익률은 비율로 저장)와
+# 보유 종목 비교. 'S&P Global Inc'는 지수 이름 'S&P 500'과 앞부분이 같고, 'Tesla Inc'는 'TESLA INC'와 대소문자만 다르다.
+FUND_PERF = {"id": "E80", "type": "fund_performance", "data": {
+    "fund": {"name": "Sample Growth ETF", "ticker": "SGE"},
+    "benchmark": {"label": "iShares Core S&P 500 ETF(IVV)", "available": True},
+    "returns": {"window": {"months": 3, "fund_return_pct": 0.187, "benchmark_return_pct": 0.1519,
+                           "excess_return_pct": 0.0351, "months_beat": 2}},
+    "drivers": {
+        "top_contributors": [{"issuer": "10X GENOMICS INC", "ticker": "TXG", "weight_old": 0.0231, "return_pct": 1.1438,
+                              "contribution_pp": 0.0264}],
+        "top_detractors": [{"issuer": "TESLA INC", "ticker": "TSLA", "weight_old": 0.0973, "return_pct": -0.1845,
+                            "contribution_pp": -0.018},
+                           {"issuer": "Intuit Inc", "ticker": "INTU", "weight_old": 0.0041, "return_pct": -0.3964,
+                            "contribution_pp": -0.0016}],
+        "sectors": [{"sector": "전자·컴퓨터·소프트웨어", "weight_old": 0.3289, "contribution_pp": 0.142}]}}}
+FUND_HOLDINGS = {"id": "E81", "type": "compare", "data": {
+    "exited_positions_top5": [{"issuer": "S&P Global Inc", "cusip": "78409V104", "weight_old": 0.0022},
+                              {"issuer": "ROKU INC", "cusip": "77543R102", "weight_old": 0.0433}],
+    "positions": [{"issuer": "Tesla Inc", "cusip": "88160R101", "weight_new": 0.0974}],
+    "n_equity_positions": 46, "asset_mix": {"equity_share": 1.0}}}
+
+
+def fund_summary(text):
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.", "summary": text},
+         "assumption_status": [{"assumption_id": "A1", "status": "HOLDS", "summary": "유지된다.",
+                                "evidence_ids": ["E80", "E81"]}],
+         "top_signals": [], "discarded": [], "changes_since_last": [], "ddq_questions": []}
+    return check_brief_scoped(b, [FUND_PERF, FUND_HOLDINGS], [], {})
+
+
+@pytest.mark.parametrize("text,bad_numbers", [
+    # 1) 'S&P 500'은 지수다. 보유 종목 S&P Global 의 언급으로 보지 않는다
+    ("펀드 수익률은 18.7%로 S&P 500 지수 ETF(IVV)의 15.2%보다 높았다(E80).", []),
+    ("펀드 수익률은 18.7%로 IVV 15.2%보다 3.5%p 높았다(E80).", []),
+    ("S&P Global(0.2%)은 전량 매도했다(E81).", []),
+    ("S&P Global 비중은 2.6%였다(E80, E81).", ["2.6%"]),            # 이름을 다 적으면 그대로 종목에 묶인다
+    # 2) 앞 문장의 종목이 뒤의 업종 숫자를 붙잡지 않는다
+    ("Intuit가 부진했으며, 업종은 전자·컴퓨터·소프트웨어가 14.2%p를 기여했다(E80).", []),
+    ("Intuit는 14.2%p를 깎았다(E80).", ["14.2%p"]),                   # 사이에 다른 대상이 없으면 종목의 값이어야 한다
+    # 3) 목록의 둘째 종목('TESLA INC' = 'Tesla Inc')도 자기 값에 묶인다
+    ("10X GENOMICS INC(2.6%p)가 기여했고 TESLA INC(−1.8%p)가 끌어내렸다(E80).", []),
+    ("10X GENOMICS INC(2.6%p)가 기여했고 Tesla(−1.8%p)가 끌어내렸다(E80).", []),
+    ("10X GENOMICS INC(−1.8%p)가 끌어내렸고 TESLA INC(2.6%p)가 기여했다(E80).", ["-1.8%p", "2.6%p"]),  # 바꿔 적으면 둘 다 반려
+    # 펀드가 기여의 대상('펀드 수익률을')이면 종목의 기여도, 주어('펀드 수익률은')면 펀드 전체의 값
+    ("TESLA INC는 펀드 수익률을 1.8%p 끌어내렸다(E80).", []),
+    ("TESLA INC는 펀드 수익률을 2.6%p 끌어내렸다(E80).", ["2.6%p"]),
+    ("TESLA INC가 부진했지만 펀드 수익률은 18.7%였다(E80).", []),
+    # 실제 실행(a8f689): 종목 매도 뒤 펀드 전체의 보유 종목 수·주식 비중
+    ("ROKU INC(직전 비중 4.3%) 전량 매도는 주제 종목 사이의 교체이며, 매도 뒤에도 보유 종목 수 46개와 "
+     "주식 비중 100.0%가 유지돼 기준을 건드리지 않는다(E81).", []),
+    ("ROKU INC 비중은 100.0%였다(E81).", ["100.0%"]),
+])
+def test_fund_mode_issuer_scoping(text, bad_numbers):
+    assert bad(fund_summary(text)) == bad_numbers
+
+
+def test_firm_metric_after_an_issuer_is_not_the_issuers_value():
+    # 실제 실행(77d978): 'Mastercard 비중 20.01%, 규제 기준 운용자산 -17.8% 감소'의 %는 운용자산의 변화율이다
+    b = {"overall": {"recommendation": "WATCH", "headline": "결론이다.",
+                     "summary": "Mastercard 비중 20.01%, 규제 기준 운용자산 -2.7% 감소는 영향이 낮다(E7, E20)."},
+         "assumption_status": [], "top_signals": [], "discarded": [], "changes_since_last": [], "ddq_questions": []}
+    assert check_brief_scoped(b, NEW_EVIDENCE, NEW_ASSUMPTIONS, MANDATE)["pass"]
+    b["overall"]["summary"] = "Mastercard 비중 20.01%, 규제 기준 운용자산 -3.7% 감소는 영향이 낮다(E7, E20)."
+    assert bad(check_brief_scoped(b, NEW_EVIDENCE, NEW_ASSUMPTIONS, MANDATE)) == ["-3.7%"]

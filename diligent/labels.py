@@ -225,7 +225,35 @@ SIGNAL_CODES = {
     'TOTALS_MISMATCH': '표지 합계와 보유내역 불일치',
     'COMBINATION_REPORT': '13F 결합 보고서',
     'OTHER_MANAGERS_INCLUDED': '다른 운용사 포함 보고',
+    # 펀드 모드의 후보 신호(diligent/fund_review.py 의 FUND_* 코드)
+    'FUND_LATE_FILING': 'N-PORT 지연 제출',
+    'FUND_ASSET_MIX_SHIFT': '자산 구성 변화',
+    'FUND_CASH_HIGH': '현금성 자산 비중 높음',
+    'FUND_DERIVATIVES': '파생상품 포지션',
+    'FUND_LEVEL3': '공정가치 3단계 자산 비중',
+    'FUND_NET_OUTFLOW': '자금 순유출',
+    'FUND_NET_INFLOW': '자금 순유입',
+    'FUND_UNDERPERFORMANCE': '벤치마크 대비 낮은 수익률',
 }
+
+# 펀드 모드(등록 펀드·ETF 한 개, N-PORT 기준)에서 바꿔 읽는 말: 13F·운용사 전체를 가리키는 이름만 바꾼다(labels.js FUND_WORDING)
+FUND_WORDING = {
+    'TOOLS': {'list_quarters': {'label': 'N-PORT 공시 이력 확인', 'verb': 'N-PORT 공개 공시 이력을 확인하는 중'}},
+    'EVIDENCE_TYPES': {
+        'quarter_list': {'label': 'N-PORT 공시 이력', 'source': 'SEC EDGAR · N-PORT', 'tone': 'info'},
+        'filing': {'label': 'N-PORT 보유내역', 'source': 'SEC EDGAR · N-PORT', 'tone': 'info'},
+    },
+    'REDTEAM_CHECKS': {'④': 'N-PORT의 한계 때문인가'},
+    'SIGNAL_CODES': {'MANDATE_BREACH': '가이드라인 한도 수준(펀드 기준)', 'LATE_FILING': 'N-PORT 지연 제출'},
+}
+
+
+def wording(table: str, key, mode: str | None = None):
+    """실행 방식에 맞는 이름: mode 가 'fund' 이면 FUND_WORDING 을 먼저 본다(labels.js wording 과 같다)."""
+    if mode == "fund" and key in FUND_WORDING.get(table, {}):
+        return FUND_WORDING[table][key]
+    return {"TOOLS": TOOLS, "EVIDENCE_TYPES": EVIDENCE_TYPES, "REDTEAM_CHECKS": REDTEAM_CHECKS,
+            "SIGNAL_CODES": SIGNAL_CODES}[table].get(key)
 
 # 예전 실행의 글에 남은 내부 필드 이름 → 말(plain 이 쓴다)
 FIELD_WORDS = {
@@ -460,6 +488,24 @@ def quarter_range(a, b, sep: str = " → ") -> str:
     return f"{qa}{sep}{qb}"
 
 
+def period_label(period) -> str:
+    """보고 기준일(화면 format.js periodLabel): 달력 분기말이면 '2026년 2분기', 아니면(N-PORT 회계 분기말) '2026년 7월말'."""
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", str(period or ""))
+    if not m:
+        return str(period or "")
+    return quarter(period) if int(m.group(2)) % 3 == 0 else f"{m.group(1)}년 {int(m.group(2))}월말"
+
+
+def period_range(a, b, sep: str = " → ") -> str:
+    """두 보고 기준일(화면 format.js periodRange): '2026년 4월말 → 7월말', 달력 분기말이면 quarter_range 와 같다."""
+    if not a or not b:
+        return ""
+    pa, pb = period_label(a), period_label(b)
+    if str(a)[:4] == str(b)[:4]:
+        pb = re.sub(r"^\d{4}년\s*", "", pb)
+    return f"{pa}{sep}{pb}"
+
+
 _NAME_WORDS = {
     "INC": "Inc", "CORP": "Corp", "CO": "Co", "COS": "Cos", "LTD": "Ltd", "LLC": "LLC", "LP": "LP", "LLP": "LLP", "PLC": "plc",
     "NV": "NV", "SA": "SA", "AG": "AG", "ETF": "ETF", "REIT": "REIT", "ADR": "ADR", "ADS": "ADS", "USA": "USA", "US": "US",
@@ -468,7 +514,7 @@ _NAME_WORDS = {
     "CL": "Class",
 }
 _NAME_KEEP = {"IBM", "AMD", "AIG", "CME", "UPS", "HCA", "EOG", "ITT", "MSCI", "NYSE", "GE", "UBS", "HSBC", "ING", "SAP", "ASML",
-              "TSMC", "KLA", "AES", "ADP", "EQT", "IAC", "SEI", "KKR", "CCC", "II", "III", "IV"}
+              "TSMC", "KLA", "AES", "ADP", "EQT", "IAC", "SEI", "KKR", "CCC", "II", "III", "IV", "AI"}
 _NAME_SMALL = {"OF", "AND", "THE", "FOR", "IN", "ON", "AT", "DE", "LA", "DU", "VAN", "VON"}
 _NAME_TAIL = {"DEL", "NEW"}
 _NAME_SUFFIX = {"INC", "INCORPORATED", "CORP", "CORPORATION", "CO", "COMPANY", "LLC", "LP", "LLP", "LTD", "LIMITED", "PLC",
@@ -508,7 +554,8 @@ def _readable(words: list[str]) -> str:
             word = mid.lower()
         else:
             parts = re.split(r"([-/.'&])", mid)
-            word = "".join(p if len(p) == 1 or (len(p) <= 3 and re.fullmatch(r"[A-Z]+", p) and not re.search(r"[AEIOU]", p))
+            word = "".join(p if len(p) == 1 or p in _NAME_KEEP or (len(p) <= 3 and re.fullmatch(r"[A-Z]+", p)
+                                                                and not re.search(r"[AEIOU]", p))
                            else _cap(p) for p in parts)
         out.append(pre + word + post)
     return " ".join(out).strip()

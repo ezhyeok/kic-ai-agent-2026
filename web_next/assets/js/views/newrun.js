@@ -1,6 +1,8 @@
 // 새 점검 화면(#/new). 운용사를 찾아 고르고 선정 논리를 받아 점검을 시작한다.
 // - 운용사: SEC EDGAR·IAPD 후보를 찾는 콤보박스(newrun-picker.js). 고르면 CIK·CRD도 함께 보낸다(manager_cik, manager_crd).
 // - 선정 논리: 작성 도우미(newrun-helper.js)가 선정 메모 형식의 템플릿과 공시로 본 현재 특징을 준다. 실제 이유는 담당자의 선정 문서에서 온다.
+// - 점검 대상: 위탁운용사(13F·Form ADV) 또는 펀드·ETF 한 개(N-PORT·투자설명서·N-CEN). 펀드는 newrun-fund.js 콤보박스로 고르고,
+//   선정 논리를 비워 두면 서버가 투자설명서의 투자목적·주요 투자전략을 약속으로 쓴다(#/new/fund 로 바로 열 수 있다).
 // 주소에 ?dev=1 이 있을 때만 개발용 가상 데이터를 고를 수 있다(기본은 SEC 실데이터).
 import { html, cx, useState, useEffect, useRef, useCallback } from '../lib.js';
 import { Icon, Segmented } from '../ui.js';
@@ -12,6 +14,7 @@ import * as api from '../api.js';
 import { pickShowcase } from './home.js';
 import { ManagerPicker, SelectedLine, managerName, sameName, statusLine } from './newrun-picker.js';
 import { ThesisHelper } from './newrun-helper.js';
+import { FundPicker, FundSelectedLine, fundName, fundTarget } from './newrun-fund.js';
 
 const DEV = new URLSearchParams(location.search).get('dev') === '1';
 
@@ -44,7 +47,11 @@ const MANDATE_PRESETS = [
   { key: 'none', label: '제한 없음', desc: '한도를 두지 않음', limit: '', noOptions: false },
 ];
 
-const EMPTY = { manager: '', thesis: '', limit: '', noOptions: false, asOf: '', source: 'sec' };
+const EMPTY = { mode: 'manager', manager: '', fund: '', thesis: '', limit: '', noOptions: false, asOf: '', source: 'sec' };
+/** 펀드·ETF 모드 예시: 티커만 채운다(선정 논리는 비워 두면 투자설명서의 문구를 쓴다) */
+const FUND_PRESET = { fund: 'ARKK', summary: 'ARK Innovation ETF(ARKK)를 채웁니다. 선정 논리를 비워 두면 투자설명서의 투자목적·전략으로 점검합니다.' };
+/** 목록에서 고르지 않고 적은 펀드: 티커, 시리즈 ID(S…), 클래스 ID(C…)만 받는다(이름만으로는 펀드를 특정할 수 없다) */
+const FUND_ID = /^(?:[A-Za-z][A-Za-z.]{0,5}|[Ss]\d{9}|[Cc]\d{9})$/;
 const EMPTY_HELPER = { open: false, tpl: 'growth', values: {}, filled: [] };
 let draft = null;   // 다른 화면에 다녀와도 쓰던 내용이 남는다(새로고침하면 사라진다)
 
@@ -66,9 +73,18 @@ function blockedBy(text, sel, lastRes) {
   return (lastRes?.candidates || []).find(c => !c.selectable && c.status !== 'pending' && (sameName(managerName(c), text) || sameName(c.name, text))) || null;
 }
 
-export function validate(f, sel, lastRes) {
+export function validate(f, sel, lastRes, fsel = null) {
   const e = {};
   const manager = f.manager.trim(), thesis = f.thesis.trim(), limit = f.limit.trim(), asOf = f.asOf.trim();
+  if (f.mode === 'fund') {                                  // 펀드·ETF: 펀드는 필수, 선정 논리·가이드라인은 선택
+    const fund = (f.fund || '').trim();
+    if (!fund) e.fund = '펀드를 찾아 고르거나 티커·시리즈 ID를 적어 주십시오.';
+    else if (!fsel && !FUND_ID.test(fund)) e.fund = '목록에서 펀드를 고르거나 티커(예: ARKK)나 시리즈 ID(예: S000042977)를 적어 주십시오.';
+    if (thesis && thesis.length < 20) e.thesis = '고른 이유를 조금 더 적어 주십시오. 비워 두면 투자설명서의 문구를 씁니다.';
+    if (asOf && !validDate(asOf)) e.asOf = '2025-08-15처럼 연-월-일로 적어 주십시오.';
+    else if (asOf && asOf > todayIso()) e.asOf = '오늘보다 뒤의 날짜는 쓸 수 없습니다.';
+    return e;
+  }
   const blocked = blockedBy(f.manager, sel, lastRes);
   if (!manager) e.manager = '운용사를 찾아 고르거나 영문 이름을 적어 주십시오.';
   else if (manager.length < 2) e.manager = '운용사 이름을 두 글자 이상 적어 주십시오.';
@@ -81,7 +97,12 @@ export function validate(f, sel, lastRes) {
   return e;
 }
 
-export function toPayload(f, sel) {
+export function toPayload(f, sel, fsel = null) {
+  if (f.mode === 'fund') {
+    const target = fsel ? fundTarget(fsel, f.fundQuery || '') : null;
+    return { mode: 'fund', fund: target?.fund || (f.fund || '').trim(), thesis: f.thesis.trim(), as_of: f.asOf.trim() || null,
+             mandate: {}, source: DEV && f.source === 'fixture' ? 'fixture' : 'sec' };
+  }
   const mandate = {};
   if (f.limit.trim()) mandate.max_position_weight = Math.round(Number(f.limit) * 100) / 10000;
   if (f.noOptions) mandate.allow_options = false;
@@ -106,12 +127,17 @@ const Row = ({ title, optional, desc, aside, children, id }) => html`
     <div class="nr-row-body">${children}</div>
   </div>`;
 
-function Steps() {
+/** 펀드·ETF 모드에서 바꿔 읽는 단계 설명 */
+const FUND_STAGE_LINES = {
+  decompose: '투자설명서의 투자목적·주요 투자전략(또는 담당자가 쓴 선정 논리)을 수치로 점검할 수 있는 가정으로 나눕니다.',
+  investigate: 'N-PORT 보유 종목·월간 수익률·자금 흐름을 조회해 신호를 찾고, 성과와 그 요인을 계산해 가정에 연결합니다.',
+};
+function Steps({ fund = false }) {
   return html`
     <ol class="nr-steps">
       ${STAGES.map(st => html`<li>
         <span class="nr-steps-n">${PHASES[st.key].n}</span>
-        <div><b>${PHASES[st.key].label}</b><span class="nr-steps-who">${st.agents.map(a => agentName(a, { long: true })).join(' · ')}</span><p>${st.line}</p></div>
+        <div><b>${PHASES[st.key].label}</b><span class="nr-steps-who">${st.agents.map(a => agentName(a, { long: true })).join(' · ')}</span><p>${(fund && FUND_STAGE_LINES[st.key]) || st.line}</p></div>
       </li>`)}
       <li class="is-human">
         <span class="nr-steps-n"><${Icon} name="user" size=${13} /></span>
@@ -120,9 +146,10 @@ function Steps() {
     </ol>`;
 }
 
-export function NewRun({ ctx }) {
-  const [f, setF] = useState(() => draft?.f || EMPTY);
+export function NewRun({ ctx, initialMode = null }) {
+  const [f, setF] = useState(() => ({ ...EMPTY, ...(draft?.f || {}), ...(initialMode ? { mode: initialMode } : {}) }));
   const [sel, setSel] = useState(() => draft?.sel || null);          // 목록에서 고른 운용사 후보
+  const [fsel, setFsel] = useState(() => draft?.fsel || null);       // 목록에서 고른 펀드 후보
   const [helper, setHelper] = useState(() => draft?.helper || EMPTY_HELPER);
   const [inserted, setInserted] = useState(() => draft?.inserted || '');   // 도우미가 넣은 글(고치지 않았는지 보려고)
   const [lastRes, setLastRes] = useState(null);                      // 가장 최근 검색 응답(이름만 적은 경우 검사용)
@@ -132,11 +159,19 @@ export function NewRun({ ctx }) {
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState(null);         // { text, limited }
   const picker = useRef(null);
-  useEffect(() => { draft = { f, sel, helper, inserted }; }, [f, sel, helper, inserted]);
+  useEffect(() => { draft = { f, sel, fsel, helper, inserted }; }, [f, sel, fsel, helper, inserted]);
+  const fundMode = f.mode === 'fund';
+  // 주소가 #/new/fund 로 바뀌면(같은 화면 안에서 옮겨 와도) 펀드·ETF 모드로 연다
+  useEffect(() => { if (initialMode && initialMode !== f.mode) setF(prev => ({ ...prev, mode: initialMode })); }, [initialMode]);
+  const setMode = k => {
+    setF(prev => ({ ...prev, mode: k }));
+    setTouched({}); setTried(false); setFail(null);
+    try { history.replaceState(null, '', k === 'fund' ? '#/new/fund' : '#/new'); } catch { /* 주소를 바꾸지 못해도 화면은 바뀐다 */ }
+  };
 
   const set = patch => { setF(prev => ({ ...prev, ...patch })); setFail(null); };
   const touch = name => () => setTouched(t => ({ ...t, [name]: true }));
-  const errors = validate(f, sel, lastRes);
+  const errors = validate(f, sel, lastRes, fsel);
   const err = name => ((tried || touched[name]) ? errors[name] : null);
   const field = name => ({ id: 'nr-' + name, 'aria-invalid': err(name) ? 'true' : undefined, 'aria-describedby': err(name) ? `nr-${name}-err` : undefined, onBlur: touch(name) });
   const errLine = name => err(name) && html`<p class="nr-err" id=${`nr-${name}-err`} role="alert"><${Icon} name="alert" size=${13} />${err(name)}</p>`;
@@ -177,6 +212,18 @@ export function NewRun({ ctx }) {
     setFail(null);
   }, []);
   const onResults = useCallback(b => setLastRes(b), []);
+  const onFundText = useCallback(v => {
+    setF(prev => ({ ...prev, fund: v }));
+    setFail(null);
+    setFsel(s => (s && fundName(s) !== v ? null : s));            // 고른 뒤에 글을 고치면 고른 것을 푼다
+  }, []);
+  const onFundSelect = useCallback((c, q) => {
+    setFsel(c);
+    setF(prev => ({ ...prev, fund: fundName(c), fundQuery: q || '' }));
+    setTouched(t => ({ ...t, fund: true }));
+    setFail(null);
+  }, []);
+  const fillFund = () => { setF(prev => ({ ...prev, fund: FUND_PRESET.fund, fundQuery: '' })); setFsel(null); setTouched({}); setTried(false); setFail(null); };
 
   const insertThesis = (text, mode) => {
     const next = mode === 'append' && f.thesis.trim() ? `${f.thesis.replace(/\s+$/, '')}\n\n${text}` : text;
@@ -191,11 +238,11 @@ export function NewRun({ ctx }) {
     e.preventDefault();
     if (busy) return;
     setTried(true);
-    const first = ['manager', 'thesis', 'limit', 'asOf'].find(k => errors[k]);
+    const first = (fundMode ? ['fund', 'thesis', 'asOf'] : ['manager', 'thesis', 'limit', 'asOf']).find(k => errors[k]);
     if (first) { document.getElementById('nr-' + first)?.focus(); return; }
     setBusy(true); setFail(null);
     try {
-      await ctx.startRun(toPayload(f, sel));
+      await ctx.startRun(toPayload(f, sel, fsel));
       draft = null;                                   // 성공하면 그 점검의 조사 과정 화면으로 넘어간다
     } catch (ex) {
       const known = typeof ex?.status === 'number' && ex.message;
@@ -210,24 +257,42 @@ export function NewRun({ ctx }) {
     if (!el) return;
     try { el.showPicker(); } catch { el.focus(); }
   };
-  const demo = pickShowcase(ctx.runs);
+  // 먼저 볼 결과: 펀드·ETF 모드면 이 서버의 펀드 점검(실데이터) 가운데 가장 최근 것
+  const fundDemo = (ctx.runs || []).find(r => r.mode === 'fund' && r.status === 'completed' && !r.synthetic && r.recommendation);
+  const demo = f.mode === 'fund' && fundDemo ? fundDemo : pickShowcase(ctx.runs);
   const running = (ctx.runs || []).find(r => r.status === 'running');
   // 아무것도 건드리지 않은 처음 화면에서는 '제한 없음'을 고른 것처럼 보이지 않게 한다
   const mandateSet = touched.limit || f.limit.trim() || f.noOptions;
   const mandatePreset = mandateSet ? MANDATE_PRESETS.find(p => p.limit === f.limit.trim() && p.noOptions === f.noOptions)?.key || null : null;
   const freeText = !sel && !fixture && f.manager.trim().length >= 2 && !err('manager');
   const managerHelp = err('manager') ? 'nr-manager-err' : sel ? 'nr-manager-ok' : freeText ? 'nr-manager-free' : undefined;
+  const fundFree = fundMode && !fsel && (f.fund || '').trim() && !err('fund');
+  const fundHelp = err('fund') ? 'nr-fund-err' : fsel ? 'nr-fund-ok' : fundFree ? 'nr-fund-free' : undefined;
 
   return html`
     <div class="page nr">
       <header class="nr-head">
         <p class="eyebrow">새 점검</p>
-        <h1 class="nr-title">점검할 운용사와 고른 이유를 알려 주십시오</h1>
-        <p class="nr-sub">에이전트가 그 이유를 점검할 수 있는 가정으로 나누고, SEC 공시를 조사해 지금도 유효한지 하나씩 확인합니다.</p>
+        <h1 class="nr-title">${fundMode ? '점검할 펀드·ETF를 골라 주십시오' : '점검할 운용사와 고른 이유를 알려 주십시오'}</h1>
+        <p class="nr-sub">${fundMode
+          ? '에이전트가 투자설명서의 약속을 점검할 수 있는 가정으로 나누고, N-PORT 공시로 지금도 그렇게 운용되는지와 성과·성과 요인을 확인합니다.'
+          : '에이전트가 그 이유를 점검할 수 있는 가정으로 나누고, SEC 공시를 조사해 지금도 유효한지 하나씩 확인합니다.'}</p>
       </header>
       <div class="nr-grid">
         <form class="card nr-form" onSubmit=${submit} novalidate>
-          ${used ? html`
+          <div class="nr-mode">
+            <span class="nr-mode-k" id="nr-mode-label">점검 대상</span>
+            <${Segmented} label="점검 대상" radio size="lg" value=${f.mode} onChange=${setMode}
+              options=${[{ key: 'manager', label: '위탁운용사' }, { key: 'fund', label: '펀드·ETF' }]} />
+            <p class="nr-mode-hint">${fundMode ? '등록 펀드·ETF 한 개를 투자설명서의 약속과 N-PORT 공시로 점검합니다.'
+              : '위탁운용사를 선정 논리와 13F·Form ADV 공시로 점검합니다.'}</p>
+          </div>
+          ${fundMode ? html`
+            <div class="nr-preset">
+              <span class="nr-preset-icon"><${Icon} name="sparkle" /></span>
+              <p><b>처음이라면 예시로 시작해 보십시오.</b><span>${FUND_PRESET.summary}</span></p>
+              <span class="nr-preset-btns"><button type="button" class="btn btn-sm" onClick=${fillFund} disabled=${busy}>예시로 채우기</button></span>
+            </div>` : used ? html`
             <div class="nr-preset is-used" role="status">
               <span class="nr-preset-icon"><${Icon} name="info" /></span>
               <p>${used.notice}</p>
@@ -242,7 +307,16 @@ export function NewRun({ ctx }) {
               </span>
             </div>`}
           <fieldset class="nr-fields" disabled=${busy}>
-            <${Row} title="운용사" desc=${fixture ? '가상 데이터에서는 운용사를 찾지 않습니다. 가상 운용사 이름을 적어 주십시오.'
+            ${fundMode && html`<${Row} title="펀드·ETF" desc=${fixture ? '개발용 가상 펀드 목록에서 찾습니다.'
+              : 'SEC에 N-PORT를 내는 등록 펀드·ETF를 이름이나 티커로 찾아 고릅니다. 시리즈 ID(S…)로도 찾습니다.'}>
+              <label class="sr-only" for="nr-fund">펀드·ETF</label>
+              <${FundPicker} id="nr-fund" text=${f.fund || ''} selected=${fsel} onText=${onFundText} onSelect=${onFundSelect}
+                onBlur=${touch('fund')} invalid=${Boolean(err('fund'))} describedBy=${fundHelp} source=${fixture ? 'fixture' : 'sec'} />
+              ${err('fund') ? errLine('fund')
+                : fsel ? html`<${FundSelectedLine} c=${fsel} target=${fundTarget(fsel, f.fundQuery || '')} id="nr-fund-ok" />`
+                : fundFree ? html`<p class="nr-hint nr-free" id="nr-fund-free"><${Icon} name="info" size=${13} />목록에서 고르지 않았습니다. 점검을 시작하면 서버가 이 티커·시리즈 ID로 펀드를 찾습니다.</p>` : null}
+            <//>`}
+            ${!fundMode && html`<${Row} title="운용사" desc=${fixture ? '가상 데이터에서는 운용사를 찾지 않습니다. 가상 운용사 이름을 적어 주십시오.'
               : 'SEC에 13F를 내는 운용사를 영문 이름으로 찾아 고릅니다. EDGAR 공시 법인과 IAPD 등록 정보를 함께 확인합니다.'}>
               <label class="sr-only" for="nr-manager">운용사</label>
               <${ManagerPicker} id="nr-manager" text=${f.manager} selected=${sel} onText=${onText} onSelect=${onSelect} onResults=${onResults}
@@ -250,28 +324,34 @@ export function NewRun({ ctx }) {
               ${err('manager') ? errLine('manager')
                 : sel ? html`<${SelectedLine} c=${sel} id="nr-manager-ok" />`
                 : freeText ? html`<p class="nr-hint nr-free" id="nr-manager-free"><${Icon} name="info" size=${13} />목록에서 고르지 않았습니다. 점검을 시작하면 에이전트가 이 이름으로 SEC에서 법인을 찾습니다. 목록에서 고르면 더 빠르고 정확합니다.</p>` : null}
-            <//>
-            <${Row} title="선정 논리" desc="이 운용사를 고른 이유. 점검은 이 글에서 출발합니다. 선정 문서의 내용을 옮겨 적으십시오."
-              aside=${html`<button type="button" class=${cx('btn btn-sm nr-helper-btn', helper.open && 'is-on')} aria-expanded=${helper.open ? 'true' : 'false'}
+            <//>`}
+            <${Row} title="선정 논리" optional=${fundMode} desc=${fundMode
+              ? '비워 두면 펀드의 요약 투자설명서(497K)에 적힌 투자목적·주요 투자전략을 약속으로 써서 점검합니다. 이 펀드를 고른 이유가 따로 있으면 적으십시오.'
+              : '이 운용사를 고른 이유. 점검은 이 글에서 출발합니다. 선정 문서의 내용을 옮겨 적으십시오.'}
+              aside=${fundMode ? null : html`<button type="button" class=${cx('btn btn-sm nr-helper-btn', helper.open && 'is-on')} aria-expanded=${helper.open ? 'true' : 'false'}
                 aria-controls="nr-helper" onClick=${() => setHelper(h => ({ ...h, open: !h.open }))}>
                 <${Icon} name="pencil" size=${14} />작성 도우미<${Icon} name="chevronDown" size=${14} class="nr-helper-chev" /></button>`}>
-              ${helper.open && html`<${ThesisHelper} id="nr-helper" manager=${fixture ? null : sel} state=${helper}
+              ${helper.open && !fundMode && html`<${ThesisHelper} id="nr-helper" manager=${fixture ? null : sel} state=${helper}
                 setState=${patch => setHelper(h => ({ ...h, ...patch }))} hasThesis=${Boolean(f.thesis.trim())}
                 onInsert=${insertThesis} onClose=${() => setHelper(h => ({ ...h, open: false }))} />`}
               <label class="sr-only" for="nr-thesis">선정 논리</label>
               <textarea class="textarea nr-thesis" rows="9" ...${field('thesis')} value=${f.thesis}
-                placeholder=${'예:\n(1) 15~25개 종목에 집중하는 확신형 포트폴리오\n(2) 연 회전율 20% 이하의 장기 보유\n(3) 옵션·레버리지를 쓰지 않는 롱온리 운용'}
+                placeholder=${fundMode ? '비워 두면 투자설명서의 투자목적·주요 투자전략을 씁니다.\n예:\n(1) 혁신 주제 종목에 자산의 65% 이상 투자\n(2) 상위 10종목 비중 40% 이상의 집중 투자'
+                  : '예:\n(1) 15~25개 종목에 집중하는 확신형 포트폴리오\n(2) 연 회전율 20% 이하의 장기 보유\n(3) 옵션·레버리지를 쓰지 않는 롱온리 운용'}
                 onInput=${e => set({ thesis: e.target.value })}></textarea>
               <div class="nr-under">${errLine('thesis')}<span class="nr-count num">${num(f.thesis.trim().length)}자</span></div>
               ${untouchedTemplate && html`<p class="nr-tpl-warn" role="status"><${Icon} name="alert" size=${13} />
                 <span><b>템플릿 문구를 그대로 쓰고 있습니다.</b> 실제 선정 문서의 이유와 선정 당시 약속받은 숫자로 고쳐 주십시오.</span></p>`}
-              <ul class="nr-tips">
-                <li><b>이유를 항목으로 나눠 적습니다.</b> 한 항목이 가정 하나가 됩니다.</li>
+              ${fundMode ? html`<ul class="nr-tips">
+                <li><b>비워 두어도 됩니다.</b> 투자설명서의 문구와 출처(제출일·주소)가 결과에 함께 남습니다.</li>
+                <li><b>성과도 함께 봅니다.</b> N-PORT 월간 수익률을 투자설명서가 정한 비교 지수의 ETF와 견주고, 종목·업종별 요인을 계산합니다.</li>
+              </ul>` : html`<ul class="nr-tips">
+                <li><b>이유를 항목으로 나눠 적습니다.</b> 한 항목이 가정 하나가 됩니다.
                 <li><b>숫자가 있으면 그대로 적습니다.</b> 종목 수 범위, 회전율 상한 같은 숫자는 점검 기준이 됩니다.</li>
                 <li><b>공시로 볼 수 없는 이유도 적습니다.</b> 운용역, 운용 철학 같은 항목은 운용사 면담에서 물을 추가 질의가 됩니다.</li>
-              </ul>
+              </ul>`}
             <//>
-            <${Row} title="위탁 가이드라인" optional desc="위탁 계약에서 정한 제한. 적으면 공시 수치가 이 한도 수준인지 함께 봅니다.">
+            ${!fundMode && html`<${Row} title="위탁 가이드라인" optional desc="위탁 계약에서 정한 제한. 적으면 공시 수치가 이 한도 수준인지 함께 봅니다.">
               <div class="nr-mpresets" role="group" aria-label="자주 쓰는 조건">
                 <span class="nr-mpresets-k">자주 쓰는 조건</span>
                 ${MANDATE_PRESETS.map(p => html`<button type="button" key=${p.key} class=${cx('nr-mpreset', mandatePreset === p.key && 'is-on')}
@@ -293,7 +373,7 @@ export function NewRun({ ctx }) {
                 </div>
               </div>
               <p class="nr-hint">13F는 운용사의 모든 계좌를 합친 자료입니다. 위탁 계좌가 가이드라인을 지켰는지는 수탁 자료로 확인해야 합니다.</p>
-            <//>
+            <//>`}
             <${Row} title="기준 시점" optional desc="이 날짜까지 SEC에 접수된 공시만 사용합니다. 과거 시점을 재현할 때 씁니다.">
               <label class="sr-only" for="nr-asOf">기준 시점</label>
               <div class="nr-date">
@@ -335,10 +415,12 @@ export function NewRun({ ctx }) {
         <aside class="nr-side">
           <section class="card nr-side-card">
             <h2 class="nr-side-t">이렇게 진행됩니다</h2>
-            <${Steps} />
+            <${Steps} fund=${fundMode} />
           </section>
           <section class="nr-side-note">
-            <p><${Icon} name="database" size=${14} /><span>${fixture ? '개발용 가상 데이터로 실행합니다.' : 'SEC EDGAR의 13F 보유내역과 IAPD 등록 정보, 공개 공시만 사용합니다.'}</span></p>
+            <p><${Icon} name="database" size=${14} /><span>${fixture ? '개발용 가상 데이터로 실행합니다.' : fundMode
+              ? 'SEC EDGAR의 N-PORT(보유 종목·월간 수익률·자금 흐름), 투자설명서, N-CEN 공개 공시만 사용합니다.'
+              : 'SEC EDGAR의 13F 보유내역과 IAPD 등록 정보, 공개 공시만 사용합니다.'}</span></p>
             <p><${Icon} name="info" size=${14} /><span>투자 의견이 아닙니다. 권고는 참고 의견이고 최종 판단은 담당자가 합니다.</span></p>
           </section>
           ${demo && html`<a class="card nr-side-demo" href=${runPath(demo.run_id)}>

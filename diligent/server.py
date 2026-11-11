@@ -9,6 +9,7 @@ import asyncio
 import hmac
 import json
 import os
+import re
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -341,7 +342,8 @@ def _batch_queue() -> _batch.BatchQueue:
     if key not in _BATCH_QUEUES:
         _BATCH_QUEUES[key] = _batch.BatchQueue(
             RUNS / "_batch" / "queue.json",
-            _batch.make_runner(active=ACTIVE, runs_dir=lambda: RUNS, demo_dir=lambda: DEMO_RUNS, fixture_dir=FIXTURE_DIR),
+            _batch.make_runner(active=ACTIVE, runs_dir=lambda: RUNS, demo_dir=lambda: DEMO_RUNS, fixture_dir=FIXTURE_DIR,
+                               fund_fixture_dir=FUND_FIXTURE_DIR),
             is_busy=lambda: len(ACTIVE) > 0 or len(ACTIVE) >= int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1")),
             poll_s=float(os.environ.get("DILIGENT_BATCH_POLL_S", "2")))
     return _BATCH_QUEUES[key]
@@ -378,8 +380,18 @@ def portfolio(request: Request):
 
 
 @app.get("/api/portfolio/freshness")
-async def portfolio_freshness(cik: int, synthetic: bool = False):
-    """한 운용사의 13F 신선도(EDGAR 최신 공시 목록, 한 시간 저장). 이 서버에서 점검한 운용사만 묻는다."""
+async def portfolio_freshness(cik: int | None = None, synthetic: bool = False, series: str | None = None):
+    """한 운용사의 13F 신선도(EDGAR 최신 공시 목록, 한 시간 저장). 이 서버에서 점검한 운용사만 묻는다.
+    series(시리즈 ID)를 주면 펀드의 N-PORT 공개 공시 신선도(다음 공개 예정일은 회계 분기말 + 60일 규칙)."""
+    if series is not None:
+        if not re.fullmatch(r"S\d{9}", series):
+            raise HTTPException(400, "시리즈 ID는 S로 시작하는 10자리입니다(예: S000042977).")
+        row = await asyncio.to_thread(_portfolio.find_row, (RUNS, DEMO_RUNS), series_id=series, synthetic=synthetic)
+        if row is None:
+            raise HTTPException(404, "이 서버에서 점검한 펀드가 아닙니다.")
+        return await _portfolio.fund_freshness(series, synthetic, row["latest"]["period_new"], fixture_dir=FUND_FIXTURE_DIR)
+    if cik is None:
+        raise HTTPException(400, "운용사 CIK 또는 펀드 시리즈 ID가 필요합니다.")
     row = await asyncio.to_thread(_portfolio.find_row, (RUNS, DEMO_RUNS), cik=cik, synthetic=synthetic)
     if row is None:
         raise HTTPException(404, "이 서버에서 점검한 운용사가 아닙니다.")

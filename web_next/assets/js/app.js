@@ -136,7 +136,7 @@ function App() {
 
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;
-  else if (route.name === 'new') page = html`<${NewRun} ctx=${ctx} />`;
+  else if (route.name === 'new') page = html`<${NewRun} ctx=${ctx} initialMode=${route.mode} />`;
   else if (route.name === 'portfolio') page = html`<${Portfolio} ctx=${ctx} />`;
   else page = html`<${RunView} m=${model} tab=${route.tab} error=${loadError} ctx=${ctx} />`;
 

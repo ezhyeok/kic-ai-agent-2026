@@ -94,10 +94,10 @@
 
   function lists(D) {
     $$('[data-list="thesis"]').forEach((el) => {
-      el.innerHTML = (D.run.thesis || []).map((t, i) => `<span class="it"><span class="no-circle sm line">${i + 1}</span>${esc(t)}</span>`).join('');
+      el.innerHTML = ((D.p4 || D.run).thesis || []).map((t, i) => `<span class="it"><span class="no-circle sm line">${i + 1}</span>${esc(t)}</span>`).join('');
     });
     $$('[data-list="mandate"]').forEach((el) => {
-      el.innerHTML = (D.run.mandate || []).map((t) => `<span class="chip" style="margin-right:.06in">${esc(t)}</span>`).join('');
+      el.innerHTML = ((D.p4 || D.run).mandate || []).map((t) => `<span class="chip" style="margin-right:.06in">${esc(t)}</span>`).join('');
     });
     $$('[data-list="decisions"]').forEach((el) => decisionList(el, D));
     $$('[data-list="paths"]').forEach((el) => {
@@ -190,19 +190,20 @@
 
   // ------------------------------------------------------------ 4쪽: 가정 점검표
   function assumptionTable(el, D) {
-    const rows = D.run.assumptions, pit = D.exhibits.pit;
+    const R4 = D.p4 || D.run;  // 4쪽 표의 실행(확정 가정 시리즈의 마지막 기준 시점)
+    const rows = R4.assumptions, pit = D.exhibits.pit;
     const cols = '.42in 2.95in 3.12in .9in 2.25in 2.45in';
     // 가정 수가 바뀌어도 표가 상자 안에 들어가게 행 높이를 나눈다(0.24~0.31in)
     const boxH = parseFloat(el.style.getPropertyValue('--h')) || 2.9;
     const capH = pit && pit.n_matched < pit.n_rows ? 0.17 : 0;  // 기준 시점 열 설명 줄 자리
     const nRows = rows.length + (pit ? 1 : 0);  // 기준 시점이 있으면 마지막에 권고 줄
     const rowH = Math.max(0.225, Math.min(0.31, (boxH - 0.29 - capH) / Math.max(nRows, 1)));
-    const hotMetrics = (D.run.copy && D.run.copy.p4_hot_metrics) || [];
+    const hotMetrics = (R4.copy && R4.copy.p4_hot_metrics) || [];
     const hotIds = new Set(rows.filter((r) => hotMetrics.includes(r.metric)).map((r) => r.id));
     if (!hotIds.size) { const f = rows.find((r) => r.status === 'BROKEN'); if (f) hotIds.add(f.id); }
     const pitById = {};
     if (pit) pit.rows.forEach((r) => { pitById[r.id] = r.cells; });
-    let h = `<div class="hd" style="grid-template-columns:${cols}"><div>사유</div><div>가정 · 기준</div><div>공시로 본 값(${esc(D.run.period_new)})</div><div>상태</div><div>반대 측 · 후속</div>`;
+    let h = `<div class="hd" style="grid-template-columns:${cols}"><div>사유</div><div>가정 · 기준</div><div>공시로 본 값(${esc(R4.period_new)})</div><div>상태</div><div>반대 측 · 후속</div>`;
     h += pit
       ? `<div class="pit">${pit.columns.map((c) => `<span>${esc(c.label)}</span>`).join('')}</div>`
       : '<div>기준 시점별 상태</div>';
@@ -224,7 +225,7 @@
     if (pit) {
       const rs = (D.facts.rec_short || {});
       h += `<div class="r rec" style="grid-template-columns:${cols};height:${rowH}in"><div></div><div><span class="lab">종합 권고</span></div><div></div>` +
-        `<div><span class="st rec">${esc(D.run.recommendation_label || '')}</span></div><div></div>` +
+        `<div><span class="st rec">${esc(R4.recommendation_label || '')}</span></div><div></div>` +
         `<div class="pit">${pit.columns.map((c) => `<span class="rc ${c.recommendation}">${esc(rs[c.recommendation] || c.recommendation_label || '')}</span>`).join('')}</div></div>`;
     }
     if (!pit) {
