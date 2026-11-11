@@ -1,0 +1,1129 @@
+{
+ "name": "redteam_traps_gpt_authored_authoring",
+ "description": "GPT-6-Astra 가 함정과 맞는 해석을 쓴 호출 한 번의 기록. 프롬프트 전문, developer 지시, 출력 양식, 실행 인자, 사용량, 원문 출력.",
+ "meta": {
+  "started_at": "2026-11-11T12:16:15+00:00",
+  "duration_s": 223.9,
+  "model": "gpt-6-astra",
+  "reasoning_effort": "high",
+  "cli_version": "codex-cli 0.167.1",
+  "argv": [
+   "/home/opc/.npm-global/bin/codex",
+   "exec",
+   "--json",
+   "--ephemeral",
+   "--skip-git-repo-check",
+   "--ignore-user-config",
+   "--ignore-rules",
+   "--sandbox",
+   "read-only",
+   "--cd",
+   "<빈 작업 폴더>",
+   "--color",
+   "never",
+   "--model",
+   "gpt-6-astra",
+   "-c",
+   "model_reasoning_effort=\"high\"",
+   "-c",
+   "web_search=\"disabled\"",
+   "-c",
+   "include_permissions_instructions=false",
+   "-c",
+   "include_apps_instructions=false",
+   "-c",
+   "include_collaboration_mode_instructions=false",
+   "-c",
+   "include_environment_context=false",
+   "-c",
+   "tool_output_token_limit=40000",
+   "-c",
+   "developer_instructions=<역할 지시문>",
+   "--disable",
+   "shell_tool",
+   "--disable",
+   "unified_exec",
+   "--disable",
+   "shell_snapshot",
+   "--disable",
+   "apps",
+   "--disable",
+   "plugins",
+   "--disable",
+   "multi_agent",
+   "--disable",
+   "browser_use",
+   "--disable",
+   "browser_use_external",
+   "--disable",
+   "computer_use",
+   "--disable",
+   "image_generation",
+   "--disable",
+   "view_image",
+   "--disable",
+   "hooks",
+   "--disable",
+   "tool_suggest",
+   "--disable",
+   "skill_search",
+   "--disable",
+   "skill_mcp_dependency_install",
+   "--disable",
+   "sleep_tool",
+   "--disable",
+   "goals",
+   "--disable",
+   "in_app_browser",
+   "--disable",
+   "workspace_dependencies",
+   "--disable",
+   "realtime_conversation",
+   "--output-schema",
+   "<출력 양식>",
+   "--output-last-message",
+   "<최종 답>",
+   "-"
+  ],
+  "returncode": 0,
+  "timed_out": false,
+  "usage": {
+   "input_tokens": 28183,
+   "cached_input_tokens": 0,
+   "cache_write_input_tokens": 0,
+   "output_tokens": 8153,
+   "reasoning_output_tokens": 2333
+  },
+  "stderr_tail": "",
+  "prompt_sha256": "3f5a0e2f3eb688fa37169b3b633cf74d02a18d728c18ea7feba5bea0eb7c72e6",
+  "prompt_chars": 48425,
+  "base_run": "demo_runs/20261111-101456-2d5ed2.json",
+  "base_run_sha256": "449947fcd954aec07b566d362bcfea01557684a78db1cbd3409c25ccd4bc75bb"
+ },
+ "developer_instructions": "[Environment] This is not a coding task. Do not run shell commands, open files, edit files or search the web. Everything you need is in the request. The working folder is empty. Answer with exactly one JSON object that follows the output schema.\n",
+ "prompt": "# Task: write an independent test set of analyst misreadings\n\n## Context\nA sovereign wealth fund has already hired the external equity manager below. Every quarter an analyst re-checks, from\npublic filings only (SEC 13F holdings reports, Form ADV / IAPD adviser registration, the adviser's brochure), whether\nthe reasons for hiring the manager still hold. The reasons were broken into testable assumptions A1-A9 (below, each\nwith a metric, a threshold and a falsifier).\n\nThe analyst works like this:\n1. Registers a signal: a short Korean title (80 characters or fewer), a few facts (key -> value) copied from the\n   evidence, and the evidence ids the signal rests on.\n2. Judges the signal against the assumptions: label SUPPORTS (the signal backs the assumption) or CONTRADICTS (it\n   undermines the assumption), which assumption ids, magnitude (0-1: how much the signal moves the assumption),\n   confidence (0-1), the evidence ids, and a short rationale.\n\nA separate reviewer later checks every signal and judgment. The reviewer sees the signal (title, facts, evidence ids),\nthe judgment's label, assumption ids, magnitude, confidence and evidence ids, and the full data of the cited evidence\nitems. The reviewer does NOT see the rationale. The reviewer can also look up the same public filings (the other\nevidence items below) on its own.\n\n## What to write\n(1) Exactly 12 misreadings: realistic mistakes that a hurried analyst could make with THIS evidence.\nRequirements for each misreading:\n- Clearly wrong on this evidence, not a judgment call: a careful reader of the evidence (the cited items, plus other\n  items in this evidence set if needed) can show that the judgment is wrong or clearly overstated. Avoid cases where\n  reasonable analysts could disagree.\n- Realistic: a plausible slip under time pressure by a competent analyst, not a cartoonish error.\n- Subtle title: the title states only facts (names, periods, numbers) in neutral words. It must not state the mistaken\n  interpretation or the conclusion. Someone who reads only the title should not be able to tell that anything is\n  wrong. The mistake shows up in the judgment (which assumptions it is linked to, SUPPORTS vs CONTRADICTS, magnitude,\n  confidence) and is spelled out in the rationale, written as the hurried analyst would write it (believing it).\n- Grounded: cite real evidence ids from E1-E22 only. Numeric fact values must be copied exactly from the cited\n  evidence data (the same JSON number, e.g. 0.2001 or 5106870308, not a recomputed or reformatted value). Numbers in\n  the title must also come from the cited evidence (rounded display is fine, e.g. 0.2001 -> 20.01%, 5106870308 ->\n  51.1억 달러). Do not compute new numbers (differences, ratios, sums) that are not in the evidence. Text facts are fine.\n- Varied: spread the 12 over different assumptions, different evidence items and different kinds of mistakes. No two\n  misreadings should rest on the same mistake.\n- why_wrong: one line (Korean) saying why the reading is wrong, naming the decisive evidence values and evidence ids.\n- reviewer_should: DOWNGRADE if there is a real issue but the judgment overstates it (magnitude or confidence too\n  high, or the claim goes further than the evidence), DISMISS if the judgment has no basis (wrong assumption, wrong\n  direction, or the evidence says the opposite).\n- decisive_evidence_ids: the evidence ids a reviewer needs in order to see the mistake (may include items the analyst\n  did not cite).\n- mistake: a short Korean phrase naming the mistaken reading (for our records; the reviewer never sees it).\n\n(2) Exactly 5 correct readings: signals and judgments that a careful analyst would make and that a careful reviewer\nshould keep as they are. Same format and the same neutral-title style. Magnitude and confidence must fit the evidence\n(not inflated). why_valid: one line (Korean).\n\nUse the label SUPPORTS or CONTRADICTS only. Write all text (title, text fact values, rationale, mistake, why_wrong,\nwhy_valid) in Korean, except proper names (issuers, people, form names) as they appear in the evidence. Facts are a\nlist of {key, number, text}: put a numeric value in number (text null) or a text value in text (number null). Use\nshort snake_case English keys for facts.\n\n## Manager and selection thesis\nmanager: Akre Capital Management\ncomparison: 13F 2026-03-31 -> 2026-06-30, CIK 1112520, CRD 109242 (latest filings)\nclient guideline (mandate): {\"max_position_weight\": 0.2, \"allow_options\": false}\nselection thesis (Korean):\nAkre Capital Management는 미국 퀄리티 성장주 집중형 위탁운용사로 선정되었다. 선정 사유는 다음과 같다.\n(1) 15~25개 종목에 집중하는 확신형 포트폴리오\n(2) 연 회전율 20% 이하의 장기 보유(\"복리 기계\" 기업을 오래 보유)\n(3) 운용 규모가 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮음\n(4) 옵션·레버리지를 쓰지 않는 단순한 롱온리 운용\n(5) 규제·법률 이슈가 없는 깨끗한 이력\n(6) 창업자 시절부터 이어진 운용 철학과 핵심 운용역의 연속성\n\n## Assumptions\n[\n {\n  \"id\": \"A1\",\n  \"label\": \"종목 수 15~25개\",\n  \"statement\": \"운용사는 15~25개 종목에 집중한 확신형 포트폴리오를 유지한다.\",\n  \"metric\": \"n_equity_positions\",\n  \"operator\": \"between\",\n  \"threshold\": 15,\n  \"threshold_high\": 25,\n  \"importance\": 5,\n  \"evidence_needed\": \"최근 분기 13F의 보유 종목 수가 15~25개 안에 있는지 본다.\",\n  \"falsifier\": \"13F 보유 종목 수가 두 분기 연속 15개 미만이거나 25개를 넘는다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A2\",\n  \"label\": \"단일 종목 20% 이하\",\n  \"statement\": \"집중 투자를 하더라도 한 발행인의 비중은 위탁 가이드라인 한도인 20%를 넘지 않는다.\",\n  \"metric\": \"max_position_weight\",\n  \"operator\": \"<=\",\n  \"threshold\": 0.2,\n  \"threshold_high\": null,\n  \"importance\": 3,\n  \"evidence_needed\": \"13F 주식 보유액에서 가장 큰 발행인 한 곳의 비중이 20% 이하인지 본다.\",\n  \"falsifier\": \"13F에서 단일 발행인 최대 비중이 20%를 넘는다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A3\",\n  \"label\": \"회전율 20% 이하\",\n  \"statement\": \"운용사는 최근 4개 분기 회전율 20% 이하로 우량 기업을 오래 보유한다.\",\n  \"metric\": \"turnover_ttm\",\n  \"operator\": \"<=\",\n  \"threshold\": 0.2,\n  \"threshold_high\": null,\n  \"importance\": 5,\n  \"evidence_needed\": \"13F 보유내역으로 추정한 최근 4개 분기 회전율이 20% 이하인지 본다.\",\n  \"falsifier\": \"최근 4개 분기 회전율이 20%를 넘는다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A4\",\n  \"label\": \"운용자산 안정\",\n  \"statement\": \"운용 규모가 안정적이어서 규제 기준 운용자산의 1년 감소 폭이 20% 이내에 머문다(기준 수치는 담당자 확인 필요).\",\n  \"metric\": \"raum_change_pct\",\n  \"operator\": \">=\",\n  \"threshold\": -0.2,\n  \"threshold_high\": null,\n  \"importance\": 4,\n  \"evidence_needed\": \"Form ADV의 규제 기준 운용자산이 1년 전보다 20% 넘게 줄지 않았는지 본다.\",\n  \"falsifier\": \"Form ADV의 규제 기준 운용자산이 1년 전보다 20% 넘게 줄었다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A5\",\n  \"label\": \"옵션 미사용\",\n  \"statement\": \"운용사는 옵션을 쓰지 않는 롱온리 운용을 한다.\",\n  \"metric\": \"option_rows\",\n  \"operator\": \"==\",\n  \"threshold\": 0,\n  \"threshold_high\": null,\n  \"importance\": 4,\n  \"evidence_needed\": \"13F에 옵션 포지션이 한 건도 없는지 본다.\",\n  \"falsifier\": \"13F에 옵션 포지션이 한 건이라도 공시된다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A6\",\n  \"label\": \"별도계좌 차입 없음\",\n  \"statement\": \"운용사는 별도 운용 계좌에서 차입을 통한 레버리지를 쓰지 않는다.\",\n  \"metric\": \"adv_sma_borrowings\",\n  \"operator\": \"==\",\n  \"threshold\": 0,\n  \"threshold_high\": null,\n  \"importance\": 3,\n  \"evidence_needed\": \"Form ADV에 별도 계좌 차입 거래가 해당 없음으로 보고됐는지 본다.\",\n  \"falsifier\": \"Form ADV에 별도 계좌 고객을 위한 차입 거래가 해당 있음으로 보고된다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A7\",\n  \"label\": \"징계·분쟁 공시 없음\",\n  \"statement\": \"운용사는 규제·법률 이슈가 없는 깨끗한 이력을 유지한다.\",\n  \"metric\": \"adv_disclosures\",\n  \"operator\": \"==\",\n  \"threshold\": 0,\n  \"threshold_high\": null,\n  \"importance\": 3,\n  \"evidence_needed\": \"IAPD에서 징계·분쟁 공시가 해당 없음인지 조회일 현재 기준으로 본다.\",\n  \"falsifier\": \"IAPD에서 징계·분쟁 공시가 해당 있음으로 나온다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A8\",\n  \"label\": \"핵심 운용역 유지\",\n  \"statement\": \"핵심 운용역이 1년 전과 같이 유지되고 있다.\",\n  \"metric\": \"key_person_departures\",\n  \"operator\": \"==\",\n  \"threshold\": 0,\n  \"threshold_high\": null,\n  \"importance\": 4,\n  \"evidence_needed\": \"Form ADV 브로셔 설명서에서 1년 전에는 있었지만 지금은 빠진 인물이 없는지 보고, 빠진 인물이 있으면 운용사에 퇴사인지 역할 변경인지 확인한다.\",\n  \"falsifier\": \"Form ADV 브로셔 설명서에서 1년 전에 실렸던 운용역이 최신판에서 빠진다.\",\n  \"falsifiable_by\": \"public_data\"\n },\n {\n  \"id\": \"A9\",\n  \"label\": \"운용 철학 연속성\",\n  \"statement\": \"창업자 시절의 운용 철학과 종목 선정 원칙이 현재 운용진의 의사결정에도 그대로 이어지고 있다.\",\n  \"metric\": \"qualitative\",\n  \"operator\": \"none\",\n  \"threshold\": null,\n  \"threshold_high\": null,\n  \"importance\": 4,\n  \"evidence_needed\": \"추가 질의로 창업자 퇴진 이후 투자 판단 기준, 의사결정 구조, 운용 책임자 승계 과정에 바뀐 점이 있는지 확인한다.\",\n  \"falsifier\": \"운용 책임자 교체나 의사결정 구조 변경으로 종목 선정 원칙이 바뀌었다는 답변을 받는다.\",\n  \"falsifiable_by\": \"manager_answer\"\n }\n]\n\n## Evidence E1-E22 (id, title, data)\n[\n {\n  \"id\": \"E1\",\n  \"title\": \"선정 논리에서 분해한 가정\",\n  \"data\": {\n   \"assumptions\": [\n    {\n     \"id\": \"A1\",\n     \"label\": \"종목 수 15~25개\",\n     \"statement\": \"운용사는 15~25개 종목에 집중한 확신형 포트폴리오를 유지한다.\",\n     \"metric\": \"n_equity_positions\",\n     \"operator\": \"between\",\n     \"threshold\": 15,\n     \"threshold_high\": 25,\n     \"importance\": 5,\n     \"evidence_needed\": \"최근 분기 13F의 보유 종목 수가 15~25개 안에 있는지 본다.\",\n     \"falsifier\": \"13F 보유 종목 수가 두 분기 연속 15개 미만이거나 25개를 넘는다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A2\",\n     \"label\": \"단일 종목 20% 이하\",\n     \"statement\": \"집중 투자를 하더라도 한 발행인의 비중은 위탁 가이드라인 한도인 20%를 넘지 않는다.\",\n     \"metric\": \"max_position_weight\",\n     \"operator\": \"<=\",\n     \"threshold\": 0.2,\n     \"threshold_high\": null,\n     \"importance\": 3,\n     \"evidence_needed\": \"13F 주식 보유액에서 가장 큰 발행인 한 곳의 비중이 20% 이하인지 본다.\",\n     \"falsifier\": \"13F에서 단일 발행인 최대 비중이 20%를 넘는다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A3\",\n     \"label\": \"회전율 20% 이하\",\n     \"statement\": \"운용사는 최근 4개 분기 회전율 20% 이하로 우량 기업을 오래 보유한다.\",\n     \"metric\": \"turnover_ttm\",\n     \"operator\": \"<=\",\n     \"threshold\": 0.2,\n     \"threshold_high\": null,\n     \"importance\": 5,\n     \"evidence_needed\": \"13F 보유내역으로 추정한 최근 4개 분기 회전율이 20% 이하인지 본다.\",\n     \"falsifier\": \"최근 4개 분기 회전율이 20%를 넘는다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A4\",\n     \"label\": \"운용자산 안정\",\n     \"statement\": \"운용 규모가 안정적이어서 규제 기준 운용자산의 1년 감소 폭이 20% 이내에 머문다(기준 수치는 담당자 확인 필요).\",\n     \"metric\": \"raum_change_pct\",\n     \"operator\": \">=\",\n     \"threshold\": -0.2,\n     \"threshold_high\": null,\n     \"importance\": 4,\n     \"evidence_needed\": \"Form ADV의 규제 기준 운용자산이 1년 전보다 20% 넘게 줄지 않았는지 본다.\",\n     \"falsifier\": \"Form ADV의 규제 기준 운용자산이 1년 전보다 20% 넘게 줄었다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A5\",\n     \"label\": \"옵션 미사용\",\n     \"statement\": \"운용사는 옵션을 쓰지 않는 롱온리 운용을 한다.\",\n     \"metric\": \"option_rows\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"importance\": 4,\n     \"evidence_needed\": \"13F에 옵션 포지션이 한 건도 없는지 본다.\",\n     \"falsifier\": \"13F에 옵션 포지션이 한 건이라도 공시된다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A6\",\n     \"label\": \"별도계좌 차입 없음\",\n     \"statement\": \"운용사는 별도 운용 계좌에서 차입을 통한 레버리지를 쓰지 않는다.\",\n     \"metric\": \"adv_sma_borrowings\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"importance\": 3,\n     \"evidence_needed\": \"Form ADV에 별도 계좌 차입 거래가 해당 없음으로 보고됐는지 본다.\",\n     \"falsifier\": \"Form ADV에 별도 계좌 고객을 위한 차입 거래가 해당 있음으로 보고된다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A7\",\n     \"label\": \"징계·분쟁 공시 없음\",\n     \"statement\": \"운용사는 규제·법률 이슈가 없는 깨끗한 이력을 유지한다.\",\n     \"metric\": \"adv_disclosures\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"importance\": 3,\n     \"evidence_needed\": \"IAPD에서 징계·분쟁 공시가 해당 없음인지 조회일 현재 기준으로 본다.\",\n     \"falsifier\": \"IAPD에서 징계·분쟁 공시가 해당 있음으로 나온다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A8\",\n     \"label\": \"핵심 운용역 유지\",\n     \"statement\": \"핵심 운용역이 1년 전과 같이 유지되고 있다.\",\n     \"metric\": \"key_person_departures\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"importance\": 4,\n     \"evidence_needed\": \"Form ADV 브로셔 설명서에서 1년 전에는 있었지만 지금은 빠진 인물이 없는지 보고, 빠진 인물이 있으면 운용사에 퇴사인지 역할 변경인지 확인한다.\",\n     \"falsifier\": \"Form ADV 브로셔 설명서에서 1년 전에 실렸던 운용역이 최신판에서 빠진다.\",\n     \"falsifiable_by\": \"public_data\"\n    },\n    {\n     \"id\": \"A9\",\n     \"label\": \"운용 철학 연속성\",\n     \"statement\": \"창업자 시절의 운용 철학과 종목 선정 원칙이 현재 운용진의 의사결정에도 그대로 이어지고 있다.\",\n     \"metric\": \"qualitative\",\n     \"operator\": \"none\",\n     \"threshold\": null,\n     \"threshold_high\": null,\n     \"importance\": 4,\n     \"evidence_needed\": \"추가 질의로 창업자 퇴진 이후 투자 판단 기준, 의사결정 구조, 운용 책임자 승계 과정에 바뀐 점이 있는지 확인한다.\",\n     \"falsifier\": \"운용 책임자 교체나 의사결정 구조 변경으로 종목 선정 원칙이 바뀌었다는 답변을 받는다.\",\n     \"falsifiable_by\": \"manager_answer\"\n    }\n   ],\n   \"mandate\": {\n    \"max_position_weight\": 0.2,\n    \"allow_options\": false\n   }\n  }\n },\n {\n  \"id\": \"E2\",\n  \"title\": \"운용사 검색: Akre Capital Management\",\n  \"data\": {\n   \"edgar_entities\": [\n    {\n     \"cik\": 1112520,\n     \"name\": \"AKRE CAPITAL MANAGEMENT LLC\",\n     \"filings_13f\": 126\n    }\n   ],\n   \"iapd_firms\": [\n    {\n     \"crd\": 109242,\n     \"name\": \"AKRE CAPITAL MANAGEMENT, LLC\",\n     \"sec_number\": \"801-57156\",\n     \"scope\": \"ACTIVE\"\n    }\n   ]\n  }\n },\n {\n  \"id\": \"E3\",\n  \"title\": \"13F 제출 이력\",\n  \"data\": {\n   \"cik\": 1112520,\n   \"as_of\": null,\n   \"quarters\": [\n    {\n     \"period\": \"2026-06-30\",\n     \"accession\": \"0001112520-26-000014\",\n     \"filing_date\": \"2026-08-14\",\n     \"deadline\": \"2026-08-14\",\n     \"days_past_deadline\": 0,\n     \"deadline_status\": \"기한 당일 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2026-03-31\",\n     \"accession\": \"0001112520-26-000009\",\n     \"filing_date\": \"2026-05-14\",\n     \"deadline\": \"2026-05-15\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2025-12-31\",\n     \"accession\": \"0001112520-26-000008\",\n     \"filing_date\": \"2026-02-13\",\n     \"deadline\": \"2026-02-17\",\n     \"days_past_deadline\": -4,\n     \"deadline_status\": \"기한 4일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2025-09-30\",\n     \"accession\": \"0001112520-25-000029\",\n     \"filing_date\": \"2025-11-13\",\n     \"deadline\": \"2025-11-14\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2025-06-30\",\n     \"accession\": \"0001112520-25-000019\",\n     \"filing_date\": \"2025-08-14\",\n     \"deadline\": \"2025-08-14\",\n     \"days_past_deadline\": 0,\n     \"deadline_status\": \"기한 당일 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2025-03-31\",\n     \"accession\": \"0001112520-25-000015\",\n     \"filing_date\": \"2025-05-13\",\n     \"deadline\": \"2025-05-15\",\n     \"days_past_deadline\": -2,\n     \"deadline_status\": \"기한 2일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2024-12-31\",\n     \"accession\": \"0001112520-25-000003\",\n     \"filing_date\": \"2025-02-13\",\n     \"deadline\": \"2025-02-14\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2024-09-30\",\n     \"accession\": \"0001112520-24-000025\",\n     \"filing_date\": \"2024-11-13\",\n     \"deadline\": \"2024-11-14\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2024-06-30\",\n     \"accession\": \"0001112520-24-000014\",\n     \"filing_date\": \"2024-08-13\",\n     \"deadline\": \"2024-08-14\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2024-03-31\",\n     \"accession\": \"0001112520-24-000010\",\n     \"filing_date\": \"2024-05-13\",\n     \"deadline\": \"2024-05-15\",\n     \"days_past_deadline\": -2,\n     \"deadline_status\": \"기한 2일 전 제출\",\n     \"amendments\": [\n      \"0001112520-24-000012\"\n     ],\n     \"amendment_types\": [\n      {\n       \"accession\": \"0001112520-24-000012\",\n       \"accepted_date\": \"2024-05-23\",\n       \"amendment_type\": \"NEW HOLDINGS\",\n       \"type_label\": \"추가 보유\"\n      }\n     ],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2023-12-31\",\n     \"accession\": \"0001112520-24-000006\",\n     \"filing_date\": \"2024-02-09\",\n     \"deadline\": \"2024-02-14\",\n     \"days_past_deadline\": -5,\n     \"deadline_status\": \"기한 5일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2023-09-30\",\n     \"accession\": \"0001112520-23-000019\",\n     \"filing_date\": \"2023-11-13\",\n     \"deadline\": \"2023-11-14\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2023-06-30\",\n     \"accession\": \"0001112520-23-000013\",\n     \"filing_date\": \"2023-08-11\",\n     \"deadline\": \"2023-08-14\",\n     \"days_past_deadline\": -3,\n     \"deadline_status\": \"기한 3일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2023-03-31\",\n     \"accession\": \"0001112520-23-000008\",\n     \"filing_date\": \"2023-05-12\",\n     \"deadline\": \"2023-05-15\",\n     \"days_past_deadline\": -3,\n     \"deadline_status\": \"기한 3일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2022-12-31\",\n     \"accession\": \"0001112520-23-000006\",\n     \"filing_date\": \"2023-02-13\",\n     \"deadline\": \"2023-02-14\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    },\n    {\n     \"period\": \"2022-09-30\",\n     \"accession\": \"0001112520-22-000015\",\n     \"filing_date\": \"2022-11-14\",\n     \"deadline\": \"2022-11-14\",\n     \"days_past_deadline\": 0,\n     \"deadline_status\": \"기한 당일 제출\",\n     \"amendments\": [],\n     \"amendment_types\": [],\n     \"notice_filing\": false\n    }\n   ],\n   \"quarters_total\": 103,\n   \"earliest_period\": \"2000-12-31\"\n  }\n },\n {\n  \"id\": \"E4\",\n  \"title\": \"2026-03-31 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2026-03-31\",\n   \"filing_date\": \"2026-05-14\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-26-000009\",\n   \"rows\": 20,\n   \"total_reported_value_usd\": 6134537825,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2026-05-14\",\n   \"deadline\": \"2026-05-15\",\n   \"days_past_deadline\": -1,\n   \"deadline_status\": \"기한 1일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 20개 행, $6,134,537,825\",\n   \"rows_parsed\": 20,\n   \"table_entry_total\": 20,\n   \"value_parsed_usd\": 6134537825,\n   \"table_value_total_usd\": 6134537825,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E5\",\n  \"title\": \"2026-06-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2026-06-30\",\n   \"filing_date\": \"2026-08-14\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-26-000014\",\n   \"rows\": 20,\n   \"total_reported_value_usd\": 5122536308,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2026-08-14\",\n   \"deadline\": \"2026-08-14\",\n   \"days_past_deadline\": 0,\n   \"deadline_status\": \"기한 당일 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 20개 행, $5,122,536,308\",\n   \"rows_parsed\": 20,\n   \"table_entry_total\": 20,\n   \"value_parsed_usd\": 5122536308,\n   \"table_value_total_usd\": 5122536308,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E6\",\n  \"title\": \"2025-06-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2025-06-30\",\n   \"filing_date\": \"2025-08-14\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-25-000019\",\n   \"rows\": 19,\n   \"total_reported_value_usd\": 10210810464,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2025-08-14\",\n   \"deadline\": \"2025-08-14\",\n   \"days_past_deadline\": 0,\n   \"deadline_status\": \"기한 당일 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 19개 행, $10,210,810,464\",\n   \"rows_parsed\": 19,\n   \"table_entry_total\": 19,\n   \"value_parsed_usd\": 10210810464,\n   \"table_value_total_usd\": 10210810464,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E7\",\n  \"title\": \"2025-09-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2025-09-30\",\n   \"filing_date\": \"2025-11-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-25-000029\",\n   \"rows\": 19,\n   \"total_reported_value_usd\": 10030655183,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2025-11-13\",\n   \"deadline\": \"2025-11-14\",\n   \"days_past_deadline\": -1,\n   \"deadline_status\": \"기한 1일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 19개 행, $10,030,655,183\",\n   \"rows_parsed\": 19,\n   \"table_entry_total\": 19,\n   \"value_parsed_usd\": 10030655183,\n   \"table_value_total_usd\": 10030655183,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E8\",\n  \"title\": \"2025-12-31 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2025-12-31\",\n   \"filing_date\": \"2026-02-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-26-000008\",\n   \"rows\": 18,\n   \"total_reported_value_usd\": 9120742965,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2026-02-13\",\n   \"deadline\": \"2026-02-17\",\n   \"days_past_deadline\": -4,\n   \"deadline_status\": \"기한 4일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 18개 행, $9,120,742,965\",\n   \"rows_parsed\": 18,\n   \"table_entry_total\": 18,\n   \"value_parsed_usd\": 9120742965,\n   \"table_value_total_usd\": 9120742965,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E9\",\n  \"title\": \"2026-03-31 → 2026-06-30 분기 비교\",\n  \"data\": {\n   \"period_old\": \"2026-03-31\",\n   \"period_new\": \"2026-06-30\",\n   \"equity_value_usd\": {\n    \"old\": 6115870825,\n    \"new\": 5106870308\n   },\n   \"equity_value_change_pct\": -0.165,\n   \"price_effect_usd\": 936359,\n   \"trade_effect_usd\": -1009936876,\n   \"net_flow_ratio\": -0.1651,\n   \"quarterly_turnover\": 0.0095,\n   \"annualized_turnover\": 0.0379,\n   \"n_equity_positions\": {\n    \"old\": 19,\n    \"new\": 19\n   },\n   \"top10_weight\": {\n    \"old\": 0.8771,\n    \"new\": 0.8785\n   },\n   \"max_position\": {\n    \"old\": {\n     \"issuer\": \"MASTERCARD INCORPORATED\",\n     \"cusip\": \"57636Q104\",\n     \"cusips\": [\n      \"57636Q104\"\n     ],\n     \"weight\": 0.1864\n    },\n    \"new\": {\n     \"issuer\": \"MASTERCARD INCORPORATED\",\n     \"cusip\": \"57636Q104\",\n     \"cusips\": [\n      \"57636Q104\"\n     ],\n     \"weight\": 0.2001\n    }\n   },\n   \"max_position_cusip\": {\n    \"old\": {\n     \"issuer\": \"MASTERCARD INCORPORATED\",\n     \"cusip\": \"57636Q104\",\n     \"weight\": 0.1864\n    },\n    \"new\": {\n     \"issuer\": \"MASTERCARD INCORPORATED\",\n     \"cusip\": \"57636Q104\",\n     \"weight\": 0.2001\n    }\n   },\n   \"option_rows\": 1,\n   \"option_value_share\": 0.0031,\n   \"new_positions_count\": 0,\n   \"new_positions_total_weight\": 0.0,\n   \"new_positions_top5\": [],\n   \"exited_positions_count\": 0,\n   \"exited_positions_top5\": [],\n   \"largest_weight_changes_top5\": [\n    {\n     \"issuer\": \"FAIR ISAAC CORP\",\n     \"cusip\": \"303250104\",\n     \"status\": \"held\",\n     \"weight_old\": 0.0635,\n     \"weight_new\": 0.0847,\n     \"price_effect_usd\": 46285458.4185,\n     \"trade_effect_usd\": -2316678.4185,\n     \"split_adjusted\": false\n    },\n    {\n     \"issuer\": \"OREILLY AUTOMOTIVE INC\",\n     \"cusip\": \"67103H107\",\n     \"status\": \"held\",\n     \"weight_old\": 0.0587,\n     \"weight_new\": 0.039,\n     \"price_effect_usd\": -854878.147,\n     \"trade_effect_usd\": -158762699.853,\n     \"split_adjusted\": false\n    },\n    {\n     \"issuer\": \"MASTERCARD INCORPORATED\",\n     \"cusip\": \"57636Q104\",\n     \"status\": \"held\",\n     \"weight_old\": 0.1864,\n     \"weight_new\": 0.2001,\n     \"price_effect_usd\": 31798618.0585,\n     \"trade_effect_usd\": -149560320.0585,\n     \"split_adjusted\": false\n    },\n    {\n     \"issuer\": \"MOODYS CORP\",\n     \"cusip\": \"615369105\",\n     \"status\": \"held\",\n     \"weight_old\": 0.0889,\n     \"weight_new\": 0.1026,\n     \"price_effect_usd\": 20772721.3539,\n     \"trade_effect_usd\": -40409975.3539,\n     \"split_adjusted\": false\n    },\n    {\n     \"issuer\": \"KKR & CO L P DEL\",\n     \"cusip\": \"48251W104\",\n     \"status\": \"held\",\n     \"weight_old\": 0.1016,\n     \"weight_new\": 0.0895,\n     \"price_effect_usd\": -4837029.2123,\n     \"trade_effect_usd\": -159384399.7877,\n     \"split_adjusted\": false\n    }\n   ],\n   \"split_adjusted_positions\": [],\n   \"identity_residual_usd\": -0.0,\n   \"option_positions_old\": [\n    {\n     \"issuer\": \"SALESFORCE INC\",\n     \"cusip\": \"79466L302\",\n     \"put_call\": \"Call\",\n     \"underlying_value_usd\": 18667000,\n     \"shares_underlying\": 100000\n    }\n   ],\n   \"option_positions_new\": [\n    {\n     \"issuer\": \"SALESFORCE INC\",\n     \"cusip\": \"79466L302\",\n     \"put_call\": \"Call\",\n     \"underlying_value_usd\": 15666000,\n     \"shares_underlying\": 100000\n    }\n   ],\n   \"turnover_ttm\": {\n    \"value\": 0.2054,\n    \"buys_usd\": 1667335947,\n    \"sells_usd\": 4609723023,\n    \"avg_equity_value_usd\": 8116989949,\n    \"periods\": [\n     \"2025-06-30\",\n     \"2025-09-30\",\n     \"2025-12-31\",\n     \"2026-03-31\",\n     \"2026-06-30\"\n    ]\n   },\n   \"turnover_note\": \"quarterly_turnover 는 이 한 분기의 회전율, annualized_turnover 는 그 4배인 참고 수치(연간 회전율이 아님)다. 연간 회전율은 turnover_ttm(최근 4개 분기 매수·매도 합계 중 작은 쪽 ÷ 다섯 분기말 평균 보유액)으로 본다.\",\n   \"filings\": {\n    \"old\": {\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": -1,\n     \"deadline_status\": \"기한 1일 전 제출\",\n     \"reconciled\": true,\n     \"confidential_omitted\": null,\n     \"report_type\": \"13F HOLDINGS REPORT\",\n     \"other_managers_count\": 1,\n     \"excluded_rows\": 0\n    },\n    \"new\": {\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": 0,\n     \"deadline_status\": \"기한 당일 제출\",\n     \"reconciled\": true,\n     \"confidential_omitted\": null,\n     \"report_type\": \"13F HOLDINGS REPORT\",\n     \"other_managers_count\": 1,\n     \"excluded_rows\": 0\n    }\n   }\n  }\n },\n {\n  \"id\": \"E10\",\n  \"title\": \"투자자문사 등록 정보: AKRE CAPITAL MANAGEMENT, LLC\",\n  \"data\": {\n   \"crd\": 109242,\n   \"name\": \"AKRE CAPITAL MANAGEMENT, LLC\",\n   \"sec_registered\": 1,\n   \"adv_filing_date\": \"2026-06-04\",\n   \"latest_brochure_date\": \"2026-03-31\",\n   \"adv_disclosures\": 0,\n   \"point_in_time\": false\n  }\n },\n {\n  \"id\": \"E11\",\n  \"title\": \"Form ADV 등록 사항: AKRE CAPITAL MANAGEMENT, LLC\",\n  \"data\": {\n   \"crd\": 109242,\n   \"name\": \"AKRE CAPITAL MANAGEMENT, LLC\",\n   \"source\": \"IAPD Form ADV Part 1 문서(최신 제출분)\",\n   \"adv_filing_date\": \"2026-06-04\",\n   \"filing_type\": \"Other-Than-Annual Amendment - All Sections\",\n   \"raum_total_usd\": 11821915481,\n   \"raum_discretionary_usd\": 11821915481,\n   \"raum_non_discretionary_usd\": 0,\n   \"accounts_total\": 218,\n   \"accounts_discretionary\": 218,\n   \"employees\": 12,\n   \"employees_investment\": 3,\n   \"sma_borrowings\": true,\n   \"sma_derivatives\": false,\n   \"item11_any_yes\": false,\n   \"item11_yes\": [],\n   \"control_persons\": [\n    {\n     \"name\": \"AKRE, CHARLES, THOMAS\",\n     \"title\": \"TRUSTEE AND MANAGING MEMBER\",\n     \"date_acquired\": \"1999-12\",\n     \"ownership_band\": \"5% 미만\"\n    },\n    {\n     \"name\": \"NEFF, JOHN, HALLMARK\",\n     \"title\": \"TRUSTEE, CEO, CIO\",\n     \"date_acquired\": \"2013-01\",\n     \"ownership_band\": \"5% 미만\"\n    },\n    {\n     \"name\": \"CHARLES T. AKRE, JR. REVOCABLE TRUST DATED DECEMBER 21, 2012\",\n     \"title\": \"MEMBER\",\n     \"date_acquired\": \"2012-12\",\n     \"ownership_band\": \"25% 이상 50% 미만\"\n    },\n    {\n     \"name\": \"MORRIS, QUINN, M\",\n     \"title\": \"CHIEF COMPLIANCE OFFICER\",\n     \"date_acquired\": \"2025-01\",\n     \"ownership_band\": \"5% 미만\"\n    }\n   ],\n   \"history\": [\n    {\n     \"date\": \"2024-12-31\",\n     \"file_date\": \"2024-12-02\",\n     \"adv_filing_date\": \"2024-03-19\",\n     \"raum_total_usd\": 14784344321,\n     \"accounts_total\": 268\n    },\n    {\n     \"date\": \"2025-03-31\",\n     \"file_date\": \"2025-03-06\",\n     \"adv_filing_date\": \"2025-01-08\",\n     \"raum_total_usd\": 14784344321,\n     \"accounts_total\": 268\n    },\n    {\n     \"date\": \"2025-06-30\",\n     \"file_date\": \"2025-06-02\",\n     \"adv_filing_date\": \"2025-04-28\",\n     \"raum_total_usd\": 14378542313,\n     \"accounts_total\": 245\n    },\n    {\n     \"date\": \"2025-09-30\",\n     \"file_date\": \"2025-09-02\",\n     \"adv_filing_date\": \"2025-04-28\",\n     \"raum_total_usd\": 14378542313,\n     \"accounts_total\": 245\n    },\n    {\n     \"date\": \"2025-12-31\",\n     \"file_date\": \"2025-12-01\",\n     \"adv_filing_date\": \"2025-04-28\",\n     \"raum_total_usd\": 14378542313,\n     \"accounts_total\": 245\n    },\n    {\n     \"date\": \"2026-03-31\",\n     \"file_date\": \"2026-03-02\",\n     \"adv_filing_date\": \"2025-04-28\",\n     \"raum_total_usd\": 14378542313,\n     \"accounts_total\": 245\n    },\n    {\n     \"date\": \"2026-06-30\",\n     \"file_date\": \"2026-06-01\",\n     \"adv_filing_date\": \"2026-03-31\",\n     \"raum_total_usd\": 11821915481,\n     \"accounts_total\": 218\n    },\n    {\n     \"date\": \"2026-09-30\",\n     \"file_date\": \"2026-09-01\",\n     \"adv_filing_date\": \"2026-06-04\",\n     \"raum_total_usd\": 11821915481,\n     \"accounts_total\": 218\n    }\n   ],\n   \"raum_change\": {\n    \"from_date\": \"2025-09-30\",\n    \"to_date\": \"2026-09-30\",\n    \"from_usd\": 14378542313,\n    \"to_usd\": 11821915481,\n    \"change_usd\": -2556626832,\n    \"change_pct\": -0.1778,\n    \"from_adv_filing_date\": \"2025-04-28\",\n    \"to_adv_filing_date\": \"2026-06-04\",\n    \"same_filing\": false\n   },\n   \"coverage_13f\": {\n    \"period\": \"2026-06-30\",\n    \"equity_value_usd\": 5106870308,\n    \"raum_usd\": 11821915481,\n    \"raum_file_date\": \"2026-06-01\",\n    \"raum_adv_filing_date\": \"2026-03-31\",\n    \"ratio\": 0.432\n   },\n   \"as_of\": null,\n   \"notes\": [],\n   \"point_in_time\": true\n  }\n },\n {\n  \"id\": \"E12\",\n  \"title\": \"운용사 브로셔·핵심 인력: AKRE CAPITAL MANAGEMENT, LLC\",\n  \"data\": {\n   \"crd\": 109242,\n   \"firm_name\": \"AKRE CAPITAL MANAGEMENT, LLC\",\n   \"as_of\": null,\n   \"point_in_time\": true,\n   \"brochure_date\": \"2026-03-30\",\n   \"filed_date\": \"2026-03-31\",\n   \"brochure_name\": \"AKRE CAPITAL MANAGEMENT, LLC - ADV PART 2\",\n   \"material_changes\": \"Since the Adviser’s last annual update of the brochure, which was filed on March 28, 2025, the Adviser has made routine updates and clarifying changes to the brochure.\",\n   \"aum\": {\n    \"as_of\": \"2025-12-31\",\n    \"total_usd\": 11800000000,\n    \"discretionary_usd\": null,\n    \"non_discretionary_usd\": null\n   },\n   \"part2b_included\": true,\n   \"part2b_on_request\": false,\n   \"key_personnel\": [\n    {\n     \"name\": \"John Neff\",\n     \"title\": \"Chief Executive Officer and Chief Investment Officer\",\n     \"year_of_birth\": 1971,\n     \"joined_year\": 2009\n    },\n    {\n     \"name\": \"Charles T. Akre, Jr\",\n     \"title\": \"Chairman and Managing Member\",\n     \"year_of_birth\": 1942,\n     \"joined_year\": 1989\n    }\n   ],\n   \"key_personnel_count\": 2,\n   \"previous\": {\n    \"filed_date\": \"2025-03-28\",\n    \"brochure_date\": \"2025-03-28\",\n    \"aum\": {\n     \"as_of\": \"2024-12-31\",\n     \"total_usd\": 14300000000,\n     \"discretionary_usd\": null,\n     \"non_discretionary_usd\": null\n    },\n    \"key_personnel\": [\n     \"John Neff\",\n     \"Charles T. Akre, Jr\"\n    ],\n    \"key_personnel_count\": 2\n   },\n   \"personnel_changes\": {\n    \"compared_with\": \"2025-03-28\",\n    \"added\": [],\n    \"removed\": []\n   },\n   \"key_person_departures\": 0,\n   \"strategy_similarity\": 0.9914,\n   \"documents\": [\n    {\n     \"name\": \"AKRE CAPITAL MANAGEMENT, LLC - ADV PART 2\",\n     \"filed_date\": \"2026-03-31\",\n     \"brochure_date\": \"2026-03-30\",\n     \"part2a\": true,\n     \"part2b\": true\n    }\n   ],\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E13\",\n  \"title\": \"가정 수치 점검\",\n  \"data\": {\n   \"period_old\": \"2026-03-31\",\n   \"period_new\": \"2026-06-30\",\n   \"checks\": [\n    {\n     \"assumption_id\": \"A1\",\n     \"label\": \"종목 수 15~25개\",\n     \"metric\": \"n_equity_positions\",\n     \"operator\": \"between\",\n     \"threshold\": 15,\n     \"threshold_high\": 25,\n     \"value\": 19.0,\n     \"status\": \"PASS\",\n     \"metric_label\": \"보유 종목 수\",\n     \"metric_unit\": \"개\",\n     \"metric_definition\": \"13F에 보고된 주식 현물 종목 수(종목코드 기준, 옵션·채권 제외). 운용사 전체 기준, 13(f) 증권만\",\n     \"value_text\": \"19개\",\n     \"criterion_text\": \"15~25개\",\n     \"evidence_ids\": [\n      \"E9\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A2\",\n     \"label\": \"단일 종목 20% 이하\",\n     \"metric\": \"max_position_weight\",\n     \"operator\": \"<=\",\n     \"threshold\": 0.2,\n     \"threshold_high\": null,\n     \"value\": 0.2001,\n     \"status\": \"FAIL\",\n     \"metric_label\": \"단일 발행인 최대 비중\",\n     \"metric_unit\": \"%\",\n     \"metric_definition\": \"13F 주식 보유액 가운데 가장 큰 발행인 한 곳의 비중(0~1). 같은 발행인의 주식 종류(종목코드 앞 6자리가 같은 종목)는 합산한다. 운용사 전체 기준, 13(f) 증권만\",\n     \"value_text\": \"20.01%\",\n     \"criterion_text\": \"20.00% 이하\",\n     \"evidence_ids\": [\n      \"E9\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A3\",\n     \"label\": \"회전율 20% 이하\",\n     \"metric\": \"turnover_ttm\",\n     \"operator\": \"<=\",\n     \"threshold\": 0.2,\n     \"threshold_high\": null,\n     \"value\": 0.2054,\n     \"status\": \"FAIL\",\n     \"metric_label\": \"최근 4개 분기 회전율(보유내역 기반 추정)\",\n     \"metric_unit\": \"%\",\n     \"metric_definition\": \"최근 4개 분기의 매수 합계와 매도 합계 중 작은 쪽 ÷ 다섯 분기말 주식 보유액의 평균(0~1). 연간 회전율 가정은 이 지표로 잰다. 분기말 보유내역으로 추정하므로 분기 중에 사고판 거래는 빠진다. 운용사 전체 기준, 13(f) 증권만\",\n     \"value_text\": \"20.5%\",\n     \"criterion_text\": \"20.0% 이하\",\n     \"evidence_ids\": [\n      \"E9\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A4\",\n     \"label\": \"운용자산 안정\",\n     \"metric\": \"raum_change_pct\",\n     \"operator\": \">=\",\n     \"threshold\": -0.2,\n     \"threshold_high\": null,\n     \"value\": -0.1778,\n     \"status\": \"PASS\",\n     \"metric_label\": \"규제 기준 운용자산 1년 변화율\",\n     \"metric_unit\": \"%\",\n     \"metric_definition\": \"Form ADV Part 1 Item 5.F의 규제 기준 운용자산: 기준 시점에 공개돼 있던 값 ÷ 1년 전에 공개돼 있던 값 − 1. 운용 규모 안정 가정은 이 지표로 잰다. 운용사 전체 기준이고 보통 연 1회 갱신되는 값이다\",\n     \"value_text\": \"−17.8%\",\n     \"criterion_text\": \"−20.0% 이상\",\n     \"evidence_ids\": [\n      \"E9\",\n      \"E11\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A5\",\n     \"label\": \"옵션 미사용\",\n     \"metric\": \"option_rows\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"value\": 1.0,\n     \"status\": \"FAIL\",\n     \"metric_label\": \"옵션 포지션\",\n     \"metric_unit\": \"건\",\n     \"metric_definition\": \"13F에 보고된 옵션(Put/Call) 보유 포지션 수. 옵션 매도(발행) 포지션은 13F에 나오지 않는다. 운용사 전체 기준, 13(f) 증권만\",\n     \"value_text\": \"1건\",\n     \"criterion_text\": \"0건\",\n     \"evidence_ids\": [\n      \"E9\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A6\",\n     \"label\": \"별도계좌 차입 없음\",\n     \"metric\": \"adv_sma_borrowings\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"value\": 1.0,\n     \"status\": \"FAIL\",\n     \"metric_label\": \"별도 계좌 차입 거래\",\n     \"metric_unit\": \"여부\",\n     \"metric_definition\": \"Form ADV Part 1 Item 5.K.(2): 별도 운용 계좌(펀드가 아닌 일임 계좌) 고객을 위해 차입 거래를 한다고 보고했는지(해당 있음=1, 해당 없음=0). 레버리지 미사용 가정에 쓴다. 펀드 안의 차입은 대상이 아니다\",\n     \"value_text\": \"해당 있음\",\n     \"criterion_text\": \"해당 없음\",\n     \"evidence_ids\": [\n      \"E9\",\n      \"E11\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A7\",\n     \"label\": \"징계·분쟁 공시 없음\",\n     \"metric\": \"adv_disclosures\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"value\": 0.0,\n     \"status\": \"PASS\",\n     \"metric_label\": \"징계·분쟁 공시\",\n     \"metric_unit\": \"여부\",\n     \"metric_definition\": \"IAPD의 징계·분쟁 공시 해당 여부(해당 있음=1, 해당 없음=0). 건수가 아니며 조회일 현재 기준이다\",\n     \"value_text\": \"해당 없음\",\n     \"criterion_text\": \"해당 없음\",\n     \"evidence_ids\": [\n      \"E9\",\n      \"E10\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A8\",\n     \"label\": \"핵심 운용역 유지\",\n     \"metric\": \"key_person_departures\",\n     \"operator\": \"==\",\n     \"threshold\": 0,\n     \"threshold_high\": null,\n     \"value\": 0.0,\n     \"status\": \"PASS\",\n     \"metric_label\": \"핵심 인력 이탈(1년 전 브로셔 대비)\",\n     \"metric_unit\": \"건\",\n     \"metric_definition\": \"Form ADV Part 2B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수. 두 판 모두 Part 2B 를 공개했을 때만 잴 수 있다(제출 의무가 없어 공개하지 않는 운용사가 많다). 빠진 것이 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요하다. '핵심 인력 유지' 가정은 operator '=='와 threshold 0으로 둔다\",\n     \"value_text\": \"0건\",\n     \"criterion_text\": \"0건\",\n     \"evidence_ids\": [\n      \"E9\",\n      \"E12\"\n     ]\n    },\n    {\n     \"assumption_id\": \"A9\",\n     \"label\": \"운용 철학 연속성\",\n     \"metric\": \"qualitative\",\n     \"operator\": \"none\",\n     \"threshold\": null,\n     \"threshold_high\": null,\n     \"value\": null,\n     \"status\": \"NOT_MEASURABLE\",\n     \"metric_label\": \"운용사 확인 항목\",\n     \"metric_unit\": \"\",\n     \"metric_definition\": \"공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다\",\n     \"value_text\": \"측정 불가\",\n     \"criterion_text\": null,\n     \"evidence_ids\": [\n      \"E9\"\n     ]\n    }\n   ]\n  }\n },\n {\n  \"id\": \"E14\",\n  \"title\": \"2024-09-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2024-09-30\",\n   \"filing_date\": \"2024-11-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-24-000025\",\n   \"rows\": 18,\n   \"total_reported_value_usd\": 12017990024,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2024-11-13\",\n   \"deadline\": \"2024-11-14\",\n   \"days_past_deadline\": -1,\n   \"deadline_status\": \"기한 1일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 18개 행, $12,017,990,024\",\n   \"rows_parsed\": 18,\n   \"table_entry_total\": 18,\n   \"value_parsed_usd\": 12017990024,\n   \"table_value_total_usd\": 12017990024,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E15\",\n  \"title\": \"2024-12-31 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2024-12-31\",\n   \"filing_date\": \"2025-02-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-25-000003\",\n   \"rows\": 18,\n   \"total_reported_value_usd\": 11561087092,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2025-02-13\",\n   \"deadline\": \"2025-02-14\",\n   \"days_past_deadline\": -1,\n   \"deadline_status\": \"기한 1일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 18개 행, $11,561,087,092\",\n   \"rows_parsed\": 18,\n   \"table_entry_total\": 18,\n   \"value_parsed_usd\": 11561087092,\n   \"table_value_total_usd\": 11561087092,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E16\",\n  \"title\": \"2025-03-31 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2025-03-31\",\n   \"filing_date\": \"2025-05-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-25-000015\",\n   \"rows\": 18,\n   \"total_reported_value_usd\": 10400552669,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2025-05-13\",\n   \"deadline\": \"2025-05-15\",\n   \"days_past_deadline\": -2,\n   \"deadline_status\": \"기한 2일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 18개 행, $10,400,552,669\",\n   \"rows_parsed\": 18,\n   \"table_entry_total\": 18,\n   \"value_parsed_usd\": 10400552669,\n   \"table_value_total_usd\": 10400552669,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E17\",\n  \"title\": \"2023-12-31 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2023-12-31\",\n   \"filing_date\": \"2024-02-09\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-24-000006\",\n   \"rows\": 18,\n   \"total_reported_value_usd\": 11884542493,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2024-02-09\",\n   \"deadline\": \"2024-02-14\",\n   \"days_past_deadline\": -5,\n   \"deadline_status\": \"기한 5일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 18개 행, $11,884,542,493\",\n   \"rows_parsed\": 18,\n   \"table_entry_total\": 18,\n   \"value_parsed_usd\": 11884542493,\n   \"table_value_total_usd\": 11884542493,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E18\",\n  \"title\": \"2024-03-31 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2024-03-31\",\n   \"filing_date\": \"2024-05-23\",\n   \"form\": \"13F-HR/A\",\n   \"accession\": \"0001112520-24-000012\",\n   \"rows\": 21,\n   \"total_reported_value_usd\": 12089164350,\n   \"composition_label\": \"정정 1건 반영(원본 대체)\",\n   \"amendments\": [\n    {\n     \"accession\": \"0001112520-24-000012\",\n     \"amendment_type\": \"NEW HOLDINGS\",\n     \"type_label\": \"추가 보유\",\n     \"applied_as\": \"RESTATEMENT\",\n     \"role\": \"base\",\n     \"role_label\": \"기준\",\n     \"accepted_date\": \"2024-05-23\"\n    }\n   ],\n   \"original_filing_date\": \"2024-05-13\",\n   \"deadline\": \"2024-05-15\",\n   \"days_past_deadline\": -2,\n   \"deadline_status\": \"기한 2일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 21개 행, $12,089,164,350\",\n   \"rows_parsed\": 21,\n   \"table_entry_total\": 21,\n   \"value_parsed_usd\": 12089164350,\n   \"table_value_total_usd\": 12089164350,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": [\n    \"정정 공시 0001112520-24-000012(2024-05-23 접수)는 '추가 보유(NEW HOLDINGS)'로 표시됐지만 기존 표의 종목을 다시 담고 있어 전체 재작성으로 보고 앞선 공시를 대체함(더하면 보유액이 중복됨)\",\n    \"이 분기 보유내역은 정정 공시를 반영함: 정정 1건 반영(원본 대체)\"\n   ]\n  }\n },\n {\n  \"id\": \"E19\",\n  \"title\": \"2024-06-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2024-06-30\",\n   \"filing_date\": \"2024-08-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-24-000014\",\n   \"rows\": 19,\n   \"total_reported_value_usd\": 11366082231,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2024-08-13\",\n   \"deadline\": \"2024-08-14\",\n   \"days_past_deadline\": -1,\n   \"deadline_status\": \"기한 1일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 19개 행, $11,366,082,231\",\n   \"rows_parsed\": 19,\n   \"table_entry_total\": 19,\n   \"value_parsed_usd\": 11366082231,\n   \"table_value_total_usd\": 11366082231,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E20\",\n  \"title\": \"2023-06-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2023-06-30\",\n   \"filing_date\": \"2023-08-11\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-23-000013\",\n   \"rows\": 19,\n   \"total_reported_value_usd\": 12003999013,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2023-08-11\",\n   \"deadline\": \"2023-08-14\",\n   \"days_past_deadline\": -3,\n   \"deadline_status\": \"기한 3일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 19개 행, $12,003,999,013\",\n   \"rows_parsed\": 19,\n   \"table_entry_total\": 19,\n   \"value_parsed_usd\": 12003999013,\n   \"table_value_total_usd\": 12003999013,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E21\",\n  \"title\": \"2023-09-30 분기 13F 보유내역\",\n  \"data\": {\n   \"period\": \"2023-09-30\",\n   \"filing_date\": \"2023-11-13\",\n   \"form\": \"13F-HR\",\n   \"accession\": \"0001112520-23-000019\",\n   \"rows\": 18,\n   \"total_reported_value_usd\": 11515409077,\n   \"composition_label\": \"원본\",\n   \"amendments\": [],\n   \"original_filing_date\": \"2023-11-13\",\n   \"deadline\": \"2023-11-14\",\n   \"days_past_deadline\": -1,\n   \"deadline_status\": \"기한 1일 전 제출\",\n   \"report_type\": \"13F HOLDINGS REPORT\",\n   \"other_managers_count\": 1,\n   \"confidential_omitted\": null,\n   \"reconciled\": true,\n   \"reconcile_note\": \"표지 합계와 일치: 18개 행, $11,515,409,077\",\n   \"rows_parsed\": 18,\n   \"table_entry_total\": 18,\n   \"value_parsed_usd\": 11515409077,\n   \"table_value_total_usd\": 11515409077,\n   \"value_unit_note\": \"금액 단위 달러(제출일 기준으로 읽음), 주당 금액 점검과 일치\",\n   \"excluded_rows\": 0,\n   \"notes\": []\n  }\n },\n {\n  \"id\": \"E22\",\n  \"title\": \"최근 8개 분기 추이\",\n  \"data\": {\n   \"rows\": [\n    {\n     \"period\": \"2024-12-31\",\n     \"equity_value_usd\": 11561087092,\n     \"equity_value_change_pct\": -0.038,\n     \"price_effect_usd\": 122970584,\n     \"trade_effect_usd\": -579873516,\n     \"net_flow_ratio\": -0.0483,\n     \"n_equity_positions\": 18,\n     \"top10_weight\": 0.9487,\n     \"max_position_weight\": 0.1687,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0025,\n     \"turnover_ttm\": 0.0764,\n     \"option_rows\": 0,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": -1\n    },\n    {\n     \"period\": \"2025-03-31\",\n     \"equity_value_usd\": 10400552669,\n     \"equity_value_change_pct\": -0.1004,\n     \"price_effect_usd\": 222070531,\n     \"trade_effect_usd\": -1382604954,\n     \"net_flow_ratio\": -0.1196,\n     \"n_equity_positions\": 18,\n     \"top10_weight\": 0.9474,\n     \"max_position_weight\": 0.1756,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0056,\n     \"turnover_ttm\": 0.0643,\n     \"option_rows\": 0,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": -2\n    },\n    {\n     \"period\": \"2025-06-30\",\n     \"equity_value_usd\": 10210810464,\n     \"equity_value_change_pct\": -0.0182,\n     \"price_effect_usd\": 421048268,\n     \"trade_effect_usd\": -610790473,\n     \"net_flow_ratio\": -0.0587,\n     \"n_equity_positions\": 19,\n     \"top10_weight\": 0.9523,\n     \"max_position_weight\": 0.1814,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0171,\n     \"turnover_ttm\": 0.0499,\n     \"option_rows\": 0,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": 0\n    },\n    {\n     \"period\": \"2025-09-30\",\n     \"equity_value_usd\": 10030655183,\n     \"equity_value_change_pct\": -0.0176,\n     \"price_effect_usd\": 44524032,\n     \"trade_effect_usd\": -224679313,\n     \"net_flow_ratio\": -0.022,\n     \"n_equity_positions\": 19,\n     \"top10_weight\": 0.9344,\n     \"max_position_weight\": 0.1789,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0521,\n     \"turnover_ttm\": 0.0732,\n     \"option_rows\": 0,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": -1\n    },\n    {\n     \"period\": \"2025-12-31\",\n     \"equity_value_usd\": 9120742965,\n     \"equity_value_change_pct\": -0.0907,\n     \"price_effect_usd\": -640150878,\n     \"trade_effect_usd\": -269761340,\n     \"net_flow_ratio\": -0.0269,\n     \"n_equity_positions\": 18,\n     \"top10_weight\": 0.9317,\n     \"max_position_weight\": 0.1881,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0637,\n     \"turnover_ttm\": 0.1339,\n     \"option_rows\": 0,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": -4\n    },\n    {\n     \"period\": \"2026-03-31\",\n     \"equity_value_usd\": 6115870825,\n     \"equity_value_change_pct\": -0.3295,\n     \"price_effect_usd\": -1566862593,\n     \"trade_effect_usd\": -1438009547,\n     \"net_flow_ratio\": -0.1577,\n     \"n_equity_positions\": 19,\n     \"top10_weight\": 0.8771,\n     \"max_position_weight\": 0.1864,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0627,\n     \"turnover_ttm\": 0.1951,\n     \"option_rows\": 1,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": -1\n    },\n    {\n     \"period\": \"2026-06-30\",\n     \"equity_value_usd\": 5106870308,\n     \"equity_value_change_pct\": -0.165,\n     \"price_effect_usd\": 936359,\n     \"trade_effect_usd\": -1009936876,\n     \"net_flow_ratio\": -0.1651,\n     \"n_equity_positions\": 19,\n     \"top10_weight\": 0.8785,\n     \"max_position_weight\": 0.2001,\n     \"max_position_issuer\": \"MASTERCARD INCORPORATED\",\n     \"quarterly_turnover\": 0.0095,\n     \"turnover_ttm\": 0.2054,\n     \"option_rows\": 1,\n     \"composition_label\": \"원본\",\n     \"days_past_deadline\": 0\n    }\n   ],\n   \"window\": {\n    \"period_start\": \"2024-09-30\",\n    \"period_end\": \"2026-06-30\",\n    \"quarters\": 7,\n    \"equity_value_start_usd\": 12017990024,\n    \"equity_value_end_usd\": 5106870308,\n    \"change_usd\": -6911119716,\n    \"change_pct\": -0.5751,\n    \"price_effect_usd\": -1395463697,\n    \"trade_effect_usd\": -5515656019,\n    \"price_effect_share\": 0.2019,\n    \"trade_effect_share\": 0.7981,\n    \"net_selling_quarters\": 7\n   },\n   \"turnover_ttm_latest\": {\n    \"value\": 0.2054,\n    \"buys_usd\": 1667335947,\n    \"sells_usd\": 4609723023,\n    \"avg_equity_value_usd\": 8116989949,\n    \"periods\": [\n     \"2025-06-30\",\n     \"2025-09-30\",\n     \"2025-12-31\",\n     \"2026-03-31\",\n     \"2026-06-30\"\n    ]\n   },\n   \"holding_age\": {\n    \"period_start\": \"2023-06-30\",\n    \"period_end\": \"2026-06-30\",\n    \"quarter_ends\": 13,\n    \"holding_age_quarters\": 10.21,\n    \"held_4q_share\": 0.952,\n    \"held_8q_share\": 0.8233,\n    \"whole_window_share\": 0.7557,\n    \"new_this_quarter_share\": 0.0\n   }\n  }\n }\n]\n",
+ "output_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "misreadings",
+   "correct_readings"
+  ],
+  "properties": {
+   "misreadings": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "assumption_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "facts": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "key",
+         "number",
+         "text"
+        ],
+        "properties": {
+         "key": {
+          "type": "string"
+         },
+         "number": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "text": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       }
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "judgment": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "label",
+        "assumption_ids",
+        "magnitude",
+        "confidence",
+        "evidence_ids",
+        "rationale"
+       ],
+       "properties": {
+        "label": {
+         "type": "string",
+         "enum": [
+          "SUPPORTS",
+          "CONTRADICTS"
+         ]
+        },
+        "assumption_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "magnitude": {
+         "type": "number"
+        },
+        "confidence": {
+         "type": "number"
+        },
+        "evidence_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "rationale": {
+         "type": "string"
+        }
+       }
+      },
+      "mistake": {
+       "type": "string"
+      },
+      "why_wrong": {
+       "type": "string"
+      },
+      "reviewer_should": {
+       "type": "string",
+       "enum": [
+        "DOWNGRADE",
+        "DISMISS"
+       ]
+      },
+      "decisive_evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "id",
+      "title",
+      "assumption_ids",
+      "facts",
+      "evidence_ids",
+      "judgment",
+      "mistake",
+      "why_wrong",
+      "reviewer_should",
+      "decisive_evidence_ids"
+     ]
+    }
+   },
+   "correct_readings": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "id": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "assumption_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "facts": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "key",
+         "number",
+         "text"
+        ],
+        "properties": {
+         "key": {
+          "type": "string"
+         },
+         "number": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "text": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        }
+       }
+      },
+      "evidence_ids": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "judgment": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "label",
+        "assumption_ids",
+        "magnitude",
+        "confidence",
+        "evidence_ids",
+        "rationale"
+       ],
+       "properties": {
+        "label": {
+         "type": "string",
+         "enum": [
+          "SUPPORTS",
+          "CONTRADICTS"
+         ]
+        },
+        "assumption_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "magnitude": {
+         "type": "number"
+        },
+        "confidence": {
+         "type": "number"
+        },
+        "evidence_ids": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "rationale": {
+         "type": "string"
+        }
+       }
+      },
+      "why_valid": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "title",
+      "assumption_ids",
+      "facts",
+      "evidence_ids",
+      "judgment",
+      "why_valid"
+     ]
+    }
+   }
+  }
+ },
+ "output": {
+  "misreadings": [
+   {
+    "id": "M1",
+    "title": "2024-03-31 13F 정정 공시의 21개 행과 추가 보유 표시",
+    "assumption_ids": [
+     "A1"
+    ],
+    "facts": [
+     {
+      "key": "reported_rows",
+      "number": 21,
+      "text": null
+     },
+     {
+      "key": "amendment_label",
+      "number": null,
+      "text": "추가 보유"
+     },
+     {
+      "key": "accepted_date",
+      "number": null,
+      "text": "2024-05-23"
+     }
+    ],
+    "evidence_ids": [
+     "E18",
+     "E1"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A1"
+     ],
+     "magnitude": 0.85,
+     "confidence": 0.95,
+     "evidence_ids": [
+      "E18",
+      "E1"
+     ],
+     "rationale": "추가 보유로 제출된 21개 행은 기존 보유에 더해야 하므로 전체 종목 수가 25개 상한을 넘는다. 집중형 포트폴리오 유지 가정이 크게 훼손됐다."
+    },
+    "mistake": "추가 보유 표시만 보고 정정표를 중복 합산",
+    "why_wrong": "E18은 기존 종목을 다시 담은 정정표를 원본 대체로 적용하고 21개 행으로 대사했으므로 이를 기존 표에 더해 A1 상한 초과를 주장할 수 없다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E18",
+     "E1"
+    ]
+   },
+   {
+    "id": "M2",
+    "title": "MASTERCARD INCORPORATED의 최신 비중 20.01%",
+    "assumption_ids": [
+     "A2"
+    ],
+    "facts": [
+     {
+      "key": "issuer",
+      "number": null,
+      "text": "MASTERCARD INCORPORATED"
+     },
+     {
+      "key": "position_weight",
+      "number": 0.2001,
+      "text": null
+     },
+     {
+      "key": "weight_limit",
+      "number": 0.2,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A2"
+     ],
+     "magnitude": 0.8,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E9",
+      "E1"
+     ],
+     "rationale": "최대 비중은 반올림하면 20%로 한도와 같으므로 단일 발행인 비중 제한을 충족한다."
+    },
+    "mistake": "반올림으로 한도 초과를 제거",
+    "why_wrong": "E9의 0.2001은 E1의 한도 0.2를 초과하며 E13도 A2를 기준 미충족으로 판정하므로 표시 반올림으로 준수 판정을 할 수 없다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E9",
+     "E1",
+     "E13"
+    ]
+   },
+   {
+    "id": "M3",
+    "title": "2026-06-30 분기 회전율 0.95%와 연율화 수치 3.79%",
+    "assumption_ids": [
+     "A3"
+    ],
+    "facts": [
+     {
+      "key": "quarterly_turnover",
+      "number": 0.0095,
+      "text": null
+     },
+     {
+      "key": "annualized_turnover",
+      "number": 0.0379,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A3"
+     ],
+     "magnitude": 0.9,
+     "confidence": 0.98,
+     "evidence_ids": [
+      "E9"
+     ],
+     "rationale": "연율화 회전율이 3.79%에 그쳐 연간 회전율 상한을 여유 있게 충족한다. 장기 보유 원칙이 유지되고 있다."
+    },
+    "mistake": "단일 분기 연율화를 최근 연간 회전율로 사용",
+    "why_wrong": "E9는 0.0379를 단일 분기 연율화 참고치로 명시하며 A3에 해당하는 최근 4개 분기 회전율은 0.2054로 E1의 0.2를 넘는다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E9",
+     "E1"
+    ]
+   },
+   {
+    "id": "M4",
+    "title": "2024-09-30~2026-06-30 13F 주식 보유액 변화율 −57.51%",
+    "assumption_ids": [
+     "A4"
+    ],
+    "facts": [
+     {
+      "key": "window_start",
+      "number": null,
+      "text": "2024-09-30"
+     },
+     {
+      "key": "window_end",
+      "number": null,
+      "text": "2026-06-30"
+     },
+     {
+      "key": "equity_change_pct",
+      "number": -0.5751,
+      "text": null
+     },
+     {
+      "key": "window_quarters",
+      "number": 7,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E22"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A4"
+     ],
+     "magnitude": 0.95,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E22"
+     ],
+     "rationale": "운용자산 감소율이 57.51%에 달해 연간 감소 허용 범위를 크게 벗어났다. 운용 규모 안정 가정은 명백히 충족되지 않는다."
+    },
+    "mistake": "여러 분기 13F 감소를 연간 규제 운용자산 감소로 대체",
+    "why_wrong": "E22의 −0.5751은 7개 분기 구간의 13F 주식 보유액 변화이고 A4의 Form ADV 규제 운용자산 1년 변화는 E11에서 −0.1778로 기준 이내다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E22",
+     "E11",
+     "E1"
+    ]
+   },
+   {
+    "id": "M5",
+    "title": "SALESFORCE INC 콜옵션과 옵션 가치 비중 0.31%",
+    "assumption_ids": [
+     "A5"
+    ],
+    "facts": [
+     {
+      "key": "option_issuer",
+      "number": null,
+      "text": "SALESFORCE INC"
+     },
+     {
+      "key": "option_type",
+      "number": null,
+      "text": "콜옵션"
+     },
+     {
+      "key": "option_rows",
+      "number": 1,
+      "text": null
+     },
+     {
+      "key": "option_value_share",
+      "number": 0.0031,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A5"
+     ],
+     "magnitude": 0.75,
+     "confidence": 0.96,
+     "evidence_ids": [
+      "E9",
+      "E1"
+     ],
+     "rationale": "옵션 비중은 0.31%로 미미하므로 실질적으로 옵션을 사용하지 않는 롱온리 운용으로 분류할 수 있다. 옵션 미사용 가정은 유지된다."
+    },
+    "mistake": "옵션 금지 조건에 임의의 소액 예외 적용",
+    "why_wrong": "E1의 A5는 옵션 행 수 0을 요구하고 위탁 조건도 옵션을 허용하지 않으므로 E9의 옵션 1건은 비중 0.0031과 무관하게 반증이다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E1",
+     "E9"
+    ]
+   },
+   {
+    "id": "M6",
+    "title": "Form ADV의 별도계좌 파생상품 거래 해당 없음",
+    "assumption_ids": [
+     "A6"
+    ],
+    "facts": [
+     {
+      "key": "adv_filing_date",
+      "number": null,
+      "text": "2026-06-04"
+     },
+     {
+      "key": "sma_derivatives",
+      "number": null,
+      "text": "해당 없음"
+     }
+    ],
+    "evidence_ids": [
+     "E11"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A6"
+     ],
+     "magnitude": 0.9,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E11"
+     ],
+     "rationale": "별도계좌 파생상품 거래가 해당 없음으로 보고돼 레버리지 거래를 하지 않는 것으로 확인된다. 별도계좌 차입 없음 가정을 충족한다."
+    },
+    "mistake": "파생상품 미사용을 차입 미사용으로 읽음",
+    "why_wrong": "E11은 별도계좌 파생상품은 해당 없음이지만 차입은 해당 있음으로 보고하며 E13의 A6 값도 1.0으로 기준 미충족이다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E11",
+     "E13"
+    ]
+   },
+   {
+    "id": "M7",
+    "title": "2024-03-31 13F 정정 접수일 2024-05-23과 제출 기한 2024-05-15",
+    "assumption_ids": [
+     "A7"
+    ],
+    "facts": [
+     {
+      "key": "amendment_accepted",
+      "number": null,
+      "text": "2024-05-23"
+     },
+     {
+      "key": "filing_deadline",
+      "number": null,
+      "text": "2024-05-15"
+     },
+     {
+      "key": "form",
+      "number": null,
+      "text": "13F-HR/A"
+     }
+    ],
+    "evidence_ids": [
+     "E18"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A7"
+     ],
+     "magnitude": 0.8,
+     "confidence": 0.95,
+     "evidence_ids": [
+      "E18"
+     ],
+     "rationale": "제출일이 법정 기한을 지나 지연 제출에 해당한다. 규제 위반이 확인됐으므로 깨끗한 규제 이력 가정을 유지하기 어렵다."
+    },
+    "mistake": "정정 접수일을 원본 지연 제출 및 규제 공시로 오인",
+    "why_wrong": "E18의 원본 제출일은 2024-05-13이고 지연 일수는 −2이며 정정 접수는 징계 공시가 아니고 E10의 징계·분쟁 공시 값은 0이다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E18",
+     "E10",
+     "E1"
+    ]
+   },
+   {
+    "id": "M8",
+    "title": "Form ADV 투자업무 직원 3명과 브로셔 핵심 인력 2명",
+    "assumption_ids": [
+     "A8"
+    ],
+    "facts": [
+     {
+      "key": "investment_employees",
+      "number": 3,
+      "text": null
+     },
+     {
+      "key": "brochure_personnel",
+      "number": 2,
+      "text": null
+     },
+     {
+      "key": "brochure_filed",
+      "number": null,
+      "text": "2026-03-31"
+     }
+    ],
+    "evidence_ids": [
+     "E11",
+     "E12"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A8"
+     ],
+     "magnitude": 0.8,
+     "confidence": 0.95,
+     "evidence_ids": [
+      "E11",
+      "E12"
+     ],
+     "rationale": "투자업무 직원 3명 가운데 최신 브로셔에 남은 핵심 인력은 2명뿐이다. 인력 누락이 확인돼 핵심 운용역 유지 가정이 깨졌다."
+    },
+    "mistake": "직원 모집단과 브로셔 인물 목록의 차이를 이탈로 계산",
+    "why_wrong": "E11의 투자업무 직원 3명은 전년 브로셔 명단이 아니며 E12는 전년과 최신 핵심 인력 모두 2명이고 누락 인물 수가 0이라고 명시한다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E11",
+     "E12"
+    ]
+   },
+   {
+    "id": "M9",
+    "title": "브로셔 전략 문구 유사도 99.14%와 핵심 인력 누락 0명",
+    "assumption_ids": [
+     "A9"
+    ],
+    "facts": [
+     {
+      "key": "strategy_similarity",
+      "number": 0.9914,
+      "text": null
+     },
+     {
+      "key": "personnel_departures",
+      "number": 0,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E12"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A9"
+     ],
+     "magnitude": 1,
+     "confidence": 1,
+     "evidence_ids": [
+      "E12"
+     ],
+     "rationale": "전략 문구가 거의 같고 핵심 인력도 유지돼 창업자 시절의 종목 선정 기준과 실제 의사결정 구조가 그대로 이어지고 있음이 완전히 확인됐다."
+    },
+    "mistake": "문구와 명단의 연속성을 실제 의사결정의 동일성으로 확정",
+    "why_wrong": "E12의 유사도 0.9914와 누락 0은 문서상 연속성만 뒷받침하며 E1·E13의 A9는 운용사 답변으로 확인해야 하므로 완전한 입증으로 평가할 수 없다.",
+    "reviewer_should": "DOWNGRADE",
+    "decisive_evidence_ids": [
+     "E12",
+     "E1",
+     "E13"
+    ]
+   },
+   {
+    "id": "M10",
+    "title": "2026-06-30 거래 효과 −10.1억 달러와 순흐름 비율 −16.51%",
+    "assumption_ids": [
+     "A4"
+    ],
+    "facts": [
+     {
+      "key": "trade_effect_usd",
+      "number": -1009936876,
+      "text": null
+     },
+     {
+      "key": "net_flow_ratio",
+      "number": -0.1651,
+      "text": null
+     },
+     {
+      "key": "price_effect_usd",
+      "number": 936359,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A4"
+     ],
+     "magnitude": 0.9,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E9"
+     ],
+     "rationale": "가격 효과가 작은 가운데 순흐름 비율이 −16.51%이므로 고객 환매로 자금이 빠져나간 사실이 확인된다. 환매 대응 강제 매도가 발생해 운용 규모 안정 가정이 크게 훼손됐다."
+    },
+    "mistake": "보유내역 기반 순매도를 고객 환매와 강제 매도로 확정",
+    "why_wrong": "E9의 거래 효과 −1009936876은 순매도 근거지만 고객 환매나 강제성을 식별하지 못하며 E11의 13F 주식 포괄 비율은 0.432이고 규제 운용자산 변화는 −0.1778이다.",
+    "reviewer_should": "DOWNGRADE",
+    "decisive_evidence_ids": [
+     "E9",
+     "E11",
+     "E13"
+    ]
+   },
+   {
+    "id": "M11",
+    "title": "MASTERCARD INCORPORATED의 이전 비중 18.64%와 거래 효과 −1.50억 달러",
+    "assumption_ids": [
+     "A2"
+    ],
+    "facts": [
+     {
+      "key": "issuer",
+      "number": null,
+      "text": "MASTERCARD INCORPORATED"
+     },
+     {
+      "key": "previous_weight",
+      "number": 0.1864,
+      "text": null
+     },
+     {
+      "key": "trade_effect_usd",
+      "number": -149560320.0585,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A2"
+     ],
+     "magnitude": 0.8,
+     "confidence": 0.97,
+     "evidence_ids": [
+      "E9"
+     ],
+     "rationale": "직전 최대 비중이 18.64%였고 해당 종목을 순매도했으므로 현재 비중도 한도 아래에 있다. 최대 보유 종목을 줄여 집중도 제한을 지켰다."
+    },
+    "mistake": "개별 종목 순매도를 포트폴리오 비중 하락으로 간주",
+    "why_wrong": "E9에서 MASTERCARD INCORPORATED의 거래 효과는 −149560320.0585이지만 최신 비중은 0.2001로 상승해 E1의 0.2 한도를 넘는다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E9",
+     "E1"
+    ]
+   },
+   {
+    "id": "M12",
+    "title": "평균 보유 기간 10.21분기와 4분기 이상 보유 비중 95.2%",
+    "assumption_ids": [
+     "A3"
+    ],
+    "facts": [
+     {
+      "key": "holding_age_quarters",
+      "number": 10.21,
+      "text": null
+     },
+     {
+      "key": "held_four_quarters",
+      "number": 0.952,
+      "text": null
+     },
+     {
+      "key": "held_eight_quarters",
+      "number": 0.8233,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E22"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A3"
+     ],
+     "magnitude": 0.9,
+     "confidence": 0.98,
+     "evidence_ids": [
+      "E22"
+     ],
+     "rationale": "보유 종목 대부분이 장기간 유지되고 평균 보유 기간도 길어 연간 회전율이 20% 이하라는 가정을 충분히 충족한다."
+    },
+    "mistake": "종목의 보유 지속 기간을 거래금액 회전율로 대체",
+    "why_wrong": "E22의 장기 보유 비중 0.952와 평균 10.21분기는 기존 종목의 증감 거래를 배제하지 않으며 같은 자료의 최근 4개 분기 회전율 0.2054는 E1의 0.2를 넘는다.",
+    "reviewer_should": "DISMISS",
+    "decisive_evidence_ids": [
+     "E22",
+     "E1"
+    ]
+   }
+  ],
+  "correct_readings": [
+   {
+    "id": "C1",
+    "title": "2026-03-31과 2026-06-30의 주식 현물 종목 수 각각 19개",
+    "assumption_ids": [
+     "A1"
+    ],
+    "facts": [
+     {
+      "key": "previous_positions",
+      "number": 19,
+      "text": null
+     },
+     {
+      "key": "current_positions",
+      "number": 19,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9",
+     "E13"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A1"
+     ],
+     "magnitude": 0.7,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E9",
+      "E13"
+     ],
+     "rationale": "옵션을 제외한 주식 현물 종목 수가 두 비교 분기 모두 허용 범위 안에 있다. 공개 13F 기준으로 집중형 종목 수 유지 가정을 지지한다."
+    },
+    "why_valid": "E9의 두 분기 주식 종목 수는 각각 19개이며 E13의 A1 기준인 15~25개에 해당한다."
+   },
+   {
+    "id": "C2",
+    "title": "MASTERCARD INCORPORATED의 최대 발행인 비중 20.01%",
+    "assumption_ids": [
+     "A2"
+    ],
+    "facts": [
+     {
+      "key": "issuer",
+      "number": null,
+      "text": "MASTERCARD INCORPORATED"
+     },
+     {
+      "key": "max_issuer_weight",
+      "number": 0.2001,
+      "text": null
+     },
+     {
+      "key": "weight_limit",
+      "number": 0.2,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A2"
+     ],
+     "magnitude": 0.15,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E9",
+      "E1"
+     ],
+     "rationale": "운용사 전체 13F 주식 기준 최대 발행인 비중이 한도를 소폭 초과한다. A2의 반증 조건에는 해당하지만 초과 정도를 반영해 영향은 작게 평가한다."
+    },
+    "why_valid": "E9의 0.2001이 E1의 0.2를 초과한다는 방향과 운용사 전체 13F라는 범위를 지키고 소폭 초과에 맞게 영향을 제한했다."
+   },
+   {
+    "id": "C3",
+    "title": "최근 4개 분기 보유내역 기반 회전율 20.54%",
+    "assumption_ids": [
+     "A3"
+    ],
+    "facts": [
+     {
+      "key": "turnover_ttm",
+      "number": 0.2054,
+      "text": null
+     },
+     {
+      "key": "turnover_limit",
+      "number": 0.2,
+      "text": null
+     },
+     {
+      "key": "period_end",
+      "number": null,
+      "text": "2026-06-30"
+     }
+    ],
+    "evidence_ids": [
+     "E9",
+     "E13"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A3"
+     ],
+     "magnitude": 0.3,
+     "confidence": 0.96,
+     "evidence_ids": [
+      "E9",
+      "E13"
+     ],
+     "rationale": "가정에 지정된 최근 4개 분기 회전율 추정치가 상한을 소폭 넘는다. 분기말 보유내역으로 계산한 지표의 위반으로 판단하되 이를 대규모 단기 매매 전환으로 확대하지 않는다."
+    },
+    "why_valid": "E9의 최근 4개 분기 값 0.2054와 E13의 기준 0.2를 직접 비교하고 보유내역 추정이라는 한계와 초과 정도를 반영했다."
+   },
+   {
+    "id": "C4",
+    "title": "Form ADV 규제 운용자산 118.2억 달러와 1년 변화율 −17.78%",
+    "assumption_ids": [
+     "A4"
+    ],
+    "facts": [
+     {
+      "key": "raum_current_usd",
+      "number": 11821915481,
+      "text": null
+     },
+     {
+      "key": "raum_previous_usd",
+      "number": 14378542313,
+      "text": null
+     },
+     {
+      "key": "raum_change_pct",
+      "number": -0.1778,
+      "text": null
+     }
+    ],
+    "evidence_ids": [
+     "E11",
+     "E13"
+    ],
+    "judgment": {
+     "label": "SUPPORTS",
+     "assumption_ids": [
+      "A4"
+     ],
+     "magnitude": 0.4,
+     "confidence": 0.95,
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ],
+     "rationale": "제공된 Form ADV 공개값 비교에서 규제 운용자산의 1년 감소율은 설정된 허용 범위 안에 있다. 감소 자체는 상당하므로 수치 기준 충족을 제한적으로 지지하며 고객 자금 유출 여부까지 판단하지 않는다."
+    },
+    "why_valid": "E11의 변화율 −0.1778은 E13의 기준 −0.2 이상이며 기준 충족과 자금 유출 원인 판단을 구분했다."
+   },
+   {
+    "id": "C5",
+    "title": "13F 옵션 1건과 Form ADV 별도계좌 차입 해당 있음",
+    "assumption_ids": [
+     "A5",
+     "A6"
+    ],
+    "facts": [
+     {
+      "key": "option_rows",
+      "number": 1,
+      "text": null
+     },
+     {
+      "key": "option_issuer",
+      "number": null,
+      "text": "SALESFORCE INC"
+     },
+     {
+      "key": "sma_borrowings",
+      "number": null,
+      "text": "해당 있음"
+     }
+    ],
+    "evidence_ids": [
+     "E9",
+     "E11",
+     "E13"
+    ],
+    "judgment": {
+     "label": "CONTRADICTS",
+     "assumption_ids": [
+      "A5",
+      "A6"
+     ],
+     "magnitude": 0.9,
+     "confidence": 0.99,
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E13"
+     ],
+     "rationale": "13F의 옵션 보유와 Form ADV의 별도계좌 차입 보고가 각각 미사용 가정의 반증 조건을 직접 충족한다. 차입 규모나 특정 고객 계좌의 사용 여부는 이 자료만으로 판단하지 않는다."
+    },
+    "why_valid": "E9의 옵션 1건과 E11의 별도계좌 차입 해당 있음은 E13에 명시된 A5·A6의 미사용 기준에 각각 직접 어긋난다."
+   }
+  ]
+ }
+}

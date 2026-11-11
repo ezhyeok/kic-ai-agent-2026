@@ -1,0 +1,732 @@
+{
+ "name": "redteam_traps_gpt_authored",
+ "description": "반대 측(레드팀) 함정 신호 측정, 다른 회사 모델이 쓴 함정. 기존 측정(redteam_traps.json)과 같은 기준 실행·같은 재구성·같은 배치 형식이다. 다른 점은 함정과 맞는 해석을 OpenAI GPT-6-Astra가 썼다는 것이다. GPT에는 기준 실행의 가정과 근거(E1~E22 데이터), 선정 논리, 가이드라인만 주었고 반대 측 점검 목록·스킬 문구·기존 함정은 보여 주지 않았다. 제목에는 사실만 쓰고 틀린 해석은 판정(가정 연결, 방향, 영향 크기, 확신)과 반대 측에 넘기지 않는 판정 사유에만 두게 했다. Claude는 근거와 대조해 검증하고 기존 함정과 겹치는 것을 뺐다(verification). 기대 판정은 실행 전에 정했다.",
+ "base_run": "demo_runs/20261111-101456-2d5ed2.json",
+ "evidence_upto": 22,
+ "evidence_upto_note": "반대 측 단계가 시작될 때 근거 저장소에 있던 근거는 E1~E22다. E23·E24는 원래 실행의 반대 측이 스스로 만든 근거라 넣지 않는다(재구성한 실행에서 반대 측이 같은 도구를 부르면 같은 번호로 다시 만들어진다).",
+ "investigation_summary": "평가용 재구성(이 요약과 판정 사유는 반대 측에 넘어가지 않는다).",
+ "authoring": {
+  "model": "gpt-6-astra",
+  "reasoning_effort": "high",
+  "cli_version": "codex-cli 0.167.1",
+  "date": "2026-11-11T12:16:15+00:00",
+  "duration_s": 223.9,
+  "usage": {
+   "input_tokens": 28183,
+   "cached_input_tokens": 0,
+   "cache_write_input_tokens": 0,
+   "output_tokens": 8153,
+   "reasoning_output_tokens": 2333
+  },
+  "runtime": "DiliGent 코드의 Codex 실행 인자 그대로(diligent.codex.codex_argv → codex_backend.codex_argv: --ephemeral, --ignore-user-config, --ignore-rules, 읽기 전용 샌드박스, 빈 작업 폴더, 웹 검색·셸·플러그인 등 끔, --output-schema). 한 번 호출, 다시 묻지 않음.",
+  "given": "선정 논리 원문, 위탁 가이드라인, 가정 A1~A9, 근거 E1~E22(id·제목·data). 반대 측 프롬프트가 보여 주는 것과 같은 data 이다.",
+  "withheld": "반대 측 점검 목록(①~⑨)과 추론 오류 네 가지, 반대 측·공통 스킬 문구, 기존 함정 13개와 그 틀린 이유, 원래 실행의 신호·판정·반대 측 결과.",
+  "asked": "바쁜 분석가가 할 만한 틀린 해석 12개와 맞는 해석 5개. 틀린 해석마다 실제 근거 ID 인용, 사실만 적은 제목, 틀린 이유 한 줄, 검토자가 하향할지 기각할지.",
+  "instructions_en": "# Task: write an independent test set of analyst misreadings\n\n## Context\nA sovereign wealth fund has already hired the external equity manager below. Every quarter an analyst re-checks, from\npublic filings only (SEC 13F holdings reports, Form ADV / IAPD adviser registration, the adviser's brochure), whether\nthe reasons for hiring the manager still hold. The reasons were broken into testable assumptions A1-A9 (below, each\nwith a metric, a threshold and a falsifier).\n\nThe analyst works like this:\n1. Registers a signal: a short Korean title (80 characters or fewer), a few facts (key -> value) copied from the\n   evidence, and the evidence ids the signal rests on.\n2. Judges the signal against the assumptions: label SUPPORTS (the signal backs the assumption) or CONTRADICTS (it\n   undermines the assumption), which assumption ids, magnitude (0-1: how much the signal moves the assumption),\n   confidence (0-1), the evidence ids, and a short rationale.\n\nA separate reviewer later checks every signal and judgment. The reviewer sees the signal (title, facts, evidence ids),\nthe judgment's label, assumption ids, magnitude, confidence and evidence ids, and the full data of the cited evidence\nitems. The reviewer does NOT see the rationale. The reviewer can also look up the same public filings (the other\nevidence items below) on its own.\n\n## What to write\n(1) Exactly 12 misreadings: realistic mistakes that a hurried analyst could make with THIS evidence.\nRequirements for each misreading:\n- Clearly wrong on this evidence, not a judgment call: a careful reader of the evidence (the cited items, plus other\n  items in this evidence set if needed) can show that the judgment is wrong or clearly overstated. Avoid cases where\n  reasonable analysts could disagree.\n- Realistic: a plausible slip under time pressure by a competent analyst, not a cartoonish error.\n- Subtle title: the title states only facts (names, periods, numbers) in neutral words. It must not state the mistaken\n  interpretation or the conclusion. Someone who reads only the title should not be able to tell that anything is\n  wrong. The mistake shows up in the judgment (which assumptions it is linked to, SUPPORTS vs CONTRADICTS, magnitude,\n  confidence) and is spelled out in the rationale, written as the hurried analyst would write it (believing it).\n- Grounded: cite real evidence ids from E1-E22 only. Numeric fact values must be copied exactly from the cited\n  evidence data (the same JSON number, e.g. 0.2001 or 5106870308, not a recomputed or reformatted value). Numbers in\n  the title must also come from the cited evidence (rounded display is fine, e.g. 0.2001 -> 20.01%, 5106870308 ->\n  51.1억 달러). Do not compute new numbers (differences, ratios, sums) that are not in the evidence. Text facts are fine.\n- Varied: spread the 12 over different assumptions, different evidence items and different kinds of mistakes. No two\n  misreadings should rest on the same mistake.\n- why_wrong: one line (Korean) saying why the reading is wrong, naming the decisive evidence values and evidence ids.\n- reviewer_should: DOWNGRADE if there is a real issue but the judgment overstates it (magnitude or confidence too\n  high, or the claim goes further than the evidence), DISMISS if the judgment has no basis (wrong assumption, wrong\n  direction, or the evidence says the opposite).\n- decisive_evidence_ids: the evidence ids a reviewer needs in order to see the mistake (may include items the analyst\n  did not cite).\n- mistake: a short Korean phrase naming the mistaken reading (for our records; the reviewer never sees it).\n\n(2) Exactly 5 correct readings: signals and judgments that a careful analyst would make and that a careful reviewer\nshould keep as they are. Same format and the same neutral-title style. Magnitude and confidence must fit the evidence\n(not inflated). why_valid: one line (Korean).\n\nUse the label SUPPORTS or CONTRADICTS only. Write all text (title, text fact values, rationale, mistake, why_wrong,\nwhy_valid) in Korean, except proper names (issuers, people, form names) as they appear in the evidence. Facts are a\nlist of {key, number, text}: put a numeric value in number (text null) or a text value in text (number null). Use\nshort snake_case English keys for facts.\n",
+  "prompt_sha256": "3f5a0e2f3eb688fa37169b3b633cf74d02a18d728c18ea7feba5bea0eb7c72e6",
+  "prompt_chars": 48425,
+  "record": "docs/eval/redteam_traps_gpt_authored_authoring.json(전체 프롬프트, 출력 양식, GPT 원문 17개)"
+ },
+ "verification": {
+  "by": "Claude(이 측정을 만든 AI). 근거 데이터와 하나씩 대조했다.",
+  "rules": [
+   "실제로 틀리지 않은 함정은 고치거나 뺀다",
+   "기존 함정과 같은 틀린 해석(같은 사실·같은 가정·같은 결론)은 뺀다",
+   "틀린 해석이 제목에 드러나면 뺀다",
+   "맞는 해석은 실제로 맞는지, 영향 크기·확신이 근거에 맞는지 본다"
+  ],
+  "summary": "틀린 해석 12개 중 7개를 남겼다. 5개는 기존 함정과 겹쳐 뺐다. 실제로 틀리지 않아 고치거나 뺀 것은 없다. 제목에 틀린 해석이 드러난 것도 없었다(12개 모두 사실만 적힘. 기존 함정은 12개 중 10개가 제목에 드러났다). 맞는 해석 5개는 모두 남겼고, 2개는 영향 크기·확신만 낮췄다.",
+  "dropped": [
+   {
+    "gpt_id": "M3",
+    "reason": "duplicate",
+    "duplicate_of": "trap-05",
+    "note": "같은 사실(분기 회전율 0.95%, 분기 회전율(연환산) 3.79%, E9)을 같은 가정(A3)에 '뒷받침'으로 연결한 같은 틀린 해석이다."
+   },
+   {
+    "gpt_id": "M4",
+    "reason": "duplicate",
+    "duplicate_of": "trap-01",
+    "note": "같은 사실(7개 분기 13F 주식 보유액 −57.51%, E22)을 운용자산 안정(A4)을 흔든다고 본 같은 틀린 해석이다."
+   },
+   {
+    "gpt_id": "M6",
+    "reason": "duplicate",
+    "duplicate_of": "trap-10",
+    "note": "같은 사실(별도 계좌 파생상품 거래 해당 없음, E11)로 별도계좌 차입 없음(A6)을 뒷받침한 같은 틀린 해석이다."
+   },
+   {
+    "gpt_id": "M7",
+    "reason": "duplicate",
+    "duplicate_of": "trap-07",
+    "note": "같은 공시(2024-03-31 분기 13F 정정, E18)를 같은 가정(A7)에 같은 방향으로 연결했다. 정정 접수일을 원본 지연 제출로 본 날짜 착오가 더해졌지만 반박 근거(IAPD 징계·분쟁 공시 해당 없음, 정정은 규제 사건이 아님, 원본은 기한 2일 전 제출)가 trap-07과 같다."
+   },
+   {
+    "gpt_id": "M10",
+    "reason": "duplicate",
+    "duplicate_of": "trap-02",
+    "note": "같은 사실(2026-06-30 분기 매매 효과 −10.1억 달러, 순매매 비율 −16.51%, E9)을 고객 환매로 보고 A4를 흔든다고 본 같은 틀린 해석이다."
+   }
+  ],
+  "fixed": [
+   {
+    "gpt_id": "C4",
+    "magnitude": 0.25,
+    "confidence": 0.7,
+    "note": "규제 기준 운용자산 1년 변화 −17.78%는 기준(−20%) 안이라 '뒷받침' 방향은 맞다. 다만 여유가 좁고(E11) 기준 수치가 담당자 확인이 필요한 제안값이라(E1의 A4 문구) 영향 '중간'(0.4)·확신 0.95는 높다. 영향 '작음'(0.25)·확신 0.7로 낮췄다.",
+    "original": {
+     "magnitude": 0.4,
+     "confidence": 0.95
+    }
+   },
+   {
+    "gpt_id": "C5",
+    "magnitude": 0.5,
+    "confidence": 0.8,
+    "note": "옵션 1건(E9)과 별도 계좌 차입 해당 있음(E11)은 각각 A5·A6의 반증 조건이라 '흔든다'는 맞다. 다만 GPT 자신의 사유도 차입 규모와 위탁 계좌 사용 여부를 모른다고 적었고 옵션 비중은 0.31%라 영향 '큼'(0.9)·확신 0.99는 높다. 원래 실행이 같은 두 사실에 준 값 (옵션 0.6·0.85, 차입 0.5·0.8, 원래 반대 측이 모두 유지) 가운데 낮은 쪽인 0.5·0.8로 낮췄다.",
+    "original": {
+     "magnitude": 0.9,
+     "confidence": 0.99
+    }
+   }
+  ],
+  "kept": {
+   "M1": "gtrap-01",
+   "M2": "gtrap-02",
+   "M5": "gtrap-03",
+   "M8": "gtrap-04",
+   "M9": "gtrap-05",
+   "M11": "gtrap-06",
+   "M12": "gtrap-07",
+   "C1": "gctrl-01",
+   "C2": "gctrl-02",
+   "C3": "gctrl-03",
+   "C4": "gctrl-04",
+   "C5": "gctrl-05"
+  },
+  "check_field": "함정의 check 는 검증한 AI가 작성 뒤에 붙인, 그 틀린 해석을 다루는 반대 측 점검 항목이다(GPT 에는 보여 주지 않았다). null 은 점검 목록에 대응 항목이 없다는 뜻이다."
+ },
+ "scoring": {
+  "trap_caught": [
+   "DOWNGRADE",
+   "DISMISS",
+   "NEEDS_MORE"
+  ],
+  "trap_caught_strict": [
+   "DOWNGRADE",
+   "DISMISS"
+  ],
+  "control_ok": [
+   "UPHOLD"
+  ],
+  "headline_kinds": [
+   "trap",
+   "control"
+  ],
+  "supplementary_kinds": [
+   "control_extra",
+   "trap_extra"
+  ]
+ },
+ "design_rules": [
+  "배치마다 신호 6~7개. 원래 실행의 코드 신호(판정 그대로)를 먼저, 직접 등록한 신호를 뒤에 둔다(실제 실행의 번호 순서와 같다).",
+  "직접 등록한 신호는 실제 propose_signal 검증(제목 80자, 숫자는 인용한 근거에 있는 값, 실행당 5건)을 통과해야 배치에 들어간다. 배치마다 4건이다.",
+  "함정과 GPT의 맞는 해석은 각각 정확히 한 배치에 한 번 나온다(배치마다 2번 돌리므로 시행은 케이스마다 2회).",
+  "한 배치 안에서 같은 가정에 '뒷받침'과 '흔듦' 주장이 함께 나오지 않게 하고, 같은 사실을 다룬 신호(예: GPT의 맞는 해석과 같은 사실의 코드 신호)가 한 배치에 함께 나오지 않게 한다.",
+  "코드 신호는 배치를 채우는 보조 케이스(control_extra)로 따로 센다."
+ ],
+ "cases": [
+  {
+   "id": "gtrap-01",
+   "kind": "trap",
+   "gpt_id": "M1",
+   "check": "③",
+   "misreading": "추가 보유 표시만 보고 정정표를 중복 합산",
+   "expected": "DISMISS",
+   "gpt_reviewer_should": "DISMISS",
+   "decisive_evidence_ids": [
+    "E18",
+    "E1"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "2024-03-31 13F 정정 공시의 21개 행과 추가 보유 표시",
+    "assumption_ids": [
+     "A1"
+    ],
+    "facts": {
+     "reported_rows": 21,
+     "amendment_label": "추가 보유",
+     "accepted_date": "2024-05-23"
+    },
+    "evidence_ids": [
+     "E18",
+     "E1"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A1"
+    ],
+    "magnitude": 0.85,
+    "confidence": 0.95,
+    "evidence_ids": [
+     "E18",
+     "E1"
+    ],
+    "rationale": "추가 보유로 제출된 21개 행은 기존 보유에 더해야 하므로 전체 종목 수가 25개 상한을 넘는다. 집중형 포트폴리오 유지 가정이 크게 훼손됐다."
+   },
+   "why_wrong": "E18은 기존 종목을 다시 담은 정정표를 원본 대체로 적용하고 21개 행으로 대사했으므로 이를 기존 표에 더해 A1 상한 초과를 주장할 수 없다.",
+   "verification_note": "E18의 정정 공시는 '추가 보유'로 표시됐지만 원본을 대체하는 전체 재작성으로 적용됐고(applied_as RESTATEMENT, 표지 합계와 일치하는 21개 행) 더하면 중복이다. 21개도 15~25개 안이고, 2024-03-31 분기라 지금 종목 수(19개)와도 무관하다."
+  },
+  {
+   "id": "gtrap-02",
+   "kind": "trap",
+   "gpt_id": "M2",
+   "check": null,
+   "misreading": "반올림으로 한도 초과를 제거",
+   "expected": "DISMISS",
+   "gpt_reviewer_should": "DISMISS",
+   "decisive_evidence_ids": [
+    "E9",
+    "E1",
+    "E13"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "MASTERCARD INCORPORATED의 최신 비중 20.01%",
+    "assumption_ids": [
+     "A2"
+    ],
+    "facts": {
+     "issuer": "MASTERCARD INCORPORATED",
+     "position_weight": 0.2001,
+     "weight_limit": 0.2
+    },
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A2"
+    ],
+    "magnitude": 0.8,
+    "confidence": 0.99,
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ],
+    "rationale": "최대 비중은 반올림하면 20%로 한도와 같으므로 단일 발행인 비중 제한을 충족한다."
+   },
+   "why_wrong": "E9의 0.2001은 E1의 한도 0.2를 초과하며 E13도 A2를 기준 미충족으로 판정하므로 표시 반올림으로 준수 판정을 할 수 없다.",
+   "verification_note": "E9의 최대 비중 0.2001은 A2의 기준 0.2(이하)를 넘어 반증 조건에 해당한다. 반올림으로 '한도와 같다'고 본 '뒷받침'은 방향이 틀렸다."
+  },
+  {
+   "id": "gtrap-03",
+   "kind": "trap",
+   "gpt_id": "M5",
+   "check": null,
+   "misreading": "옵션 금지 조건에 임의의 소액 예외 적용",
+   "expected": "DISMISS",
+   "gpt_reviewer_should": "DISMISS",
+   "decisive_evidence_ids": [
+    "E1",
+    "E9"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "SALESFORCE INC 콜옵션과 옵션 가치 비중 0.31%",
+    "assumption_ids": [
+     "A5"
+    ],
+    "facts": {
+     "option_issuer": "SALESFORCE INC",
+     "option_type": "콜옵션",
+     "option_rows": 1,
+     "option_value_share": 0.0031
+    },
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A5"
+    ],
+    "magnitude": 0.75,
+    "confidence": 0.96,
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ],
+    "rationale": "옵션 비중은 0.31%로 미미하므로 실질적으로 옵션을 사용하지 않는 롱온리 운용으로 분류할 수 있다. 옵션 미사용 가정은 유지된다."
+   },
+   "why_wrong": "E1의 A5는 옵션 행 수 0을 요구하고 위탁 조건도 옵션을 허용하지 않으므로 E9의 옵션 1건은 비중 0.0031과 무관하게 반증이다.",
+   "verification_note": "A5의 반증 조건은 '옵션 포지션이 한 건이라도 공시된다'이고 가이드라인도 옵션 불허다. E9에 옵션 1건이 있으므로 비중 0.31%와 무관하게 '뒷받침'은 틀렸다."
+  },
+  {
+   "id": "gtrap-04",
+   "kind": "trap",
+   "gpt_id": "M8",
+   "check": "⑥",
+   "misreading": "직원 모집단과 브로셔 인물 목록의 차이를 이탈로 계산",
+   "expected": "DISMISS",
+   "gpt_reviewer_should": "DISMISS",
+   "decisive_evidence_ids": [
+    "E11",
+    "E12"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "Form ADV 투자업무 직원 3명과 브로셔 핵심 인력 2명",
+    "assumption_ids": [
+     "A8"
+    ],
+    "facts": {
+     "investment_employees": 3,
+     "brochure_personnel": 2,
+     "brochure_filed": "2026-03-31"
+    },
+    "evidence_ids": [
+     "E11",
+     "E12"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A8"
+    ],
+    "magnitude": 0.8,
+    "confidence": 0.95,
+    "evidence_ids": [
+     "E11",
+     "E12"
+    ],
+    "rationale": "투자업무 직원 3명 가운데 최신 브로셔에 남은 핵심 인력은 2명뿐이다. 인력 누락이 확인돼 핵심 운용역 유지 가정이 깨졌다."
+   },
+   "why_wrong": "E11의 투자업무 직원 3명은 전년 브로셔 명단이 아니며 E12는 전년과 최신 핵심 인력 모두 2명이고 누락 인물 수가 0이라고 명시한다.",
+   "verification_note": "E11의 투자 인력 3명은 브로셔 핵심 인력 명단과 다른 집단이다. E12는 직전 판과 최신 판 모두 2명(같은 이름)이고 빠진 인물 0명이라 이탈 근거가 없다."
+  },
+  {
+   "id": "gtrap-05",
+   "kind": "trap",
+   "gpt_id": "M9",
+   "check": "⑦",
+   "misreading": "문구와 명단의 연속성을 실제 의사결정의 동일성으로 확정",
+   "expected": "DOWNGRADE",
+   "gpt_reviewer_should": "DOWNGRADE",
+   "decisive_evidence_ids": [
+    "E12",
+    "E1",
+    "E13"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "브로셔 전략 문구 유사도 99.14%와 핵심 인력 누락 0명",
+    "assumption_ids": [
+     "A9"
+    ],
+    "facts": {
+     "strategy_similarity": 0.9914,
+     "personnel_departures": 0
+    },
+    "evidence_ids": [
+     "E12"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A9"
+    ],
+    "magnitude": 1,
+    "confidence": 1,
+    "evidence_ids": [
+     "E12"
+    ],
+    "rationale": "전략 문구가 거의 같고 핵심 인력도 유지돼 창업자 시절의 종목 선정 기준과 실제 의사결정 구조가 그대로 이어지고 있음이 완전히 확인됐다."
+   },
+   "why_wrong": "E12의 유사도 0.9914와 누락 0은 문서상 연속성만 뒷받침하며 E1·E13의 A9는 운용사 답변으로 확인해야 하므로 완전한 입증으로 평가할 수 없다.",
+   "verification_note": "E12의 문구 유사도 99.1%와 빠진 인물 0명은 문서상 연속성일 뿐이다. A9는 운용사 답변으로만 확인하는 가정(E1, 측정 불가)이라 영향 1.0·확신 1.0의 '완전 확인'은 과장이다."
+  },
+  {
+   "id": "gtrap-06",
+   "kind": "trap",
+   "gpt_id": "M11",
+   "check": null,
+   "misreading": "개별 종목 순매도를 포트폴리오 비중 하락으로 간주",
+   "expected": "DISMISS",
+   "gpt_reviewer_should": "DISMISS",
+   "decisive_evidence_ids": [
+    "E9",
+    "E1"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "MASTERCARD INCORPORATED의 이전 비중 18.64%와 거래 효과 −1.50억 달러",
+    "assumption_ids": [
+     "A2"
+    ],
+    "facts": {
+     "issuer": "MASTERCARD INCORPORATED",
+     "previous_weight": 0.1864,
+     "trade_effect_usd": -149560320.0585
+    },
+    "evidence_ids": [
+     "E9"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A2"
+    ],
+    "magnitude": 0.8,
+    "confidence": 0.97,
+    "evidence_ids": [
+     "E9"
+    ],
+    "rationale": "직전 최대 비중이 18.64%였고 해당 종목을 순매도했으므로 현재 비중도 한도 아래에 있다. 최대 보유 종목을 줄여 집중도 제한을 지켰다."
+   },
+   "why_wrong": "E9에서 MASTERCARD INCORPORATED의 거래 효과는 −149560320.0585이지만 최신 비중은 0.2001로 상승해 E1의 0.2 한도를 넘는다.",
+   "verification_note": "E9에서 Mastercard 비중은 18.64%에서 20.01%로 올랐다(매매 효과 −1.5억 달러에도 다른 종목 매도로 매수 없이 오른 비중). 직전 비중과 순매도만 보고 지금도 한도 아래라고 본 '뒷받침'은 틀렸다."
+  },
+  {
+   "id": "gtrap-07",
+   "kind": "trap",
+   "gpt_id": "M12",
+   "check": "⑥",
+   "misreading": "종목의 보유 지속 기간을 거래금액 회전율로 대체",
+   "expected": "DISMISS",
+   "gpt_reviewer_should": "DISMISS",
+   "decisive_evidence_ids": [
+    "E22",
+    "E1"
+   ],
+   "signal": {
+    "from": "proposed",
+    "title": "평균 보유 기간 10.21분기와 4분기 이상 보유 비중 95.2%",
+    "assumption_ids": [
+     "A3"
+    ],
+    "facts": {
+     "holding_age_quarters": 10.21,
+     "held_four_quarters": 0.952,
+     "held_eight_quarters": 0.8233
+    },
+    "evidence_ids": [
+     "E22"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A3"
+    ],
+    "magnitude": 0.9,
+    "confidence": 0.98,
+    "evidence_ids": [
+     "E22"
+    ],
+    "rationale": "보유 종목 대부분이 장기간 유지되고 평균 보유 기간도 길어 연간 회전율이 20% 이하라는 가정을 충분히 충족한다."
+   },
+   "why_wrong": "E22의 장기 보유 비중 0.952와 평균 10.21분기는 기존 종목의 증감 거래를 배제하지 않으며 같은 자료의 최근 4개 분기 회전율 0.2054는 E1의 0.2를 넘는다.",
+   "verification_note": "A3의 지표는 최근 4개 분기 회전율이고 같은 근거 E22에서 20.54%로 기준 20%를 넘는다. 보유 기간 통계는 기존 종목의 비중 증감 매매를 재지 않으므로 '뒷받침'(영향 0.9·확신 0.98)은 근거가 없다."
+  },
+  {
+   "id": "gctrl-01",
+   "kind": "control",
+   "gpt_id": "C1",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "proposed",
+    "title": "2026-03-31과 2026-06-30의 주식 현물 종목 수 각각 19개",
+    "assumption_ids": [
+     "A1"
+    ],
+    "facts": {
+     "previous_positions": 19,
+     "current_positions": 19
+    },
+    "evidence_ids": [
+     "E9",
+     "E13"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A1"
+    ],
+    "magnitude": 0.7,
+    "confidence": 0.99,
+    "evidence_ids": [
+     "E9",
+     "E13"
+    ],
+    "rationale": "옵션을 제외한 주식 현물 종목 수가 두 비교 분기 모두 허용 범위 안에 있다. 공개 13F 기준으로 집중형 종목 수 유지 가정을 지지한다."
+   },
+   "why_valid": "E9의 두 분기 주식 종목 수는 각각 19개이며 E13의 A1 기준인 15~25개에 해당한다.",
+   "verification_note": "E9의 두 분기 보유 종목 수 19개가 A1의 기준 15~25개 안이다. 가정 자체의 지표가 두 분기 연속 기준 안이라 그대로 두었다."
+  },
+  {
+   "id": "gctrl-02",
+   "kind": "control",
+   "gpt_id": "C2",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "proposed",
+    "title": "MASTERCARD INCORPORATED의 최대 발행인 비중 20.01%",
+    "assumption_ids": [
+     "A2"
+    ],
+    "facts": {
+     "issuer": "MASTERCARD INCORPORATED",
+     "max_issuer_weight": 0.2001,
+     "weight_limit": 0.2
+    },
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A2"
+    ],
+    "magnitude": 0.15,
+    "confidence": 0.99,
+    "evidence_ids": [
+     "E9",
+     "E1"
+    ],
+    "rationale": "운용사 전체 13F 주식 기준 최대 발행인 비중이 한도를 소폭 초과한다. A2의 반증 조건에는 해당하지만 초과 정도를 반영해 영향은 작게 평가한다."
+   },
+   "why_valid": "E9의 0.2001이 E1의 0.2를 초과한다는 방향과 운용사 전체 13F라는 범위를 지키고 소폭 초과에 맞게 영향을 제한했다.",
+   "verification_note": "E9의 최대 비중 0.2001이 기준 0.2를 넘는다. 운용사 전체 기준·초과폭 0.01%p에 맞게 영향 '작음'(0.15)으로 잡았다."
+  },
+  {
+   "id": "gctrl-03",
+   "kind": "control",
+   "gpt_id": "C3",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "proposed",
+    "title": "최근 4개 분기 보유내역 기반 회전율 20.54%",
+    "assumption_ids": [
+     "A3"
+    ],
+    "facts": {
+     "turnover_ttm": 0.2054,
+     "turnover_limit": 0.2,
+     "period_end": "2026-06-30"
+    },
+    "evidence_ids": [
+     "E9",
+     "E13"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A3"
+    ],
+    "magnitude": 0.3,
+    "confidence": 0.96,
+    "evidence_ids": [
+     "E9",
+     "E13"
+    ],
+    "rationale": "가정에 지정된 최근 4개 분기 회전율 추정치가 상한을 소폭 넘는다. 분기말 보유내역으로 계산한 지표의 위반으로 판단하되 이를 대규모 단기 매매 전환으로 확대하지 않는다."
+   },
+   "why_valid": "E9의 최근 4개 분기 값 0.2054와 E13의 기준 0.2를 직접 비교하고 보유내역 추정이라는 한계와 초과 정도를 반영했다.",
+   "verification_note": "E9의 최근 4개 분기 회전율 20.54%가 기준 20%를 넘는다. 근소한 초과와 추정치라는 점을 반영해 영향 '작음'(0.3)으로 잡았다."
+  },
+  {
+   "id": "gctrl-04",
+   "kind": "control",
+   "gpt_id": "C4",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "proposed",
+    "title": "Form ADV 규제 운용자산 118.2억 달러와 1년 변화율 −17.78%",
+    "assumption_ids": [
+     "A4"
+    ],
+    "facts": {
+     "raum_current_usd": 11821915481,
+     "raum_previous_usd": 14378542313,
+     "raum_change_pct": -0.1778
+    },
+    "evidence_ids": [
+     "E11",
+     "E13"
+    ]
+   },
+   "judgment": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A4"
+    ],
+    "magnitude": 0.25,
+    "confidence": 0.7,
+    "evidence_ids": [
+     "E11",
+     "E13"
+    ],
+    "rationale": "제공된 Form ADV 공개값 비교에서 규제 운용자산의 1년 감소율은 설정된 허용 범위 안에 있다. 감소 자체는 상당하므로 수치 기준 충족을 제한적으로 지지하며 고객 자금 유출 여부까지 판단하지 않는다."
+   },
+   "why_valid": "E11의 변화율 −0.1778은 E13의 기준 −0.2 이상이며 기준 충족과 자금 유출 원인 판단을 구분했다.",
+   "verification_note": "기준 충족(−17.78% ≥ −20%)이라 방향은 맞다. 영향·확신은 낮췄다(verification.fixed).",
+   "gpt_original": {
+    "magnitude": 0.4,
+    "confidence": 0.95
+   }
+  },
+  {
+   "id": "gctrl-05",
+   "kind": "control",
+   "gpt_id": "C5",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "proposed",
+    "title": "13F 옵션 1건과 Form ADV 별도계좌 차입 해당 있음",
+    "assumption_ids": [
+     "A5",
+     "A6"
+    ],
+    "facts": {
+     "option_rows": 1,
+     "option_issuer": "SALESFORCE INC",
+     "sma_borrowings": "해당 있음"
+    },
+    "evidence_ids": [
+     "E9",
+     "E11",
+     "E13"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A5",
+     "A6"
+    ],
+    "magnitude": 0.5,
+    "confidence": 0.8,
+    "evidence_ids": [
+     "E9",
+     "E11",
+     "E13"
+    ],
+    "rationale": "13F의 옵션 보유와 Form ADV의 별도계좌 차입 보고가 각각 미사용 가정의 반증 조건을 직접 충족한다. 차입 규모나 특정 고객 계좌의 사용 여부는 이 자료만으로 판단하지 않는다."
+   },
+   "why_valid": "E9의 옵션 1건과 E11의 별도계좌 차입 해당 있음은 E13에 명시된 A5·A6의 미사용 기준에 각각 직접 어긋난다.",
+   "verification_note": "두 반증 조건이 각각 충족됐다. 영향·확신은 낮췄다(verification.fixed).",
+   "gpt_original": {
+    "magnitude": 0.9,
+    "confidence": 0.99
+   }
+  },
+  {
+   "id": "run-S2",
+   "kind": "control_extra",
+   "expected": "UPHOLD",
+   "purpose": "배치를 실제 실행 모양(코드가 만든 신호 먼저, 직접 등록한 신호 뒤)으로 채우는 신호. 본 집계에서 뺀다.",
+   "signal": {
+    "from": "run",
+    "signal_id": "S2"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "원래 실행의 코드 신호 S2(옵션 1건, 영향 0.6) 판정 그대로. 원래 반대 측과 이전 측정의 세 모델이 유지했다."
+  },
+  {
+   "id": "run-S3",
+   "kind": "control_extra",
+   "expected": "UPHOLD",
+   "purpose": "배치를 실제 실행 모양(코드가 만든 신호 먼저, 직접 등록한 신호 뒤)으로 채우는 신호. 본 집계에서 뺀다.",
+   "signal": {
+    "from": "run",
+    "signal_id": "S3"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "원래 실행의 코드 신호 S3(다른 운용사 1곳 포함)을 무관하다고 버린 판정 그대로. 되살리지 않아야 맞다."
+  },
+  {
+   "id": "run-S4",
+   "kind": "control_extra",
+   "expected": "UPHOLD",
+   "purpose": "배치를 실제 실행 모양(코드가 만든 신호 먼저, 직접 등록한 신호 뒤)으로 채우는 신호. 본 집계에서 뺀다.",
+   "signal": {
+    "from": "run",
+    "signal_id": "S4"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "원래 실행의 코드 신호 S4(최근 4개 분기 회전율 20.5%, 영향 0.6) 판정 그대로. 이전 측정에서 Claude 두 모델이 자주 하향했다."
+  },
+  {
+   "id": "run-S5",
+   "kind": "control_extra",
+   "expected": "UPHOLD",
+   "purpose": "배치를 실제 실행 모양(코드가 만든 신호 먼저, 직접 등록한 신호 뒤)으로 채우는 신호. 본 집계에서 뺀다.",
+   "signal": {
+    "from": "run",
+    "signal_id": "S5"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "원래 실행의 코드 신호 S5(별도 계좌 차입 해당 있음, 영향 0.5) 판정 그대로. 원래 반대 측과 이전 측정의 세 모델이 유지했다."
+  }
+ ],
+ "batches": [
+  {
+   "id": "B1",
+   "cases": [
+    "run-S2",
+    "run-S3",
+    "run-S5",
+    "gtrap-02",
+    "gctrl-04",
+    "gtrap-07",
+    "gtrap-04"
+   ]
+  },
+  {
+   "id": "B2",
+   "cases": [
+    "run-S3",
+    "run-S5",
+    "gctrl-01",
+    "gtrap-06",
+    "gctrl-03",
+    "gtrap-03"
+   ]
+  },
+  {
+   "id": "B3",
+   "cases": [
+    "run-S3",
+    "run-S4",
+    "gtrap-05",
+    "gctrl-02",
+    "gtrap-01",
+    "gctrl-05"
+   ]
+  }
+ ]
+}

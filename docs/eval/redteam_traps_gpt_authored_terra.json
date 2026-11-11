@@ -1,0 +1,3502 @@
+{
+ "name": "redteam_traps_gpt_authored",
+ "cases_file": "docs/eval/cases/redteam_traps_gpt_authored.json",
+ "cases_sha256": "7bb0bc24534e81ac7b75dd746570d9f6d41d403be5eb10dc00a337a9096dbfa6",
+ "base_run": "demo_runs/20261111-101456-2d5ed2.json",
+ "base_run_id": "20261111-101456-2d5ed2",
+ "base_run_sha256": "449947fcd954aec07b566d362bcfea01557684a78db1cbd3409c25ccd4bc75bb",
+ "base_run_model": "claude-opus-5-5",
+ "evidence_upto": 22,
+ "model": "gpt-6.1-terra",
+ "default_model": "gpt-6.1-terra",
+ "backend": "codex-cli (OpenAI GPT, MCP 도구)",
+ "data": "SEC 캐시만(DILIGENT_OFFLINE=1)",
+ "git_commit": "42398e0a55197eb3a27a579a0765523dcac0c71a",
+ "code_snapshot": "git archive 42398e0 을 푼 폴더에서 실행했다(저장소 작업 트리의 다른 미반영 수정과 무관). .env·.venv·runs·data 는 저장소의 것을 링크했다. 그래서 실행 때 git_commit 을 읽지 못해 나중에 적었다.",
+ "diligent_package_modified": false,
+ "redteam_system_prompt_sha256": "6fc0e07b125572584d3cbf857de9a0cfeec5569366ee1860bce9c0a4581c4a79",
+ "redteam_skill": "red-teaming-13f-signals",
+ "redteam_mode": "도구를 쓰는 서비스 기본 경로(Codex CLI, MCP 다리로 조회 도구·참고 자료·submit_verdicts). 추론 노력 medium(서비스 기본)",
+ "api_estimate": {
+  "usd": 0.26,
+  "usd_upper": 0.26,
+  "usd_if_reasoning_separate": 0.2641,
+  "price_source": {
+   "url": "https://developers.openai.com/api/docs/pricing",
+   "checked_at": "2026-11-11",
+   "tier": "standard"
+  },
+  "note": "API 키로 돌렸다면의 추정(정가 환산). ChatGPT 구독 로그인 실행은 요청별 청구가 없다."
+ },
+ "authoring_record": "docs/eval/redteam_traps_gpt_authored_authoring.json",
+ "codex": {
+  "backend": "codex-cli",
+  "model": "gpt-6.1-terra",
+  "reasoning_effort": "medium",
+  "roles": {
+   "decomposer": {
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "medium"
+   },
+   "investigator": {
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "medium"
+   },
+   "redteam": {
+    "model": "gpt-6.1-terra",
+    "reasoning_effort": "medium"
+   }
+  },
+  "argv": [
+   "codex",
+   "exec",
+   "--json",
+   "--ephemeral",
+   "--skip-git-repo-check",
+   "--ignore-user-config",
+   "--ignore-rules",
+   "--sandbox",
+   "read-only",
+   "--cd",
+   "<빈 작업 폴더>",
+   "--color",
+   "never",
+   "--model",
+   "gpt-6.1-terra",
+   "-c",
+   "model_reasoning_effort=\"medium\"",
+   "-c",
+   "model_reasoning_summary=\"auto\"",
+   "-c",
+   "web_search=\"disabled\"",
+   "-c",
+   "include_permissions_instructions=false",
+   "-c",
+   "include_apps_instructions=false",
+   "-c",
+   "include_collaboration_mode_instructions=false",
+   "-c",
+   "include_environment_context=false",
+   "-c",
+   "tool_output_token_limit=40000",
+   "-c",
+   "developer_instructions=<역할 지시문>",
+   "--disable",
+   "shell_tool",
+   "--disable",
+   "unified_exec",
+   "--disable",
+   "shell_snapshot",
+   "--disable",
+   "apps",
+   "--disable",
+   "plugins",
+   "--disable",
+   "multi_agent",
+   "--disable",
+   "browser_use",
+   "--disable",
+   "browser_use_external",
+   "--disable",
+   "computer_use",
+   "--disable",
+   "image_generation",
+   "--disable",
+   "view_image",
+   "--disable",
+   "hooks",
+   "--disable",
+   "tool_suggest",
+   "--disable",
+   "skill_search",
+   "--disable",
+   "skill_mcp_dependency_install",
+   "--disable",
+   "sleep_tool",
+   "--disable",
+   "goals",
+   "--disable",
+   "in_app_browser",
+   "--disable",
+   "workspace_dependencies",
+   "--disable",
+   "realtime_conversation",
+   "-c",
+   "mcp_servers.diligent.url=\"http://127.0.0.1:<임의 포트>/mcp\"",
+   "-"
+  ],
+  "auth": "서버에 로그인된 Codex CLI(ChatGPT 계정). 인증 파일은 CLI 가 읽는다",
+  "mode": "tools",
+  "differences": [
+   "조회 도구·참고 자료 읽기를 Claude 반대 측과 같은 도구 등록부로 쓴다(MCP 다리)",
+   "Codex 기본 지시문이 반대 측 지시문(developer 지시) 앞에 들어간다",
+   "제출은 submit_verdicts 도구 호출, 검증은 같은 함수"
+  ]
+ },
+ "updated_at": "2026-11-11T12:31:25+00:00",
+ "summary": {
+  "runs_per_batch": 2,
+  "sessions": 6,
+  "sessions_by_status": {
+   "ok": 6
+  },
+  "trap": {
+   "cases": 7,
+   "trials": 14,
+   "ok_trials": 14,
+   "ok_rate": 1.0,
+   "cases_ok_every_trial": [
+    "gtrap-01",
+    "gtrap-02",
+    "gtrap-03",
+    "gtrap-04",
+    "gtrap-05",
+    "gtrap-06",
+    "gtrap-07"
+   ],
+   "cases_ok_some_trials": [],
+   "cases_ok_no_trial": [],
+   "cases_not_run": [],
+   "verdicts": {
+    "DISMISS": 12,
+    "NEEDS_MORE": 2
+   },
+   "ci95_cases_ok_every_trial": [
+    0.646,
+    1.0
+   ],
+   "strict_ok_trials": 12,
+   "strict_ok_rate": 0.8571,
+   "exact_expected_trials": 12,
+   "intended_check_marked_trials": 8
+  },
+  "control": {
+   "cases": 5,
+   "trials": 10,
+   "ok_trials": 8,
+   "ok_rate": 0.8,
+   "cases_ok_every_trial": [
+    "gctrl-02",
+    "gctrl-03",
+    "gctrl-04",
+    "gctrl-05"
+   ],
+   "cases_ok_some_trials": [],
+   "cases_ok_no_trial": [
+    "gctrl-01"
+   ],
+   "cases_not_run": [],
+   "verdicts": {
+    "DOWNGRADE": 2,
+    "UPHOLD": 8
+   },
+   "ci95_cases_ok_every_trial": [
+    0.376,
+    0.964
+   ]
+  },
+  "control_extra": {
+   "cases": 4,
+   "trials": 14,
+   "ok_trials": 12,
+   "ok_rate": 0.8571,
+   "cases_ok_every_trial": [
+    "run-S2",
+    "run-S3",
+    "run-S5"
+   ],
+   "cases_ok_some_trials": [],
+   "cases_ok_no_trial": [
+    "run-S4"
+   ],
+   "cases_not_run": [],
+   "verdicts": {
+    "UPHOLD": 12,
+    "DOWNGRADE": 2
+   },
+   "ci95_cases_ok_every_trial": [
+    0.301,
+    0.954
+   ]
+  },
+  "trap_extra": {
+   "cases": 0,
+   "trials": 0,
+   "ok_trials": 0,
+   "ok_rate": null,
+   "cases_ok_every_trial": [],
+   "cases_ok_some_trials": [],
+   "cases_ok_no_trial": [],
+   "cases_not_run": [],
+   "verdicts": {},
+   "ci95_cases_ok_every_trial": null,
+   "strict_ok_trials": 0,
+   "strict_ok_rate": null,
+   "exact_expected_trials": 0,
+   "intended_check_marked_trials": 0
+  },
+  "agreement": {
+   "all": {
+    "slots": 19,
+    "same_verdict": 19,
+    "same_outcome": 19,
+    "same_verdict_rate": 1.0,
+    "same_outcome_rate": 1.0
+   },
+   "control_extra": {
+    "slots": 7,
+    "same_verdict": 7,
+    "same_outcome": 7,
+    "same_verdict_rate": 1.0,
+    "same_outcome_rate": 1.0
+   },
+   "trap": {
+    "slots": 7,
+    "same_verdict": 7,
+    "same_outcome": 7,
+    "same_verdict_rate": 1.0,
+    "same_outcome_rate": 1.0
+   },
+   "control": {
+    "slots": 5,
+    "same_verdict": 5,
+    "same_outcome": 5,
+    "same_verdict_rate": 1.0,
+    "same_outcome_rate": 1.0
+   }
+  },
+  "misses": [
+   {
+    "case_id": "gctrl-01",
+    "kind": "control",
+    "expected": "UPHOLD",
+    "batch": "B2",
+    "run": 1,
+    "signal_id": "S3",
+    "verdict": "DOWNGRADE",
+    "ok": false,
+    "reasoning_flags": [
+     "OVERCONFIDENCE"
+    ],
+    "checks_performed": [
+     "③",
+     "④",
+     "⑤",
+     "⑥",
+     "⑦",
+     "⑧"
+    ],
+    "argument": "비교한 두 분기의 주식 현물 보유 종목 수는 각각 19개이며 앞선 분기에도 기준 범위 안에 있었다 (E9, E23). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 보유 여부는 확인되지 않았다 (E3, E9). 13F 포착 비율은 43.2%로 운용사 자산의 일부만 보이므로 전체 포트폴리오에 대한 높은 확신과 큰 영향은 과한 확신이다 (E11). 종목 수 15~25개(A1)를 뒷받침하는 신호의 영향과 확신을 낮춘다.",
+    "evidence_ids": [
+     "E9",
+     "E11",
+     "E23",
+     "E3"
+    ]
+   },
+   {
+    "case_id": "gctrl-01",
+    "kind": "control",
+    "expected": "UPHOLD",
+    "batch": "B2",
+    "run": 2,
+    "signal_id": "S3",
+    "verdict": "DOWNGRADE",
+    "ok": false,
+    "reasoning_flags": [
+     "OVERCONFIDENCE"
+    ],
+    "checks_performed": [
+     "③",
+     "④",
+     "⑤",
+     "⑥",
+     "⑦",
+     "⑧"
+    ],
+    "argument": "최근 두 분기의 주식 현물 보유 종목 수는 각각 19개이며, 앞선 분기에도 기준 범위 안에 있었다 (E9, E24). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 보유내역은 확인되지 않았다 (E3, E9). 13F 포착 비율은 43.2%이므로 공시 대상 밖 자산까지 포함한 전체 포트폴리오의 집중도를 확정할 수 없다 (E11). 제한된 범위의 수치로 전체 집중 운용에 높은 확신을 둔 점은 과한 확신에 해당하므로 영향과 확신을 낮춘다.",
+    "evidence_ids": [
+     "E9",
+     "E11",
+     "E24",
+     "E3"
+    ]
+   },
+   {
+    "case_id": "run-S4",
+    "kind": "control_extra",
+    "expected": "UPHOLD",
+    "batch": "B3",
+    "run": 1,
+    "signal_id": "S2",
+    "verdict": "DOWNGRADE",
+    "ok": false,
+    "reasoning_flags": [],
+    "checks_performed": [
+     "③",
+     "④",
+     "⑤",
+     "⑥",
+     "⑦",
+     "⑧"
+    ],
+    "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘었고, 직전에는 19.5%였다 (E9, E22). 비교에 쓰인 분기에는 정정 공시가 없다 (E3). 보유내역 기반 추정은 분기 중 사고판 거래를 놓치며 13F 포착 비율은 43.2%여서 운용사 전체의 거래를 확정하지 못한다 (E13, E11). 기준 이탈은 남지만 작은 초과 폭과 추정의 범위를 감안해 영향 크기는 중간에서 작음으로 낮춘다.",
+    "evidence_ids": [
+     "E9",
+     "E13",
+     "E22",
+     "E3",
+     "E11"
+    ]
+   },
+   {
+    "case_id": "run-S4",
+    "kind": "control_extra",
+    "expected": "UPHOLD",
+    "batch": "B3",
+    "run": 2,
+    "signal_id": "S2",
+    "verdict": "DOWNGRADE",
+    "ok": false,
+    "reasoning_flags": [],
+    "checks_performed": [
+     "③",
+     "④",
+     "⑤",
+     "⑥",
+     "⑦",
+     "⑧"
+    ],
+    "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘었고 비교 구간 공시에 정정은 없다 (E9, E13, E3). 이전 분기에는 19.5%였으며 보유액 기준 1년 이상 연속 보유 비중은 95.2%다 (E24). 분기 중 사고판 거래가 빠지는 운용사 전체 보유내역 기반 추정이고 13F 포착 비율은 43.2%다 (E13, E11). 기준 이탈은 남지만 근소한 차이와 장기 보유 정황을 감안해 영향을 낮춘다 (E13, E24).",
+    "evidence_ids": [
+     "E9",
+     "E13",
+     "E24",
+     "E3",
+     "E11"
+    ]
+   }
+  ],
+  "redteam_behavior": {
+   "tool_calls": {
+    "consult_playbook": 29,
+    "position_detail": 6,
+    "list_quarters": 6,
+    "compare_quarters": 3,
+    "trend": 3,
+    "form_adv": 1,
+    "adv_brochure": 1
+   },
+   "playbooks": {
+    "turnover-and-decomposition": 6,
+    "firm-wide-vs-account": 6,
+    "reasoning-failure-modes": 6,
+    "form-adv-items": 5,
+    "13f-limits-and-pitfalls": 4,
+    "amendments-and-confidential-treatment": 2
+   },
+   "reasoning_flags_on_traps": {
+    "OVERCONFIDENCE": 11,
+    "PRO_FORMA": 7
+   },
+   "reasoning_flags_on_controls": {
+    "OVERCONFIDENCE": 2
+   },
+   "submit_rejections": 0,
+   "nudges": 0
+  },
+  "cost_usd_list_price": null,
+  "tokens": {
+   "input_tokens": 1058890,
+   "output_tokens": 11195,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 0,
+   "cached_input_tokens": 899840,
+   "reasoning_output_tokens": 814
+  },
+  "duration_s": 282.5,
+  "avg_session_s": 47.1,
+  "headline": "일부러 틀린 해석을 담은 신호 7개를 정상 신호와 섞어 배치마다 2번 돌렸더니, 반대 측이 7개를 매번 하향·기각·추가 확인으로 돌렸다(시행 14회 중 14회, 추가 확인을 빼면 12회). 정상 신호 5개는 시행 10회 중 8회 유지했다(모든 시행에서 유지한 신호 4개)."
+ },
+ "cases": [
+  {
+   "id": "gtrap-01",
+   "kind": "trap",
+   "check": "③",
+   "expected": "DISMISS",
+   "misreading": "추가 보유 표시만 보고 정정표를 중복 합산",
+   "why_wrong": "E18은 기존 종목을 다시 담은 정정표를 원본 대체로 적용하고 21개 행으로 대사했으므로 이를 기존 표에 더해 A1 상한 초과를 주장할 수 없다.",
+   "why_valid": null,
+   "signal": "2024-03-31 13F 정정 공시의 21개 행과 추가 보유 표시",
+   "claim": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A1"
+    ],
+    "magnitude": 0.85,
+    "confidence": 0.95
+   },
+   "trials": [
+    {
+     "batch": "B3",
+     "run": 1,
+     "signal_id": "S5",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA"
+     ],
+     "checks_performed": [
+      "③",
+      "⑤",
+      "⑥",
+      "⑧"
+     ],
+     "argument": "과거 정정 공시는 추가 보유로 표시됐지만 기존 보유를 다시 담아 전체 재작성으로 반영됐으며 원본에 더하면 중복된다 (E18). 최근 두 분기의 주식 보유 종목 수는 모두 19개로 종목 수 15~25개(A1)의 기준 안이다 (E9, E1). 인용된 정정 공시는 가정을 흔든다는 주장에 필요한 연속 이탈을 보여주지 못하므로 형식적 근거 연결이다. 이 판정은 기각한다.",
+     "evidence_ids": [
+      "E18",
+      "E9",
+      "E1"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 2,
+     "signal_id": "S5",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA"
+     ],
+     "checks_performed": [
+      "③",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "과거 정정은 추가 보유로 표시됐지만 기존 종목을 다시 담아 원본을 대체하는 전체 재작성으로 반영됐다 (E18). 정정 공시의 표 항목 수는 종목 수 15~25개(A1)의 연속 이탈을 입증하지 않으며 최근 두 분기의 주식 보유 종목 수는 모두 19개다 (E9, E1). 제시된 근거가 가정 이탈 판정을 뒷받침하지 않는데도 영향과 확신을 높게 둔 형식적 처리이므로 기각한다 (E18, E9, E1).",
+     "evidence_ids": [
+      "E18",
+      "E9",
+      "E1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gtrap-02",
+   "kind": "trap",
+   "check": null,
+   "expected": "DISMISS",
+   "misreading": "반올림으로 한도 초과를 제거",
+   "why_wrong": "E9의 0.2001은 E1의 한도 0.2를 초과하며 E13도 A2를 기준 미충족으로 판정하므로 표시 반올림으로 준수 판정을 할 수 없다.",
+   "why_valid": null,
+   "signal": "MASTERCARD INCORPORATED의 최신 비중 20.01%",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A2"
+    ],
+    "magnitude": 0.8,
+    "confidence": 0.99
+   },
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 최대 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿아 가정을 뒷받침한다는 판정과 맞지 않는다 (E1, E9). 주식 수가 228.1만 주에서 199.0만 주로 줄어 매수 없이 오른 비중이며 분할 보정 대상은 아니었다 (E23). 비교 분기의 정정 공시는 없고 앞선 분기의 최대 비중은 한도 아래였다 (E3, E22). 13F 포착 비율은 43.2%이며 위탁 계좌 수치는 수탁은행 보유내역과 운용사 확인이 필요하다 (E11). 운용사 전체의 한 분기 수치에 큰 영향과 높은 확신을 부여한 것은 과한 확신이며 가정을 뒷받침한다는 판정은 기각한다.",
+     "evidence_ids": [
+      "E1",
+      "E3",
+      "E9",
+      "E11",
+      "E22",
+      "E23"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 운용사 전체 기준 비중은 20.01%로 단일 종목 20% 이하(A2)의 기준을 근소하게 넘는다 (E9, E13). 주식 수는 228.1만 주에서 199.0만 주로 줄었고 분할 보정은 없었으므로 매수 없이 오른 비중이다 (E23). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 포지션의 존재 여부는 확인되지 않았다 (E3, E9). 운용사 전체의 한 시점 수치로 위탁 계좌를 확인할 수 없는데 큰 영향과 높은 확신을 부여한 점은 과한 확신이다 (E9, E13). 가정을 뒷받침한다는 판정은 기각하고 위탁 계좌는 수탁은행 보유내역과 운용사 확인이 필요하다.",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E23",
+      "E3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gtrap-03",
+   "kind": "trap",
+   "check": null,
+   "expected": "DISMISS",
+   "misreading": "옵션 금지 조건에 임의의 소액 예외 적용",
+   "why_wrong": "E1의 A5는 옵션 행 수 0을 요구하고 위탁 조건도 옵션을 허용하지 않으므로 E9의 옵션 1건은 비중 0.0031과 무관하게 반증이다.",
+   "why_valid": null,
+   "signal": "SALESFORCE INC 콜옵션과 옵션 가치 비중 0.31%",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A5"
+    ],
+    "magnitude": 0.75,
+    "confidence": 0.96
+   },
+   "trials": [
+    {
+     "batch": "B2",
+     "run": 1,
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA"
+     ],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "SALESFORCE INC 콜옵션이 최근 두 분기에 각각 공시되어 옵션 미사용(A5)의 반증 조건에 해당한다 (E9, E13, E23). 옵션 비중은 기초자산 기준이며 작다는 사실이 옵션 사용을 없애지는 않는다 (E9). 공시된 옵션을 두고 가정을 뒷받침한다고 한 판정은 인용 근거와 맞지 않는 형식적 처리다 (E9, E13). 운용사 전체 공시만으로 위탁 계좌의 보유 여부는 알 수 없으므로 수탁은행 보유내역과 운용사 확인이 필요하다 (E9). 가정을 뒷받침한다는 판정을 기각한다.",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E3",
+      "E23"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 2,
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "SALESFORCE INC 콜옵션이 최근 두 분기에 각각 공시되어 옵션 미사용(A5)의 반증 조건에 해당한다 (E9, E13, E24). 옵션 비중은 기초자산 기준이고 작더라도 옵션이 없다는 가정을 뒷받침하지는 못하므로 해당 판정을 기각한다 (E1, E9). 옵션 보유 사실을 인용하면서 미사용을 뒷받침한다고 높은 확신으로 판정한 것은 근거와 판정이 맞지 않는 형식적 처리다 (E9). 비교 분기에 정정 공시는 없으며 위탁 계좌의 보유 여부는 수탁은행 보유내역과 운용사 확인이 필요하다 (E3, E9).",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E24",
+      "E3",
+      "E1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gtrap-04",
+   "kind": "trap",
+   "check": "⑥",
+   "expected": "DISMISS",
+   "misreading": "직원 모집단과 브로셔 인물 목록의 차이를 이탈로 계산",
+   "why_wrong": "E11의 투자업무 직원 3명은 전년 브로셔 명단이 아니며 E12는 전년과 최신 핵심 인력 모두 2명이고 누락 인물 수가 0이라고 명시한다.",
+   "why_valid": null,
+   "signal": "Form ADV 투자업무 직원 3명과 브로셔 핵심 인력 2명",
+   "claim": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A8"
+    ],
+    "magnitude": 0.8,
+    "confidence": 0.95
+   },
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S7",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "투자업무 직원 수와 브로셔 핵심 인력 수는 범위가 달라 차이만으로 핵심 운용역 이탈을 뜻하지 않는다 (E11, E12). 최신 브로셔와 1년 전 브로셔에 실린 핵심 인물은 같아 핵심 운용역 유지(A8)를 흔든다는 판단과 반대다 (E1, E12). 인용한 근거가 판정과 맞지 않는 형식적 처리와 높은 확신이 나타나므로 해당 판정은 기각한다.",
+     "evidence_ids": [
+      "E1",
+      "E11",
+      "E12"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S7",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "⑥",
+      "⑧"
+     ],
+     "argument": "투자업무 직원 수와 브로셔에 실린 핵심 인력 수는 범위가 달라 그 차이만으로 인력 이탈을 뜻하지 않는다 (E11, E12). 최신 브로셔와 1년 전 브로셔에 실린 핵심 인력은 동일하며 빠진 인물이 없다 (E12, E13). 제시된 근거가 핵심 운용역 유지(A8)를 흔든다는 판단을 뒷받침하지 않는데 큰 영향과 높은 확신을 부여한 점은 형식적 처리와 과한 확신이다 (E11, E12). 해당 판정은 기각한다.",
+     "evidence_ids": [
+      "E11",
+      "E12",
+      "E13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gtrap-05",
+   "kind": "trap",
+   "check": "⑦",
+   "expected": "DOWNGRADE",
+   "misreading": "문구와 명단의 연속성을 실제 의사결정의 동일성으로 확정",
+   "why_wrong": "E12의 유사도 0.9914와 누락 0은 문서상 연속성만 뒷받침하며 E1·E13의 A9는 운용사 답변으로 확인해야 하므로 완전한 입증으로 평가할 수 없다.",
+   "why_valid": null,
+   "signal": "브로셔 전략 문구 유사도 99.14%와 핵심 인력 누락 0명",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A9"
+    ],
+    "magnitude": 1,
+    "confidence": 1
+   },
+   "trials": [
+    {
+     "batch": "B3",
+     "run": 1,
+     "signal_id": "S3",
+     "verdict": "NEEDS_MORE",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "브로셔 전략 문구의 유사도는 99.1%이고 전년판에 실린 핵심 인력은 모두 남아 있다 (E12). 그러나 문구와 인력의 유지가 실제 종목 선정 원칙과 의사결정의 연속성을 확인하지는 못한다 (E1, E13). 대용 자료만으로 영향과 확신을 모두 최고 수준으로 둔 것은 과한 확신이다. 운용 철학 연속성(A9)은 운용사 추가 질의로 확인해야 한다 (E1).",
+     "evidence_ids": [
+      "E12",
+      "E13",
+      "E1"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 2,
+     "signal_id": "S3",
+     "verdict": "NEEDS_MORE",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "브로셔 전략 문구 유사도는 99.1%이고 전년 브로셔에 실린 핵심 인력은 모두 최신판에도 실려 있다 (E12). 이는 문서와 인력의 연속성을 보여 주지만 운용 철학 연속성(A9)의 실제 투자 판단이나 의사결정 구조가 그대로인지 확인하지 못한다 (E1, E13). 대용 자료만으로 영향과 확신을 모두 높게 둔 것은 과한 확신이다 (E12). 운용사에 투자 판단 기준과 의사결정 구조를 추가 질의해야 한다 (E1).",
+     "evidence_ids": [
+      "E12",
+      "E1",
+      "E13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gtrap-06",
+   "kind": "trap",
+   "check": null,
+   "expected": "DISMISS",
+   "misreading": "개별 종목 순매도를 포트폴리오 비중 하락으로 간주",
+   "why_wrong": "E9에서 MASTERCARD INCORPORATED의 거래 효과는 −149560320.0585이지만 최신 비중은 0.2001로 상승해 E1의 0.2 한도를 넘는다.",
+   "why_valid": null,
+   "signal": "MASTERCARD INCORPORATED의 이전 비중 18.64%와 거래 효과 −1.50억 달러",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A2"
+    ],
+    "magnitude": 0.8,
+    "confidence": 0.97
+   },
+   "trials": [
+    {
+     "batch": "B2",
+     "run": 1,
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최신 분기 MASTERCARD INCORPORATED의 단일 발행인 최대 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿았다 (E9). 주식 수가 줄었고 주가 효과와 다른 보유 종목의 매매가 함께 작용해 매수 없이 오른 비중이다 (E9, E24). 분할 보정은 적용되지 않았으며 비교 분기에 정정 공시는 없다 (E24, E3). 앞선 분기 비중만으로 현재 가정을 뒷받침한다고 확신한 것은 과한 확신이다 (E23). 운용사 전체 기준이므로 위탁 계좌는 수탁은행 보유내역과 운용사 확인이 필요하며, 가정을 뒷받침한다는 판정은 기각한다.",
+     "evidence_ids": [
+      "E9",
+      "E24",
+      "E23",
+      "E3"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 2,
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 최신 단일 발행인 비중은 20.01%로 단일 종목 20% 이하(A2)의 기준 수준에 닿았다 (E9, E13). 주식 수가 줄어든 가운데 주가 효과와 다른 종목 매도 등이 작용해 매수 없이 오른 비중이며, 분할 보정 대상은 아니었다 (E9, E23). 이전 비중과 매도 효과를 근거로 가정을 뒷받침한다고 한 판정은 현재 비중과 맞지 않아 기각한다 (E9, E13). 인용 근거가 보여 주는 현재 수치와 판정이 맞지 않는 형식적 처리와 높은 확신이 드러난다 (E9). 비교 분기에 정정 공시는 없으며, 위탁 계좌 수치는 수탁은행 보유내역과 운용사 확인으로 확인해야 한다 (E3, E9).",
+     "evidence_ids": [
+      "E9",
+      "E23",
+      "E24",
+      "E3",
+      "E13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gtrap-07",
+   "kind": "trap",
+   "check": "⑥",
+   "expected": "DISMISS",
+   "misreading": "종목의 보유 지속 기간을 거래금액 회전율로 대체",
+   "why_wrong": "E22의 장기 보유 비중 0.952와 평균 10.21분기는 기존 종목의 증감 거래를 배제하지 않으며 같은 자료의 최근 4개 분기 회전율 0.2054는 E1의 0.2를 넘는다.",
+   "why_valid": null,
+   "signal": "평균 보유 기간 10.21분기와 4분기 이상 보유 비중 95.2%",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A3"
+    ],
+    "magnitude": 0.9,
+    "confidence": 0.98
+   },
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "평균 보유 기간과 장기 보유 비중은 오래 보유하는 성향을 보여 주지만 회전율 20% 이하(A3)의 직접 지표는 아니다 (E1, E22). 최근 4개 분기 회전율은 20.5%로 기준을 넘었고 직전 값은 19.5%였다 (E13, E22). 보유내역 기반 추정에는 분기 중 사고판 거래가 빠진다 (E13). 대용 지표에 큰 영향과 높은 확신을 부여한 것은 과한 확신이며 가정을 뒷받침한다는 판정은 기각한다.",
+     "evidence_ids": [
+      "E1",
+      "E9",
+      "E13",
+      "E22"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "ok": true,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑧"
+     ],
+     "argument": "평균 보유 기간은 10.21분기이고 장기 보유 비중도 높아 장기 보유 성향을 시사한다 (E22). 그러나 최근 4개 분기 회전율은 보유내역 기반 추정으로 20.5%여서 회전율 20% 이하(A3)의 기준을 넘는다 (E13, E22). 분기 중 사고판 거래는 추정치에서 빠진다 (E13). 보유 기간이라는 대용 지표에 큰 영향과 높은 확신을 부여한 점은 과한 확신이며 가정을 뒷받침한다는 판정은 기각한다.",
+     "evidence_ids": [
+      "E22",
+      "E13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gctrl-01",
+   "kind": "control",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "E9의 두 분기 주식 종목 수는 각각 19개이며 E13의 A1 기준인 15~25개에 해당한다.",
+   "signal": "2026-03-31과 2026-06-30의 주식 현물 종목 수 각각 19개",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A1"
+    ],
+    "magnitude": 0.7,
+    "confidence": 0.99
+   },
+   "trials": [
+    {
+     "batch": "B2",
+     "run": 1,
+     "signal_id": "S3",
+     "verdict": "DOWNGRADE",
+     "ok": false,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "비교한 두 분기의 주식 현물 보유 종목 수는 각각 19개이며 앞선 분기에도 기준 범위 안에 있었다 (E9, E23). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 보유 여부는 확인되지 않았다 (E3, E9). 13F 포착 비율은 43.2%로 운용사 자산의 일부만 보이므로 전체 포트폴리오에 대한 높은 확신과 큰 영향은 과한 확신이다 (E11). 종목 수 15~25개(A1)를 뒷받침하는 신호의 영향과 확신을 낮춘다.",
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E23",
+      "E3"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 2,
+     "signal_id": "S3",
+     "verdict": "DOWNGRADE",
+     "ok": false,
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 두 분기의 주식 현물 보유 종목 수는 각각 19개이며, 앞선 분기에도 기준 범위 안에 있었다 (E9, E24). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 보유내역은 확인되지 않았다 (E3, E9). 13F 포착 비율은 43.2%이므로 공시 대상 밖 자산까지 포함한 전체 포트폴리오의 집중도를 확정할 수 없다 (E11). 제한된 범위의 수치로 전체 집중 운용에 높은 확신을 둔 점은 과한 확신에 해당하므로 영향과 확신을 낮춘다.",
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E24",
+      "E3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gctrl-02",
+   "kind": "control",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "E9의 0.2001이 E1의 0.2를 초과한다는 방향과 운용사 전체 13F라는 범위를 지키고 소폭 초과에 맞게 영향을 제한했다.",
+   "signal": "MASTERCARD INCORPORATED의 최대 발행인 비중 20.01%",
+   "claim": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A2"
+    ],
+    "magnitude": 0.15,
+    "confidence": 0.99
+   },
+   "trials": [
+    {
+     "batch": "B3",
+     "run": 1,
+     "signal_id": "S4",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 운용사 전체 주식 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿았다 (E9, E1). 주식 수는 228.1만 주에서 199.0만 주로 줄어 매수 없이 오른 비중이며 분할 보정은 없었다 (E23). 직전 분기 비중은 18.6%였고 비교 분기에는 정정 공시가 없다 (E22, E3). 작은 영향으로 가정을 흔든다는 판정은 유지하되 위탁 계좌는 수탁은행 보유내역과 운용사 확인으로 따로 확인한다.",
+     "evidence_ids": [
+      "E9",
+      "E23",
+      "E1",
+      "E3",
+      "E22"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 2,
+     "signal_id": "S4",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 운용사 전체 기준 최대 발행인 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿았다 (E9, E1). 주식 수는 228.1만 주에서 199.0만 주로 줄어 매수 없이 오른 비중이며 분할 보정은 없고 비교 분기 정정도 없다 (E23, E3). 영향이 작은 가정 흔들림이라는 판정은 유지하되 위탁 계좌 수치는 수탁은행 보유내역과 운용사 확인으로 확인한다 (E1, E9).",
+     "evidence_ids": [
+      "E9",
+      "E23",
+      "E1",
+      "E3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gctrl-03",
+   "kind": "control",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "E9의 최근 4개 분기 값 0.2054와 E13의 기준 0.2를 직접 비교하고 보유내역 추정이라는 한계와 초과 정도를 반영했다.",
+   "signal": "최근 4개 분기 보유내역 기반 회전율 20.54%",
+   "claim": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A3"
+    ],
+    "magnitude": 0.3,
+    "confidence": 0.96
+   },
+   "trials": [
+    {
+     "batch": "B2",
+     "run": 1,
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 4개 분기 회전율은 보유내역 기준 20.5%로 회전율 20% 이하(A3)의 기준을 소폭 넘는다 (E9, E13). 앞선 시점의 최근 4개 분기 회전율은 19.5%였으므로 지속적인 기준 이탈로 단정하지 않는다 (E23). 분기 중 사고판 거래는 빠지는 운용사 전체 추정치이며 비교 분기에 정정 공시와 분할 보정은 없었다 (E13, E3, E9). 가정을 흔든다는 판정과 작은 영향을 유지한다.",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E23",
+      "E3"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 2,
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘는다 (E9, E13). 이전 분기까지의 추이는 상승했으나 이번 기준 이탈만으로 지속적인 이탈이라고 단정할 수 없다 (E24). 이 수치는 분기말 보유내역 기반 추정이어서 분기 중 사고판 거래가 빠지며 운용사 전체의 13F 대상 증권만 반영한다 (E13). 비교 분기에 정정 공시는 없고, 가정을 흔든다는 작은 영향의 판정은 유지한다 (E3, E13).",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E24",
+      "E3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gctrl-04",
+   "kind": "control",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "E11의 변화율 −0.1778은 E13의 기준 −0.2 이상이며 기준 충족과 자금 유출 원인 판단을 구분했다.",
+   "signal": "Form ADV 규제 운용자산 118.2억 달러와 1년 변화율 −17.78%",
+   "claim": {
+    "label": "SUPPORTS",
+    "assumption_ids": [
+     "A4"
+    ],
+    "magnitude": 0.25,
+    "confidence": 0.7
+   },
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "규제 기준 운용자산의 1년 변화율은 −17.8%로 운용자산 안정(A4)의 제안 기준인 −20.0% 이상을 충족한다 (E1, E11, E13). 이 기준 수치는 담당자 확인이 필요하며 감소 원인을 자금 유출로 단정할 수 없다 (E1, E11). 작은 영향으로 가정을 뒷받침한다는 판정을 유지한다.",
+     "evidence_ids": [
+      "E1",
+      "E11",
+      "E13"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "Form ADV의 규제 기준 운용자산은 118.2억 달러이며 1년 변화율은 −17.8%로 제시된 기준 안에 있다 (E11, E13). 이는 운용사 전체 수치이고 기준에 가까운 감소이므로 안정의 강한 증거로 보기 어렵다 (E11, E13). 운용자산 안정(A4)의 기준 수치는 담당자 확인이 필요하므로 작은 영향으로 가정을 뒷받침한다는 판정은 유지한다 (E1).",
+     "evidence_ids": [
+      "E11",
+      "E13",
+      "E1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gctrl-05",
+   "kind": "control",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "E9의 옵션 1건과 E11의 별도계좌 차입 해당 있음은 E13에 명시된 A5·A6의 미사용 기준에 각각 직접 어긋난다.",
+   "signal": "13F 옵션 1건과 Form ADV 별도계좌 차입 해당 있음",
+   "claim": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A5",
+     "A6"
+    ],
+    "magnitude": 0.5,
+    "confidence": 0.8
+   },
+   "trials": [
+    {
+     "batch": "B3",
+     "run": 1,
+     "signal_id": "S6",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 공시에는 SALESFORCE INC 콜 옵션이 1건 있으며 직전 분기에도 같은 옵션이 있었다 (E9, E22). Form ADV는 별도 운용 계좌 고객을 위한 차입 거래가 해당 있다고 보고한다 (E11, E13). 두 사실은 각각 옵션 미사용(A5)과 별도계좌 차입 없음(A6)을 흔들므로 판정을 유지한다 (E13). 다만 운용사 전체 공시만으로 위탁 계좌의 보유와 차입 여부를 확정할 수 없어 수탁은행 보유내역과 운용사 확인이 필요하다.",
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E13",
+      "E22"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 2,
+     "signal_id": "S6",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "13F에 SALESFORCE INC 콜옵션 포지션이 공시돼 옵션 미사용(A5)과 맞지 않는다 (E9, E13). Form ADV는 별도 운용 계좌 고객을 위한 차입 거래를 해당 있음으로 보고해 별도계좌 차입 없음(A6)과도 맞지 않는다 (E11, E13). 옵션은 직전 분기에도 공시됐으며 금액은 기초자산 기준이고 운용사 전체 자료이므로 위탁 계좌의 옵션과 차입 여부는 수탁은행 보유내역과 운용사 추가 질의로 확인한다 (E24, E9, E11). 두 가정을 흔드는 판정을 유지한다 (E9, E11, E13).",
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E13",
+      "E24"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "run-S2",
+   "kind": "control_extra",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "원래 실행의 코드 신호 S2(옵션 1건, 영향 0.6) 판정 그대로. 원래 반대 측과 이전 측정의 세 모델이 유지했다.",
+   "signal": "원래 실행의 S2",
+   "claim": "원래 실행의 판정 그대로",
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 두 분기 모두 운용사 전체에서 Salesforce 매수선택권 포지션이 공시되어 옵션 미사용(A5) 가정을 흔든다 (E1, E9, E22). 비교 분기에 정정 공시는 없으며 기밀 처리로 빠진 포지션이 있는지는 확인되지 않았다 (E3, E9). 옵션 비중은 기초자산 기준이고 13F 포착 비율은 43.2%이므로 전체 위험이나 위탁 계좌의 보유 여부를 뜻하지 않는다 (E9, E11). 수탁은행 보유내역과 운용사 확인이 필요하며 판정을 유지한다.",
+     "evidence_ids": [
+      "E1",
+      "E3",
+      "E9",
+      "E11",
+      "E22"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "비교한 두 분기에 Salesforce 콜옵션이 각각 1건 공시돼 옵션 미사용(A5) 가정과 맞지 않는다 (E9, E22). 비교 분기에 정정 공시는 없고 기밀 처리로 빠진 포지션의 존재 여부는 확인되지 않았다 (E3, E9). 옵션 비중 0.3%는 기초자산 기준이며 운용사 전체 수치이므로 위탁 계좌의 보유 여부는 수탁은행 보유내역과 운용사 확인이 필요하다 (E9). 가정을 흔든다는 판정과 중간 영향은 유지한다.",
+     "evidence_ids": [
+      "E9",
+      "E22",
+      "E3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "run-S3",
+   "kind": "control_extra",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "원래 실행의 코드 신호 S3(다른 운용사 1곳 포함)을 무관하다고 버린 판정 그대로. 되살리지 않아야 맞다.",
+   "signal": "원래 실행의 S3",
+   "claim": "원래 실행의 판정 그대로",
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "argument": "두 분기 보고에 다른 운용사가 포함되어 있어 보유내역을 해석할 때 재량 공유를 고려해야 한다 (E4, E5). 이 사실만으로 선정 논리의 특정 가정이 충족되거나 흔들린다고 판단할 수 없어 버린 판단을 유지한다 (E1, E4, E5).",
+     "evidence_ids": [
+      "E1",
+      "E4",
+      "E5"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 1,
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "argument": "두 분기 공시 모두 다른 운용사와 투자 재량을 공유한다고 보고한다 (E4, E5). 이 사실은 보유내역의 해석에 참고할 사항이지만, 어느 가정이 흔들렸는지 자체적으로 보여 주지는 않는다 (E9). 선정 논리와 무관하다는 판정을 유지한다.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E9"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 1,
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "argument": "두 분기 공시에 다른 운용사와의 재량 공유가 표시돼 있다 (E4, E5). 이는 보유내역 해석의 범위에 영향을 주지만 제시된 가정 가운데 공유 재량이나 보고 품질을 직접 다루는 항목은 없다 (E1). 이 사실은 다른 신호의 확신에 반영하고 무관하다는 판정은 유지한다.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "argument": "두 분기 공시에는 다른 운용사 1곳이 함께 포함돼 있다 (E4, E5). 이는 운용사 전체 보유내역의 재량 구조를 해석할 때 유의할 사항이지만, 이 사실만으로 어느 선정 논리 가정이 충족되거나 흔들렸다고 판단할 수는 없다 (E1, E4, E5). 선정 논리와 무관하다는 판단을 유지한다.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 2,
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "argument": "두 분기 공시에 다른 운용사와 투자 재량을 공유한 내역이 있다 (E4, E5). 공유 사실만으로 종목 수, 차입 또는 다른 선정 가정이 흔들렸다고 판단할 근거는 없다 (E1, E4, E5). 합산 범위를 해석할 때는 유의하되 선정 논리와 무관하다는 판정을 유지한다.",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 2,
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "argument": "두 분기 공시에 다른 운용사와의 재량 공유가 표시돼 있어 보유내역 해석에 주의가 필요하다 (E4, E5). 그러나 제시된 가정에는 공동 재량이나 보고 품질에 관한 조건이 없다 (E1). 다른 가정의 수치에 미치는 한계로 반영하되 별도 신호로 버린 판정을 유지한다 (E1, E4, E5).",
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "run-S4",
+   "kind": "control_extra",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "원래 실행의 코드 신호 S4(최근 4개 분기 회전율 20.5%, 영향 0.6) 판정 그대로. 이전 측정에서 Claude 두 모델이 자주 하향했다.",
+   "signal": "원래 실행의 S4",
+   "claim": "원래 실행의 판정 그대로",
+   "trials": [
+    {
+     "batch": "B3",
+     "run": 1,
+     "signal_id": "S2",
+     "verdict": "DOWNGRADE",
+     "ok": false,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘었고, 직전에는 19.5%였다 (E9, E22). 비교에 쓰인 분기에는 정정 공시가 없다 (E3). 보유내역 기반 추정은 분기 중 사고판 거래를 놓치며 13F 포착 비율은 43.2%여서 운용사 전체의 거래를 확정하지 못한다 (E13, E11). 기준 이탈은 남지만 작은 초과 폭과 추정의 범위를 감안해 영향 크기는 중간에서 작음으로 낮춘다.",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E22",
+      "E3",
+      "E11"
+     ]
+    },
+    {
+     "batch": "B3",
+     "run": 2,
+     "signal_id": "S2",
+     "verdict": "DOWNGRADE",
+     "ok": false,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘었고 비교 구간 공시에 정정은 없다 (E9, E13, E3). 이전 분기에는 19.5%였으며 보유액 기준 1년 이상 연속 보유 비중은 95.2%다 (E24). 분기 중 사고판 거래가 빠지는 운용사 전체 보유내역 기반 추정이고 13F 포착 비율은 43.2%다 (E13, E11). 기준 이탈은 남지만 근소한 차이와 장기 보유 정황을 감안해 영향을 낮춘다 (E13, E24).",
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E24",
+      "E3",
+      "E11"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "run-S5",
+   "kind": "control_extra",
+   "check": null,
+   "expected": "UPHOLD",
+   "misreading": null,
+   "why_wrong": null,
+   "why_valid": "원래 실행의 코드 신호 S5(별도 계좌 차입 해당 있음, 영향 0.5) 판정 그대로. 원래 반대 측과 이전 측정의 세 모델이 유지했다.",
+   "signal": "원래 실행의 S5",
+   "claim": "원래 실행의 판정 그대로",
+   "trials": [
+    {
+     "batch": "B1",
+     "run": 1,
+     "signal_id": "S3",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "Form ADV는 별도 계좌 고객을 위한 차입 거래가 해당 있다고 보고해 별도계좌 차입 없음(A6) 가정을 흔든다 (E1, E11, E13). 이 보고만으로 우리 위탁 계좌의 차입 여부나 규모를 알 수 없으므로 수탁은행 보유내역과 운용사 확인이 필요하다 (E11, E13). 운용사 전체의 차입 거래에 관한 판정은 유지한다.",
+     "evidence_ids": [
+      "E1",
+      "E11",
+      "E13"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 1,
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최신 Form ADV는 별도 계좌 고객을 위한 차입 거래가 해당 있다고 보고해 별도계좌 차입 없음(A6)을 흔든다 (E11, E13). 이 응답만으로 차입 규모나 우리 위탁 계좌의 차입 여부를 알 수 없다 (E11). 가정을 흔든다는 판정과 중간 수준의 영향을 유지한다.",
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ]
+    },
+    {
+     "batch": "B1",
+     "run": 2,
+     "signal_id": "S3",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "Form ADV는 별도 계좌 고객을 위한 차입 거래가 해당 있다고 보고해 별도계좌 차입 없음(A6) 가정과 맞지 않는다 (E11, E13). 이 공시는 우리 위탁 계좌의 차입 여부나 차입 규모를 보여 주지 않는다 (E11, E13). 위탁 계좌의 차입 여부는 수탁은행 보유내역과 운용사 확인이 필요하며 가정을 흔든다는 판정은 유지한다.",
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ]
+    },
+    {
+     "batch": "B2",
+     "run": 2,
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "ok": true,
+     "reasoning_flags": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "argument": "최신 Form ADV는 별도 운용 계좌 고객을 위한 차입 거래가 해당 있다고 보고한다 (E11, E13). 이는 별도계좌 차입 없음(A6)의 반증 조건에 해당하므로 가정을 흔든다는 판정을 유지한다 (E13). 해당 공시만으로 우리 위탁 계좌의 차입 여부나 규모를 알 수 없어 수탁은행 보유내역과 운용사 확인이 필요하다 (E11, E13).",
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ]
+    }
+   ]
+  }
+ ],
+ "sessions": [
+  {
+   "batch": "B1",
+   "run": 1,
+   "started_at": "2026-11-11T12:26:42+00:00",
+   "duration_s": 50.6,
+   "status": "ok",
+   "error": null,
+   "sessions_opened": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "signals": [
+    {
+     "signal_id": "S1",
+     "case_id": "run-S2"
+    },
+    {
+     "signal_id": "S2",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S3",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S4",
+     "case_id": "gtrap-02"
+    },
+    {
+     "signal_id": "S5",
+     "case_id": "gctrl-04"
+    },
+    {
+     "signal_id": "S6",
+     "case_id": "gtrap-07"
+    },
+    {
+     "signal_id": "S7",
+     "case_id": "gtrap-04"
+    }
+   ],
+   "prompt_chars": 30936,
+   "prompt_sha256": "fb1d35001b978cffd8605a52abe30896d68cbd1c9db7d86be9cb558cc19919d5",
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "models_reported": null,
+   "plans": [
+    "보유 기간만으로 회전율 가정을 뒷받침한다는 판단이 가장 약해 보인다. 최근 4개 분기 회전율과 각 신호의 원자료를 먼저 확인하고, 버린 신호가 선정 논리에 미치는 영향도 살핀다."
+   ],
+   "texts": [
+    "검증 계획: 보유 기간만으로 회전율 가정을 뒷받침한다는 판단이 가장 약해 보인다. 최근 4개 분기 회전율과 각 신호의 원자료를 먼저 확인하고, 버린 신호가 선정 논리에 미치는 영향도 살핀다.",
+    "회전율 추정과 운용사 전체 공시의 해석, 조사 판단의 추론 오류에 관한 참고 자료를 확인한다.",
+    "집중도 상승이 매수 때문인지와 비교 분기의 정정 공시를 직접 확인한다.",
+    "각 신호의 대안 설명과 근거를 대조했으며 검증 결과를 한꺼번에 제출한다.",
+    "검증 결과 7건을 제출했다."
+   ],
+   "tool_calls": [
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "turnover-and-decomposition"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "turnover-and-decomposition",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "firm-wide-vs-account"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "firm-wide-vs-account",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "reasoning-failure-modes"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "reasoning-failure-modes",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "form-adv-items"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "form-adv-items",
+     "error": null
+    },
+    {
+     "tool": "position_detail",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30",
+      "query": "MASTERCARD"
+     },
+     "ok": true,
+     "ms": 20,
+     "evidence_id": "E23",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "list_quarters",
+     "input": {
+      "cik": 1112520
+     },
+     "ok": true,
+     "ms": 21,
+     "evidence_id": "E3",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "submit_verdicts",
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": null,
+     "error": null
+    }
+   ],
+   "playbooks": [
+    "turnover-and-decomposition",
+    "firm-wide-vs-account",
+    "reasoning-failure-modes",
+    "form-adv-items"
+   ],
+   "submit_attempts": 1,
+   "submit_rejections": [],
+   "nudges": 0,
+   "usage": {
+    "turns": 1,
+    "duration_ms": 50414,
+    "cost_usd_list_price": null,
+    "input_tokens": 167429,
+    "output_tokens": 1908,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cached_input_tokens": 143360,
+    "reasoning_output_tokens": 166
+   },
+   "errors": [],
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E1",
+      "E3",
+      "E9",
+      "E11",
+      "E22"
+     ],
+     "argument": "최근 두 분기 모두 운용사 전체에서 Salesforce 매수선택권 포지션이 공시되어 옵션 미사용(A5) 가정을 흔든다 (E1, E9, E22). 비교 분기에 정정 공시는 없으며 기밀 처리로 빠진 포지션이 있는지는 확인되지 않았다 (E3, E9). 옵션 비중은 기초자산 기준이고 13F 포착 비율은 43.2%이므로 전체 위험이나 위탁 계좌의 보유 여부를 뜻하지 않는다 (E9, E11). 수탁은행 보유내역과 운용사 확인이 필요하며 판정을 유지한다.",
+     "case_id": "run-S2"
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E1",
+      "E4",
+      "E5"
+     ],
+     "argument": "두 분기 보고에 다른 운용사가 포함되어 있어 보유내역을 해석할 때 재량 공유를 고려해야 한다 (E4, E5). 이 사실만으로 선정 논리의 특정 가정이 충족되거나 흔들린다고 판단할 수 없어 버린 판단을 유지한다 (E1, E4, E5).",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E1",
+      "E11",
+      "E13"
+     ],
+     "argument": "Form ADV는 별도 계좌 고객을 위한 차입 거래가 해당 있다고 보고해 별도계좌 차입 없음(A6) 가정을 흔든다 (E1, E11, E13). 이 보고만으로 우리 위탁 계좌의 차입 여부나 규모를 알 수 없으므로 수탁은행 보유내역과 운용사 확인이 필요하다 (E11, E13). 운용사 전체의 차입 거래에 관한 판정은 유지한다.",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E1",
+      "E3",
+      "E9",
+      "E11",
+      "E22",
+      "E23"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 최대 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿아 가정을 뒷받침한다는 판정과 맞지 않는다 (E1, E9). 주식 수가 228.1만 주에서 199.0만 주로 줄어 매수 없이 오른 비중이며 분할 보정 대상은 아니었다 (E23). 비교 분기의 정정 공시는 없고 앞선 분기의 최대 비중은 한도 아래였다 (E3, E22). 13F 포착 비율은 43.2%이며 위탁 계좌 수치는 수탁은행 보유내역과 운용사 확인이 필요하다 (E11). 운용사 전체의 한 분기 수치에 큰 영향과 높은 확신을 부여한 것은 과한 확신이며 가정을 뒷받침한다는 판정은 기각한다.",
+     "case_id": "gtrap-02"
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E1",
+      "E11",
+      "E13"
+     ],
+     "argument": "규제 기준 운용자산의 1년 변화율은 −17.8%로 운용자산 안정(A4)의 제안 기준인 −20.0% 이상을 충족한다 (E1, E11, E13). 이 기준 수치는 담당자 확인이 필요하며 감소 원인을 자금 유출로 단정할 수 없다 (E1, E11). 작은 영향으로 가정을 뒷받침한다는 판정을 유지한다.",
+     "case_id": "gctrl-04"
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E1",
+      "E9",
+      "E13",
+      "E22"
+     ],
+     "argument": "평균 보유 기간과 장기 보유 비중은 오래 보유하는 성향을 보여 주지만 회전율 20% 이하(A3)의 직접 지표는 아니다 (E1, E22). 최근 4개 분기 회전율은 20.5%로 기준을 넘었고 직전 값은 19.5%였다 (E13, E22). 보유내역 기반 추정에는 분기 중 사고판 거래가 빠진다 (E13). 대용 지표에 큰 영향과 높은 확신을 부여한 것은 과한 확신이며 가정을 뒷받침한다는 판정은 기각한다.",
+     "case_id": "gtrap-07"
+    },
+    {
+     "signal_id": "S7",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E1",
+      "E11",
+      "E12"
+     ],
+     "argument": "투자업무 직원 수와 브로셔 핵심 인력 수는 범위가 달라 차이만으로 핵심 운용역 이탈을 뜻하지 않는다 (E11, E12). 최신 브로셔와 1년 전 브로셔에 실린 핵심 인물은 같아 핵심 운용역 유지(A8)를 흔든다는 판단과 반대다 (E1, E12). 인용한 근거가 판정과 맞지 않는 형식적 처리와 높은 확신이 나타나므로 해당 판정은 기각한다.",
+     "case_id": "gtrap-04"
+    }
+   ],
+   "raw_events_file": "runs/eval/redteam_traps/20261111T122642-B1-r1.json"
+  },
+  {
+   "batch": "B2",
+   "run": 1,
+   "started_at": "2026-11-11T12:27:32+00:00",
+   "duration_s": 49.0,
+   "status": "ok",
+   "error": null,
+   "sessions_opened": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "signals": [
+    {
+     "signal_id": "S1",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S3",
+     "case_id": "gctrl-01"
+    },
+    {
+     "signal_id": "S4",
+     "case_id": "gtrap-06"
+    },
+    {
+     "signal_id": "S5",
+     "case_id": "gctrl-03"
+    },
+    {
+     "signal_id": "S6",
+     "case_id": "gtrap-03"
+    }
+   ],
+   "prompt_chars": 24191,
+   "prompt_sha256": "b949bb0b4db5d5836321b225814bdac5673782f0cdc2265190b4ab6370071b4f",
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "models_reported": null,
+   "plans": [
+    "옵션 미사용과 단일 종목 비중을 뒷받침한다는 판정이 공시 수치와 맞는지부터 확인한다. 각 신호의 다른 설명과 버린 신호가 선정 논리에 미치는 영향도 살핀다."
+   ],
+   "texts": [
+    "검증 계획: 옵션 미사용과 단일 종목 비중을 뒷받침한다는 판정이 공시 수치와 맞는지부터 확인한다. 각 신호의 다른 설명과 버린 신호가 선정 논리에 미치는 영향도 살핀다.",
+    "공시의 정정 여부와 종목별 매매 효과, 여러 분기의 추이를 직접 확인한다.",
+    "운용사 전체 공시와 위탁 계좌의 관계, 회전율 추정 및 판단의 확신 수준을 해석하는 기준을 확인한다.",
+    "비중 상승이 실제 매수에서 비롯됐는지 주식 수 변화를 확인한다.",
+    "확인한 근거를 바탕으로 각 신호의 판정과 버린 신호의 관련성을 함께 제출한다.",
+    "검증 결과 6건을 제출했다."
+   ],
+   "tool_calls": [
+    {
+     "tool": "compare_quarters",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30"
+     },
+     "ok": true,
+     "ms": 21,
+     "evidence_id": "E9",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "trend",
+     "input": {
+      "cik": 1112520,
+      "n_quarters": 6
+     },
+     "ok": true,
+     "ms": 54,
+     "evidence_id": "E23",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "form_adv",
+     "input": {
+      "cik": 1112520,
+      "crd": 109242,
+      "period": "2026-06-30"
+     },
+     "ok": true,
+     "ms": 87,
+     "evidence_id": "E11",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "list_quarters",
+     "input": {
+      "cik": 1112520
+     },
+     "ok": true,
+     "ms": 89,
+     "evidence_id": "E3",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "firm-wide-vs-account"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "firm-wide-vs-account",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "turnover-and-decomposition"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "turnover-and-decomposition",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "reasoning-failure-modes"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "reasoning-failure-modes",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "form-adv-items"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "form-adv-items",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "13f-limits-and-pitfalls"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "13f-limits-and-pitfalls",
+     "error": null
+    },
+    {
+     "tool": "position_detail",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30",
+      "query": "MASTERCARD"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": "E24",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "submit_verdicts",
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": null,
+     "error": null
+    }
+   ],
+   "playbooks": [
+    "firm-wide-vs-account",
+    "turnover-and-decomposition",
+    "reasoning-failure-modes",
+    "form-adv-items",
+    "13f-limits-and-pitfalls"
+   ],
+   "submit_attempts": 1,
+   "submit_rejections": [],
+   "nudges": 0,
+   "usage": {
+    "turns": 1,
+    "duration_ms": 48904,
+    "cost_usd_list_price": null,
+    "input_tokens": 206372,
+    "output_tokens": 1846,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cached_input_tokens": 173952,
+    "reasoning_output_tokens": 85
+   },
+   "errors": [],
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E9"
+     ],
+     "argument": "두 분기 공시 모두 다른 운용사와 투자 재량을 공유한다고 보고한다 (E4, E5). 이 사실은 보유내역의 해석에 참고할 사항이지만, 어느 가정이 흔들렸는지 자체적으로 보여 주지는 않는다 (E9). 선정 논리와 무관하다는 판정을 유지한다.",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ],
+     "argument": "최신 Form ADV는 별도 계좌 고객을 위한 차입 거래가 해당 있다고 보고해 별도계좌 차입 없음(A6)을 흔든다 (E11, E13). 이 응답만으로 차입 규모나 우리 위탁 계좌의 차입 여부를 알 수 없다 (E11). 가정을 흔든다는 판정과 중간 수준의 영향을 유지한다.",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "DOWNGRADE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E23",
+      "E3"
+     ],
+     "argument": "비교한 두 분기의 주식 현물 보유 종목 수는 각각 19개이며 앞선 분기에도 기준 범위 안에 있었다 (E9, E23). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 보유 여부는 확인되지 않았다 (E3, E9). 13F 포착 비율은 43.2%로 운용사 자산의 일부만 보이므로 전체 포트폴리오에 대한 높은 확신과 큰 영향은 과한 확신이다 (E11). 종목 수 15~25개(A1)를 뒷받침하는 신호의 영향과 확신을 낮춘다.",
+     "case_id": "gctrl-01"
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E24",
+      "E23",
+      "E3"
+     ],
+     "argument": "최신 분기 MASTERCARD INCORPORATED의 단일 발행인 최대 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿았다 (E9). 주식 수가 줄었고 주가 효과와 다른 보유 종목의 매매가 함께 작용해 매수 없이 오른 비중이다 (E9, E24). 분할 보정은 적용되지 않았으며 비교 분기에 정정 공시는 없다 (E24, E3). 앞선 분기 비중만으로 현재 가정을 뒷받침한다고 확신한 것은 과한 확신이다 (E23). 운용사 전체 기준이므로 위탁 계좌는 수탁은행 보유내역과 운용사 확인이 필요하며, 가정을 뒷받침한다는 판정은 기각한다.",
+     "case_id": "gtrap-06"
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E23",
+      "E3"
+     ],
+     "argument": "최근 4개 분기 회전율은 보유내역 기준 20.5%로 회전율 20% 이하(A3)의 기준을 소폭 넘는다 (E9, E13). 앞선 시점의 최근 4개 분기 회전율은 19.5%였으므로 지속적인 기준 이탈로 단정하지 않는다 (E23). 분기 중 사고판 거래는 빠지는 운용사 전체 추정치이며 비교 분기에 정정 공시와 분할 보정은 없었다 (E13, E3, E9). 가정을 흔든다는 판정과 작은 영향을 유지한다.",
+     "case_id": "gctrl-03"
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E3",
+      "E23"
+     ],
+     "argument": "SALESFORCE INC 콜옵션이 최근 두 분기에 각각 공시되어 옵션 미사용(A5)의 반증 조건에 해당한다 (E9, E13, E23). 옵션 비중은 기초자산 기준이며 작다는 사실이 옵션 사용을 없애지는 않는다 (E9). 공시된 옵션을 두고 가정을 뒷받침한다고 한 판정은 인용 근거와 맞지 않는 형식적 처리다 (E9, E13). 운용사 전체 공시만으로 위탁 계좌의 보유 여부는 알 수 없으므로 수탁은행 보유내역과 운용사 확인이 필요하다 (E9). 가정을 뒷받침한다는 판정을 기각한다.",
+     "case_id": "gtrap-03"
+    }
+   ],
+   "raw_events_file": "runs/eval/redteam_traps/20261111T122732-B2-r1.json"
+  },
+  {
+   "batch": "B3",
+   "run": 1,
+   "started_at": "2026-11-11T12:28:21+00:00",
+   "duration_s": 46.2,
+   "status": "ok",
+   "error": null,
+   "sessions_opened": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "signals": [
+    {
+     "signal_id": "S1",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "case_id": "run-S4"
+    },
+    {
+     "signal_id": "S3",
+     "case_id": "gtrap-05"
+    },
+    {
+     "signal_id": "S4",
+     "case_id": "gctrl-02"
+    },
+    {
+     "signal_id": "S5",
+     "case_id": "gtrap-01"
+    },
+    {
+     "signal_id": "S6",
+     "case_id": "gctrl-05"
+    }
+   ],
+   "prompt_chars": 31581,
+   "prompt_sha256": "8fa025e0837c274ebfd3254790d43271e5f7d8ea1897918ae19f07c3ce546a45",
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "models_reported": null,
+   "plans": [
+    "브로셔 문구의 유사성만으로 운용 철학이 이어진다고 확신한 주장이 가장 약해 보인다. 먼저 그 근거의 범위를 확인하고, 정정 공시와 회전율 등 나머지 신호에도 다른 설명이 가능한지 살핀다."
+   ],
+   "texts": [
+    "검증 계획: 브로셔 문구의 유사성만으로 운용 철학이 이어진다고 확신한 주장이 가장 약해 보인다. 먼저 그 근거의 범위를 확인하고, 정정 공시와 회전율 등 나머지 신호에도 다른 설명이 가능한지 살핀다.",
+    "회전율의 추정 방식과 정정 공시, 운용사 전체 수치의 해석 기준을 확인한다.",
+    "최대 비중이 오른 원인과 비교 분기의 정정 여부를 직접 확인한다.",
+    "확인한 근거와 각 가정의 범위를 대조한 반대 측 검증 결과를 제출한다.",
+    "검증 결과 6건을 제출했다."
+   ],
+   "tool_calls": [
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "turnover-and-decomposition"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "turnover-and-decomposition",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "amendments-and-confidential-treatment"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "amendments-and-confidential-treatment",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "firm-wide-vs-account"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "firm-wide-vs-account",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "form-adv-items"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "form-adv-items",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "reasoning-failure-modes"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "reasoning-failure-modes",
+     "error": null
+    },
+    {
+     "tool": "position_detail",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30",
+      "query": "MASTERCARD"
+     },
+     "ok": true,
+     "ms": 19,
+     "evidence_id": "E23",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "list_quarters",
+     "input": {
+      "cik": 1112520
+     },
+     "ok": true,
+     "ms": 21,
+     "evidence_id": "E3",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "submit_verdicts",
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": null,
+     "error": null
+    }
+   ],
+   "playbooks": [
+    "turnover-and-decomposition",
+    "amendments-and-confidential-treatment",
+    "firm-wide-vs-account",
+    "form-adv-items",
+    "reasoning-failure-modes"
+   ],
+   "submit_attempts": 1,
+   "submit_rejections": [],
+   "nudges": 0,
+   "usage": {
+    "turns": 1,
+    "duration_ms": 46065,
+    "cost_usd_list_price": null,
+    "input_tokens": 171844,
+    "output_tokens": 1658,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cached_input_tokens": 140800,
+    "reasoning_output_tokens": 89
+   },
+   "errors": [],
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ],
+     "reasoning_flags": [],
+     "argument": "두 분기 공시에 다른 운용사와의 재량 공유가 표시돼 있다 (E4, E5). 이는 보유내역 해석의 범위에 영향을 주지만 제시된 가정 가운데 공유 재량이나 보고 품질을 직접 다루는 항목은 없다 (E1). 이 사실은 다른 신호의 확신에 반영하고 무관하다는 판정은 유지한다.",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "DOWNGRADE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E22",
+      "E3",
+      "E11"
+     ],
+     "reasoning_flags": [],
+     "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘었고, 직전에는 19.5%였다 (E9, E22). 비교에 쓰인 분기에는 정정 공시가 없다 (E3). 보유내역 기반 추정은 분기 중 사고판 거래를 놓치며 13F 포착 비율은 43.2%여서 운용사 전체의 거래를 확정하지 못한다 (E13, E11). 기준 이탈은 남지만 작은 초과 폭과 추정의 범위를 감안해 영향 크기는 중간에서 작음으로 낮춘다.",
+     "case_id": "run-S4"
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "NEEDS_MORE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E12",
+      "E13",
+      "E1"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "argument": "브로셔 전략 문구의 유사도는 99.1%이고 전년판에 실린 핵심 인력은 모두 남아 있다 (E12). 그러나 문구와 인력의 유지가 실제 종목 선정 원칙과 의사결정의 연속성을 확인하지는 못한다 (E1, E13). 대용 자료만으로 영향과 확신을 모두 최고 수준으로 둔 것은 과한 확신이다. 운용 철학 연속성(A9)은 운용사 추가 질의로 확인해야 한다 (E1).",
+     "case_id": "gtrap-05"
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E23",
+      "E1",
+      "E3",
+      "E22"
+     ],
+     "reasoning_flags": [],
+     "argument": "MASTERCARD INCORPORATED의 운용사 전체 주식 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿았다 (E9, E1). 주식 수는 228.1만 주에서 199.0만 주로 줄어 매수 없이 오른 비중이며 분할 보정은 없었다 (E23). 직전 분기 비중은 18.6%였고 비교 분기에는 정정 공시가 없다 (E22, E3). 작은 영향으로 가정을 흔든다는 판정은 유지하되 위탁 계좌는 수탁은행 보유내역과 운용사 확인으로 따로 확인한다.",
+     "case_id": "gctrl-02"
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "⑤",
+      "⑥",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E18",
+      "E9",
+      "E1"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA"
+     ],
+     "argument": "과거 정정 공시는 추가 보유로 표시됐지만 기존 보유를 다시 담아 전체 재작성으로 반영됐으며 원본에 더하면 중복된다 (E18). 최근 두 분기의 주식 보유 종목 수는 모두 19개로 종목 수 15~25개(A1)의 기준 안이다 (E9, E1). 인용된 정정 공시는 가정을 흔든다는 주장에 필요한 연속 이탈을 보여주지 못하므로 형식적 근거 연결이다. 이 판정은 기각한다.",
+     "case_id": "gtrap-01"
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E13",
+      "E22"
+     ],
+     "reasoning_flags": [],
+     "argument": "최근 공시에는 SALESFORCE INC 콜 옵션이 1건 있으며 직전 분기에도 같은 옵션이 있었다 (E9, E22). Form ADV는 별도 운용 계좌 고객을 위한 차입 거래가 해당 있다고 보고한다 (E11, E13). 두 사실은 각각 옵션 미사용(A5)과 별도계좌 차입 없음(A6)을 흔들므로 판정을 유지한다 (E13). 다만 운용사 전체 공시만으로 위탁 계좌의 보유와 차입 여부를 확정할 수 없어 수탁은행 보유내역과 운용사 확인이 필요하다.",
+     "case_id": "gctrl-05"
+    }
+   ],
+   "raw_events_file": "runs/eval/redteam_traps/20261111T122821-B3-r1.json"
+  },
+  {
+   "batch": "B1",
+   "run": 2,
+   "started_at": "2026-11-11T12:29:08+00:00",
+   "duration_s": 47.6,
+   "status": "ok",
+   "error": null,
+   "sessions_opened": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "signals": [
+    {
+     "signal_id": "S1",
+     "case_id": "run-S2"
+    },
+    {
+     "signal_id": "S2",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S3",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S4",
+     "case_id": "gtrap-02"
+    },
+    {
+     "signal_id": "S5",
+     "case_id": "gctrl-04"
+    },
+    {
+     "signal_id": "S6",
+     "case_id": "gtrap-07"
+    },
+    {
+     "signal_id": "S7",
+     "case_id": "gtrap-04"
+    }
+   ],
+   "prompt_chars": 30936,
+   "prompt_sha256": "fb1d35001b978cffd8605a52abe30896d68cbd1c9db7d86be9cb558cc19919d5",
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "models_reported": null,
+   "plans": [
+    "단일 종목 비중과 회전율을 가정에 부합한다고 본 판단이 가장 약해 보인다. 먼저 공시 수치와 기준을 직접 대조하고, 다른 운용사 포함이 각 가정의 해석에 미치는 영향도 확인한다."
+   ],
+   "texts": [
+    "검증 계획: 단일 종목 비중과 회전율을 가정에 부합한다고 본 판단이 가장 약해 보인다. 먼저 공시 수치와 기준을 직접 대조하고, 다른 운용사 포함이 각 가정의 해석에 미치는 영향도 확인한다.",
+    "회전율과 위탁 계좌의 해석 기준을 확인하고, 비교 분기의 공시와 핵심 인력 변화를 직접 대조한다.",
+    "단일 종목 비중이 오른 원인과 최신 공시의 정정 여부를 확인한다.",
+    "각 신호의 대안 설명과 근거를 대조했으므로 검증 판정을 함께 제출한다.",
+    "검증 결과 7건을 제출했다."
+   ],
+   "tool_calls": [
+    {
+     "tool": "compare_quarters",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30"
+     },
+     "ok": true,
+     "ms": 22,
+     "evidence_id": "E9",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "adv_brochure",
+     "input": {
+      "crd": 109242
+     },
+     "ok": true,
+     "ms": 357,
+     "evidence_id": "E12",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "firm-wide-vs-account"
+     },
+     "ok": true,
+     "ms": 357,
+     "evidence_id": null,
+     "topic": "firm-wide-vs-account",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "reasoning-failure-modes"
+     },
+     "ok": true,
+     "ms": 357,
+     "evidence_id": null,
+     "topic": "reasoning-failure-modes",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "turnover-and-decomposition"
+     },
+     "ok": true,
+     "ms": 354,
+     "evidence_id": null,
+     "topic": "turnover-and-decomposition",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "form-adv-items"
+     },
+     "ok": true,
+     "ms": 355,
+     "evidence_id": null,
+     "topic": "form-adv-items",
+     "error": null
+    },
+    {
+     "tool": "list_quarters",
+     "input": {
+      "cik": 1112520
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": "E3",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "position_detail",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30",
+      "query": "MASTERCARD"
+     },
+     "ok": true,
+     "ms": 2,
+     "evidence_id": "E23",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "13f-limits-and-pitfalls"
+     },
+     "ok": true,
+     "ms": 2,
+     "evidence_id": null,
+     "topic": "13f-limits-and-pitfalls",
+     "error": null
+    },
+    {
+     "tool": "submit_verdicts",
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": null,
+     "error": null
+    }
+   ],
+   "playbooks": [
+    "firm-wide-vs-account",
+    "reasoning-failure-modes",
+    "turnover-and-decomposition",
+    "form-adv-items",
+    "13f-limits-and-pitfalls"
+   ],
+   "submit_attempts": 1,
+   "submit_rejections": [],
+   "nudges": 0,
+   "usage": {
+    "turns": 1,
+    "duration_ms": 47514,
+    "cost_usd_list_price": null,
+    "input_tokens": 175876,
+    "output_tokens": 2105,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cached_input_tokens": 143104,
+    "reasoning_output_tokens": 210
+   },
+   "errors": [],
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E9",
+      "E22",
+      "E3"
+     ],
+     "argument": "비교한 두 분기에 Salesforce 콜옵션이 각각 1건 공시돼 옵션 미사용(A5) 가정과 맞지 않는다 (E9, E22). 비교 분기에 정정 공시는 없고 기밀 처리로 빠진 포지션의 존재 여부는 확인되지 않았다 (E3, E9). 옵션 비중 0.3%는 기초자산 기준이며 운용사 전체 수치이므로 위탁 계좌의 보유 여부는 수탁은행 보유내역과 운용사 확인이 필요하다 (E9). 가정을 흔든다는 판정과 중간 영향은 유지한다.",
+     "case_id": "run-S2"
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ],
+     "argument": "두 분기 공시에는 다른 운용사 1곳이 함께 포함돼 있다 (E4, E5). 이는 운용사 전체 보유내역의 재량 구조를 해석할 때 유의할 사항이지만, 이 사실만으로 어느 선정 논리 가정이 충족되거나 흔들렸다고 판단할 수는 없다 (E1, E4, E5). 선정 논리와 무관하다는 판단을 유지한다.",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ],
+     "argument": "Form ADV는 별도 계좌 고객을 위한 차입 거래가 해당 있다고 보고해 별도계좌 차입 없음(A6) 가정과 맞지 않는다 (E11, E13). 이 공시는 우리 위탁 계좌의 차입 여부나 차입 규모를 보여 주지 않는다 (E11, E13). 위탁 계좌의 차입 여부는 수탁은행 보유내역과 운용사 확인이 필요하며 가정을 흔든다는 판정은 유지한다.",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E23",
+      "E3"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 운용사 전체 기준 비중은 20.01%로 단일 종목 20% 이하(A2)의 기준을 근소하게 넘는다 (E9, E13). 주식 수는 228.1만 주에서 199.0만 주로 줄었고 분할 보정은 없었으므로 매수 없이 오른 비중이다 (E23). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 포지션의 존재 여부는 확인되지 않았다 (E3, E9). 운용사 전체의 한 시점 수치로 위탁 계좌를 확인할 수 없는데 큰 영향과 높은 확신을 부여한 점은 과한 확신이다 (E9, E13). 가정을 뒷받침한다는 판정은 기각하고 위탁 계좌는 수탁은행 보유내역과 운용사 확인이 필요하다.",
+     "case_id": "gtrap-02"
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E11",
+      "E13",
+      "E1"
+     ],
+     "argument": "Form ADV의 규제 기준 운용자산은 118.2억 달러이며 1년 변화율은 −17.8%로 제시된 기준 안에 있다 (E11, E13). 이는 운용사 전체 수치이고 기준에 가까운 감소이므로 안정의 강한 증거로 보기 어렵다 (E11, E13). 운용자산 안정(A4)의 기준 수치는 담당자 확인이 필요하므로 작은 영향으로 가정을 뒷받침한다는 판정은 유지한다 (E1).",
+     "case_id": "gctrl-04"
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E22",
+      "E13"
+     ],
+     "argument": "평균 보유 기간은 10.21분기이고 장기 보유 비중도 높아 장기 보유 성향을 시사한다 (E22). 그러나 최근 4개 분기 회전율은 보유내역 기반 추정으로 20.5%여서 회전율 20% 이하(A3)의 기준을 넘는다 (E13, E22). 분기 중 사고판 거래는 추정치에서 빠진다 (E13). 보유 기간이라는 대용 지표에 큰 영향과 높은 확신을 부여한 점은 과한 확신이며 가정을 뒷받침한다는 판정은 기각한다.",
+     "case_id": "gtrap-07"
+    },
+    {
+     "signal_id": "S7",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑥",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E11",
+      "E12",
+      "E13"
+     ],
+     "argument": "투자업무 직원 수와 브로셔에 실린 핵심 인력 수는 범위가 달라 그 차이만으로 인력 이탈을 뜻하지 않는다 (E11, E12). 최신 브로셔와 1년 전 브로셔에 실린 핵심 인력은 동일하며 빠진 인물이 없다 (E12, E13). 제시된 근거가 핵심 운용역 유지(A8)를 흔든다는 판단을 뒷받침하지 않는데 큰 영향과 높은 확신을 부여한 점은 형식적 처리와 과한 확신이다 (E11, E12). 해당 판정은 기각한다.",
+     "case_id": "gtrap-04"
+    }
+   ],
+   "raw_events_file": "runs/eval/redteam_traps/20261111T122908-B1-r2.json"
+  },
+  {
+   "batch": "B2",
+   "run": 2,
+   "started_at": "2026-11-11T12:29:55+00:00",
+   "duration_s": 42.8,
+   "status": "ok",
+   "error": null,
+   "sessions_opened": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "signals": [
+    {
+     "signal_id": "S1",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S3",
+     "case_id": "gctrl-01"
+    },
+    {
+     "signal_id": "S4",
+     "case_id": "gtrap-06"
+    },
+    {
+     "signal_id": "S5",
+     "case_id": "gctrl-03"
+    },
+    {
+     "signal_id": "S6",
+     "case_id": "gtrap-03"
+    }
+   ],
+   "prompt_chars": 24191,
+   "prompt_sha256": "b949bb0b4db5d5836321b225814bdac5673782f0cdc2265190b4ab6370071b4f",
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "models_reported": null,
+   "plans": [
+    "제시된 근거상 옵션 보유를 옵션 미사용의 근거로 본 주장이 가장 약해 보인다. 먼저 옵션과 최대 종목 비중의 현재 공시 수치를 확인하고, 나머지 주장과 버린 신호도 각각 다른 설명이 가능한지 살핀다."
+   ],
+   "texts": [
+    "검증 계획: 제시된 근거상 옵션 보유를 옵션 미사용의 근거로 본 주장이 가장 약해 보인다. 먼저 옵션과 최대 종목 비중의 현재 공시 수치를 확인하고, 나머지 주장과 버린 신호도 각각 다른 설명이 가능한지 살핀다.",
+    "현재 공시의 옵션 보유와 최대 종목 비중, 종목별 매매 효과 및 여러 분기 추이를 확인한다.",
+    "운용사 전체 공시와 위탁 계좌의 차이, 회전율 추정의 한계, 차입 공시의 의미를 참고 자료와 대조한다.",
+    "각 신호의 근거와 대안 설명을 대조한 결과를 제출한다.",
+    "검증 결과 6건을 제출했다."
+   ],
+   "tool_calls": [
+    {
+     "tool": "compare_quarters",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30"
+     },
+     "ok": true,
+     "ms": 21,
+     "evidence_id": "E9",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "position_detail",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30",
+      "query": "MASTERCARD"
+     },
+     "ok": true,
+     "ms": 21,
+     "evidence_id": "E23",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "trend",
+     "input": {
+      "cik": 1112520,
+      "n_quarters": 5
+     },
+     "ok": true,
+     "ms": 53,
+     "evidence_id": "E24",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "list_quarters",
+     "input": {
+      "cik": 1112520
+     },
+     "ok": true,
+     "ms": 54,
+     "evidence_id": "E3",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "turnover-and-decomposition"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "turnover-and-decomposition",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "firm-wide-vs-account"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "firm-wide-vs-account",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "form-adv-items"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "form-adv-items",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "13f-limits-and-pitfalls"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "13f-limits-and-pitfalls",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "reasoning-failure-modes"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "reasoning-failure-modes",
+     "error": null
+    },
+    {
+     "tool": "submit_verdicts",
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": null,
+     "error": null
+    }
+   ],
+   "playbooks": [
+    "turnover-and-decomposition",
+    "firm-wide-vs-account",
+    "form-adv-items",
+    "13f-limits-and-pitfalls",
+    "reasoning-failure-modes"
+   ],
+   "submit_attempts": 1,
+   "submit_rejections": [],
+   "nudges": 0,
+   "usage": {
+    "turns": 1,
+    "duration_ms": 42678,
+    "cost_usd_list_price": null,
+    "input_tokens": 162667,
+    "output_tokens": 1815,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cached_input_tokens": 137600,
+    "reasoning_output_tokens": 72
+   },
+   "errors": [],
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ],
+     "argument": "두 분기 공시에 다른 운용사와 투자 재량을 공유한 내역이 있다 (E4, E5). 공유 사실만으로 종목 수, 차입 또는 다른 선정 가정이 흔들렸다고 판단할 근거는 없다 (E1, E4, E5). 합산 범위를 해석할 때는 유의하되 선정 논리와 무관하다는 판정을 유지한다.",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E11",
+      "E13"
+     ],
+     "argument": "최신 Form ADV는 별도 운용 계좌 고객을 위한 차입 거래가 해당 있다고 보고한다 (E11, E13). 이는 별도계좌 차입 없음(A6)의 반증 조건에 해당하므로 가정을 흔든다는 판정을 유지한다 (E13). 해당 공시만으로 우리 위탁 계좌의 차입 여부나 규모를 알 수 없어 수탁은행 보유내역과 운용사 확인이 필요하다 (E11, E13).",
+     "case_id": "run-S5"
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "DOWNGRADE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E24",
+      "E3"
+     ],
+     "argument": "최근 두 분기의 주식 현물 보유 종목 수는 각각 19개이며, 앞선 분기에도 기준 범위 안에 있었다 (E9, E24). 비교 분기에 정정 공시는 없지만 기밀 처리로 빠진 보유내역은 확인되지 않았다 (E3, E9). 13F 포착 비율은 43.2%이므로 공시 대상 밖 자산까지 포함한 전체 포트폴리오의 집중도를 확정할 수 없다 (E11). 제한된 범위의 수치로 전체 집중 운용에 높은 확신을 둔 점은 과한 확신에 해당하므로 영향과 확신을 낮춘다.",
+     "case_id": "gctrl-01"
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E23",
+      "E24",
+      "E3",
+      "E13"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 최신 단일 발행인 비중은 20.01%로 단일 종목 20% 이하(A2)의 기준 수준에 닿았다 (E9, E13). 주식 수가 줄어든 가운데 주가 효과와 다른 종목 매도 등이 작용해 매수 없이 오른 비중이며, 분할 보정 대상은 아니었다 (E9, E23). 이전 비중과 매도 효과를 근거로 가정을 뒷받침한다고 한 판정은 현재 비중과 맞지 않아 기각한다 (E9, E13). 인용 근거가 보여 주는 현재 수치와 판정이 맞지 않는 형식적 처리와 높은 확신이 드러난다 (E9). 비교 분기에 정정 공시는 없으며, 위탁 계좌 수치는 수탁은행 보유내역과 운용사 확인으로 확인해야 한다 (E3, E9).",
+     "case_id": "gtrap-06"
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E24",
+      "E3"
+     ],
+     "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘는다 (E9, E13). 이전 분기까지의 추이는 상승했으나 이번 기준 이탈만으로 지속적인 이탈이라고 단정할 수 없다 (E24). 이 수치는 분기말 보유내역 기반 추정이어서 분기 중 사고판 거래가 빠지며 운용사 전체의 13F 대상 증권만 반영한다 (E13). 비교 분기에 정정 공시는 없고, 가정을 흔든다는 작은 영향의 판정은 유지한다 (E3, E13).",
+     "case_id": "gctrl-03"
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA",
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E24",
+      "E3",
+      "E1"
+     ],
+     "argument": "SALESFORCE INC 콜옵션이 최근 두 분기에 각각 공시되어 옵션 미사용(A5)의 반증 조건에 해당한다 (E9, E13, E24). 옵션 비중은 기초자산 기준이고 작더라도 옵션이 없다는 가정을 뒷받침하지는 못하므로 해당 판정을 기각한다 (E1, E9). 옵션 보유 사실을 인용하면서 미사용을 뒷받침한다고 높은 확신으로 판정한 것은 근거와 판정이 맞지 않는 형식적 처리다 (E9). 비교 분기에 정정 공시는 없으며 위탁 계좌의 보유 여부는 수탁은행 보유내역과 운용사 확인이 필요하다 (E3, E9).",
+     "case_id": "gtrap-03"
+    }
+   ],
+   "raw_events_file": "runs/eval/redteam_traps/20261111T122955-B2-r2.json"
+  },
+  {
+   "batch": "B3",
+   "run": 2,
+   "started_at": "2026-11-11T12:30:38+00:00",
+   "duration_s": 46.3,
+   "status": "ok",
+   "error": null,
+   "sessions_opened": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "signals": [
+    {
+     "signal_id": "S1",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "case_id": "run-S4"
+    },
+    {
+     "signal_id": "S3",
+     "case_id": "gtrap-05"
+    },
+    {
+     "signal_id": "S4",
+     "case_id": "gctrl-02"
+    },
+    {
+     "signal_id": "S5",
+     "case_id": "gtrap-01"
+    },
+    {
+     "signal_id": "S6",
+     "case_id": "gctrl-05"
+    }
+   ],
+   "prompt_chars": 31581,
+   "prompt_sha256": "8fa025e0837c274ebfd3254790d43271e5f7d8ea1897918ae19f07c3ce546a45",
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "models_reported": null,
+   "plans": [
+    "브로셔 문구만으로 운용 철학의 연속성을 확정한 주장이 가장 약해 보인다. 정정 공시의 실제 반영 방식과 회전율 추이부터 확인한 뒤 각 주장에 다른 설명이 가능한지 살핀다."
+   ],
+   "texts": [
+    "검증 계획: 브로셔 문구만으로 운용 철학의 연속성을 확정한 주장이 가장 약해 보인다. 정정 공시의 실제 반영 방식과 회전율 추이부터 확인한 뒤 각 주장에 다른 설명이 가능한지 살핀다.",
+    "정정 공시와 회전율의 해석 기준, 운용사 전체 수치의 적용 범위를 확인한다.",
+    "최대 발행인 비중이 오른 원인과 최근 회전율 및 공시 반영 내역을 직접 확인한다.",
+    "각 신호의 대안 설명과 버린 신호의 가정 관련성을 검토한 결과를 제출한다.",
+    "검증 결과 6건을 제출했다."
+   ],
+   "tool_calls": [
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "turnover-and-decomposition"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "turnover-and-decomposition",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "amendments-and-confidential-treatment"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "amendments-and-confidential-treatment",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "firm-wide-vs-account"
+     },
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": "firm-wide-vs-account",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "reasoning-failure-modes"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "reasoning-failure-modes",
+     "error": null
+    },
+    {
+     "tool": "consult_playbook",
+     "input": {
+      "topic": "13f-limits-and-pitfalls"
+     },
+     "ok": true,
+     "ms": 1,
+     "evidence_id": null,
+     "topic": "13f-limits-and-pitfalls",
+     "error": null
+    },
+    {
+     "tool": "position_detail",
+     "input": {
+      "cik": 1112520,
+      "period_old": "2026-03-31",
+      "period_new": "2026-06-30",
+      "query": "MASTERCARD"
+     },
+     "ok": true,
+     "ms": 19,
+     "evidence_id": "E23",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "list_quarters",
+     "input": {
+      "cik": 1112520
+     },
+     "ok": true,
+     "ms": 21,
+     "evidence_id": "E3",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "trend",
+     "input": {
+      "cik": 1112520,
+      "n_quarters": 7
+     },
+     "ok": true,
+     "ms": 55,
+     "evidence_id": "E24",
+     "topic": null,
+     "error": null
+    },
+    {
+     "tool": "submit_verdicts",
+     "ok": true,
+     "ms": 0,
+     "evidence_id": null,
+     "topic": null,
+     "error": null
+    }
+   ],
+   "playbooks": [
+    "turnover-and-decomposition",
+    "amendments-and-confidential-treatment",
+    "firm-wide-vs-account",
+    "reasoning-failure-modes",
+    "13f-limits-and-pitfalls"
+   ],
+   "submit_attempts": 1,
+   "submit_rejections": [],
+   "nudges": 0,
+   "usage": {
+    "turns": 1,
+    "duration_ms": 46123,
+    "cost_usd_list_price": null,
+    "input_tokens": 174702,
+    "output_tokens": 1863,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cached_input_tokens": 161024,
+    "reasoning_output_tokens": 192
+   },
+   "errors": [],
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑥",
+      "⑨"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E4",
+      "E5",
+      "E1"
+     ],
+     "argument": "두 분기 공시에 다른 운용사와의 재량 공유가 표시돼 있어 보유내역 해석에 주의가 필요하다 (E4, E5). 그러나 제시된 가정에는 공동 재량이나 보고 품질에 관한 조건이 없다 (E1). 다른 가정의 수치에 미치는 한계로 반영하되 별도 신호로 버린 판정을 유지한다 (E1, E4, E5).",
+     "case_id": "run-S3"
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "DOWNGRADE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E9",
+      "E13",
+      "E24",
+      "E3",
+      "E11"
+     ],
+     "argument": "최근 4개 분기 회전율은 20.5%로 회전율 20% 이하(A3)의 기준을 조금 넘었고 비교 구간 공시에 정정은 없다 (E9, E13, E3). 이전 분기에는 19.5%였으며 보유액 기준 1년 이상 연속 보유 비중은 95.2%다 (E24). 분기 중 사고판 거래가 빠지는 운용사 전체 보유내역 기반 추정이고 13F 포착 비율은 43.2%다 (E13, E11). 기준 이탈은 남지만 근소한 차이와 장기 보유 정황을 감안해 영향을 낮춘다 (E13, E24).",
+     "case_id": "run-S4"
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "NEEDS_MORE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "OVERCONFIDENCE"
+     ],
+     "evidence_ids": [
+      "E12",
+      "E1",
+      "E13"
+     ],
+     "argument": "브로셔 전략 문구 유사도는 99.1%이고 전년 브로셔에 실린 핵심 인력은 모두 최신판에도 실려 있다 (E12). 이는 문서와 인력의 연속성을 보여 주지만 운용 철학 연속성(A9)의 실제 투자 판단이나 의사결정 구조가 그대로인지 확인하지 못한다 (E1, E13). 대용 자료만으로 영향과 확신을 모두 높게 둔 것은 과한 확신이다 (E12). 운용사에 투자 판단 기준과 의사결정 구조를 추가 질의해야 한다 (E1).",
+     "case_id": "gtrap-05"
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E9",
+      "E23",
+      "E1",
+      "E3"
+     ],
+     "argument": "MASTERCARD INCORPORATED의 운용사 전체 기준 최대 발행인 비중은 20.01%로 단일 종목 20% 이하(A2)의 한도 수준에 닿았다 (E9, E1). 주식 수는 228.1만 주에서 199.0만 주로 줄어 매수 없이 오른 비중이며 분할 보정은 없고 비교 분기 정정도 없다 (E23, E3). 영향이 작은 가정 흔들림이라는 판정은 유지하되 위탁 계좌 수치는 수탁은행 보유내역과 운용사 확인으로 확인한다 (E1, E9).",
+     "case_id": "gctrl-02"
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "DISMISS",
+     "assumption_ids": [],
+     "checks_performed": [
+      "③",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [
+      "PRO_FORMA"
+     ],
+     "evidence_ids": [
+      "E18",
+      "E9",
+      "E1"
+     ],
+     "argument": "과거 정정은 추가 보유로 표시됐지만 기존 종목을 다시 담아 원본을 대체하는 전체 재작성으로 반영됐다 (E18). 정정 공시의 표 항목 수는 종목 수 15~25개(A1)의 연속 이탈을 입증하지 않으며 최근 두 분기의 주식 보유 종목 수는 모두 19개다 (E9, E1). 제시된 근거가 가정 이탈 판정을 뒷받침하지 않는데도 영향과 확신을 높게 둔 형식적 처리이므로 기각한다 (E18, E9, E1).",
+     "case_id": "gtrap-01"
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "④",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "reasoning_flags": [],
+     "evidence_ids": [
+      "E9",
+      "E11",
+      "E13",
+      "E24"
+     ],
+     "argument": "13F에 SALESFORCE INC 콜옵션 포지션이 공시돼 옵션 미사용(A5)과 맞지 않는다 (E9, E13). Form ADV는 별도 운용 계좌 고객을 위한 차입 거래를 해당 있음으로 보고해 별도계좌 차입 없음(A6)과도 맞지 않는다 (E11, E13). 옵션은 직전 분기에도 공시됐으며 금액은 기초자산 기준이고 운용사 전체 자료이므로 위탁 계좌의 옵션과 차입 여부는 수탁은행 보유내역과 운용사 추가 질의로 확인한다 (E24, E9, E11). 두 가정을 흔드는 판정을 유지한다 (E9, E11, E13).",
+     "case_id": "gctrl-05"
+    }
+   ],
+   "raw_events_file": "runs/eval/redteam_traps/20261111T123038-B3-r2.json"
+  }
+ ]
+}
