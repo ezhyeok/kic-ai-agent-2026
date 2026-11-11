@@ -424,7 +424,8 @@ def measured_text(a: dict, check: dict, ctx: dict) -> str:
     if metric == "n_equity_positions":
         return f"{v:.0f}개"
     if metric == "max_position_weight":
-        return f"{v * 100:.2f}% ({ctx['top_issuer']})" if ctx["top_issuer"] else f"{v * 100:.2f}%"
+        # 13F 는 운용사 전체 합산: 한도를 근소하게 넘어도 위탁 계좌 기준이 아니라 '약화'로 두는 까닭
+        return f"{v * 100:.2f}% ({ctx['top_issuer']}, 운용사 전체)" if ctx["top_issuer"] else f"{v * 100:.2f}%(운용사 전체)"
     if metric == "annualized_turnover":
         prev = [r["annualized_turnover"] for r in rows[-4:-1]]
         tail = " · ".join(num(x * 100) for x in prev)
@@ -447,7 +448,7 @@ def measured_text(a: dict, check: dict, ctx: dict) -> str:
     if metric == "raum_change_pct":
         rc = ctx.get("raum_change") or {}
         if rc.get("from_usd") and rc.get("to_usd"):
-            return f"{pct(v)} (Form ADV {eok(rc['from_usd'])}억 → {eok(rc['to_usd'])}억 달러)"
+            return f"{pct(v)} (Form ADV {eok(rc['from_usd'])}억→{eok(rc['to_usd'])}억)"
         return f"{pct(v)} (Form ADV)"
     if metric == "adv_sma_borrowings":
         d = ctx.get("adv_filing_date")
@@ -1284,6 +1285,7 @@ def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
         "bench_index": bench.get("matched_index"),
         "q_old": pdata.get("period_old"), "q_new": pdata.get("period_new"),
         "top_n": conc.get("top_n"), "top_pp": pp(conc.get("top_contribution_pp")), "rest_pp": pp(conc.get("rest_contribution_pp")),
+        "q_label": (f"{short_date(pdata['period_old'])}→{pdata['period_new'][5:7]}" if pdata.get("period_old") and pdata.get("period_new") else None),
         "window_fund": pct(win.get("fund_return_pct"), 1, signed=True),
         "attribution_available": bool((pdata.get("attribution") or {}).get("available")),
         "grounding_label": f"{g.get('numbers_checked', 0) - g.get('numbers_unmatched', 0)}/{g.get('numbers_checked', 0)}" if g else None,
@@ -1412,6 +1414,7 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
         "repro": repro,
         "real_first_try": {"n": len(first_try), "of": len(real)},
         "paths": [path_row(r) for r in picked],
+        "paths_has_D_lookup": any(c["agent"] == "D" and c["kind"] == "lookup" for r in picked for c in r["calls"]),
     }
 
 
@@ -1873,7 +1876,7 @@ def derived_labels(r: dict) -> None:
     if g.get("checked") is not None and g.get("matched") is not None:
         g["unmatched"] = g["checked"] - g["matched"]
     n = g.get("rejections") or 0
-    g["retry_label"] = f"반려 {n}회 뒤 고쳐 냄" if n else "첫 제출에 통과"
+    g["retry_label"] = f"브리프 수치 대조는 반려 {n}회 뒤 통과" if n else "브리프 수치 대조는 첫 제출에 통과"
     c = r.get("n_changes") or 0
     r["changes_label"] = f"바뀐 가정 {c}건 표시" if c else "바뀐 가정 없음"
 

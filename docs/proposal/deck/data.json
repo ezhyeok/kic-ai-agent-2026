@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T05:38:40+00:00",
+  "generated_at": "2026-11-11T06:04:32+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -101,7 +101,7 @@
     "label": "단일 종목 20% 이하",
     "item": null,
     "metric": "max_position_weight",
-    "measured": "20.01% (Mastercard)",
+    "measured": "20.01% (Mastercard, 운용사 전체)",
     "status": "WEAKENED",
     "status_ko": "약화",
     "verdict": "UPHOLD",
@@ -127,7 +127,7 @@
     "label": "운용자산 안정",
     "item": null,
     "metric": "raum_change_pct",
-    "measured": "−17.8% (Form ADV 143.8억 → 118.2억 달러)",
+    "measured": "−17.8% (Form ADV 143.8억→118.2억)",
     "status": "WEAKENED",
     "status_ko": "약화",
     "verdict": "DOWNGRADE",
@@ -235,7 +235,7 @@
    "scope": "cited-evidence",
    "scope_label": "그 항목이 인용한 근거 안의",
    "unmatched": 0,
-   "retry_label": "첫 제출에 통과"
+   "retry_label": "브리프 수치 대조는 첫 제출에 통과"
   },
   "by_metric": {
    "n_equity_positions": {
@@ -916,7 +916,7 @@
    "quality": "에이전트가 직접 등록한 운용자산 감소 신호(−17.8%)를 반대 측이 기준 안이라며 낮췄습니다.",
    "cover_path": [
     "조사: 13F 7개 분기 순매도와 Form ADV 운용자산 −17.8%를 함께 봄",
-    "반박: 규제 운용자산은 기준(−20%) 안 → 운용 규모 신호를 낮춤",
+    "반박: 규제 운용자산 1년 −17.8%는 기준(−20%) 안 → 규모 신호 낮춤",
     "결론: 회전율·옵션·별도 계좌 차입 어긋남 → 심층 점검 상정 권고"
    ],
    "cover_note": "Form ADV 운용자산은 직전 제출 대비 −17.8%로 기준 안이어서, 반대 측이 운용자산 감소 신호의 영향을 낮춤"
@@ -1386,7 +1386,8 @@
     "brief_submits": 1,
     "duration_label": "4분 12초"
    }
-  ]
+  ],
+  "paths_has_D_lookup": false
  },
  "exhibits": {
   "pit": {
@@ -2222,6 +2223,7 @@
    "top_n": 10,
    "top_pp": "−4.5%p",
    "rest_pp": "+1.3%p",
+   "q_label": "'26.04→07",
    "window_fund": "−6.0%",
    "attribution_available": false,
    "grounding_label": "42/42",
@@ -2309,7 +2311,7 @@
      "label": "숫자 추적",
      "plain": "대조 수단 없음",
      "rich": "숫자 156개 중 23개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님",
-     "ours": "숫자 35개 모두 그 항목이 인용한 근거 안의 값(코드 대조). 첫 제출에 통과"
+     "ours": "숫자 35개 모두 그 항목이 인용한 근거 안의 값(코드 대조). 브리프 수치 대조는 첫 제출에 통과"
     },
     {
      "label": "반대 측 검증",
@@ -5309,7 +5311,7 @@
     "label": "단일 종목 20% 이하",
     "item": "G",
     "metric": "max_position_weight",
-    "measured": "20.01% (Mastercard)",
+    "measured": "20.01% (Mastercard, 운용사 전체)",
     "status": "WEAKENED",
     "status_ko": "약화",
     "verdict": "DOWNGRADE",
@@ -5348,7 +5350,7 @@
     "label": "운용자산 감소 20% 이내",
     "item": "3",
     "metric": "raum_change_pct",
-    "measured": "−17.8% (Form ADV 143.8억 → 118.2억 달러)",
+    "measured": "−17.8% (Form ADV 143.8억→118.2억)",
     "status": "WEAKENED",
     "status_ko": "약화",
     "verdict": "DOWNGRADE",
@@ -5456,7 +5458,7 @@
    "scope": "cited-evidence",
    "scope_label": "그 항목이 인용한 근거 안의",
    "unmatched": 0,
-   "retry_label": "반려 2회 뒤 고쳐 냄"
+   "retry_label": "브리프 수치 대조는 반려 2회 뒤 통과"
   },
   "by_metric": {
    "n_equity_positions": {
@@ -6357,6 +6359,7 @@
    "audit": {
     "source": "서울신문 2018-05-30(감사원 ‘공공자금 해외투자실태’ 감사)",
     "n_managers": "3",
+    "year": "2018",
     "quote": "반기별 모니터에서 최하 등급을 받아 주요 관찰 대상으로 지정됐음에도"
    },
    "backstop": {

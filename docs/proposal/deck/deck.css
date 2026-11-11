@@ -315,14 +315,14 @@ svg text { font-family: "Pretendard", sans-serif; }
 .path .seq { display: flex; gap: .018in; align-items: center; }
 .path .seq i { display: block; flex: none; width: .082in; height: .17in; border-radius: .012in; }
 .path .seq i.D { background: var(--ctx-light); }
-.path .seq i.I { background: #fff; border: .75pt solid var(--ink-900); }
-.path .seq i.R { background: var(--ink-900); }
-.path .seq i.sub { height: .08in; border-radius: 50%; width: .08in; background: var(--accent); border: none; margin: 0 .008in; }
+.path .seq i.I { background: #fff; border: .9pt solid var(--accent); }
+.path .seq i.R { background: var(--accent); }
+.path .seq i.sub { height: .085in; border-radius: 0; width: .085in; background: var(--ink-900); border: none; margin: 0 .008in; }
 .path .cnt { font-size: 10pt; color: var(--slate-600); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .legend { display: flex; gap: .16in; font-size: 9pt; color: var(--slate-500); align-items: center; white-space: nowrap; }
 .legend i { display: inline-block; width: .105in; height: .14in; border-radius: .015in; vertical-align: -.02in; margin-right: .04in; }
-.legend i.D { background: var(--ctx-light); } .legend i.I { background: #fff; border: .75pt solid var(--ink-900); } .legend i.R { background: var(--ink-900); }
-.legend i.sub { width: .09in; height: .09in; border-radius: 50%; background: var(--accent); vertical-align: 0; }
+.legend i.D { background: var(--ctx-light); } .legend i.I { background: #fff; border: .9pt solid var(--accent); } .legend i.R { background: var(--accent); }
+.legend i.sub { width: .09in; height: .09in; border-radius: 0; background: var(--ink-900); vertical-align: 0; }
 
 /* ================================================================== 8 기술 */
 .defs { display: grid; grid-template-columns: 1fr; row-gap: .13in; }
@@ -488,3 +488,4 @@ table.t.apx td .cond2 { font-size: 9pt; color: var(--slate-600); margin-top: .02
 .xt { font-size: 10pt; line-height: 1.28; color: var(--ink-700); margin-top: .02in; text-wrap: pretty; }
 .xt b { color: var(--ink-900); }
 .stat.cap11 .d { font-size: 10.5pt; line-height: 1.3; }
+.finos1 .nw { white-space: nowrap; }

@@ -82,6 +82,7 @@
     "audit": {
       "source": "서울신문 2018-05-30(감사원 ‘공공자금 해외투자실태’ 감사)",
       "n_managers": "3",
+      "year": "2018",
       "quote": "반기별 모니터에서 최하 등급을 받아 주요 관찰 대상으로 지정됐음에도"
     },
     "backstop": {
@@ -193,7 +194,7 @@
       "quality": "에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})를 반대 측이 기준 안이라며 낮췄습니다.",
       "cover_path": [
         "조사: 13F {run.proposed.facts.net_selling_quarters}개 분기 순매도와 Form ADV 운용자산 {run.by_metric.raum_change_pct.value_text}를 함께 봄",
-        "반박: 규제 운용자산은 기준({run.by_metric.raum_change_pct.threshold_label}) 안 → 운용 규모 신호를 낮춤",
+        "반박: 규제 운용자산 1년 {run.by_metric.raum_change_pct.value_text}는 기준({run.by_metric.raum_change_pct.threshold_label}) 안 → 규모 신호 낮춤",
         "결론: {run.broken_short_label} 어긋남 → {run.recommendation_label} 권고"
       ],
       "cover_note": "Form ADV 운용자산은 직전 제출 대비 {run.by_metric.raum_change_pct.value_text}로 기준 안이어서, 반대 측이 운용자산 감소 신호의 영향을 낮춤"

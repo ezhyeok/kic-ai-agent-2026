@@ -468,8 +468,8 @@
     const x = D.exhibits.finos;
     if (!x) { el.innerHTML = ph('FINOS AI Governance Framework 통제 대응표', 'exhibits.finos', '위험 항목 → DiliGent의 통제'); return; }
     // 한 줄: 대응한 항목 이름(MI 번호), 초안 항목 표시, 해당 없음
-    const done = (x.rows || []).filter((r) => r.status === 'done').map((r) => `${esc(r.short)} ${esc(r.mi)}${r.draft ? '(초안)' : ''}`).join(' · ');
-    const na = (x.not_applicable || []).map((r) => `${esc(r.mi)} ${esc(r.short)}`).join(' · ');
+    const done = (x.rows || []).filter((r) => r.status === 'done').map((r) => `<span class="nw">${esc(r.short)} ${esc(r.mi)}${r.draft ? '(초안)' : ''}</span>`).join(' · ');
+    const na = (x.not_applicable || []).map((r) => `<span class="nw">${esc(r.mi)} ${esc(r.short)}</span>`).join(' · ');
     el.innerHTML = `<div class="finos1"><b>통제 대응</b> FINOS AI Governance Framework ${esc(x.n_done)}개 항목: ${done}${na ? ` · <b>해당 없음</b> ${na}(외부로 행동하지 않음)` : ''}</div>`;
   }
 
@@ -496,7 +496,7 @@
         '규모·스타일이 다른 운용사 · 권고 · 가정 상태 · 에이전트가 고른 조회 · 반대 측 판정 · 시간 · 비용');
       return;
     }
-    let h = '<table class="t mtable"><colgroup><col style="width:1.0in"><col style="width:.64in"><col style="width:1.08in"><col style="width:1.26in"><col style="width:.44in"><col></colgroup>' +
+    let h = '<table class="t mtable"><colgroup><col style="width:1.14in"><col style="width:.62in"><col style="width:1.02in"><col style="width:1.36in"><col style="width:.44in"><col></colgroup>' +
       '<tr><th>운용사</th><th>13F 규모<br>(억 달러)</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측 판정</th></tr>';
     x.rows.slice(0, 6).forEach((r) => {
       const strip = (r.strip || []).map((st) => `<i class="sq sm ${st || 'NONE'}"></i>`).join('');
@@ -525,7 +525,7 @@
     el.innerHTML = '<div class="fx">' +
       cell('약속·점검 항목', `${esc(x.n_promises)}개`, `${esc(x.promise_form)} 목표·전략 외`) + arrow +
       cell('공시로 점검', held, unv) + arrow +
-      cell(`최근 ${esc(x.t12_months)}개월 수익률`, `${esc(x.t12_fund)}`, `${esc(bench)} ${esc(x.t12_bench)} · ${esc(x.t12_excess)}<br>상위 ${esc(x.top_n)}종목 기여 ${esc(x.top_pp)}(추정)`) + arrow +
+      cell(`최근 ${esc(x.t12_months)}개월 수익률`, `${esc(x.t12_fund)}`, `${esc(bench)} ${esc(x.t12_bench)} · ${esc(x.t12_excess)}<br>상위 ${esc(x.top_n)}종목 기여 ${esc(x.top_pp)}(${x.q_label ? esc(x.q_label) + ', ' : ''}추정)`) + arrow +
       cell('권고', esc(x.recommendation_label), `투자 의견 아님<br>대조 ${esc(x.grounding_label)}`, 'rec') +
       '</div>' +
       '';
@@ -608,7 +608,7 @@
     if (!s) { el.innerHTML = ''; return; }
     el.innerHTML = `<div style="font-size:10.5pt;color:var(--on-dark-2);line-height:1.3">예시 환산 · 운용사 ${esc(s.n)}곳을 일괄 점검하면</div>` +
       `<div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;margin-top:.07in;white-space:nowrap">${withUnits(s.cost_label)}</div>` +
-      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.35;margin-top:.07in">실데이터 실행의 비용 범위를 그대로 환산. 차례로 돌리면 ${esc(s.hours_label)}</div>`;
+      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.35;margin-top:.07in">실측 최솟값·최댓값 × ${esc(s.n)}. 차례로 돌리면 ${esc(s.hours_label)}</div>`;
   }
 
   // ------------------------------------------------------------ 12쪽: 부록
