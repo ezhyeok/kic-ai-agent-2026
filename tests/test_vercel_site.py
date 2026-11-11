@@ -2,7 +2,7 @@
 
 - 사본 = 서버 응답: 가벼운 문서에 부분(실행 기록 전체, 근거 표시)을 합치면 서버가 GET /api/runs/<id> 로 주는 문서와 같다
   (요금제 한도 원값만 뺀다). 첫 화면이 쓰는 요약(걸린 시간, 조회 수, 토큰, 단계)은 가벼운 문서로도 같게 나온다.
-- 내보내는 실행: 완료 · 실데이터 · 숫자 대조 통과만. 실행 번호 목록은 싣지 않는다.
+- 내보내는 실행: 시연용 폴더(demo_runs/)의 완료 · 실데이터 · 숫자 대조 통과 실행만. index.html 에는 사본이 있는 실행 번호만 싣는다.
 - index.html: 모든 화면 모듈의 modulepreload(import 를 따라가 만든다), 사본 표시, 소개 화면의 시연용 실행.
 - 비밀값: .env 의 값이 사이트에 실리면 만들지 않는다. vercel.json 은 백엔드 주소만 허용한다.
 - 화면: 사본이 있으면 사본, 없거나(404) 이상하면 서버 API. 부분을 받지 못하면 서버의 전체 문서로 바꾼다.
@@ -103,16 +103,19 @@ def test_light_copy_plus_parts_equals_the_server_response(built, dirs, monkeypat
         assert len(json.dumps(light, ensure_ascii=False)) < 0.6 * len(json.dumps(served, ensure_ascii=False))
 
 
-def test_only_finished_real_grounded_runs_are_exported_and_no_id_list(built):
+def test_only_finished_real_grounded_runs_are_exported_and_only_their_ids_are_listed(built):
     out, _env, _summary = built
     names = sorted(p.name for p in (out / "data" / "runs").iterdir())
     assert names == sorted([f"{AKRE}.json", AKRE, f"{ARKK}.json", ARKK])   # 가상 데이터·숫자 대조 실패·실행이 아닌 파일은 없다
     assert not (out / "data" / "runs.json").exists()
-    for p in out.rglob("*"):                                         # 사본이 아닌 파일에는 실행 번호가 실리지 않는다(소개 화면의 시연용 실행 하나만)
+    for p in out.rglob("*"):                                         # 사본과 index.html 밖의 파일에는 실행 번호가 실리지 않는다
         if p.is_file() and "data" not in p.relative_to(out).parts and p.name != "index.html":
             assert AKRE not in p.read_text(encoding="utf-8", errors="ignore"), p
     index = (out / "index.html").read_text(encoding="utf-8")
-    assert ARKK not in index and index.count(AKRE) == 2                   # 소개 화면의 시연용 실행 표시와, 그 사본을 먼저 받는 스크립트
+    # index.html 에는 사본이 있는 실행(시연용으로 고정한 공개 실행) 번호만: 목록 표시와 먼저 받는 스크립트에 한 번씩,
+    # 소개 화면의 시연용 실행(AKRE)은 그 표시와 스크립트에 한 번씩 더
+    assert index.count(ARKK) == 2 and index.count(AKRE) == 4
+    assert "999999-failed" not in index and SYNTH not in index
 
 
 def test_slim_events_keep_what_the_first_view_counts():
@@ -187,6 +190,8 @@ def test_modulepreload_lists_every_screen_module(built):
     on_disk = [p.relative_to(ROOT / "web").as_posix() for p in (ROOT / "web" / "assets").rglob("*.js")]
     assert not [p for p in on_disk if Path(p).name in used and p not in listed]
     assert '<meta name="dg-snapshots" content="/data/runs/">' in index
+    ids = re.search(r'<meta name="dg-snapshot-ids" content="([^"]*)">', index).group(1).split()   # 사본이 있는 실행(시연용)만
+    assert set(ids) == {AKRE, ARKK} and f"{json.dumps(ids, separators=(',', ':'))}.indexOf(id)<0" in index.replace(" ", "")
     assert f'<meta name="dg-showcase" content="{AKRE}">' in index            # 시연용 운용사 점검(펀드 점검보다 먼저)
     assert "modulepreload" not in (ROOT / "web" / "index.html").read_text(encoding="utf-8")   # 원본은 손대지 않는다
 
@@ -406,7 +411,8 @@ def test_early_fetch_starts_the_copy_named_by_the_address(built):
     """index.html 의 짧은 스크립트: 실행 주소면 그 실행의 사본을, 소개 화면이면 시연용 실행의 사본을 화면 모듈보다 먼저 받는다."""
     out, _env, _summary = built
     script = re.search(r"<script>(\(function\(\)\{var h=location\.hash.*?)</script>", (out / "index.html").read_text(encoding="utf-8")).group(1)
-    cases = {"": None, "#/": None, "#": None, "#/runs/r-1/activity": None, "#run=r-2": None, "#/new": None, "#/portfolio": None}
+    cases = {"": None, "#/": None, "#": None, f"#/runs/{ARKK}/activity": None, f"#run={AKRE}": None, "#/runs/r-1/activity": None,
+             "#/new": None, "#/portfolio": None}
     got = _node(f"""
       const out = {{}};
       for (const hash of {json.dumps(list(cases))}) {{
@@ -419,5 +425,24 @@ def test_early_fetch_starts_the_copy_named_by_the_address(built):
       console.log(JSON.stringify(out));""")
     link = lambda rid: [{"rel": "preload", "as": "fetch", "cors": "anonymous", "href": f"/data/runs/{rid}.json"}]  # noqa: E731
     assert got[""] == got["#/"] == got["#"] == link(AKRE)
-    assert got["#/runs/r-1/activity"] == link("r-1") and got["#run=r-2"] == link("r-2")
+    assert got[f"#/runs/{ARKK}/activity"] == link(ARKK) and got[f"#run={AKRE}"] == link(AKRE)
+    assert got["#/runs/r-1/activity"] == []                      # 사본이 없는 실행(방문자가 돌린 점검 등)은 미리 받지 않는다
     assert got["#/new"] == got["#/portfolio"] == []
+
+
+@needs_node
+def test_runs_without_a_snapshot_go_straight_to_the_api():
+    """사본 목록(<meta name="dg-snapshot-ids">)에 없는 실행은 사본을 찾지 않는다(404 를 내지 않고 바로 서버 API 로).
+    목록 표시가 없는 예전 빌드에서는 전처럼 모든 실행에서 사본을 찾아본다."""
+    got = _node(f"""
+      import {{ fetchSnapshot, snapshotIds }} from '{(JS / "runload.js").as_posix()}';
+      const calls = [];
+      const fetchImpl = async url => {{ calls.push(url); return {{ ok: true, json: async () => ({{ result: {{ run_id: url.split('/').pop().replace('.json', ''), status: 'completed' }} }}) }}; }};
+      const doc = meta => ({{ querySelector: sel => (sel.includes('dg-snapshot-ids') && meta != null ? {{ getAttribute: () => meta }} : null) }});
+      const listed = snapshotIds(doc('{AKRE} {ARKK}'));
+      const a = await fetchSnapshot('{AKRE}', {{ base: '/data/runs/', ids: listed, fetchImpl }});
+      const b = await fetchSnapshot('20261112-022700-da91cd', {{ base: '/data/runs/', ids: listed, fetchImpl }});
+      const c = await fetchSnapshot('20261112-022700-da91cd', {{ base: '/data/runs/', ids: snapshotIds(doc(null)), fetchImpl }});
+      console.log(JSON.stringify({{ a: a?.from, b, c: c?.from, calls, size: listed.size, none: snapshotIds(doc(null)) }}));""")
+    assert got["a"] == "snapshot" and got["b"] is None and got["c"] == "snapshot" and got["size"] == 2 and got["none"] is None
+    assert got["calls"] == [f"/data/runs/{AKRE}.json", "/data/runs/20261112-022700-da91cd.json"]   # 목록에 없는 실행은 요청하지 않았다

@@ -105,7 +105,7 @@ def _docx_text(body: bytes) -> str:
     return "\n".join([p.text for p in d.paragraphs] + [c.text for t in d.tables for r in t.rows for c in r.cells])
 
 
-QQQM = ROOT / "runs" / "20261112-010549-f2ed83.json"   # 선정 논리를 비워 투자설명서(497K) 원문으로 점검한 펀드 실행
+QQQM = ROOT / "tests" / "fixtures" / "fund_runs" / "20261112-010549-f2ed83.json"   # 선정 논리를 비워 투자설명서(497K) 원문으로 점검한 펀드 실행(저장소에 고정)
 
 
 @pytest.mark.skipif(not QQQM.exists(), reason="펀드 실행이 없음")

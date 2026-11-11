@@ -18,6 +18,15 @@ export function snapshotBase(doc = globalThis.document) {
   } catch { return null; }
 }
 
+/** 사본이 있는 실행 번호(<meta name="dg-snapshot-ids" content="번호 번호 …">). 표시가 없으면(예전 빌드) null: 모든 실행에서 사본을 찾아본다. */
+export function snapshotIds(doc = globalThis.document) {
+  try {
+    const el = doc?.querySelector?.('meta[name="dg-snapshot-ids"]');
+    if (!el) return null;
+    return new Set(String(el.getAttribute('content') || '').split(/\s+/).filter(x => RUN_ID.test(x)));
+  } catch { return null; }
+}
+
 /** 소개 화면이 실행 목록을 기다리지 않고 먼저 읽을 시연용 실행(배포 때 home.js 의 pickShowcase 와 같은 규칙으로 고른 것).
  *  <meta name="dg-showcase" content="실행 번호">. 없으면 null. */
 export function showcaseHint(doc = globalThis.document) {
@@ -29,8 +38,9 @@ export function showcaseHint(doc = globalThis.document) {
 
 /** 끝난 실행의 정적 사본. 없거나(404) 받은 것이 그 실행의 끝난 문서가 아니면 null(서버 API 로 간다).
  *  받은 문서에는 from: 'snapshot' 을 붙인다(화면 안에서만 쓰는 표시: 서버와 맞춰 볼 문서). */
-export async function fetchSnapshot(id, { base = snapshotBase(), fetchImpl = globalThis.fetch } = {}) {
+export async function fetchSnapshot(id, { base = snapshotBase(), ids = snapshotIds(), fetchImpl = globalThis.fetch } = {}) {
   if (!base || !RUN_ID.test(String(id || ''))) return null;
+  if (ids && !ids.has(id)) return null;     // 사본이 없는 실행(방문자가 돌린 점검 등): 찾지 않고 바로 서버 API 로
   try {
     const res = await fetchImpl(`${base}${id}.json`);
     if (!res.ok) return null;

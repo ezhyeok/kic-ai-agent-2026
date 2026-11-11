@@ -9,7 +9,8 @@
     data/runs/<id>/evidence.json   옮긴 근거 표시(근거 서랍, 근거 자료 탭)
   실행 문서는 서버와 같은 순서(runs/ 다음 demo_runs/)로 찾고, 서버가 읽을 때 붙이는 값(예전 근거 종류, 지난 점검을 열 수 있는지)도
   같은 함수로 붙인다. 모델 계정의 요금제 한도 원값은 싣지 않는다(snapshot.public_copy).
-  사본은 접근 코드 없이 받을 수 있는 정적 파일이다. 실행 번호 목록은 어디에도 싣지 않는다(목록은 접근 코드를 보는 서버 API 로만).
+  사본은 접근 코드 없이 받을 수 있는 정적 파일이다. 그래서 시연용으로 고정한 실행(demo_runs/)만 내보내고, index.html 에는 그 번호만
+  싣는다(<meta name="dg-snapshot-ids">: 화면이 사본 없는 실행에서 404 를 내지 않게). 전체 실행 목록은 접근 코드를 보는 서버 API 로만.
 - index.html 에 넣는 것: <meta name="dg-snapshots">(화면이 사본을 찾을지), <meta name="dg-showcase">(소개 화면이 실행 목록을
   기다리지 않고 먼저 읽을 시연용 실행 하나), 화면 모듈 전부의 <link rel="modulepreload">(app.js 에서 import 를 따라가 만든다.
   모듈을 추가·삭제해도 목록이 어긋나지 않는다).
@@ -132,7 +133,7 @@ def export_runs(site: Path, dirs=RUN_DIRS, demo_dir: Path | None = None) -> tupl
 # 주소(#/runs/<id>, 예전 #run=<id>, 소개 화면이면 시연용 실행)의 정적 사본을 화면 모듈보다 먼저 받기 시작한다. 화면(runload.js)이 같은
 # 주소를 fetch 하면 이 응답을 쓴다(as=fetch, crossorigin=anonymous 는 fetch() 의 기본 방식과 같다). 사본이 없으면 404 이고 화면은 API 로 간다.
 EARLY_FETCH = ("<script>(function(){var h=location.hash,m=/^#(?:\\/runs\\/|run=)([\\w-]+)/.exec(h),"
-               "id=m?m[1]:(!h||h==='#'||h==='#/')?SHOWCASE:null;if(!id)return;var l=document.createElement('link');"
+               "id=m?m[1]:(!h||h==='#'||h==='#/')?SHOWCASE:null;if(!id||IDS.indexOf(id)<0)return;var l=document.createElement('link');"
                "l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=BASE+id+'.json';document.head.appendChild(l);})();</script>")
 _IMPORT =re.compile(r"""\b(?:import|export)\s*(?:[\w*{}\s,$]*?\bfrom\s*)?['"](\.{1,2}/[^'"]+)['"]""")
 
@@ -157,15 +158,18 @@ def module_graph(web_dir: Path, entry: str = ENTRY) -> list[str]:
     return order
 
 
-def prepare_index(html: str, modules: list[str], showcase: str | None = None) -> str:
-    """index.html 에 사본 표시(와 소개 화면이 먼저 읽을 실행), 사본을 먼저 받는 짧은 스크립트, modulepreload 목록을 넣는다(</head> 바로 앞)."""
+def prepare_index(html: str, modules: list[str], showcase: str | None = None, snapshot_ids: list[str] | None = None) -> str:
+    """index.html 에 사본 표시(와 소개 화면이 먼저 읽을 실행), 사본을 먼저 받는 짧은 스크립트, modulepreload 목록을 넣는다(</head> 바로 앞).
+    snapshot_ids: 사본이 있는 실행 번호(시연용으로 고정한 공개 실행뿐이다). 화면은 이 목록에 있는 실행만 사본을 찾는다.
+    방문자가 돌린 점검을 열 때 없는 사본을 찾다가 404 를 내지 않게 한다."""
+    ids = [i for i in (snapshot_ids or []) if readonly.RUN_ID.fullmatch(i)]
     if "</head>" not in html or f'src="{ENTRY}"' not in html:
         raise SystemExit("index.html 에서 </head> 나 화면 스크립트 자리를 찾지 못했습니다")
     showcase = showcase if showcase and readonly.RUN_ID.fullmatch(showcase) else None
-    tags = [f'<meta name="dg-snapshots" content="{SNAP_BASE}">']
+    tags = [f'<meta name="dg-snapshots" content="{SNAP_BASE}">', f'<meta name="dg-snapshot-ids" content="{" ".join(ids)}">']
     if showcase:
         tags.append(f'<meta name="dg-showcase" content="{showcase}">')
-    tags.append(EARLY_FETCH.replace("SHOWCASE", json.dumps(showcase)).replace("BASE", json.dumps(SNAP_BASE)))
+    tags.append(EARLY_FETCH.replace("SHOWCASE", json.dumps(showcase)).replace("IDS", json.dumps(ids)).replace("BASE", json.dumps(SNAP_BASE)))
     tags += [f'<link rel="modulepreload" href="{m}">' for m in modules]
     return html.replace("</head>", "\n".join(tags) + "\n</head>", 1)
 
@@ -230,7 +234,7 @@ def build(out: Path = OUT, *, web_dir: Path = WEB, backend: str, run_dirs=RUN_DI
         modules = module_graph(tmp)
         exported, showcase = export_runs(tmp, run_dirs)
         index = tmp / "index.html"
-        index.write_text(prepare_index(index.read_text(encoding="utf-8"), modules, showcase), encoding="utf-8")
+        index.write_text(prepare_index(index.read_text(encoding="utf-8"), modules, showcase, exported), encoding="utf-8")
         (tmp / "vercel.json").write_text(vercel_config(backend), encoding="utf-8")
         (tmp / ".vercelignore").write_text(VERCELIGNORE, encoding="utf-8")
         leaks = find_leaks(tmp, env_file, backend)
