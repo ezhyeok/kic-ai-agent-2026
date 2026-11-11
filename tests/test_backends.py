@@ -27,9 +27,21 @@ def test_backend_kind_defaults_to_codex():
         backends.backend_kind("gemini")
 
 
-def test_make_backend_is_codex_without_any_setting():
+def test_make_backend_is_codex_without_any_setting(monkeypatch):
+    monkeypatch.delenv("DILIGENT_CODEX_EFFORT", raising=False)
     b = backends.make_backend()
-    assert isinstance(b, CodexBackend) and b.model == "gpt-6.1-sol"
+    assert isinstance(b, CodexBackend) and b.model == "gpt-6.1-terra" and b.effort == "medium"
+    assert {r["model"] for r in b.describe()["roles"].values()} == {"gpt-6.1-terra"}
+
+
+def test_model_env_overrides_the_default(monkeypatch):
+    monkeypatch.setenv("DILIGENT_CODEX_MODEL", "gpt-6.1-sol")
+    assert backends.make_backend().model == "gpt-6.1-sol"
+    monkeypatch.delenv("DILIGENT_CODEX_MODEL")
+    monkeypatch.setenv("DILIGENT_MODEL", "codex:gpt-6-astra")  # claude-* 가 아닌 DILIGENT_MODEL 도 받는다
+    assert backends.make_backend().model == "gpt-6-astra"
+    monkeypatch.setenv("DILIGENT_MODEL_REDTEAM", "gpt-6-luna")
+    assert backends.make_backend().model_for("redteam") == "gpt-6-luna"
 
 
 def test_make_backend_claude_when_asked(monkeypatch):

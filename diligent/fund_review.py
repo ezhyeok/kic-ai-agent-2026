@@ -526,6 +526,29 @@ class FundInvestigation(Investigation):
     def _same_index(self) -> bool:
         return self._benchmark_config().get("relation") in ("same_index", "same_fund")
 
+    def benchmark_note(self) -> str | None:
+        """가정 분해 요청에 붙이는 한 문장: 지표 '최근 12개월 벤치마크 대비 차이'가 무엇과 견준 값이고, 그 차이가 추적 차이인지
+        (지수 추종 약속을 그 지표로 잴 수 있는지). 벤치마크를 정하지 못하면 None."""
+        try:
+            cfg = self._benchmark_config()
+        except Exception:  # noqa: BLE001 - 분해 단계의 참고 정보다. 실행을 막지 않는다
+            return None
+        default = _performance.DEFAULT_BENCHMARK
+        label = cfg.get("label") or (default["label"] if cfg.get("id") == default["id"]
+                                     else f"지수 ETF({cfg['class']})" if cfg.get("class") else "벤치마크 지수 ETF")
+        index, tracked = cfg.get("benchmark_index"), cfg.get("tracked_index")
+        head = f"{label}{f', {index}를 따른다' if index else ''}."
+        relation = cfg.get("relation")
+        if relation == "same_fund":
+            return ("이 펀드 자신이라 최근 12개월 벤치마크 대비 차이로는 아무것도 잴 수 없다(같은 지수를 따르는 다른 ETF를 찾지 "
+                    "못했다).")
+        if relation == "same_index":
+            return f"{head} 이 펀드도 같은 지수를 따르므로 최근 12개월 벤치마크 대비 차이는 추적 차이다."
+        if tracked:
+            return (f"{head} 이 펀드가 따르는 {tracked}와 다른 지수라 최근 12개월 벤치마크 대비 차이는 시장 비교이며 추적 차이가 "
+                    "아니다.")
+        return f"{head} 최근 12개월 벤치마크 대비 차이는 시장 비교다(이 펀드가 따르는 지수는 확인되지 않았다)."
+
     def _benchmark(self) -> dict:
         """벤치마크 지수 ETF 의 N-PORT 월간 수익률(performance.load_benchmark: 가상 데이터는 소스의 benchmark_returns, 실데이터는
         nport.fund_returns). as_of 가 있으면 그날까지 접수된 공시만 쓴다."""

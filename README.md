@@ -132,7 +132,7 @@ cp .env.example .env      # 처음 한 번. SEC_USER_AGENT 등을 채운다
 uv run pytest             # 단위 테스트
 ```
 
-**LLM 실행 방식.** 기본은 서버에 로그인된 Codex CLI(ChatGPT 계정)로 OpenAI GPT를 부른다(`diligent/codex_backend.py`의 `CodexBackend`, 기본 모델 `gpt-6.1-sol`). 세션마다 이 프로세스 안에 MCP 서버(127.0.0.1 임의 포트)를 열어 그 역할의 DiliGent 도구만 내보내고, `codex exec --json`이 그 도구를 부른다. 설정은 실행 인자로만 바꾸며 `~/.codex`의 파일은 건드리지 않는다. 구독 로그인이라 요청별 금액이 없어 토큰 수와 요금제 한도 사용률을 기록한다. 자세한 내용과 모델 비교는 [docs/codex_backend.md](docs/codex_backend.md). `DILIGENT_BACKEND=claude`이면 예전처럼 서버에 로그인된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동한다(`diligent/llm.py`의 `ClaudeCodeBackend`, 기본 모델 `claude-opus-5-5`). SDK가 Claude Code를 하위 프로세스로 띄우고, 그 프로세스가 이 서버 계정의 Claude Code 로그인으로 모델을 부른다. 구독 로그인은 개인 사용 용도이므로 공개 배포에서는 API 키를 써야 한다. `.env`에 `ANTHROPIC_API_KEY`를 넣으면 같은 경로에서 로그인 대신 이 키를 쓴다(`.env` 값은 프로세스 환경 변수로 올라가 하위 프로세스에 그대로 전달된다). 에이전트·도구 코드는 이 실행 계층(`session`, `send`)에만 기댄다.
+**LLM 실행 방식.** 기본은 서버에 로그인된 Codex CLI(ChatGPT 계정)로 OpenAI GPT를 부른다(`diligent/codex_backend.py`의 `CodexBackend`, 기본 모델 `gpt-6.1-terra`, 추론 노력 medium). 세션마다 이 프로세스 안에 MCP 서버(127.0.0.1 임의 포트)를 열어 그 역할의 DiliGent 도구만 내보내고, `codex exec --json`이 그 도구를 부른다. 설정은 실행 인자로만 바꾸며 `~/.codex`의 파일은 건드리지 않는다. 구독 로그인이라 요청별 금액이 없어 토큰 수와 요금제 한도 사용률을 기록한다. 자세한 내용과 모델 비교는 [docs/codex_backend.md](docs/codex_backend.md). `DILIGENT_BACKEND=claude`이면 예전처럼 서버에 로그인된 Claude Code를 [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)로 구동한다(`diligent/llm.py`의 `ClaudeCodeBackend`, 기본 모델 `claude-opus-5-5`). SDK가 Claude Code를 하위 프로세스로 띄우고, 그 프로세스가 이 서버 계정의 Claude Code 로그인으로 모델을 부른다. 구독 로그인은 개인 사용 용도이므로 공개 배포에서는 API 키를 써야 한다. `.env`에 `ANTHROPIC_API_KEY`를 넣으면 같은 경로에서 로그인 대신 이 키를 쓴다(`.env` 값은 프로세스 환경 변수로 올라가 하위 프로세스에 그대로 전달된다). 에이전트·도구 코드는 이 실행 계층(`session`, `send`)에만 기댄다.
 
 ### 1) 가상 데이터로 실행(명령줄)
 
@@ -206,7 +206,7 @@ API(`diligent/server.py`)
 | `DILIGENT_OFFLINE` | `0` | `1`이면 네트워크 없이 캐시만 쓴다 |
 | `DILIGENT_CACHE_DIR` | `data/cache` | SEC·OpenFIGI 원문 캐시, 요청 간격 잠금 파일 |
 | `DILIGENT_BACKEND` | `codex` | 실행 계층: `codex`(OpenAI GPT, Codex CLI) 또는 `claude`(Claude Agent SDK) |
-| `DILIGENT_CODEX_MODEL` | `gpt-6.1-sol` | GPT 모델(claude-* 가 아닌 `DILIGENT_MODEL`도 받는다). 쓸 수 있는 모델: `scripts/codex_models.py` |
+| `DILIGENT_CODEX_MODEL` | `gpt-6.1-terra` | GPT 모델(claude-* 가 아닌 `DILIGENT_MODEL`도 받는다). 쓸 수 있는 모델: `scripts/codex_models.py`, 모델 비교: `docs/eval/eval_models.json` |
 | `DILIGENT_CODEX_EFFORT` | `medium` | 추론 노력. 역할별 `DILIGENT_CODEX_EFFORT_<역할>` |
 | `DILIGENT_MODEL_<역할>` | 없음 | 역할(DECOMPOSER, INVESTIGATOR, REDTEAM)별 모델. 브리프는 조사 세션이 이어 쓴다. Codex 실행 계층에서 claude-* 로 정한 역할만 Claude |
 | `DILIGENT_CODEX_TIMEOUT` | `1800` | Codex 한 번의 최대 시간(초) |

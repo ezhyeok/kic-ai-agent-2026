@@ -2,7 +2,7 @@
 
 DiliGent의 네 역할(가정 분해, 조사·판정, 반대 측, 최종 브리프)을 서버에 로그인된 Codex CLI(ChatGPT 계정)로 돌리는 실행 계층이다. Claude 구독이 끝나도 서비스가 돌게 하는 것이 목적이다. 에이전트·도구·하네스 코드(`agents.py`, `tools.py`)는 바꾸지 않고, `llm.ClaudeCodeBackend`와 같은 `session()` 모양을 새 모듈로 만들었다.
 
-**2026-11-11 통합 완료(배포 전).** 기본 실행 계층이 Codex다(`DILIGENT_BACKEND` 기본값 `codex`, 모델 기본값 `gpt-6.1-sol`). 명령줄(`run.py`), 웹 서버(`server.py`), 일괄 점검(`batch.py`), 측정 스크립트가 모두 `backends.make_backend()`로 실행 계층을 만든다. Claude 경로는 `DILIGENT_BACKEND=claude`로 고를 수 있고, 기본 경로는 `claude_agent_sdk`를 불러오지 않는다. 운영 서버(`deploy/release`)에는 아직 반영하지 않았다.
+**2026-11-11 통합 완료(배포 전).** 기본 실행 계층이 Codex다(`DILIGENT_BACKEND` 기본값 `codex`, 모델 기본값 `gpt-6.1-terra`, 추론 노력 medium. 모델은 7절 비교로 정했다). 명령줄(`run.py`), 웹 서버(`server.py`), 일괄 점검(`batch.py`), 측정 스크립트가 모두 `backends.make_backend()`로 실행 계층을 만든다. Claude 경로는 `DILIGENT_BACKEND=claude`로 고를 수 있고, 기본 경로는 `claude_agent_sdk`를 불러오지 않는다. 운영 서버(`deploy/release`)에는 아직 반영하지 않았다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -79,7 +79,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 - 기능을 끄면 요청 하나의 고정 입력이 약 1만 8천 토큰에서 약 9천 토큰으로 준다(짧은 시험 호출 기준).
 - 실행 결과에는 `shown_argv()`로 줄인 인자(지시문·임시 경로·포트 생략)를 남긴다. 비밀 값은 인자에 없다.
 
-환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`, `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`, `DILIGENT_CODEX_ENV_CONTEXT`(1 이면 Codex 실행 환경 안내를 되살림).
+환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`, 기본 `gpt-6.1-terra`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`, `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`, `DILIGENT_CODEX_ENV_CONTEXT`(1 이면 Codex 실행 환경 안내를 되살림).
 
 ## 3. Claude 경로와 다른 점
 
@@ -130,7 +130,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 | gpt-5.6-luna | medium | low, medium, high, xhigh, max | 됨 |
 | gpt-reserve, codex-auto-review | medium | (숨김 모델, 시험하지 않음) | — |
 
-추론 노력은 `-c model_reasoning_effort=<값>`으로 정한다. `ultra`는 "자동 작업 위임(다중 에이전트)"을 뜻하는데 이 실행 계층은 다중 에이전트 기능을 끄므로 쓰지 않는다.
+DiliGent의 기본 모델은 CLI 기본(gpt-6.1-sol)이 아니라 `gpt-6.1-terra`다(7절). 추론 노력은 `-c model_reasoning_effort=<값>`으로 정한다. `ultra`는 "자동 작업 위임(다중 에이전트)"을 뜻하는데 이 실행 계층은 다중 에이전트 기능을 끄므로 쓰지 않는다.
 
 ### 4.4 요금제 사용량 재는 법
 
@@ -148,7 +148,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 5. **사용량의 금액.** 구독 로그인이라 요청별 금액이 없다. 화면의 "모델 비용(정가 환산)"은 Codex 실행에서 토큰 수와 "구독 사용(비용 없음)", 요금제 한도 사용(%p)으로 바뀐다. 브리프 문서(docx)에는 비용이 없다.
 6. **추론 요약은 짧다.** `thinking` 이벤트는 "**Keeping turns concise**" 같은 제목 수준이고 영어다. 화면에 보일지 정해야 한다.
 7. **다리의 HTTP 서버.** uvicorn을 같은 이벤트 루프에서 돌린다(신호 처리기는 건드리지 않게 막았다). 외부에서 붙을 수 없게 127.0.0.1과 실행마다 바뀌는 토큰, Host 헤더 검사를 쓴다.
-8. **펀드 모드 가정 분해.** GPT 두 모델 모두 VOO의 약속을 측정 지표 없는 가정(qualitative)으로만 나눴다(7절). 지시문 보강이 필요하다.
+8. **펀드 모드 가정 분해.** 비교 실행에서 GPT 모델 대부분이 VOO의 약속을 측정 지표 없는 가정(qualitative)으로만 나눴다(7절). 분해 지시문을 보강하고 다시 쟀다(10절).
 9. **요금제 한도의 모델별 차이.** 같은 토큰 수라도 gpt-6-astra는 gpt-6.1-sol보다 한도를 3~4배 쓴다(7절).
 
 ## 6. 통합한 내용(2026-11-11)과 남은 결정
@@ -156,7 +156,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 통합한 것(전체 시험 통과, 운영 서버에는 아직 반영하지 않음):
 
 1. **Codex 경로는 하나다.** 모든 Codex 호출이 `codex_backend.codex_argv`·`run_codex`·`child_env`를 쓴다. `codex.py`의 도구 없는 반대 측은 그 위에 출력 양식(`--output-schema`)과 최종 답 파일(`--output-last-message`)만 더하고, `DILIGENT_CODEX_TOOLLESS=1`일 때만 쓰인다(2026-11-11 교차 모델 함정 시험의 GPT 조건을 같은 조건으로 다시 재려고 남김). 그 밖에는 반대 측도 다른 역할과 같은 도구 경로로 연다. 실행 인자는 그대로 지켰다: `--ignore-user-config --ignore-rules --ephemeral --sandbox read-only --skip-git-repo-check`, `--disable shell_tool` 등.
-2. **기본 실행 계층 = Codex.** `backends.make_backend()`: `DILIGENT_BACKEND`(기본 `codex`), 모델은 `DILIGENT_CODEX_MODEL` → claude-* 가 아닌 `DILIGENT_MODEL` → CLI 기본 `gpt-6.1-sol`. 역할별 `DILIGENT_MODEL_<역할>`(브리프는 조사 세션이 이어 쓰므로 `INVESTIGATOR`를 따른다). Claude 경로는 `DILIGENT_BACKEND=claude`, Codex 실행 계층에서 claude-* 로 정한 역할만 Claude로 섞을 수도 있다. Claude 실행 계층의 기본 모델은 `DILIGENT_CLAUDE_MODEL`(GPT 이름이 든 `DILIGENT_MODEL`을 Claude에 넘기지 않는다).
+2. **기본 실행 계층 = Codex.** `backends.make_backend()`: `DILIGENT_BACKEND`(기본 `codex`), 모델은 `DILIGENT_CODEX_MODEL` → claude-* 가 아닌 `DILIGENT_MODEL` → 기본 `gpt-6.1-terra`(`codex_backend.DEFAULT_MODEL`. CLI 자체의 기본 모델 `gpt-6.1-sol`과 다르다). 역할별 `DILIGENT_MODEL_<역할>`(브리프는 조사 세션이 이어 쓰므로 `INVESTIGATOR`를 따른다). Claude 경로는 `DILIGENT_BACKEND=claude`, Codex 실행 계층에서 claude-* 로 정한 역할만 Claude로 섞을 수도 있다. Claude 실행 계층의 기본 모델은 `DILIGENT_CLAUDE_MODEL`(GPT 이름이 든 `DILIGENT_MODEL`을 Claude에 넘기지 않는다).
 3. **바꾼 곳.** `run.py`(`main()`과 `execute()`: `result["usage"]`, `result["backend_detail"]`, 콘솔 줄은 금액이 없으면 토큰 수), `server.py`(`start_run`, `GET /api/limits`, 접속 위치별 한도, 접근 코드), `batch.py`(두 곳), `llm.py`(위 2), `scripts/baseline_single_llm.py`, `scripts/eval_redteam_traps.py`(`make_backend()`, 측정 기록의 Codex 설명을 도구 경로/도구 없는 경로로 나눔. Claude 조건을 다시 재려면 `DILIGENT_BACKEND=claude`, `docs/eval/README_redteam_traps.md`에 적음), `.env.example`, 화면(`model.js`, `views/activity.js`).
 4. **사용량.** 실행마다 `result["usage"]` = 토큰 합계(입력·캐시 입력·출력·추론, 역할별) + Codex면 실행 앞뒤 요금제 한도 사용률(5시간 창·주간 창)과 차이, 그리고 `api_estimate`(API 키로 돌렸다면의 정가 환산 추정, `diligent/pricing.py`의 공식 가격표에 있는 모델만). 화면의 조사 과정 요약은 금액 대신 "모델 사용량(토큰) … 구독 사용(비용 없음)"과, 서버가 가격표로 계산해 둔 값이 있을 때만 그 아래에 "API 정가 환산 약 $X(추정)", 그리고 "요금제 한도 사용 5시간 한도 +n%p · 주간 한도 +n%p"를 보여 준다(개발 서버 화면으로 확인. 실제 청구처럼 보이는 금액은 나오지 않는다).
 5. **공개 실행 제한.** 하루 전체 한도(`DILIGENT_PUBLIC_DAILY_RUNS`, 기본 20) + 접속 위치별 하루 한도(`DILIGENT_PUBLIC_RUNS_PER_IP`, 기본 2) + 선택적 접근 코드(`DILIGENT_PUBLIC_RUN_CODE`, 기본 없음, 요청 본문 `access_code` 또는 헤더 `x-diligent-run-code`). 무거운 준비 전에 미리 보고(`check`), 시작 직전에 확인과 셈을 한 잠금 안에서 한다(`take`). 반려된 요청은 세지 않는다. `GET /api/limits` → `{public, global_left, global_limit, per_ip_left, per_ip_limit, ip_source, code_required}`(IP 값은 돌려주지 않는다). IP는 `x-vercel-forwarded-for` → `x-real-ip` → `x-forwarded-for` 첫 값 순서로 읽고, 프로세스마다 다른 소금으로 HMAC한 앞 24자만 날짜별로 메모리에 센다. IP 원문은 저장·기록하지 않는다.
@@ -167,7 +167,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 - **공개 경로의 IP 헤더 확인.** 배포 뒤 공개 주소로 `GET /api/limits`를 한 번 불러 `ip_source`가 `x-vercel-forwarded-for`인지 본다. Tailscale Funnel을 거친 뒤 어떤 헤더가 오는지는 운영 서버를 바꾸지 않고는 확인할 수 없어 아직 보지 못했다. `ip_source`가 `null`이면 모든 공개 요청이 한 바구니로 세어진다(전체 2회).
 - **화면.** "오늘 남은 실행 n회"(`/api/limits`)와 접근 코드 입력 칸은 아직 화면에 없다(API만 있다).
 - **요금제.** Plus 요금제 주간 창이 측정 뒤 93%다(2026-11-11 10:15 UTC). 주간 창 재설정(2026-11-14 03:51 UTC) 전까지 서비스가 쓸 몫은 gpt-6.1-sol 점검 약 7건이다(1건 ≈ 주간 1%p). 요금제를 올릴지, API 키로 갈지 정해야 한다.
-- **기본 모델과 펀드 모드 가정 분해.** 비교 결과와 추천은 아래 비교 절에 있다. `gpt-6.1-sol`은 펀드 모드 가정 분해에서 측정할 수 있는 지표를 고르지 않았다(VOO 가정 3개가 모두 측정 불가). 펀드 모드 분해 지시문을 GPT에 맞게 다듬을지 정해야 한다.
+- **기본 모델과 펀드 모드 가정 분해(정함).** 기본 모델을 `gpt-6.1-terra`로 바꿨고(7절), 펀드 모드 분해 지시문을 모델에 매이지 않게 보강해 다시 쟀다(10절).
 
 ## 7. 모델 비교(전 단계 점검, Akre·VOO)
 
@@ -195,9 +195,21 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 - **1회 점검의 요금제 사용량(Plus).** gpt-6.1-sol: 5시간 한도의 5%p, 주간 한도의 1%p(운용사·펀드 같음). gpt-6-astra: 5시간 한도의 약 18.5%p(운용사 20, 펀드 17), 주간 한도의 3%p. 토큰 수는 비슷한데 astra가 한도를 3~4배 쓴다. astra 펀드 점검의 +17%p는 5시간 창이 100%에 닿아 실제보다 작게 나왔을 수 있다. 사용률은 계정 전체 값이고 정수 %다.
 - **운용사 점검(Akre).** 두 모델 모두 권고가 Claude와 같고(심층 점검), 한 줄 결론도 같은 사실(옵션 보유, 별도 계좌 차입)을 짚었다. 숫자 대조는 모두 일치(불일치 0), 제출 반려·재촉 0. 반대 측 판정 분포는 gpt-6.1-sol이 Claude와 같았다(유지 5·하향 2).
 - **펀드 점검(VOO).** 두 GPT 모델 모두 가정 분해에서 측정할 수 있는 펀드 지표를 고르지 않았다. 가정 3개가 모두 qualitative(측정 불가)라 상태가 모두 "공개 자료로 확인 불가"다. Claude는 가정 7개 가운데 5개에 측정 지표(12개월 초과 수익률, 주식 비중, 종목 수, 현금 비중, 회전율)를 붙였다. 그래서 gpt-6.1-sol은 "대조 자료가 없어 관찰"을, astra는 "훼손 근거가 부족해 유지"를 권고했다. astra의 권고가 Claude와 같은 것은 더 잘 재서가 아니다. 숫자 대조 항목 수도 Claude(51개)보다 적다(14·17개).
-- **돌리지 못한 모델.** gpt-6.1-terra, gpt-6-sol, gpt-6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna. 2026-11-11 10:15 UTC에 5시간 창 100%, 주간 창 93%가 되어 멈췄다(남은 주간 몫은 서비스용으로 남김). 주간 창 재설정(2026-11-14 03:51 UTC) 뒤 `python scripts/eval_models.py run --models gpt-6.1-terra,gpt-6-sol,gpt-6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-5.6-luna --skip-done`로 잇는다.
+- **나머지 6개 모델.** 처음에는 요금제 한도로 멈췄던 gpt-6.1-terra, gpt-6-sol, gpt-6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna를 같은 날 사용자 승인으로 이어서 돌렸다(주간 한도 100% 뒤에는 구매 크레딧). 8종 전체 요약(`docs/eval/eval_models.json`, VOO 가정 수는 `runs/eval_models/`의 실행 파일에서 셈):
 
-**추천 기본 모델: gpt-6.1-sol, 추론 노력 medium.** 운용사 점검에서 Claude와 권고·반대 측 판정 분포가 같았고 숫자 대조·제출 검증을 한 번에 통과했다. 같은 일에 요금제 한도를 astra의 4분의 1 정도만 쓴다(Plus에서 5시간 창 하나에 약 20건, astra는 약 5건). API 키로 바꾸면 1건 약 $0.46으로 Claude Opus 5.5 정가($1.32)의 약 3분의 1, astra($2.48)의 약 5분의 1이다(204곳 분기 점검 약 $94). astra가 펀드 점검에서 Claude와 같은 권고를 냈지만 두 모델의 가정이 똑같이 측정 불가였으므로, 그 차이로 3~4배의 한도를 쓸 이유는 아직 없다. 펀드 모드는 모델보다 가정 분해 지시문이 먼저다: 지표 목록에 맞는 지표가 있으면 qualitative 대신 그 지표를 쓰게 하는 지시를 더하고 다시 재야 한다.
+| 모델 | 운용사 Akre 권고 | 펀드 VOO 권고 | 시간(운용사/펀드) | API 정가 환산(운용사/펀드) | VOO 가정(측정/측정 불가) |
+|---|---|---|---|---|---|
+| (기준) claude-opus-5-5 | 심층 점검 | 유지 | 3분 37초 / 5분 5초 | $1.32 / $1.59(정가) | 5/2 |
+| gpt-6.1-sol | 심층 점검(같음) | 관찰(다름) | 5분 46초 / 3분 57초 | $0.46 / $0.39 | 0/3 |
+| gpt-6-astra | 심층 점검(같음) | 유지(같음) | 5분 52초 / 4분 8초 | $2.48 / $2.06 | 0/3 |
+| gpt-6.1-terra | 심층 점검(같음) | 유지(같음) | 3분 31초 / 2분 11초 | $0.20 / $0.15 | 0/2 |
+| gpt-6-sol | 심층 점검(같음) | 유지(같음) | 6분 38초 / 5분 9초 | $0.56 / $0.54 | 2/2 |
+| gpt-6-luna | 심층 점검(같음) | 관찰(다름) | 3분 27초 / 3분 44초 | $0.02 / $0.03 | 0/4 |
+| gpt-5.6-sol | 심층 점검(같음) | 관찰(다름) | 9분 26초 / 6분 28초 | 공식 가격 없음 | 2/1 |
+| gpt-5.6-terra | 심층 점검(같음) | 유지(같음) | 8분 12초 / 7분 42초 | 공식 가격 없음 | 0/5 |
+| gpt-5.6-luna | 관찰(다름) | 관찰(다름) | 5분 31초 / 4분 15초 | 공식 가격 없음 | 1/4 |
+
+**기본 모델: gpt-6.1-terra, 추론 노력 medium(`codex_backend.DEFAULT_MODEL`).** 8종 가운데 두 점검 모두 권고가 Claude와 같은 모델은 gpt-6.1-terra, gpt-6-astra, gpt-6-sol, gpt-5.6-terra이고, 그 가운데 gpt-6.1-terra가 가장 빠르고(운용사 3분 31초, 펀드 2분 11초) API 정가 환산이 가장 낮다(운용사 약 $0.20, 펀드 약 $0.15. Claude Opus 5.5 정가의 약 15%·10%). 더 싼 gpt-6-luna는 펀드 점검 권고가 Claude와 달랐다. 다만 비교 당시의 펀드 권고 일치는 대부분 가정이 측정 불가인 채로 나온 것이라(표의 마지막 열), 펀드 모드 분해 지시문을 보강한 뒤 gpt-6.1-terra와 gpt-6.1-sol로 다시 쟀다(10절). 이전 추천(gpt-6.1-sol)은 앞의 두 모델만 비교했을 때의 판단이다. 다른 모델은 `DILIGENT_CODEX_MODEL`로 고른다.
 
 ## 8. 약관 메모
 
@@ -269,3 +281,39 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 2. GPT가 지시문을 맨 앞에 둔 요청 순서에서도 첫 발화("조사 계획:"/"검증 계획:"), 제출 반려·재촉 횟수, 숫자 대조가 같은지(예: `scripts/eval_models.py run --models gpt-6.1-sol --cases manager` 한 건과 4.2절 비교).
 3. 실행이 바뀌어도 첫 요청이 실제로 캐시에 맞는지. Codex는 요청마다 스레드별 `prompt_cache_key`를 보내는 것으로 보이며(실행 파일에 그 필드가 있다), OpenAI는 이 값과 앞부분으로 캐시 서버를 고른다. 그래서 앞부분이 같아도 다른 `codex exec` 사이에서는 캐시가 맞지 않을 수 있다. 두 실행을 잇달아 돌려 가정 분해 세션(요청 수가 적다)의 `cached_input_tokens`를 견주면 알 수 있다. 이 값을 정하는 Codex 설정은 찾지 못했다.
 4. 운영 서버에서: 공개 주소의 재사용 응답과 '다시 점검' 403, 일괄 점검의 `unchanged` 표시(배포 뒤).
+
+## 10. 펀드 모드 가정 분해 보강(2026-11-11)
+
+**무엇이 문제였나.** 7절 비교의 VOO 점검에서 GPT 8종 가운데 5종이 측정 지표를 하나도 고르지 않았다(표의 마지막 열). Claude는 같은 지시문으로 7개 가운데 5개에 지표를 붙였다. 분해 단계 기록(`runs/eval_models/<모델>/`의 펀드 실행)을 보면 원인은 모델이 아니라 지시문의 빈칸이었다.
+
+1. "약속이 말하는 것과 같은 것을 재는 지표를 고른다"를 글자 그대로 읽었다. VOO의 비율 정책은 '지수 구성 주식 ÷ (순자산 + 투자 목적 차입금) ≥ 80%'이고 지표는 '전체 주식 ÷ 순자산'이라 같은 것이 아니라며 측정 불가로 두었다(gpt-6.1-sol의 evidence_needed: "전체 주식 비중(순자산 대비)만으로 대신하지 않는다"). 주식 비중이 기준 아래면 정책도 깨진다는 필요조건 관계를 쓰라는 말이 없었다. Claude는 "주식 비중(순자산 대비)으로 하한을 잰다"고 썼다.
+2. "벤치마크 대비 성과 가정은 담당자 기대가 있을 때만" 규칙과 지표 정의의 "투자설명서가 정한 비교 지수가 아닐 수 있다" 때문에 지수 추종 약속을 추적 차이로 재지 않았다. 분해 에이전트는 벤치마크가 같은 지수를 따르는지 알 길이 없었다(VOO는 같은 지수, VUG는 다른 지수다).
+3. 운용사 모드의 "일부라도 공개 자료로 잴 수 있는 부분은 측정 지표 가정으로 따로 둔다"가 펀드 모드 규칙에는 운용 인력에만 있었다. 그래서 '지수 구성 주식에 거의 전부를, 지수 비중대로' 같은 문장을 통째로 측정 불가 가정 하나로 묶었다.
+
+**바꾼 것.** 펀드 이름·티커 없이 모델에 매이지 않는 일반 규칙으로 고쳤다(Claude도 같은 지시문을 쓴다). 운용사 모드 지시문은 그대로다.
+
+| 파일 | 바꾼 것 |
+|---|---|
+| `diligent/skills/reviewing-registered-funds/SKILL.md`(분해 — 가정 분해 규칙) | 약속을 그대로 재는 지표가 없어도 필요조건을 재는 지표가 있으면 쓴다. 측정 불가는 지표 목록의 어느 지표로도 못 잴 때만. 한 문장 안의 잴 수 있는 부분은 나눈다. 지수 추종은 이기겠다는 약속이 아니다. 지수 비중 일치처럼 비교 자료가 있어야 깨짐을 보는 약속은 'manager_answer'. 새 소절 '약속 문구와 지표': 비율 정책 → 주식 비중(대상이 주식의 일부여도. 지수 구성 종목·상장 주식이면 공정가치 3단계 비중도), 전부·거의 전부 투자 → 주식 비중·현금성 비중, 지수 추종 → 같은 지수를 따르는 벤치마크일 때만 12개월 차이를 0 가까운 범위로(아니면 추가 질의), 분산·집중 → 종목 수·상위 10종목·단일 발행인, 파생상품, 현금, 공정가치 3단계, 자금 흐름, 회전율·보유 기간, 투자자문사 |
+| `diligent/fund_review.py`(`benchmark_note`), `diligent/agents.py`(`prompt_decompose`) | 펀드 분해 요청의 실행 자료에 `[벤치마크]` 한 줄: 코드가 고른 벤치마크와, 그것이 이 펀드와 같은 지수를 따르는지(추적 차이)·다른 지수인지(시장 비교)·이 펀드 자신인지. 정하지 못하면 줄을 뺀다. 고정 지시문(요청의 앞부분)은 그대로라 프롬프트 캐시에 영향이 없다 |
+| `diligent/analytics.py` | 지표 '최근 12개월 벤치마크 대비 차이'의 정의: 벤치마크를 고르는 법, 같은 지수면 추적 차이 |
+| `references/prospectus-promises.md`, `references/benchmark-comparison.md` | 같은 내용(필요조건, 추적 차이, 측정 불가를 쓰는 때) |
+| `tests/test_fund_mode.py` | 대응표가 지표 목록의 이름만 쓰고 측정 지표마다 문구가 있는지, 모델·펀드 이름이 없는지, 운용사 모드가 그대로인지, `[벤치마크]` 줄(같은 지수·다른 지수·자기 자신·실패) |
+
+**다시 잰 결과(전 단계, 네 역할 모두 같은 GPT 모델, 추론 노력 medium).** 입력은 Claude 데모 실행과 같고(VOO `demo_runs/20261111-134602-c8d215.json`, VUG `demo_runs/20261111-110520-81340f.json`, Akre `demo_runs/20261111-101456-2d5ed2.json`. 약속 문구는 투자설명서에서 다시 읽어 같은 글인지 확인했다), SEC 캐시만 읽고 지난 점검은 찾지 않았으며 이쪽 실행은 한 번에 하나씩 돌렸다. 실행 파일은 `runs/fund_fix/<모델>/`(저장소에 올리지 않음), 요약은 `runs/fund_fix/summary.json`. '이전'은 7절 비교 실행이고, VUG는 이전 전 단계 실행이 없어 옛 지시문으로 분해만 한 번 돌린 값이다. '측정/불가'는 측정 지표 가정 수/측정 불가 가정 수다.
+
+| 점검 | 모델 | 권고: Claude / 이전 / 이후 | 측정/불가: Claude · 이전 → 이후 | 이후 가정 상태 | 숫자 대조(확인/불일치) | 제출 반려 | 시간 | 토큰 입력/출력 | API 정가 환산(추정) |
+|---|---|---|---|---|---|---|---|---|---|
+| 펀드 VOO | gpt-6.1-terra | 유지 / 유지 / **관찰**(다름) | 5/2 · 0/2 → **4/2** | 유지 4·확인 불가 2 | 23/0 | 0 | 2분 49초 | 60.8만/0.6만 | 약 $0.16 |
+| 펀드 VUG | gpt-6.1-terra | 유지 / — / **관찰**(다름) | 4/3 · 1/2(분해만) → **3/3** | 유지 3·확인 불가 3 | 30/0 | 1 | 3분 41초 | 64.6만/0.9만 | 약 $0.18 |
+| 펀드 VOO | gpt-6.1-sol | 유지 / 관찰 / **유지**(같음) | 5/2 · 0/3 → **4/2** | 유지 4·확인 불가 2 | 25/0 | 1 | 4분 46초 | 60.7만/1.0만 | 약 $0.41 |
+| 운용사 Akre | gpt-6.1-terra | 심층 점검 / 심층 점검 / **심층 점검**(같음) | 8/1 · 8/2 → **8/2** | 유지 4·약화 1·훼손 3·확인 불가 2 | 12/0 | 0 | 3분 37초 | 59.6만/0.9만 | 약 $0.17 |
+| 펀드 VOO (첫 보강) | gpt-6.1-terra | 유지 / 유지 / **유지**(같음) | 5/2 · 0/2 → **3/2** | 유지 3·확인 불가 2 | 22/0 | 0 | 2분 44초 | 59.8만/0.7만 | 약 $0.17 |
+| 펀드 VUG (첫 보강) | gpt-6.1-terra | 유지 / — / **관찰**(다름) | 4/3 · 1/2(분해만) → **2/3** | 유지 2·확인 불가 3 | 26/0 | 0 | 3분 11초 | 67.7만/0.8만 | 약 $0.19 |
+
+- **분해는 고쳐졌다.** VOO의 측정 지표 가정이 gpt-6.1-sol 0개 → 4개, gpt-6.1-terra 0개 → 4개(첫 보강 3개)로 Claude(5개)와 비슷해졌다. 고른 지표는 추적 차이(같은 지수를 따르는 IVV와의 12개월 차이 ±0.5%p), 주식 비중 80%(필요조건), 현금성 비중 5% 이하, 공정가치 3단계 1% 이하이고, 측정 불가로 남은 것은 지수 구성 종목인지와 지수 비중대로인지(지수 구성 자료가 없다) 둘뿐이다. VUG는 벤치마크가 다른 지수라 추적 가정을 지시대로 추가 질의로 넘겼다. 펀드 실행의 측정 지표 가정은 모두 기준을 충족했고, 숫자 대조 불일치는 모든 실행에서 0이다.
+- **운용사 모드는 그대로다.** Akre(gpt-6.1-terra)는 심층 점검으로 Claude·이전 실행과 같고, 가정 구성(측정 8·불가 2)도 이전과 같다. 헤드라인 "별도 계좌 차입과 옵션 공시가 확인되어 심층 점검 상정을 권고한다."
+- **권고는 아직 흔들린다.** VOO는 gpt-6.1-sol이 관찰 → 유지로 Claude와 같아졌다. gpt-6.1-terra는 VOO에서 유지(첫 보강)와 관찰(최종)이 한 번씩 나왔고 VUG는 두 번 모두 관찰이었다. 관찰이 나온 실행도 분해 구조는 Claude와 같다(측정 지표 가정은 모두 유지, 지수 관련 약속 2~3개는 공개 자료로 확인 불가). 브리프가 중요도 5인 약속을 확인할 수 없다는 것을 관찰의 이유로 삼았고(VOO 최종 실행에서는 반대 측이 투자설명서에 약속이 없는 선물 포지션 12건 신호를 되살린 것도 겹쳤다), Claude는 같은 구조에서 유지와 추가 질의를 권고했다. 브리프 지시문에는 확인 불가 가정이 권고에 어떻게 작용하는지 정한 규칙이 없다. 예: "공개 자료로 확인 불가인 가정만으로는 관찰·심층 점검을 권고하지 않는다(확인 불가는 추가 질의로 넘기고, 약화·훼손 근거가 있을 때 권고를 올린다)." 모든 모델·모드의 권고 기준을 바꾸는 일이라 넣지 않았다(결정 필요).
+- 첫 보강 뒤 VUG 실행에서는 조사 에이전트가 지수 비중 일치 가정(그때는 공개 자료로 볼 수 있다고 표시됨)에 대해 'Applied Materials 비중 상승', 'SpaceX 신규 편입'을 판단 보류 신호로 직접 등록했다. Claude는 공정가치 3단계 비중 가정으로 SpaceX가 3단계 자산이 아님을 확인했다. 그래서 '지수 구성 종목·상장 주식이면 3단계 비중도 잰다'와 '비교 자료가 있어야 깨짐을 보는 약속은 manager_answer'를 더했다(최종). 최종 VUG 실행에서는 그런 신호가 없어졌지만 권고는 그대로였다.
+- 케이스마다 한 번씩만 돌렸다(gpt-6.1-terra VOO는 지시문 판이 다른 두 번). 요금제 한도 사용률(실행마다 5시간 창 +2~8%p, 주간 창 +0~1%p)은 같은 시간에 다른 Codex 작업(일관성 시험, 함정 시험)이 돌아 실행 하나의 몫으로 볼 수 없다.
+- 지시문을 고치는 동안 분해 단계만 따로 돌린 점검(옛 지시문 VUG 1건, 새 지시문 VOO·VUG 4건, 1건 약 30~55초·API 추정 약 $0.02~0.08)은 세션 스크래치 폴더에만 있다.

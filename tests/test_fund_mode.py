@@ -377,6 +377,80 @@ def test_fund_stage_prompts_name_the_fund_and_promise_source():
     assert agents.prompt_decompose(manager).startswith("[선정 논리]")
 
 
+def _fund_decompose_rules() -> str:
+    """펀드 분해 지시문 가운데 가정 분해 규칙과 '약속 문구와 지표'(반증 조건 앞까지)."""
+    t = agents.FUND_DECOMPOSER
+    return t[t.index("## 가정 분해 규칙"):t.index("## 반증 조건")]
+
+
+def _label(metric: str) -> str:
+    return FUND_METRICS[metric].split(" — ")[0]  # 지표 목록 값의 앞부분이 한국어 지표 이름이다
+
+
+def test_fund_decomposer_maps_prospectus_language_to_catalog_metrics():
+    rules = _fund_decompose_rules()
+    mapping = rules[rules.index("### 약속 문구와 지표"):]
+    # 투자설명서 문구를 지표 목록의 지표로 옮기는 대응표: 지표 목록에 있는 이름만 쓰고, 측정 지표마다 대응 문구가 있다
+    mapped = ("fund_equity_share", "fund_cash_share", "fund_excess_return_12m", "n_equity_positions", "top10_weight",
+              "max_position_weight", "fund_derivative_positions", "fund_level3_share", "fund_net_flow_ratio", "turnover_ttm",
+              "holding_age_quarters", "held_4q_share", "held_8q_share", "sec_registered", "adv_disclosures",
+              "key_person_departures")
+    for metric in mapped:
+        assert _label(metric) in mapping, metric
+    for phrase in ("at least 80% of its net assets", "seeks to track", "attempts to replicate", "substantially all",
+                   "diversified", "any one issuer", "may use futures", "illiquid investments"):
+        assert phrase in mapping, phrase
+    # 일부(지수 구성 종목 등)를 대상으로 한 비율 정책도 주식 비중으로 잰다(필요조건). 측정 불가는 어느 지표로도 못 잴 때만
+    assert "대상이 주식의 일부" in mapping and "필요조건" in rules
+    assert "어느 지표로도 잴 수 없는 약속에만" in rules and "약속이 말하는 것과 같은 것을 재는 지표를 고른다" not in rules
+    # 지수 구성 종목·상장 주식 대상이면 공정가치 3단계 비중도 잰다. 지수 비중 일치는 공개 자료로 볼 수 없어 추가 질의다
+    flat = " ".join(rules.split())  # 줄바꿈·들여쓰기와 무관하게 본다
+    assert f"대상이 지수 구성 종목이나 상장 주식이면 {_label('fund_level3_share')}" in flat
+    assert "보유 종목 목록만으로 확인할 수 없으므로 'manager_answer'다" in flat
+    # 지수 추종은 이기겠다는 약속이 아니다: 같은 지수를 따르는 벤치마크일 때만 추적 차이로 잰다(아니면 추가 질의)
+    assert "[벤치마크]" in mapping and "추적 차이" in mapping and "between" in mapping
+    assert "지수를 따르겠다는" in rules and "추적 차이·추적 오차 자료를 추가" in mapping
+    # 지시문은 모델·펀드에 매이지 않는다(Claude·GPT 가 같은 지시문을 쓴다)
+    for word in ("GPT", "Claude", "OpenAI", "Codex", "Anthropic", "VOO", "VUG", "IVV", "Vanguard", "iShares", "S&P", "CRSP"):
+        assert word not in rules, word
+    for word in ("GPT", "Claude", "OpenAI", "Codex", "Anthropic"):
+        assert word not in agents.FUND_DECOMPOSER, word
+    # 운용사 모드 분해 지시문은 그대로다
+    assert "### 약속 문구와 지표" not in agents.DECOMPOSER and "추적 차이" not in agents.DECOMPOSER
+    assert "약속이 말하는 것과 같은 것을" not in agents.DECOMPOSER  # 운용사 모드 문구는 '가정이 말하는 것'
+    assert "가정이 말하는 것과 같은 것을 재는 지표를 고른다" in agents.DECOMPOSER
+    # 12개월 벤치마크 대비 차이의 정의: 벤치마크를 어떻게 고르고 언제 추적 차이인지
+    assert "투자설명서가 비교 지수로 적은 지수를 따르는 지수 ETF" in FUND_METRICS["fund_excess_return_12m"]
+    assert "추적 차이" in FUND_METRICS["fund_excess_return_12m"]
+
+
+def test_fund_decompose_prompt_says_whether_the_benchmark_tracks_the_same_index(monkeypatch):
+    inv = _inv()
+    base = {"id": "S000004310", "class": "IVV", "label": None, "benchmark_index": "S&P 500 Index"}
+
+    def prompt_with(cfg):
+        monkeypatch.setattr(inv, "_benchmark_config", lambda: cfg)
+        return str(agents.prompt_decompose(inv))
+
+    # 가상 데이터의 액티브 펀드: 따르는 지수가 없어 시장 비교(요청 자료 칸에 들어가고, 고정 지시문은 그대로다)
+    p = agents.prompt_decompose(inv)
+    line = next(x for x in p.splitlines() if x.startswith("[벤치마크] "))
+    assert "iShares Core S&P 500 ETF(IVV)" in line and "시장 비교" in line and "추적 차이" not in line
+    assert "[벤치마크]" in p.body and p.lead.startswith("아래 약속을")
+    same = prompt_with({**base, "relation": "same_index", "tracked_index": "S&P 500 Index"})
+    assert "이 펀드도 같은 지수를 따르므로 최근 12개월 벤치마크 대비 차이는 추적 차이다." in same
+    other = prompt_with({**base, "relation": "market", "tracked_index": "Nasdaq-100 Index"})
+    assert "Nasdaq-100 Index와 다른 지수라" in other and "추적 차이가 아니다" in other
+    itself = prompt_with({**base, "relation": "same_fund", "tracked_index": "S&P 500 Index"})
+    assert "이 펀드 자신이라" in itself and "아무것도 잴 수 없다" in itself
+
+    def broken():
+        raise RuntimeError("SEC 접근 실패")
+
+    monkeypatch.setattr(inv, "_benchmark_config", broken)  # 벤치마크를 정하지 못하면 줄을 빼고 분해는 그대로 진행한다
+    assert "[벤치마크]" not in agents.prompt_decompose(inv)
+
+
 # ================================================================ 명령줄·서버·실행 결과(모델 없이 정해진 순서로 도구를 부른다)
 class ScriptedSession:
     def __init__(self, agent, tools, emit, steps):

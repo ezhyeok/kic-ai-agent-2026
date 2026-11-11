@@ -362,18 +362,19 @@ def test_model_and_effort_selection(monkeypatch, tmp_path):
     for k in ("DILIGENT_CODEX_MODEL", "DILIGENT_MODEL", "DILIGENT_MODEL_REDTEAM", "DILIGENT_MODEL_INVESTIGATOR",
               "DILIGENT_CODEX_EFFORT", "DILIGENT_CODEX_EFFORT_REDTEAM"):
         monkeypatch.delenv(k, raising=False)
-    assert CodexBackend(workdir=tmp_path).model == codex_backend.DEFAULT_MODEL
+    assert CodexBackend(workdir=tmp_path).model == codex_backend.DEFAULT_MODEL == "gpt-6.1-terra"
+    assert CodexBackend(workdir=tmp_path).effort == codex_backend.DEFAULT_EFFORT == "medium"
     monkeypatch.setenv("DILIGENT_MODEL", "claude-opus-5-5")  # Claude 모델 이름은 Codex 기본값으로 쓰지 않는다
     assert CodexBackend(workdir=tmp_path).model == codex_backend.DEFAULT_MODEL
     monkeypatch.setenv("DILIGENT_MODEL", "gpt-6-astra")
     assert CodexBackend(workdir=tmp_path).model == "gpt-6-astra"
-    monkeypatch.setenv("DILIGENT_CODEX_MODEL", "codex:gpt-6.1-terra")
+    monkeypatch.setenv("DILIGENT_CODEX_MODEL", "codex:gpt-6.1-sol")  # 기본값과 다른 모델로 바꾸는지 본다
     b = CodexBackend(workdir=tmp_path)
-    assert b.model == "gpt-6.1-terra"
+    assert b.model == "gpt-6.1-sol"
     monkeypatch.setenv("DILIGENT_MODEL_REDTEAM", "codex:gpt-6-luna")
     monkeypatch.setenv("DILIGENT_MODEL_INVESTIGATOR", "claude-sonnet-5-5")
     assert (b.model_for("redteam"), b.model_for("investigator"), b.model_for("decomposer")) == (
-        "gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-terra")
+        "gpt-6-luna", "gpt-6.1-sol", "gpt-6.1-sol")
     monkeypatch.setenv("DILIGENT_CODEX_EFFORT", "high")
     monkeypatch.setenv("DILIGENT_CODEX_EFFORT_REDTEAM", "xhigh")
     b = CodexBackend(workdir=tmp_path)

@@ -206,11 +206,14 @@ def watch_plans(inv: Investigation, emit):
 def prompt_decompose(inv: Investigation) -> Prompt:
     mandate = json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"
     if mode_of(inv) == "fund":
+        # 지수 추종 약속을 '최근 12개월 벤치마크 대비 차이'로 잴 수 있는지(벤치마크가 같은 지수를 따르는지)는 코드가 정해 알린다
+        note = inv.benchmark_note() if callable(getattr(inv, "benchmark_note", None)) else None
+        bench = f"[벤치마크] {note}\n" if note else ""
         text = f"""[펀드의 약속] 출처: {_promise_source(inv)}
 {inv.thesis}
 
 [대상 펀드] {_fund_target(inv)}
-[위탁 가이드라인(있으면)]
+{bench}[위탁 가이드라인(있으면)]
 {mandate}
 
 """ + FUND_DECOMPOSE_HEAD

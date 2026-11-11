@@ -45,7 +45,9 @@ from .mcp_bridge import SERVER_NAME, McpBridge
 from .tools import ToolSpec
 
 BACKEND = "codex-cli"
-DEFAULT_MODEL = "gpt-6.1-sol"  # 이 로그인의 CLI 기본 모델(model/list 의 isDefault). DILIGENT_CODEX_MODEL 로 바꾼다
+# 기본 모델(추론 노력 medium). 2026-11-11 모델 8종 비교(docs/eval/eval_models.json)에서 두 점검(운용사·펀드) 모두 권고가 Claude 와
+# 같은 모델 가운데 가장 빠르고 API 정가 환산이 가장 낮았다. CLI 자체의 기본 모델(gpt-6.1-sol)과 다르다. DILIGENT_CODEX_MODEL 로 바꾼다
+DEFAULT_MODEL = "gpt-6.1-terra"
 DEFAULT_EFFORT = "medium"
 DEFAULT_TIMEOUT_S = 1800
 ROLES = ("decomposer", "investigator", "redteam")
