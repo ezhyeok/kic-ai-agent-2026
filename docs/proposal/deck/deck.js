@@ -673,9 +673,11 @@
   function scaleNote(el, D) {
     const s = D.runs.scale;
     if (!s) { el.innerHTML = ''; return; }
+    const g = D.exhibits.gpt_ops;  // 운영 모델(GPT) 기준 추정: 같은 N × GPT 실행의 정가 환산 최솟값·최댓값
+    const side = g && g.scale_label ? `<div class="gsd">GPT 기준(추정)<br><b>${esc(g.scale_label)}</b></div>` : '';
     el.innerHTML = `<div style="font-size:10pt;color:var(--on-dark-2);line-height:1.28">예시 환산 · ${esc(s.label || `운용사 ${s.n}곳`)}를 분기마다 점검하면</div>` +
-      `<div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;margin-top:.05in;white-space:nowrap">${withUnits(s.cost_label)}</div>` +
-      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.3;margin-top:.05in">실측 비용 최솟값·최댓값 × ${esc(s.n)} · 모든 운용사가 SEC 공시 대상이라고 가정 · 차례로 돌리면 ${esc(s.hours_label)}</div>`;
+      `<div class="scl"><div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;white-space:nowrap">${withUnits(s.cost_label)}</div>${side}</div>` +
+      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.28;margin-top:.03in">실측 비용(Claude) 최솟값·최댓값 × ${esc(s.n)} · 모든 운용사가 SEC 공시 대상이라고 가정 · 차례로 ${esc(s.hours_label)}</div>`;
   }
 
   // ------------------------------------------------------------ 12쪽: 부록

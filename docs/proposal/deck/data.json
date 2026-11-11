@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T10:01:16+00:00",
+  "generated_at": "2026-11-11T11:38:40+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -5328,6 +5328,45 @@
    "rec_same": true,
    "rec_label": "권고 동일",
    "grounding_label": "39/39"
+  },
+  "gpt_ops": {
+   "prod": {
+    "run_id": "20261111-202014-3eda45",
+    "model": "gpt-6.1-sol",
+    "label": "OpenAI GPT-6.1-Sol",
+    "short": "GPT-6.1-Sol",
+    "all_stages": true,
+    "manager_short": "Akre",
+    "rec_same": true,
+    "rec_label": "권고 동일",
+    "grounding_label": "20/20",
+    "usd": 0.5749,
+    "usd_label": "약 0.57달러",
+    "usd_upper_label": "0.79달러",
+    "input_tokens_label": "759,628",
+    "cached_tokens_label": "573,952",
+    "cache_share_label": "76%",
+    "cost_basis": "subscription"
+   },
+   "bench": {
+    "run_id": "20261111-184437-32b145",
+    "model": "gpt-6.1-sol",
+    "label": "OpenAI GPT-6.1-Sol",
+    "short": "GPT-6.1-Sol",
+    "all_stages": true,
+    "manager_short": "Akre",
+    "rec_same": true,
+    "rec_label": "권고 동일",
+    "grounding_label": "25/25",
+    "usd": 0.4621,
+    "usd_label": "약 0.46달러",
+    "usd_upper_label": "0.46달러",
+    "input_tokens_label": "683,792",
+    "cached_tokens_label": "542,720",
+    "cache_share_label": "79%",
+    "cost_basis": "subscription"
+   },
+   "scale_label": "약 94~117달러"
   }
  },
  "p4": {
@@ -6377,13 +6416,21 @@
    "redteam_traps_sonnet": "docs/eval/redteam_traps_sonnet.json",
    "redteam_traps_gpt": "docs/eval/redteam_traps_gpt.json",
    "gpt_redteam_run": "runs/20261111-183702-c2d672.json",
+   "gpt_prod_run": "docs/eval/gpt_runs/20261111-202014-3eda45.json",
+   "gpt_bench_run": "docs/eval/gpt_runs/20261111-184437-32b145.json",
    "finos": "docs/governance/finos_mapping.json",
    "oss": "docs/governance/oss_adoptions.json"
   },
   "model_labels": {
    "claude-opus-5-5": "Claude Opus 5.5",
    "claude-sonnet-5-5": "Claude Sonnet 5.5",
-   "codex:gpt-6.1-sol": "OpenAI GPT-6.1-Sol"
+   "codex:gpt-6.1-sol": "OpenAI GPT-6.1-Sol",
+   "gpt-6.1-sol": "OpenAI GPT-6.1-Sol"
+  },
+  "model_short": {
+   "claude-opus-5-5": "Claude Opus 5.5",
+   "gpt-6.1-sol": "GPT-6.1-Sol",
+   "codex:gpt-6.1-sol": "GPT-6.1-Sol"
   },
   "rec_short": {
    "MAINTAIN": "유지",
@@ -6876,8 +6923,8 @@
    ],
    [
     "AI 모델·API",
-    "Anthropic Claude Opus 5.5: 에이전트 실행(Agent SDK, Python) · 기관 클라우드(AWS Bedrock·Google Cloud·Microsoft Foundry) 경유 지원 · 반대 측 교차 모델 시험: Claude Sonnet 5.5, OpenAI GPT-6.1-Sol(Codex CLI, 참가자 ChatGPT 계정)",
-    "Anthropic·OpenAI 이용 약관. 예선 시연은 서버의 Claude Code 로그인으로 구동, 공개 시연은 API 키로 전환한 뒤 개방"
+    "운영: OpenAI GPT-6.1-Sol(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic Claude Opus 5.5(Agent SDK, Python. AWS Bedrock·Google Cloud·Microsoft Foundry 경유 지원) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol",
+    "Anthropic·OpenAI 이용 약관. 운영은 서버의 Codex CLI 로그인(ChatGPT 구독, 요청별 청구 없음), 공개 실행은 API 키로 전환한 뒤 개방"
    ],
    [
     "오픈소스",
@@ -7036,7 +7083,7 @@
    "screen_drop": -0.25,
    "redteam_checks": 9,
    "default_model": null,
-   "n_tests": 763
+   "n_tests": 793
   },
   "tool_families_present": [
    {

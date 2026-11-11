@@ -66,7 +66,7 @@
 
   <div class="hr" style="--x:.62;--y:5.03;--w:5.75"></div>
   <div class="at rail" style="--x:.62;--y:5.1">데이터·기술</div>
-  <div class="at body" style="--x:1.92;--y:5.09;--w:4.45;font-size:10.5pt;line-height:1.26">SEC EDGAR 13F·N-PORT·Form ADV, IAPD(SEC 자문사 공시) · <span data-b="run.model_label"></span> · Agent SDK · 도구 <span data-b="facts.code.n_tools"></span>종</div>
+  <div class="at body" style="--x:1.92;--y:5.09;--w:4.6;font-size:10pt;line-height:1.26">SEC EDGAR 13F·N-PORT·Form ADV, IAPD(자문사 공시) · 도구 <span data-b="facts.code.n_tools"></span>종<br><span data-b="run.model_label"></span>(측정) · <span data-b="exhibits.gpt_ops.prod.label"></span>(운영), 모델 교체 가능</div>
 
   <div class="at browser" data-shot="brief" data-caption="실제 화면 · 반대 측이 영향을 낮춘 신호 카드(중간 생략)" style="--x:6.65;--y:1.97;--w:6.06;--h:3.02"></div>
   <div class="at shot-key" style="--x:6.65;--y:5.08;--w:6.06"><span><i></i>숫자마다 근거 ID</span><span><i></i>반대 측이 영향을 낮춤</span><span><i></i>결정은 담당자</span></div>
@@ -77,7 +77,7 @@
   <div class="at stat big-cap" style="--x:4.35;--y:5.6;--w:2.95"><div class="n"><span data-b="run.grounding.unmatched"></span><small>개</small></div><div class="d">수치 대조에서 근거를 못 찾은 숫자(브리프 숫자 <span data-b="run.grounding.checked"></span>개 모두 그 항목이 인용한 근거 안의 값)</div></div>
   <div class="at stat big-cap" style="--x:7.45;--y:5.6;--w:2.7"><div class="n"><span data-b="run.ddq.n"></span><small>문항</small></div><div class="d">운용사에 보낼 추가 질의 초안(<span data-b="run.ddq.breakdown_label"></span>)</div></div>
   <div class="at stat big-cap" style="--x:10.3;--y:5.6;--w:2.45"><div class="n"><span data-b="run.cost_label" data-fmt="unit"></span></div><div class="d">실행당 모델 비용(정가, 실측 <span data-b="runs.range.cost_label"></span>)</div></div>
-  <div class="at b-src" style="--x:1.92;--y:6.76;--w:10.8">실측: <span data-b="run.manager"></span>, SEC 13F <span data-b="run.period_old"></span> → <span data-b="run.period_new"></span>, 실행 한 번(<span data-b="run.date"></span>). 범위는 <span data-b="runs.range.mode_label"></span>. 선정 논리는 시연용 가상. 위탁운용 수치는 <span data-b="facts.kic.external_asof"></span> 기준 보도(부록).</div>
+  <div class="at b-src" style="--x:1.92;--y:6.76;--w:10.8">실측(<span data-b="run.model_label"></span>): <span data-b="run.manager_short"></span>, SEC 13F <span data-b="run.period_old"></span> → <span data-b="run.period_new"></span>, 실행 한 번(<span data-b="run.date"></span>). 범위는 <span data-b="runs.range.mode_label"></span>. 선정 논리는 시연용 가상. 위탁운용 수치는 <span data-b="facts.kic.external_asof"></span> 기준 보도(부록).</div>
 </section>
 
 <!-- ============================================================ 3 ① 문제 정의 -->
@@ -241,9 +241,9 @@
   <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">숫자는 코드가 만들고, 에이전트는 근거 ID로만 말합니다</h1>
 
   <div class="at defs" style="--x:.62;--y:1.98;--w:3.86">
-    <div><div class="k">모델</div><div class="v">역할별로 모델 지정(기본 <span data-b="run.model_label"></span>), 반대 측은 다른 회사 모델(GPT)로도 시험</div></div>
-    <div><div class="k">Agent Framework</div><div class="v">Claude Agent SDK(Python) · 역할 지시 Skills <span data-b="facts.code.n_skills"></span>개 · 도구 MCP 서버 · 단계 관리 하네스</div></div>
-    <div><div class="k">검색 구조 · Memory</div><div class="v">벡터 RAG 대신 도구로 정확히 조회, 지난 점검의 가정 상태를 불러옴</div></div>
+    <div><div class="k">모델</div><div class="v">역할별 모델 지정 · 측정은 <span data-b="run.model_label"></span> · 같은 하네스로 <span data-b="exhibits.gpt_ops.prod.short"></span> 전체 실행(<span data-b="exhibits.gpt_ops.prod.manager_short"></span> <span data-b="exhibits.gpt_ops.prod.rec_label"></span>, 수치 대조 <span data-b="exhibits.gpt_ops.prod.grounding_label"></span>)</div></div>
+    <div><div class="k">Agent Framework</div><div class="v">Claude Agent SDK·Codex CLI · 역할 지시 Skills <span data-b="facts.code.n_skills"></span>개 · 도구는 MCP(두 경로 공용) · 하네스</div></div>
+    <div><div class="k">검색 구조 · Memory</div><div class="v">벡터 RAG 대신 도구로 정확 조회 · 지난 점검 불러옴</div></div>
   </div>
 
   <div class="at" style="--x:4.72;--y:1.98;--w:7.99">
@@ -324,9 +324,9 @@
     <div class="tag" style="margin-bottom:.09in">지금 동작하는 범위</div>
     <div class="checks">
       <div><span class="ck">✓</span><span>네 단계 에이전트, 도구 <b data-b="facts.code.n_tools"></b>종(+펀드 전용 <span data-b="facts.code.n_fund_tools"></span>종), 근거 저장소, 제출 검증, 수치 대조</span></div>
-      <div><span class="ck">✓</span><span>SEC 공시 수집·원문 캐시·과거 시점 필터, 13F 주가·매매 효과 분해와 분할 보정</span></div>
+      <div data-if="exhibits.gpt_ops.prod"><span class="ck">✓</span><span>GPT(Codex)로 네 단계 모두 실행: 운용사 점검 <span data-b="exhibits.gpt_ops.prod.rec_label"></span>, API 정가 환산 <span data-b="exhibits.gpt_ops.prod.usd_label"></span>(Claude <span data-b="run.cost_label"></span>) · 같은 입력·같은 공시면 결과 재사용</span></div>
+      <div><span class="ck">✓</span><span>SEC 공시 수집·원문 캐시·과거 시점 필터, 13F 효과 분해·분할 보정, 자동 테스트 <b data-b="facts.code.n_tests"></b>개</span></div>
       <div data-if="runs.n_fund"><span class="ck">✓</span><span>펀드 모드(ETF <span data-b="runs.n_fund"></span>개 실행): 투자설명서 약속 + 편입·편출·기여 종목<span data-if="runs.fund_comp.0">(예: <span data-b="runs.fund_comp.0.ticker"></span> 편입 <span data-b="runs.fund_comp.0.added"></span>·편출 <span data-b="runs.fund_comp.0.removed"></span>, 회사 기준)</span></span></div>
-      <div><span class="ck">✓</span><span>자동 테스트 <b data-b="facts.code.n_tests"></b>개, 고정한 실행 <b data-b="runs.n_label"></b></span></div>
       <div data-if="runs.repeat.n_metrics_all"><span class="ck">✓</span><span>같은 입력 <b data-b="runs.repeat.n"></b>회 반복: 권고 <span data-b="runs.repeat.recs_short"></span>. 매번 잰 지표 <span data-b="runs.repeat.n_metrics_all"></span>개 중 <span data-b="runs.repeat.n_stable"></span>개는 판정이 같았고 기준치 근처인 <span data-b="runs.repeat.varied_names"></span>만 갈림. 그래서 최종 판단은 담당자</span></div>
     </div>
   </div>
@@ -350,13 +350,13 @@
     <div class="tag" style="margin-bottom:.06in">리스크 → 대응</div>
     <div class="risk">
       <span class="l">SEC 접속 제한·지연</span><span class="ar">→</span><span>원문 캐시, 스냅샷 모드</span>
-      <span class="l">LLM 비용·지연</span><span class="ar">→</span><span>실측 <span data-b="runs.range.cost_label"></span>, <span data-b="runs.range.duration_label"></span>(<span data-b="runs.range.n"></span>건)</span>
+      <span class="l">LLM 비용·지연</span><span class="ar">→</span><span>실측 <span data-b="runs.range.cost_label"></span>·<span data-b="runs.range.duration_label"></span>, 모델 교체·결과 재사용</span>
       <span class="l">환각·과잉 판정</span><span class="ar">→</span><span>세 겹 검증, 반대 측, 담당자 승인</span>
       <span class="l">13F 한계로 인한 오판</span><span class="ar">→</span><span>측정 불가는 질의로, 계좌 기준은 수탁 자료로</span>
     </div>
   </div>
 
-  <p class="at src" style="--x:.62;--y:6.58;--w:12.09"><b><span data-b="facts.hit_definition"></span>.</b> <b>개발 환경 · 기술 스택</b> Python · Claude Agent SDK · FastAPI · pytest · 화면은 정적 배포, 분석은 자체 서버. 공개 실행은 API 키 인증으로 전환한 뒤 개방. 혼자 개발하므로 운용사 모드는 주식 운용사의 미국 상장주식 보유분으로 범위를 고정하고 구간마다 완료 기준을 둠.</p>
+  <p class="at src" style="--x:.62;--y:6.58;--w:12.09"><b><span data-b="facts.hit_definition"></span>.</b> <b>개발 환경 · 기술 스택</b> Python · Claude Agent SDK·Codex CLI · FastAPI · pytest · 화면은 정적 배포, 분석은 자체 서버. 공개 실행은 API 키 인증으로 전환한 뒤 개방. 혼자 개발하므로 운용사 모드는 주식 운용사의 미국 상장주식 보유분으로 범위를 고정하고 구간마다 완료 기준을 둠.</p>
 </section>
 
 <!-- ============================================================ 11 ⑦ 기대효과 및 확장성 -->
@@ -364,22 +364,22 @@
   <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">분기 점검을 ‘자료 수집’에서 ‘반박을 거친 판단 검토’로 바꿉니다</h1>
 
   <p class="at lede11" style="--x:.62;--y:1.68;--w:12.09">다른 공적 기금도 같은 방향: <span data-b="facts.oversight.peers.gpif" data-wrap></span>(<span data-b="facts.oversight.peers.gpif_source"></span> 보도)</p>
-  <div class="at band" style="--x:.42;--y:1.94;--w:12.48;--h:1.18"></div>
+  <div class="at band" style="--x:.42;--y:1.94;--w:12.48;--h:1.21"></div>
   <div class="at stat cap11" style="--x:.62;--y:2.05;--w:1.95"><div class="n"><span data-b="run.duration_label" data-fmt="unit"></span></div><div class="d">운용사 한 곳의 점검 브리프. 실측 범위 <span data-b="runs.range.duration_label"></span></div></div>
   <div class="at stat cap11" style="--x:2.67;--y:2.05;--w:1.9"><div class="n"><span data-b="run.cost_label" data-fmt="unit"></span></div><div class="d">실행당 모델 비용(정가). 실측 <span data-b="runs.range.cost_label"></span></div></div>
   <div class="at stat cap11" style="--x:4.67;--y:2.05;--w:2.95"><div class="n"><span data-b="run.grounding.unmatched"></span><small>개</small></div><div class="d">수치 대조에서 근거를 못 찾은 숫자(<span data-b="run.grounding.checked"></span>개 모두 그 항목이 인용한 근거 안의 값)</div></div>
   <div class="at stat cap11" style="--x:7.72;--y:2.05;--w:1.95"><div class="n"><span data-b="run.ddq.n"></span><small>문항</small></div><div class="d">운용사 추가 질의 초안(<span data-b="run.ddq.breakdown_label"></span>)</div></div>
-  <div class="at" data-chart="scale" style="--x:9.77;--y:2.03;--w:2.94;--h:1.05"></div>
+  <div class="at" data-chart="scale" style="--x:9.77;--y:1.99;--w:2.94;--h:1.12"></div>
 
   <div class="at eff" style="--x:.62;--y:3.22;--w:3.85"><div class="k">시간·비용</div><div class="b">공시 수집·분기 비교·메모 초안을 몇 분 안에</div><div class="v">면담 시간의 <span data-b="facts.oversight.backstop.fact_share"></span>이 사실 확인(업계 설문) → 브리프가 사실 확인을 미리 끝내 면담은 판단에 집중(목표)</div></div>
   <div class="at eff" style="--x:4.74;--y:3.22;--w:3.85"><div class="k">품질</div><div class="b"><span data-b="run.copy.quality" data-wrap></span></div><div class="v">반대 측 판정 <span data-b="runs.verdicts.total"></span>건 중 하향 <span data-b="runs.verdicts.DOWNGRADE"></span> · 추가 조사 <span data-b="runs.verdicts.NEEDS_MORE"></span>(실행 <span data-b="runs.n"></span>건)</div></div>
   <div class="at eff" style="--x:8.86;--y:3.22;--w:3.85"><div class="k">신뢰성·감사</div><div class="b">판정 항목마다 근거 ID가 붙고, ID를 따라가면 SEC 원문에 닿습니다.</div><div class="v">판단 과정과 승인·기각이 실행 기록으로 남음</div></div>
 
-  <div class="at tag" style="--x:.62;--y:4.18">여러 운용사에 같은 구조로 · 시연용 가상 선정 논리 기준</div>
-  <div class="at" data-ex="managers" style="--x:.62;--y:4.39;--w:6.06;--h:1.98"></div>
+  <div class="at tag" style="--x:.62;--y:4.21">여러 운용사에 같은 구조로 · 시연용 가상 선정 논리 기준</div>
+  <div class="at" data-ex="managers" style="--x:.62;--y:4.42;--w:6.06;--h:1.98"></div>
 
-  <div class="at tag" style="--x:6.9;--y:4.18">운영 적용과 확장</div>
-  <div class="at fxcol" style="--x:6.9;--y:4.37;--w:5.81;display:grid;row-gap:0">
+  <div class="at tag" style="--x:6.9;--y:4.21">운영 적용과 확장</div>
+  <div class="at fxcol" style="--x:6.9;--y:4.4;--w:5.81;display:grid;row-gap:0">
     <div class="trk">운영 적용 · KIC</div>
     <div class="stepx"><span class="no-circle sm">1</span><div class="d"><b>파일럿</b>담당 팀 분기 점검에 병행, 승인·기각으로 정밀도 측정</div></div>
     <div class="stepx"><span class="no-circle sm">2</span><div class="d"><b>정례화</b>13F 공개 시점에 전체 일괄 실행, 변화가 큰 곳부터</div></div>

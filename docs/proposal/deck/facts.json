@@ -31,11 +31,14 @@
     "redteam_traps_sonnet": "docs/eval/redteam_traps_sonnet.json",
     "redteam_traps_gpt": "docs/eval/redteam_traps_gpt.json",
     "gpt_redteam_run": "runs/20261111-183702-c2d672.json",
+    "gpt_prod_run": "docs/eval/gpt_runs/20261111-202014-3eda45.json",
+    "gpt_bench_run": "docs/eval/gpt_runs/20261111-184437-32b145.json",
     "finos": "docs/governance/finos_mapping.json",
     "oss": "docs/governance/oss_adoptions.json"
   },
 
-  "model_labels": {"claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "codex:gpt-6.1-sol": "OpenAI GPT-6.1-Sol"},
+  "model_labels": {"claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "codex:gpt-6.1-sol": "OpenAI GPT-6.1-Sol", "gpt-6.1-sol": "OpenAI GPT-6.1-Sol"},
+  "model_short": {"claude-opus-5-5": "Claude Opus 5.5", "gpt-6.1-sol": "GPT-6.1-Sol", "codex:gpt-6.1-sol": "GPT-6.1-Sol"},
 
   "rec_short": {"MAINTAIN": "유지", "WATCH": "관찰", "REVIEW": "심층"},
 
@@ -327,7 +330,7 @@
     ["데이터",
      "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률), N-CEN, 요약 투자설명서(497K) · SEC IAPD와 Form ADV Part 1·Part 2(브로슈어), SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
      "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집 {run.collected_range}"],
-    ["AI 모델·API", "Anthropic {run.model_label}: 에이전트 실행(Agent SDK, Python) · 기관 클라우드(AWS Bedrock·Google Cloud·Microsoft Foundry) 경유 지원 · 반대 측 교차 모델 시험: Claude Sonnet 5.5, OpenAI GPT-6.1-Sol(Codex CLI, 참가자 ChatGPT 계정)", "Anthropic·OpenAI 이용 약관. 예선 시연은 서버의 Claude Code 로그인으로 구동, 공개 시연은 API 키로 전환한 뒤 개방"],
+    ["AI 모델·API", "운영: {exhibits.gpt_ops.prod.label}(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic {run.model_label}(Agent SDK, Python. AWS Bedrock·Google Cloud·Microsoft Foundry 경유 지원) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol", "Anthropic·OpenAI 이용 약관. 운영은 서버의 Codex CLI 로그인(ChatGPT 구독, 요청별 청구 없음), 공개 실행은 API 키로 전환한 뒤 개방"],
     ["오픈소스",
      "FastAPI, Pydantic, python-pptx (MIT) · Uvicorn, httpx, lxml, pypdf (BSD-3) · Playwright (Apache-2.0)",
      "각 라이선스 고지 준수, 외부 코드 복제 없음. 기획서 PDF 변환에 LibreOffice(MPL-2.0)"],

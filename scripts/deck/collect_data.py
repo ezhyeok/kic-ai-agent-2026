@@ -1909,6 +1909,42 @@ def other_model_run(rel_path: str | None, main: dict, facts: dict) -> dict | Non
             "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}"}
 
 
+def gpt_operation(files: dict, main: dict, facts: dict) -> dict | None:
+    """운영 모델(GPT)로 돌린 실행: 운영 확인 실행(prod)과 모델 비교용 실행(bench). 측정 수치(집계)에는 넣지 않는다.
+    비용은 실행 기록의 usage.api_estimate(API 키로 돌렸다면의 정가 환산 추정, 구독 실행은 요청별 청구 없음)."""
+    labels, shorts = facts.get("model_labels") or {}, facts.get("model_short") or {}
+    mshort = facts.get("manager_short") or {}
+    out = {}
+    for key in ("gpt_prod_run", "gpt_bench_run"):
+        f = files.get(key)
+        if not f or not (ROOT / f).exists():
+            if f:
+                print(f"warn: {f} 이 없어 운영 모델 실행을 빼고 그린다", file=sys.stderr)
+            continue
+        r = load_json(ROOT / f).get("result") or {}
+        g, u = r.get("grounding") or {}, r.get("usage") or {}
+        est, tok = u.get("api_estimate") or {}, u.get("tokens") or {}
+        model, models = r.get("model"), r.get("models") or {}
+        rec = ((r.get("brief") or {}).get("overall") or {}).get("recommendation")
+        inp, cached = tok.get("input_tokens"), tok.get("cached_input_tokens")
+        usd, upper = est.get("usd"), est.get("usd_upper")
+        out[key[4:-4]] = {
+            "run_id": r.get("run_id"), "model": model,
+            "label": labels.get(model) or labels.get(f"codex:{model}") or model,
+            "short": shorts.get(model) or shorts.get(f"codex:{model}") or model,
+            "all_stages": bool(models) and set(models.values()) == {model},
+            "manager_short": mshort.get((r.get("input") or {}).get("manager"), (r.get("input") or {}).get("manager")),
+            "rec_same": rec == main.get("recommendation"), "rec_label": "권고 동일" if rec == main.get("recommendation") else "권고 다름",
+            "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}",
+            "usd": usd, "usd_label": f"약 {usd:.2f}달러" if usd is not None else None,
+            "usd_upper_label": f"{upper:.2f}달러" if upper is not None else None,
+            "input_tokens_label": f"{inp:,}" if inp else None, "cached_tokens_label": f"{cached:,}" if cached else None,
+            "cache_share_label": f"{round(100 * cached / inp)}%" if inp and cached is not None else None,
+            "cost_basis": u.get("cost_basis"),
+        }
+    return out or None
+
+
 def governance(rel_path: str | None) -> dict | None:
     if not rel_path or not (ROOT / rel_path).exists():
         return None
@@ -1935,6 +1971,7 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     if g and ex["traps"]:
         ex["traps"]["cross_label"] = f"반대 측을 다른 회사 모델(GPT)로 바꿔도 함정 {g['trap_ok']}/{g['trap_trials']} · 정상 {g['control_ok']}/{g['control_trials']}"
     ex["gpt_run"] = other_model_run(files.get("gpt_redteam_run"), main, facts)
+    ex["gpt_ops"] = gpt_operation(files, main, facts)
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}
@@ -2126,6 +2163,13 @@ def main():
     n_checks = code.get("redteam_checks") or 0
     # 점검 항목 이름은 facts.json 에 짧게 적어 둔다. 코드의 항목 수보다 이름이 적으면 비워 둔다(PLACEHOLDER → 재검토)
     data["facts"]["redteam_checks_label"] = " · ".join(names[:n_checks]) if n_checks and len(names) >= n_checks else None
+    run["manager_short"] = (facts.get("manager_short") or {}).get(run["manager"], run["manager"])
+    go, sc = data["exhibits"].get("gpt_ops"), data["runs"].get("scale")
+    if go and sc:
+        vals = sorted(x["usd"] for x in go.values() if isinstance(x, dict) and x.get("usd") is not None)
+        if vals:
+            lo, hi = vals[0] * sc["n"], vals[-1] * sc["n"]
+            go["scale_label"] = f"약 {lo:.0f}달러" if f"{lo:.0f}" == f"{hi:.0f}" else f"약 {lo:.0f}~{hi:.0f}달러"
     data["facts"]["appendix"] = fill(facts["appendix"], data)
     data["facts"]["schedule"] = fill(facts["schedule"], data)
     # 실행별 문장과 3열 비교의 칸: 틀 안의 {경로} 를 data.json 값으로(숫자를 손으로 적지 않는다)

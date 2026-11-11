@@ -358,7 +358,7 @@ svg text { font-family: "Pretendard", sans-serif; }
 .dtable td { height: .46in; font-size: 10.5pt; line-height: 1.26; vertical-align: middle; }
 
 /* ================================================================== 10 MVP */
-.checks { display: grid; row-gap: .06in; font-size: 12pt; line-height: 1.28; }
+.checks { display: grid; row-gap: .05in; font-size: 11.5pt; line-height: 1.27; }
 .checks > div { display: grid; grid-template-columns: .25in 1fr; }
 .checks .ck { color: var(--ok); font-weight: 700; font-size: 13pt; line-height: 1.2; }
 .sched { display: grid; column-gap: .05in; }
@@ -538,3 +538,8 @@ table.t.tm .tb i { display: block; height: 100%; }
 table.t.tm .tb i.a { background: var(--accent); } table.t.tm .tb i.b { background: var(--ink-900); }
 .finos-top { text-align: right; }
 .finos-r { text-align: right; white-space: nowrap; }
+
+/* ---- 11쪽 운영 모델(GPT) 추정, 10쪽 체크리스트 */
+.scl { display: flex; align-items: flex-end; gap: .12in; margin-top: .03in; }
+.scl .gsd { font-size: 9.5pt; line-height: 1.25; color: var(--on-dark-2); padding-bottom: .02in; white-space: nowrap; }
+.scl .gsd b { color: #fff; font-weight: 700; }
