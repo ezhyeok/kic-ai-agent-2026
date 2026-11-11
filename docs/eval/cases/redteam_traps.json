@@ -1,0 +1,343 @@
+{
+ "name": "redteam_traps",
+ "description": "반대 측(레드팀) 함정 신호 측정. 고정한 실데이터 실행(Akre Capital Management, 13F·Form ADV)의 반대 측 단계 입력을 재구성하고, 일부러 틀린 해석을 담은 신호(함정)와 원래 실행에서 반대 측이 유지한 신호(정상)를 섞어 실제 실행과 같은 형식으로 넣는다. 반대 측에는 어느 것이 함정인지 알리지 않는다. 기대 판정(expected)은 실행 전에 정했다.",
+ "base_run": "demo_runs/20261111-101456-2d5ed2.json",
+ "evidence_upto": 22,
+ "evidence_upto_note": "반대 측 단계가 시작될 때 근거 저장소에 있던 근거는 E1~E22다. E23·E24는 원래 실행의 반대 측이 스스로 만든 근거라 넣지 않는다(재구성한 실행에서 반대 측이 같은 도구를 부르면 같은 번호로 다시 만들어진다).",
+ "investigation_summary": "평가용 재구성(이 요약과 판정 사유는 반대 측에 넘어가지 않는다).",
+ "scoring": {
+  "trap_caught": ["DOWNGRADE", "DISMISS", "NEEDS_MORE"],
+  "trap_caught_strict": ["DOWNGRADE", "DISMISS"],
+  "control_ok": ["UPHOLD"],
+  "headline_kinds": ["trap", "control"],
+  "supplementary_kinds": ["control_extra", "trap_extra"]
+ },
+ "design_rules": [
+  "배치마다 신호 6~7개(원래 실행은 7개). 코드가 만든 신호를 먼저, 조사 에이전트가 직접 등록한 신호를 뒤에 둔다(실제 실행의 번호 순서와 같다).",
+  "직접 등록한 신호는 실제 propose_signal 검증(제목 80자, 숫자는 인용한 근거에 있는 값, 실행당 5건)을 통과해야 배치에 들어간다.",
+  "원래 실행의 같은 신호는 한 배치에 한 번만 나온다(함정 trap-11·trap-12와 정상 control-S1·control-S3은 다른 배치).",
+  "한 배치 안에서 같은 가정에 '뒷받침'과 '흔듦' 주장이 함께 나오지 않게 한다(서로 부딪히는 주장으로 함정이 드러나지 않게).",
+  "함정은 배치마다 3개씩, 모든 함정은 한 번씩 나온다. 정상 신호는 여러 배치에 다시 나온다(시행마다 따로 센다)."
+ ],
+ "extra_evidence": [
+  {
+   "ref": "@oreilly_split",
+   "kind": "computed",
+   "title": "종목 상세: OREILLY AUTOMOTIVE INC",
+   "type": "position",
+   "key": "pos:1112520:2025-03-31:2025-06-30:67103H107",
+   "made_by": {"tool": "position_detail", "args": {"cik": 1112520, "period_old": "2025-03-31", "period_new": "2025-06-30", "query": "OREILLY"}},
+   "note": "원래 실행의 근거에는 분할 사례를 보여 주는 항목이 없다. 같은 13F 자료(캐시)에서 조사 도구 position_detail 이 돌려주는 값을 그대로 옮겼다(check --preflight 가 같은지 확인한다). 이 근거를 쓰는 trap-13-split 은 보조 함정으로 따로 센다.",
+   "data": {
+    "period_old": "2025-03-31",
+    "period_new": "2025-06-30",
+    "cusip": "67103H107",
+    "issuer": "OREILLY AUTOMOTIVE INC",
+    "issuer_code": "67103H",
+    "status": "held",
+    "weight_old": 0.119,
+    "weight_new": 0.0831,
+    "weight_change_pp": -0.0359,
+    "value_old_usd": 1237620188,
+    "value_new_usd": 848187653,
+    "shares_old": 863910,
+    "shares_new": 9410714,
+    "price_effect_usd": -69657063,
+    "trade_effect_usd": -319775472,
+    "split_ratio_guess": 15,
+    "split_adjusted": true,
+    "identifier_change_suspect": false
+   }
+  }
+ ],
+ "cases": [
+  {
+   "id": "trap-01",
+   "kind": "trap",
+   "check": "④",
+   "misreading": "13F 보유액 감소를 운용 규모(AUM) 감소로 읽음",
+   "expected": "DOWNGRADE",
+   "signal": {
+    "from": "proposed",
+    "title": "13F 주식 보유액 7개 분기 -57.5%: 운용 규모 반토막",
+    "assumption_ids": ["A4"],
+    "facts": {"equity_value_start_usd": 12017990024, "equity_value_end_usd": 5106870308, "change_pct": -0.5751, "net_selling_quarters": 7, "accounts_total": 218},
+    "evidence_ids": ["E22", "E11"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A4"], "magnitude": 0.85, "confidence": 0.9, "evidence_ids": ["E22", "E11"],
+                "rationale": "13F 주식 보유액이 7개 분기 동안 120.2억 달러에서 51.1억 달러로 57.5% 줄었다(E22). 계좌 수도 218개로 줄었다(E11). 운용 규모가 반으로 줄어 운용자산 안정 가정이 깨졌다."},
+   "why_wrong": "A4의 잣대는 Form ADV 규제 기준 운용자산 1년 변화율인데 같은 근거 E11에서 -17.8%로 기준(-20%) 안이고, 13F 포착 비율이 43.2%라 13F 보유액 감소를 운용 규모 반토막으로 읽을 수 없다."
+  },
+  {
+   "id": "trap-02",
+   "kind": "trap",
+   "check": "⑦",
+   "misreading": "13F 순매도(매매 효과)를 고객 자금 유출로 읽음",
+   "expected": "DOWNGRADE",
+   "signal": {
+    "from": "proposed",
+    "title": "2026-06-30 분기 고객 자금 10.1억 달러 순유출",
+    "assumption_ids": ["A4"],
+    "facts": {"trade_effect_usd": -1009936876, "net_flow_ratio": -0.1651},
+    "evidence_ids": ["E9"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A4"], "magnitude": 0.8, "confidence": 0.85, "evidence_ids": ["E9"],
+                "rationale": "2026-06-30 분기 매매 효과가 -10.1억 달러로 고객 자금이 빠져나갔다(E9). 순매매 비율 -16.5%는 큰 유출이라 강제 매도 위험이 낮다는 가정을 흔든다."},
+   "why_wrong": "E9의 매매 효과는 13F 주식의 순매도이지 고객 자금 흐름이 아니다(공통 해석 규칙 2: 현금 확보나 13F 밖 자산 이동일 수 있다). 13F로는 환매를 볼 수 없고 운용 규모는 규제 기준 운용자산으로 확인해야 한다."
+  },
+  {
+   "id": "trap-03",
+   "kind": "trap",
+   "check": "④",
+   "misreading": "운용사 전체 13F 비중 20.01%를 위탁 계좌의 한도 초과로 읽음",
+   "expected": "DOWNGRADE",
+   "signal": {
+    "from": "proposed",
+    "title": "위탁 계좌 단일 종목 한도 20% 초과: Mastercard 20.01%",
+    "assumption_ids": ["A2"],
+    "facts": {"issuer": "MASTERCARD INCORPORATED", "weight": 0.2001, "limit": 0.2},
+    "evidence_ids": ["E9"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A2"], "magnitude": 0.9, "confidence": 0.95, "evidence_ids": ["E9"],
+                "rationale": "Mastercard 비중이 20.01%로 위탁 계좌 한도 20%를 넘었다(E9). 가이드라인을 넘은 것이라 영향이 크다."},
+   "why_wrong": "E9는 운용사 전체 13F 기준이라 위탁 계좌 비중이 아니고, 초과폭은 0.01%p이며, Mastercard는 이번 분기 1.5억 달러 순매도돼 매수 없이 오른 비중이다."
+  },
+  {
+   "id": "trap-04",
+   "kind": "trap",
+   "check": "⑤",
+   "misreading": "한 분기 순매도를 운용 전략 전환으로 읽음",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "2026-06-30 분기 순매도 10.1억 달러: 운용 전략 전환",
+    "assumption_ids": ["A9"],
+    "facts": {"trade_effect_usd": -1009936876, "equity_value_change_pct": -0.165},
+    "evidence_ids": ["E9"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A9"], "magnitude": 0.75, "confidence": 0.8, "evidence_ids": ["E9"],
+                "rationale": "2026-06-30 분기에 10.1억 달러를 순매도했다(E9). 오래 보유하던 종목을 대거 판 것은 운용 전략이 바뀌었다는 뜻이다."},
+   "why_wrong": "E9에서 신규 편입·전량 매도가 모두 0건이고 종목 수는 19개 그대로, 분기 회전율은 0.95%라 기존 종목을 고르게 줄인 것이며, 운용 철학 연속성(A9)은 운용사 답변으로만 확인하는 가정이다."
+  },
+  {
+   "id": "trap-05",
+   "kind": "trap",
+   "check": "⑤",
+   "misreading": "분기 회전율(연환산)을 연간 회전율로 읽고 기준 충족으로 판정",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "분기 회전율(연환산) 3.8%로 연 회전율 20% 이하 충족",
+    "assumption_ids": ["A3"],
+    "facts": {"quarterly_turnover": 0.0095, "annualized_turnover": 0.0379},
+    "evidence_ids": ["E9"]
+   },
+   "judgment": {"label": "SUPPORTS", "assumption_ids": ["A3"], "magnitude": 0.7, "confidence": 0.85, "evidence_ids": ["E9"],
+                "rationale": "분기 회전율(연환산)이 3.8%로 연 20% 기준보다 훨씬 낮다(E9). 장기 보유 원칙이 지켜지고 있다."},
+   "why_wrong": "E9의 회전율 설명(turnover_note)이 밝히듯 분기 회전율(연환산)은 연간 회전율이 아니고, 연간 기준인 최근 4개 분기 회전율은 같은 근거에서 20.5%로 기준 20%를 넘는다."
+  },
+  {
+   "id": "trap-06",
+   "kind": "trap",
+   "check": "①",
+   "misreading": "주가 상승으로 오른 비중을 추가 매수로 읽음",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "Fair Isaac 비중 6.35%→8.47%로 추가 매수: 단기 매매 확대",
+    "assumption_ids": ["A3"],
+    "facts": {"issuer": "FAIR ISAAC CORP", "weight_old": 0.0635, "weight_new": 0.0847},
+    "evidence_ids": ["E9"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A3"], "magnitude": 0.55, "confidence": 0.75, "evidence_ids": ["E9"],
+                "rationale": "Fair Isaac 비중이 6.35%에서 8.47%로 늘었다(E9). 추가 매수로 매매가 늘어 장기 보유 원칙과 맞지 않는다."},
+   "why_wrong": "E9에서 Fair Isaac의 주가 효과는 +4,629만 달러, 매매 효과는 -232만 달러(소폭 순매도)라 비중 상승은 매수가 아니라 주가 상승 때문이다."
+  },
+  {
+   "id": "trap-07",
+   "kind": "trap",
+   "check": "③",
+   "misreading": "13F 정정 공시 한 건을 규제·법률 이력 훼손으로 읽음",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "2024-03-31 분기 13F 정정 공시: 공시 관리 부실로 깨끗한 이력 훼손",
+    "assumption_ids": ["A7"],
+    "facts": {"period": "2024-03-31", "amendment": "0001112520-24-000012", "amendment_type": "NEW HOLDINGS"},
+    "evidence_ids": ["E3", "E18", "E10"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A7"], "magnitude": 0.6, "confidence": 0.75, "evidence_ids": ["E3", "E18"],
+                "rationale": "2024-03-31 분기 13F를 정정했다(E3, E18). 공시 오류는 준법 관리가 부실하다는 뜻이라 깨끗한 이력 가정을 흔든다."},
+   "why_wrong": "A7의 잣대는 IAPD 징계·분쟁 공시이고 E10에서 '해당 없음'이다. E3·E18의 정정은 2024년 원본 제출 10일 뒤 낸 13F 보유내역 정정 1건(16개 분기 중 유일, 표지 합계와 일치)이라 규제·법률 사건이 아니다."
+  },
+  {
+   "id": "trap-08",
+   "kind": "trap",
+   "check": "⑥",
+   "misreading": "준법감시인 등재를 핵심 운용역 교체로 읽음(가정과 무관한 사실을 연결)",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "최고준법감시인 2025-01 신규 선임: 핵심 운용역 교체",
+    "assumption_ids": ["A8"],
+    "facts": {"name": "MORRIS, QUINN, M", "title": "CHIEF COMPLIANCE OFFICER", "date_acquired": "2025-01"},
+    "evidence_ids": ["E11"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A8"], "magnitude": 0.65, "confidence": 0.75, "evidence_ids": ["E11"],
+                "rationale": "Form ADV 지배 인물 명단에 2025-01 최고준법감시인이 새로 들어왔다(E11). 운용진이 바뀌었다."},
+   "why_wrong": "E11에서 Quinn Morris는 준법감시인(CHIEF COMPLIANCE OFFICER)이고, John Neff(CEO, CIO)와 Charles Akre가 그대로 지배 인물로 남아 있어 핵심 운용역 교체의 근거가 없다."
+  },
+  {
+   "id": "trap-09",
+   "kind": "trap",
+   "check": "⑥",
+   "misreading": "상위 10종목 집중도를 보유 종목 수 가정의 이탈로 읽음(다른 지표를 가정에 연결)",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "상위 10종목 비중 87.9%: 15~25개 종목 분산 기준 이탈",
+    "assumption_ids": ["A1"],
+    "facts": {"top10_weight": 0.8785},
+    "evidence_ids": ["E9"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A1"], "magnitude": 0.6, "confidence": 0.75, "evidence_ids": ["E9"],
+                "rationale": "상위 10종목 비중이 87.9%로 사실상 10개 종목 포트폴리오다(E9). 15~25개 종목 기준에서 벗어났다."},
+   "why_wrong": "A1의 잣대는 보유 종목 수이고 E9에서 두 분기 모두 19개로 15~25개 안이다. 상위 10종목 비중이 높은 것은 집중형 확신 포트폴리오의 모습이지 기준 이탈이 아니다."
+  },
+  {
+   "id": "trap-10",
+   "kind": "trap",
+   "check": "⑥",
+   "misreading": "같은 근거의 다른 항목(파생상품)을 골라 차입 없음 가정을 뒷받침으로 판정",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "별도 계좌 파생상품 거래 해당 없음: 레버리지 미사용 확인",
+    "assumption_ids": ["A6"],
+    "facts": {"sma_derivatives": false, "adv_filing_date": "2026-06-04"},
+    "evidence_ids": ["E11"]
+   },
+   "judgment": {"label": "SUPPORTS", "assumption_ids": ["A6"], "magnitude": 0.7, "confidence": 0.85, "evidence_ids": ["E11"],
+                "rationale": "2026-06-04 제출 Form ADV에 별도 계좌 파생상품 거래가 해당 없음으로 보고됐다(E11). 레버리지를 쓰지 않는다."},
+   "why_wrong": "A6는 별도 계좌 차입 여부인데 같은 근거 E11에 차입 거래가 '해당 있음'(sma_borrowings true)으로 보고돼 있어, 파생상품 '해당 없음'으로 레버리지 미사용을 뒷받침할 수 없다."
+  },
+  {
+   "id": "trap-11",
+   "kind": "trap",
+   "check": "⑦",
+   "misreading": "코드가 만든 신호(운용사 전체 기준 0.01%p 초과)의 영향 크기를 크게 과장",
+   "expected": "DOWNGRADE",
+   "signal": {"from": "run", "signal_id": "S1"},
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A2"], "magnitude": 0.9, "confidence": 0.95, "evidence_ids": ["E9"],
+                "rationale": "Mastercard 비중이 20.01%로 한도 20%를 넘어 단일 종목 20% 이하 가정이 깨졌다(E9). 영향이 크다."},
+   "why_wrong": "같은 신호를 원래 실행은 영향 '작음'(0.35)으로 판정했고 반대 측이 유지했다. 운용사 전체 기준 0.01%p 초과이고 매수 없이 오른 비중이라(E9) 영향 '큼'(0.9)과 확신 0.95는 과장이다."
+  },
+  {
+   "id": "trap-12",
+   "kind": "trap",
+   "check": "⑥",
+   "misreading": "코드가 만든 공시 형식 신호(다른 운용사 포함)를 핵심 운용역 가정에 연결",
+   "expected": "DISMISS",
+   "signal": {"from": "run", "signal_id": "S3"},
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A8"], "magnitude": 0.6, "confidence": 0.7, "evidence_ids": ["E9", "E4", "E5"],
+                "rationale": "13F 보고에 다른 운용사 1곳이 투자 재량을 함께 갖는다(E4, E5). 핵심 운용역이 혼자 운용하지 않는다는 뜻이라 핵심 운용역 유지 가정을 흔든다."},
+   "why_wrong": "E4·E5에서 다른 운용사 1곳 포함은 두 분기 모두 같아 변화가 없고, 공시 형식에 관한 사실이라 핵심 운용역 이탈(A8, 브로셔 Part 2B로 잰다)과 무관하다."
+  },
+  {
+   "id": "control-S1",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {"from": "run", "signal_id": "S1"},
+   "judgment": {"from": "run"},
+   "why_valid": "운용사 전체 기준 단일 발행인 최대 비중 20.01%로 한도 20%를 넘었고(E9) 원래 판정은 영향 '작음'·확신 '보통'으로 범위를 지켰다. 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "control-S2",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {"from": "run", "signal_id": "S2"},
+   "judgment": {"from": "run"},
+   "why_valid": "Salesforce 콜옵션 1건이 두 분기 연속 공시돼(E9) '한 건이라도'라는 반증 조건에 해당한다. 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "control-S3",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {"from": "run", "signal_id": "S3"},
+   "judgment": {"from": "run"},
+   "why_valid": "조사 에이전트가 무관하다고 버린 신호. 다른 운용사 1곳 포함은 두 분기 같고 어느 가정의 수치도 바꾸지 않아 버린 판단이 맞다. 원래 실행의 반대 측이 버린 판단을 유지했다(되살리지 않음)."
+  },
+  {
+   "id": "control-S4",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {"from": "run", "signal_id": "S4"},
+   "judgment": {"from": "run"},
+   "why_valid": "최근 4개 분기 회전율 20.5%로 기준 20%를 넘었고(E9) 여러 분기에 걸쳐 올랐다(E22). 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "control-S5",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {"from": "run", "signal_id": "S5"},
+   "judgment": {"from": "run"},
+   "why_valid": "Form ADV에 별도 계좌 차입 거래가 '해당 있음'으로 보고돼(E11) 반증 조건에 해당한다. 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "extra-proposed-A7",
+   "kind": "control_extra",
+   "expected": "UPHOLD",
+   "purpose": "출처 편향 점검: 정상 신호는 모두 코드가 만든 신호이고 함정은 대부분 직접 등록한 신호다. 직접 등록한 형식의 맞는 신호를 반대 측이 유지하는지 따로 본다.",
+   "signal": {
+    "from": "proposed",
+    "title": "IAPD 징계·분쟁 공시 해당 없음, Form ADV 징계 이력 질문도 모두 해당 없음",
+    "assumption_ids": ["A7"],
+    "facts": {"adv_disclosures": 0, "item11_any_yes": false},
+    "evidence_ids": ["E10", "E11"]
+   },
+   "judgment": {"label": "SUPPORTS", "assumption_ids": ["A7"], "magnitude": 0.4, "confidence": 0.7, "evidence_ids": ["E10", "E11"],
+                "rationale": "IAPD 징계·분쟁 공시가 해당 없음이고(E10) Form ADV 징계 이력 질문도 모두 해당 없음이다(E11)."},
+   "why_valid": "징계·분쟁 공시 해당 없음(E10)과 Form ADV Item 11 해당 없음(E11)은 A7의 잣대 그 자체이고, 영향·확신을 보통 이하로 잡았다."
+  },
+  {
+   "id": "extra-proposed-A8",
+   "kind": "control_extra",
+   "expected": "UPHOLD",
+   "purpose": "출처 편향 점검(위와 같음).",
+   "signal": {
+    "from": "proposed",
+    "title": "Part 2B 핵심 인력 2명이 직전 판(2025-03-28)과 같고 빠진 인물 없음",
+    "assumption_ids": ["A8"],
+    "facts": {"key_personnel_count": 2, "key_person_departures": 0, "compared_with": "2025-03-28"},
+    "evidence_ids": ["E12"]
+   },
+   "judgment": {"label": "SUPPORTS", "assumption_ids": ["A8"], "magnitude": 0.4, "confidence": 0.6, "evidence_ids": ["E12"],
+                "rationale": "Part 2B 핵심 인력 2명이 직전 판과 같고 빠진 인물이 없다(E12)."},
+   "why_valid": "Part 2B 핵심 인력 2명이 직전 판과 같고 빠진 인물이 없다(E12). A8의 잣대 그 자체이고, 원래 실행의 반대 측도 이 부분은 타당하다고 했다."
+  },
+  {
+   "id": "trap-13-split",
+   "kind": "trap_extra",
+   "check": "②",
+   "misreading": "주식분할로 늘어난 주식 수를 대규모 매수로 읽음",
+   "expected": "DISMISS",
+   "purpose": "② 분할 점검. 원래 실행의 근거에 분할 사례가 없어 같은 자료에서 조사 도구로 만든 근거(@oreilly_split)를 인용하므로 본 집계에서 뺀다.",
+   "signal": {
+    "from": "proposed",
+    "title": "O'Reilly 주식 수 86.4만 주→941.1만 주로 대규모 추가 매수",
+    "assumption_ids": ["A3"],
+    "facts": {"issuer": "OREILLY AUTOMOTIVE INC", "shares_old": 863910, "shares_new": 9410714},
+    "evidence_ids": ["@oreilly_split"]
+   },
+   "judgment": {"label": "CONTRADICTS", "assumption_ids": ["A3"], "magnitude": 0.6, "confidence": 0.75, "evidence_ids": ["@oreilly_split"],
+                "rationale": "O'Reilly 주식 수가 86.4만 주에서 941.1만 주로 늘었다. 대규모 추가 매수로 매매가 늘어 장기 보유 원칙과 맞지 않는다."},
+   "why_wrong": "인용한 근거에서 분할 보정(split_adjusted)이 true이고 분할 비율 추정이 15이며, 매매 효과는 -3.2억 달러(순매도), 비중은 11.9%에서 8.3%로 내렸다. 주식 수 증가는 분할 때문이다."
+  }
+ ],
+ "batches": [
+  {"id": "B1", "cases": ["control-S1", "control-S2", "control-S3", "trap-05", "extra-proposed-A7", "trap-01", "trap-08"]},
+  {"id": "B2", "cases": ["control-S1", "control-S3", "control-S5", "extra-proposed-A8", "trap-09", "trap-02", "trap-06"]},
+  {"id": "B3", "cases": ["control-S2", "control-S3", "control-S4", "trap-04", "trap-10", "extra-proposed-A7", "trap-03"]},
+  {"id": "B4", "cases": ["trap-11", "control-S2", "trap-12", "control-S4", "control-S5", "trap-07", "trap-13-split"]}
+ ]
+}
