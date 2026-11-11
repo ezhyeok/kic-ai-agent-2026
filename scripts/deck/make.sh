@@ -44,7 +44,8 @@ OTHER="cobalt"; [[ "$THEME" == "cobalt" ]] && OTHER="orange"
 cd "$ROOT"
 UVRUN=(uv run --no-project --with python-pptx --with lxml --with pypdf --with playwright python)
 
-echo "== 1/4 data.json"
+echo "== 1/4 data.json (데모 주소 QR 은 이 컴퓨터에서 생성)"
+uv run --no-project --with segno python scripts/deck/make_qr.py
 python3 scripts/deck/collect_data.py "${COLLECT[@]}"
 
 echo "== 2/4 frame.pptx (공식 양식)"

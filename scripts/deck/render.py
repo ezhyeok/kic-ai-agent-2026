@@ -137,6 +137,29 @@ def font_names(pdf: Path) -> list[str] | None:
     return [ln[:37].strip() for ln in out if ln.strip()]
 
 
+URL_RE = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+(?:app|com|kr|gov|io|net|org|dev|ai|co|me|sh|xyz|site|page|cloud)\b[^\s)]*"
+                    r"|localhost(?::\d+)?|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b", re.I)
+
+
+def bad_urls(text: str, allowed: set[str]) -> list[str]:
+    """글자 속 주소 가운데 허용 목록(호스트)에 없는 것."""
+    return sorted({m.group(0) for m in URL_RE.finditer(text or "") if host_of(m.group(0)) not in allowed})
+
+
+def allowed_hosts() -> set[str]:
+    """기획서에 넣어도 되는 주소의 호스트(facts.json demo.host / demo.url)."""
+    try:
+        demo = json.loads((DECK / "facts.json").read_text(encoding="utf-8")).get("demo") or {}
+    except Exception:  # noqa: BLE001
+        return set()
+    return {h for h in (demo.get("host"), host_of(demo.get("url") or "")) if h}
+
+
+def host_of(u: str) -> str:
+    u = re.sub(r"^https?://", "", (u or "").strip(), flags=re.I)
+    return u.split("/")[0].split("?")[0].rstrip(".,;:·").lower()
+
+
 def check(pdf: Path, allow_placeholders: bool, report: dict) -> tuple[list[str], list[str]]:
     fatal, warn = [], []
     r = PdfReader(str(pdf))
@@ -155,9 +178,18 @@ def check(pdf: Path, allow_placeholders: bool, report: dict) -> tuple[list[str],
     if report.get("placeholders"):
         msg = f"그려진 자리 표시 {len(report['placeholders'])}곳(아래 목록)"
         (warn if allow_placeholders else fatal).append(msg)
+    # 주소: facts.json 의 demo.url(사용자가 승인한 읽기 전용 데모) 하나만 허용. 다른 주소는 글자든 링크든 실패
+    allowed = allowed_hosts()
     for i, t in enumerate(texts, start=1):
-        if re.search(r"https?://|\.vercel\.app|localhost", t):
-            fatal.append(f"{i}쪽에 주소가 있다(데모 주소 금지)")
+        bad = bad_urls(t, allowed)
+        if bad:
+            fatal.append(f"{i}쪽에 허용하지 않은 주소: {', '.join(bad)}")
+    for i, pg in enumerate(r.pages, start=1):
+        for a in pg.get("/Annots") or []:
+            a = a.get_object()
+            uri = ((a.get("/A") or {}).get("/URI")) if a.get("/A") else None
+            if uri is not None and host_of(str(uri)) not in allowed:
+                fatal.append(f"{i}쪽 링크 주소가 허용 목록 밖: {uri}")
     names = font_names(pdf)
     if names is None:
         warn.append("pdffonts 가 없어 글꼴 검사를 건너뜀")

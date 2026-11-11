@@ -1979,6 +1979,19 @@ def derived_labels(r: dict) -> None:
     r["changes_label"] = f"바뀐 가정 {c}건 표시" if c else "바뀐 가정 없음"
 
 
+def qr_for_demo(facts: dict) -> dict | None:
+    """scripts/deck/make_qr.py 가 만든 QR(qr_demo.json). 주소가 facts.demo.url 과 다르면 쓰지 않는다(옛 QR 방지)."""
+    url = (facts.get("demo") or {}).get("url")
+    f = DECK / "qr_demo.json"
+    if not url or not f.exists():
+        return None
+    q = load_json(f)
+    if q.get("url") != url:
+        print(f"warn: qr_demo.json 의 주소({q.get('url')})가 facts.demo.url 과 달라 QR 을 쓰지 않음(make_qr.py 다시 실행)", file=sys.stderr)
+        return None
+    return q
+
+
 def pick_run(arg: str | None, facts: dict) -> Path:
     if arg:
         p = Path(arg)
@@ -2051,6 +2064,7 @@ def main():
         "p4": p4,
         "shots": {p.stem: (load_json(p.with_suffix(".json")) if p.with_suffix(".json").exists() else True)
                   for p in sorted((DECK / "shots").glob("*.png"))},
+        "qr": qr_for_demo(facts),
     }
     data["facts"] = {k: v for k, v in facts.items() if not k.startswith("_") and k not in ("run_copy",)}
     data["facts"]["code"] = code

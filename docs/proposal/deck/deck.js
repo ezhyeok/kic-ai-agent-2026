@@ -50,6 +50,23 @@
   }
 
   // 도표 번호는 문서 순서대로 매긴다(도표를 끼워 넣어도 손으로 다시 매기지 않는다)
+  // 데모 주소: 링크(href)는 data.json 의 값으로. QR 은 make_qr.py 가 만든 모듈 행렬을 인라인 SVG 로(조용한 여백 4칸)
+  function links(D) {
+    $$('[data-href]').forEach((el) => { const v = get(D, el.dataset.href); if (v) el.setAttribute('href', v); });
+  }
+
+  function qrcodes(D) {
+    $$('[data-qr]').forEach((el) => {
+      const q = D.qr;
+      if (!q || !q.rows) { el.innerHTML = ph('데모 QR', 'qr_demo.json', 'scripts/deck/make_qr.py 로 생성', 'center'); return; }
+      const n = q.size, quiet = 4, N = n + 2 * quiet;
+      let d = '';
+      q.rows.forEach((row, y) => { for (let x = 0; x < n; x++) if (row[x] === '1') d += `M${x + quiet} ${y + quiet}h1v1h-1z`; });
+      el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N} ${N}" width="100%" height="100%" shape-rendering="crispEdges">` +
+        `<rect width="${N}" height="${N}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+    });
+  }
+
   function pagerefs() {
     const ids = $$('.slide').map((x) => x.id);
     $$('[data-pageref]').forEach((el) => { const i = ids.indexOf(el.dataset.pageref); el.textContent = i >= 0 ? String(i + 1) : '?'; });
@@ -760,6 +777,8 @@
     bind(D);
     figures();
     pagerefs();
+    links(D);
+    qrcodes(D);
     lists(D);
     const charts = { cover: coverChart, decomp: decompChart, turnover: turnoverChart, timeline: timeline, scale: scaleNote };
     $$('[data-chart]').forEach((el) => charts[el.dataset.chart](el, D));
