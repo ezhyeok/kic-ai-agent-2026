@@ -452,7 +452,7 @@
     // 종류마다 한 줄: 이름 | 막대(뒤: 전, 앞: 후) | 전 → 후 탐지율
     const short = { absent: '근거에 없는 값', misplaced: '다른 항목의 값', misplaced_cited: '인용 근거 안 다른 값' };
     const kinds = x.kinds.slice(0, 3), W = parseFloat(el.style.getPropertyValue('--w')) || 6.2;
-    const bx = 1.55, bwMax = W - bx - 1.75, rowH = 0.2, top = 0.2;
+    const bx = 1.55, bwMax = W - bx - 1.75, rowH = 0.185, top = 0.19;
     const pctx = (b) => { const p = b.n ? (100 * b.detected) / b.n : 0; return `${p >= 99.95 ? '100' : p.toFixed(1)}%`; };
     let s = svgOpen(W, top + rowH * kinds.length + 0.02);
     s += text(0, 0.12, '탐지율', 9.5, 'f-s6 w6');
@@ -472,9 +472,35 @@
     $$('[data-injection-note]').forEach((n) => { n.textContent = parts ? `시험 자료: ${parts}.` : ''; });
   }
 
+  // ------------------------------------------------------------ 8쪽: 반대 측 함정 시험(함정 → 하향·기각, 정상 신호 → 유지)
+  function traps(el, D) {
+    const x = D.exhibits.traps;
+    if (!x) { el.innerHTML = ph('반대 측 함정 시험', 'exhibits.traps', '일부러 틀린 해석 → 하향·기각, 정상 신호 → 유지'); return; }
+    const W = parseFloat(el.style.getPropertyValue('--w')) || 5.85, lx = 1.42, bw = W - lx - 2.1, rowH = 0.27;
+    const rows = [
+      ['함정 → 하향·기각', x.trap_ok, x.trap_trials, 'f-accent', `하향 ${x.down} · 기각 ${x.dismiss}`],
+      ['정상 신호 → 유지', x.control_ok, x.control_trials, 'f-ink', `${x.control_every}/${x.n_control}개는 매번 유지`],
+    ];
+    let s = svgOpen(W, rowH * rows.length);
+    rows.forEach((r, i) => {
+      const y = i * rowH, w = r[2] ? (bw * r[1]) / r[2] : 0;
+      s += text(0, y + 0.17, r[0], 10, 'f-ink w6');
+      s += rect(lx, y + 0.06, bw, 0.14, 'f-mist') + rect(lx, y + 0.06, Math.max(w, 0.01), 0.14, r[3]);
+      s += text(lx + bw + 0.08, y + 0.18, `${r[1]}/${r[2]}`, 11, (i ? 'f-ink' : 'f-accent-dark') + ' w7');
+      s += text(W, y + 0.17, r[4], 9.5, 'f-s6', 'end');
+    });
+    el.innerHTML = s + '</svg>';
+  }
+
   function finos(el, D) {
     const x = D.exhibits.finos;
     if (!x) { el.innerHTML = ph('FINOS AI Governance Framework 통제 대응표', 'exhibits.finos', '위험 항목 → DiliGent의 통제'); return; }
+    if (el.dataset.compact) {  // 한 줄: 출처 표기, 대응 항목 수, 대표 항목, 해당 없음
+      const done = (x.rows || []).filter((r) => r.status === 'done');
+      const na = (x.not_applicable || []).map((r) => `${esc(r.mi)}`).join(' · ');
+      el.innerHTML = `${esc(x.attribution)}: ${esc(x.n_done)}개 항목 대응(${done.slice(0, 3).map((r) => esc(r.short)).join('·')} 등)${na ? `, 해당 없음 ${na}` : ''}`;
+      return;
+    }
     // 한 줄: 대응한 항목 이름(MI 번호), 초안 항목 표시, 해당 없음
     const done = (x.rows || []).filter((r) => r.status === 'done').map((r) => `<span class="nw">${esc(r.short)} ${esc(r.mi)}${r.draft ? '(초안)' : ''}</span>`).join(' · ');
     const na = (x.not_applicable || []).map((r) => `<span class="nw">${esc(r.mi)} ${esc(r.short)}</span>`).join(' · ');
@@ -743,6 +769,7 @@
     $$('[data-cmp]').forEach((el) => cmpMiddle(el, D));
     $$('[data-diagram="flow"]').forEach((el) => flowDiagram(el));
     $$('[data-ex="injection"]').forEach((el) => injection(el, D));
+    $$('[data-ex="traps"]').forEach((el) => traps(el, D));
     $$('[data-ex="finos"]').forEach((el) => finos(el, D));
     $$('[data-ex="managers"]').forEach((el) => managers(el, D));
     $$('[data-ex="fund"]').forEach((el) => fundExample(el, D));

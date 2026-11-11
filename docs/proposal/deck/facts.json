@@ -21,6 +21,7 @@
     "baseline_plain": "docs/eval/baseline_akre_plain.json",
     "baseline_rich": "docs/eval/baseline_akre_rich.json",
     "baseline_audit": "docs/eval/baseline_audit.json",
+    "redteam_traps": "docs/eval/redteam_traps.json",
     "finos": "docs/governance/finos_mapping.json",
     "oss": "docs/governance/oss_adoptions.json"
   },
@@ -326,7 +327,7 @@
      "기획서의 화면은 모두 본 MVP의 실행 결과. 도표는 실행 기록과 SEC 공시 자료로 직접 작성",
      "양식의 KIC 로고 외 외부 이미지 없음"],
     ["시연 사례",
-     "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳, 펀드 {runs.n_fund}개({runs.fund_labels})를 SEC 공시 실데이터로 실행. 운용사의 선정 논리·가이드라인은 시연용 가상, 펀드의 약속은 그 펀드의 요약 투자설명서. 단일 LLM 호출 비교는 같은 모델·출처로 각 {baseline.n_runs}회",
+     "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳, 펀드 {runs.n_fund}개({runs.fund_labels})를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval({exhibits.traps.date})",
      "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
     ["참고 자료 · KIC", "운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 {facts.kic.external_eok}억 달러·국내 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source} · 위탁운용사 해외 {facts.kic.n_foreign}·국내 {facts.kic.n_domestic}곳: {facts.kic.managers_source} · 위탁운용 수수료: {facts.kic.fee_source} · 사장 국감 답변: {facts.oversight.ceo.source} · {facts.oversight.kic_policy.title} · 감사 사례: {facts.oversight.audit.source} · AI 전환 과제: {facts.oversight.ai.task_source}, AI혁신실: {facts.oversight.ai.office_source}", "언론 보도·KIC 공개 문서 인용, 기준 시점이 서로 다름. 해외 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산. 수수료는 의원실 자료 인용 보도"],
     ["참고 자료 · 업계", "{facts.oversight.backstop.source} · 다른 기관 사례: {facts.oversight.peers.gpif_source}(일본 GPIF)", "업계 설문은 업체 후원. 다른 기관의 발표 인용이며 DiliGent의 결과가 아님"],

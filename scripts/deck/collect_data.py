@@ -1316,9 +1316,13 @@ def followup_stats(runs: list[dict]) -> dict:
                 sid = v["signal_id"]
                 to_q += 1 if any(q.get("signal_id") == sid for q in brief.get("ddq_questions") or []) else 0
                 changed += 1 if final.get(sid) and first.get(sid) and final[sid] != first[sid] else 0
-    tail = ("다시 조회 없이 " if relook == 0 else f"다시 조회 {relook}회, ") + ("모두 추가 질의로" if nm and to_q == nm else f"추가 질의 {to_q}회")
+    # 요청을 받은 뒤 다시 조회할지, 운용사 질의로 넘길지는 조사 에이전트가 고른다
+    if nm and to_q == nm and relook == 0:
+        tail = "모두 운용사 질의로"
+    else:
+        tail = f"중 운용사 질의 {to_q}회, 다시 조회 {relook}회"
     return {"needs_more": nm, "reinstate": re_, "relookups": relook, "to_question": to_q, "changed": changed,
-            "label": f"실행 {len(runs)}건: 추가 조사 요청 {nm}회 → {tail} · 되살림 {re_}회"}
+            "label": f"실행 {len(runs)}건: 요청 {nm}회 {tail} · 되살림 {re_}회"}
 
 
 def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
@@ -1850,6 +1854,29 @@ def baseline_audit(rel_path: str | None, main_manager: str | None) -> dict | Non
     }
 
 
+def redteam_traps(rel_path: str | None) -> dict | None:
+    """반대 측 함정 시험(docs/eval/redteam_traps.json)의 요약. 함정: 하향·기각·추가 확인이면 잡음, 정상 신호: 유지면 맞음.
+    제목에 틀린 해석이 드러나는 함정 = 직접 등록 형식(원래 실행의 신호를 다시 쓴 판정만 틀린 함정은 뺀다)."""
+    if not rel_path or not (ROOT / rel_path).exists():
+        return None
+    d = load_json(ROOT / rel_path)
+    sm = d.get("summary") or {}
+    t, c, ag = sm.get("trap") or {}, sm.get("control") or {}, (sm.get("agreement") or {}).get("all") or {}
+    if not t or not c:
+        return None
+    traps = [x for x in d.get("cases") or [] if x.get("kind") == "trap"]
+    visible = sum(1 for x in traps if not str(x.get("signal") or "").startswith("원래 실행"))
+    v = t.get("verdicts") or {}
+    return {"n_traps": t.get("cases"), "trap_trials": t.get("trials"), "trap_ok": t.get("ok_trials"),
+            "runs": sm.get("runs_per_batch"), "down": v.get("DOWNGRADE", 0), "dismiss": v.get("DISMISS", 0),
+            "exact": t.get("exact_expected_trials"),
+            "n_control": c.get("cases"), "control_trials": c.get("trials"), "control_ok": c.get("ok_trials"),
+            "control_every": len(c.get("cases_ok_every_trial") or []),
+            "agree": ag.get("same_verdict"), "slots": ag.get("slots"), "n_title_visible": visible,
+            "date": kst_date(d["updated_at"]) if d.get("updated_at") else None, "model": d.get("model"),
+            "file": rel_path}
+
+
 def governance(rel_path: str | None) -> dict | None:
     if not rel_path or not (ROOT / rel_path).exists():
         return None
@@ -1870,6 +1897,7 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     if plain and rich:
         ex["baseline3"] = {"plain": plain, "rich": rich, "rows_tpl": facts.get("baseline3_rows") or []}
     ex["baseline_audit"] = baseline_audit(files.get("baseline_audit"), main.get("manager"))
+    ex["traps"] = redteam_traps(files.get("redteam_traps"))
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}

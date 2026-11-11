@@ -58,10 +58,10 @@
     <span class="no-circle">4</span><span class="nm">브리프</span><span class="ds">근거 대조 뒤 담당자가 승인·기각</span>
   </div>
 
-  <div class="hr" style="--x:.62;--y:4.08;--w:5.75"></div>
-  <div class="at rail" style="--x:.62;--y:4.16">차별점</div>
-  <div class="at body s12" style="--x:1.92;--y:4.14;--w:4.45;line-height:1.28">판정마다 근거 ID, 주장·근거만 받은 반대 측이 다시 따지고, 숫자는 코드가 근거와 대조</div>
-  <div class="at vs1" style="--x:1.92;--y:4.59;--w:4.45"><span data-b="exhibits.baseline_audit.p2" data-wrap></span>(<span data-pageref="p5"></span>쪽)</div>
+  <div class="hr" style="--x:.62;--y:4.12;--w:5.75"></div>
+  <div class="at rail" style="--x:.62;--y:4.19">차별점</div>
+  <div class="at body s12" style="--x:1.92;--y:4.17;--w:4.45;line-height:1.26">판정마다 근거 ID, 주장·근거만 받은 반대 측이 다시 따지고, 숫자는 코드가 근거와 대조</div>
+  <div class="at vs1" style="--x:1.92;--y:4.61;--w:4.45"><span data-b="exhibits.baseline_audit.p2" data-wrap></span>(<span data-pageref="p5"></span>쪽)</div>
 
   <div class="hr" style="--x:.62;--y:5.03;--w:5.75"></div>
   <div class="at rail" style="--x:.62;--y:5.1">데이터·기술</div>
@@ -191,7 +191,7 @@
     <div class="gate-l" style="margin-top:.07in">승인 · 기각<br>메모</div>
   </div>
 
-  <div class="at loop-l" style="--x:.62;--y:1.75;--w:5.18"><div class="t">추가 조사·되살림 요청 → 다시 조회·재판정</div><div class="d" data-b="runs.followup.label"></div></div>
+  <div class="at loop-l" style="--x:.62;--y:1.75;--w:5.18"><div class="t">추가 조사 요청 → 다시 조회하거나 운용사 질의로</div><div class="d" data-b="runs.followup.label"></div></div>
   <div class="at loop-r" style="--x:7.66;--y:1.84;--w:5.05">단계 순서만 고정 · 단계 안의 도구와 순서·횟수는 에이전트가 정함</div>
 
   <!-- 연결선, 관문(마름모), 반려 고리, 반대 측 → 조사 되돌림 -->
@@ -241,27 +241,30 @@
 
   <div class="at defs" style="--x:.62;--y:1.98;--w:3.86">
     <div><div class="k">모델</div><div class="v"><span data-b="run.model_label"></span>. 세 역할이 같은 모델을 쓰고 지시·허용 도구·컨텍스트를 나눕니다.</div></div>
-    <div><div class="k">Agent Framework</div><div class="v">Claude Agent SDK(Python). 역할 지시는 Agent Skills <span data-b="facts.code.n_skills"></span>개, 도구는 MCP 서버, 단계·종료는 실행 관리 코드(하네스).</div></div>
-    <div><div class="k">검색 구조 · Memory</div><div class="v">벡터 RAG 대신 도구로 정확히 조회. 지난 점검의 가정 상태를 불러옵니다.</div></div>
+    <div><div class="k">Agent Framework</div><div class="v">Claude Agent SDK(Python) · 역할 지시 Skills <span data-b="facts.code.n_skills"></span>개 · 도구 MCP 서버 · 단계 관리 하네스</div></div>
+    <div><div class="k">검색 구조 · Memory</div><div class="v">벡터 RAG 대신 도구로 정확히 조회, 지난 점검의 가정 상태를 불러옴</div></div>
   </div>
 
   <div class="at" style="--x:4.72;--y:1.98;--w:7.99">
     <table class="t tools" data-table="tools"></table>
   </div>
 
-  <div class="at tag" style="--x:.62;--y:4.56">환각을 막는 세 겹</div>
-  <div class="at layers3" style="--x:.62;--y:4.77;--w:12.09">
+  <div class="at tag" style="--x:.62;--y:4.42">환각을 막는 세 겹</div>
+  <div class="at layers3" style="--x:.62;--y:4.62;--w:12.09">
     <div class="l"><div class="big" data-b="run.residual_label"></div><div class="t">① 코드가 계산</div><div class="d">보유액 변화 = 주가 효과 + 매매 효과. 분기 비교 <span data-b="run.scope.n_comparisons"></span>회 모두 잔차 없음</div></div>
     <div class="l"><div class="big">반려</div><div class="t">② 제출 검증</div><div class="d">없는 신호·가정·근거 ID를 인용하거나 판정을 빠뜨리면 돌려보냄</div></div>
     <div class="l hot"><div class="big" data-b="run.grounding.label"></div><div class="t">③ 출처 추적</div><div class="d">수치 대조: 숫자 <span data-b="run.grounding.checked"></span>개 모두 <span data-b="run.grounding.scope_label" data-wrap></span> 값, 근거를 못 찾은 숫자 <span data-b="run.grounding.unmatched"></span>개(정확도가 아니라 출처)</div></div>
   </div>
 
-  <div class="at tag" style="--x:.62;--y:5.58">일부러 틀리게 바꾼 숫자 <span data-b="exhibits.injection.n_cases_label"></span>개 — 잡아낸 비율</div>
-  <div class="at" data-ex="injection" style="--x:.62;--y:5.79;--w:6.2;--h:.86"></div>
-  <div class="at miss" style="--x:7.1;--y:5.6;--w:5.61"><b>놓치는 것</b> 인용한 근거 안의 같은 항목, 다른 분기·행의 값. 이것은 근거 ID로 원문을 여는 담당자 확인이 마지막 관문입니다. <span data-injection-note></span></div>
-  <div class="at" data-ex="finos" style="--x:7.1;--y:6.13;--w:5.61"></div>
+  <div class="at tag" style="--x:.62;--y:5.42">수치 대조 시험 · 일부러 틀리게 바꾼 숫자 <span data-b="exhibits.injection.n_cases_label"></span>개를 잡아낸 비율</div>
+  <div class="at" data-ex="injection" style="--x:.62;--y:5.62;--w:5.95;--h:.76"></div>
+  <div class="at miss" style="--x:.62;--y:6.37;--w:5.95"><b>놓치는 것</b> 인용 근거 안 같은 항목의 다른 분기·행 값 → 담당자가 근거 ID로 원문 확인. <span data-injection-note></span></div>
 
-  <p class="at src" style="--x:.62;--y:6.7;--w:12.09"><b>반대 측의 한계</b> 같은 모델이라 오류가 같이 움직일 수 있어 판정 사유를 빼고 주장과 근거만 넘김(다른 모델 교체는 본선에서 비교). <b>통제 대응</b> <span data-b="exhibits.finos.attribution"></span>.</p>
+  <div class="at tag" style="--x:6.86;--y:5.42">반대 측 함정 시험 · 일부러 틀린 해석 <span data-b="exhibits.traps.n_traps"></span>개를 표시 없이 섞어 <span data-b="exhibits.traps.runs"></span>회</div>
+  <div class="at" data-ex="traps" style="--x:6.86;--y:5.63;--w:5.85;--h:.56"></div>
+  <div class="at miss" style="--x:6.86;--y:6.2;--w:5.85">두 번 돌린 판정 일치 <span data-b="exhibits.traps.agree"></span>/<span data-b="exhibits.traps.slots"></span>. <b>한계</b> 함정은 같은 AI가 반대 측 점검 목록에 맞춰 작성(<span data-b="exhibits.traps.n_title_visible"></span>/<span data-b="exhibits.traps.n_traps"></span>는 제목에 틀린 해석이 보임) · 운용사 한 곳 · 모두 잡혀 한계점은 아직 모름 · 반대 측도 같은 모델 → 본선에서 사람이 만든 함정으로 재시험</div>
+
+  <p class="at src" style="--x:.62;--y:6.75;--w:12.09"><b>통제 대응</b> <span data-ex="finos" data-compact="1"></span></p>
 </section>
 
 <!-- ============================================================ 9 ⑤ 데이터 활용 계획 -->

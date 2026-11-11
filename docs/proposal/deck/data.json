@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T06:43:43+00:00",
+  "generated_at": "2026-11-11T09:01:59+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -1396,7 +1396,7 @@
    "relookups": 0,
    "to_question": 3,
    "changed": 1,
-   "label": "실행 22건: 추가 조사 요청 3회 → 다시 조회 없이 모두 추가 질의로 · 되살림 0회"
+   "label": "실행 22건: 요청 3회 모두 운용사 질의로 · 되살림 0회"
   }
  },
  "exhibits": {
@@ -5260,6 +5260,25 @@
    "p2": "같은 모델 단일 호출과 실측 비교(운용사 3곳): 권고는 같았지만 숫자에 출처가 없어 대조 불가, 1곳은 틀린 숫자 3개",
    "cell_extra": "운용사 3곳: 권고 3/3 일치, 틀린 숫자 0·0·3개",
    "file": "docs/eval/baseline_audit.json"
+  },
+  "traps": {
+   "n_traps": 12,
+   "trap_trials": 24,
+   "trap_ok": 24,
+   "runs": 2,
+   "down": 8,
+   "dismiss": 16,
+   "exact": 24,
+   "n_control": 5,
+   "control_trials": 24,
+   "control_ok": 21,
+   "control_every": 4,
+   "agree": 27,
+   "slots": 28,
+   "n_title_visible": 10,
+   "date": "2026-11-11",
+   "model": "claude-opus-5-5",
+   "file": "docs/eval/redteam_traps.json"
   }
  },
  "p4": {
@@ -6264,6 +6283,7 @@
    "baseline_plain": "docs/eval/baseline_akre_plain.json",
    "baseline_rich": "docs/eval/baseline_akre_rich.json",
    "baseline_audit": "docs/eval/baseline_audit.json",
+   "redteam_traps": "docs/eval/redteam_traps.json",
    "finos": "docs/governance/finos_mapping.json",
    "oss": "docs/governance/oss_adoptions.json"
   },
@@ -6776,7 +6796,7 @@
    ],
    [
     "시연 사례",
-    "Akre Capital Management 등 운용사 6곳, 펀드 4개(ARKK · QQQ · VOO · VUG)를 SEC 공시 실데이터로 실행. 운용사의 선정 논리·가이드라인은 시연용 가상, 펀드의 약속은 그 펀드의 요약 투자설명서. 단일 LLM 호출 비교는 같은 모델·출처로 각 1회",
+    "Akre Capital Management 등 운용사 6곳, 펀드 4개(ARKK · QQQ · VOO · VUG)를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval(2026-11-11)",
     "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"
    ],
    [
