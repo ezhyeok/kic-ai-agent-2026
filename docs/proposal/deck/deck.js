@@ -198,23 +198,26 @@
     s += rect(3.35, 0.04, 0.1, 0.1, 'f-s6') + text(3.5, 0.135, '매매 효과(순매수·순매도)', 9.5, 'f-s6');
     // 오른쪽: 마지막 두 분기의 감소를 주가와 순매도로 나눈 띠
     const bx = 5.05, bwid = W - bx;
-    [[q[last - 1], D.run.prev, 0.04, false], [q[last], D.run.latest, Math.max(0.8, H - 0.8), true]].forEach((it) => {
+    // 상자가 낮으면(1.5in 미만) 띠 사이 간격을 줄여 두 띠 모두 상자 안에 둔다
+    const tight = H < 1.5, hb = tight ? 0.17 : 0.2, off = tight ? 0.27 : 0.32, sub = tight ? 0.15 : 0.17;
+    const y2 = tight ? H - (off + hb + sub) - 0.03 : Math.max(0.8, H - 0.8);
+    [[q[last - 1], D.run.prev, tight ? 0 : 0.04, false], [q[last], D.run.latest, y2, true]].forEach((it) => {
       const r = it[0], f = it[1], y = it[2], hot = it[3];
       const both = Math.min(r.price_eok, 0) + Math.min(r.trade_eok, 0);
       const ps = both ? Math.min(r.price_eok, 0) / both : 0;
-      s += text(bx, y + 0.2, `${r.label} 분기`, 10.5, 'f-s6 w6');
-      s += text(W, y + 0.22, f.change_label, 17, (hot ? 'f-accent-dark' : 'f-ink') + ' w7', 'end', 'letter-spacing="-0.5"');
-      const hb = 0.2, yb = y + 0.32;
+      s += text(bx, y + (tight ? 0.17 : 0.2), `${r.label} 분기`, 10.5, 'f-s6 w6');
+      s += text(W, y + (tight ? 0.19 : 0.22), f.change_label, tight ? 15.5 : 17, (hot ? 'f-accent-dark' : 'f-ink') + ' w7', 'end', 'letter-spacing="-0.5"');
+      const yb = y + off, ty = yb + hb / 2 + 0.045;
       if (ps > 0.005) {
         s += rect(bx, yb, bwid * ps - 0.015, hb, 'f-ctx');
-        if (bwid * ps > 0.4) s += text(bx + 0.06, yb + 0.145, `${Math.round(ps * 100)}%`, 9.5, 'f-ink w6');
+        if (bwid * ps > 0.4) s += text(bx + 0.06, ty, `${Math.round(ps * 100)}%`, 9.5, 'f-ink w6');
       }
       s += rect(bx + bwid * ps, yb, bwid * (1 - ps), hb, 'f-accent');
-      s += text(W - 0.06, yb + 0.145, `${Math.round((1 - ps) * 100)}%`, 9.5, 'f-white w6', 'end');
+      s += text(W - 0.06, ty, `${Math.round((1 - ps) * 100)}%`, 9.5, 'f-white w6', 'end');
       // 0.1억 미만은 소수 둘째 자리까지(0.0억으로 보이면 계산이 빠진 것처럼 읽힌다)
       const pv = Math.abs(r.price_eok) < 0.1 && r.price_eok2 ? (r.price_eok2 > 0 ? '+' : '') + r.price_eok2.toFixed(2).replace('-', '−') : sign(r.price_eok);
-      s += text(bx, yb + hb + 0.17, `주가 효과 ${pv}억`, 9.5, 'f-s6');
-      s += text(W, yb + hb + 0.17, `순매도 ${sign(r.trade_eok)}억`, 9.5, 'f-accent-dark w6', 'end');
+      s += text(bx, yb + hb + sub, `주가 효과 ${pv}억`, 9.5, 'f-s6');
+      s += text(W, yb + hb + sub, `순매도 ${sign(r.trade_eok)}억`, 9.5, 'f-accent-dark w6', 'end');
     });
     el.innerHTML = s + '</svg>';
   }
@@ -330,9 +333,9 @@
       return;
     }
     const head = [
-      ['(가) 단일 LLM 호출', `보유내역 표 ${b.plain.n_periods}개 분기만. 차입을 확인하지 못했고 숫자를 대조할 수단이 없었음`],
-      ['(나) 단일 LLM 호출', `DiliGent가 13F 원문 ${D.run.evidence.filing}건으로 만든 추이·IAPD·Form ADV와 같은 해석 규칙을 사람이 붙여 줌`],
-      ['(다) DiliGent', '운용사명·선정 논리·가이드라인 입력, 나머지는 에이전트가'],
+      ['(가) 단일 LLM 호출', `보유내역 표 ${b.plain.n_periods}개 분기만 제공. 차입 여부를 확인할 수 없었고 숫자 대조 수단이 없었음`],
+      ['(나) 단일 LLM 호출', `DiliGent가 13F 원문 ${D.run.evidence.filing}건으로 만든 추이·IAPD·Form ADV와 같은 해석 규칙을 사람이 함께 제공`],
+      ['(다) DiliGent', '운용사명·선정 논리·가이드라인만 입력, 조회와 판정은 에이전트가 수행'],
     ];
     let h = '<table class="t b3"><colgroup><col style="width:1.18in"><col style="width:3.05in"><col style="width:3.6in"><col></colgroup><tr><th class="cap">권고·판정은 시연용 가상 선정 논리 기준</th>' +
       head.map((x, i) => `<th class="${i === 2 ? 'us' : ''}"><div class="t">${esc(x[0])}</div><div class="s">${esc(x[1])}</div></th>`).join('') + '</tr>';
@@ -598,8 +601,8 @@
     }
     const cell = (k, big, small, cls) => `<div class="fxc ${cls || ''}"><div class="k">${k}</div><div class="b">${big}</div><div class="s">${small}</div></div>`;
     const arrow = '<div class="fxa">→</div>';
-    const held = `${esc(x.n_held)}개 지켜짐`;
-    const unv = x.n_unverifiable ? `${esc(x.n_unverifiable)}개는 질의로` : '모두 공시로 확인';
+    const held = `${esc(x.n_held)}개 충족`;
+    const unv = x.n_unverifiable ? `${esc(x.n_unverifiable)}개는 추가 질의` : '모두 공시로 확인';
     const bench = String(x.bench_short || '').replace(/^.*\((.*)\)$/, '$1');
     el.innerHTML = '<div class="fx">' +
       cell('약속·점검 항목', `${esc(x.n_promises)}개`, `${esc(x.promise_form)} 목표·전략 외`) + arrow +
@@ -724,10 +727,11 @@
       if (r[0] === '@oss') {
         if (oss && oss.agent_material) {
           h += `<tr><td class="k">${F.oss_label || '에이전트 설계<br>참고 자료'}</td><td colspan="2">${byLicence(oss.agent_material)}` +
-            `<div class="cond2">${esc(F.oss_note || oss.note || '')}</div></td></tr>`;
+            `${F.oss_note ? `<div class="cond2">${esc(F.oss_note)}</div>` : ''}</td></tr>`;
           if (oss.design) {
-            h += `<tr><td class="k">디자인 · 글꼴</td><td>${byLicence(oss.design)}</td>` +
-              `<td class="cond">${esc(F.design_note || '') || join(oss.design, (o) => `${esc(o.name)}: ${esc(o.used_for)}`)}</td></tr>`;
+            // 한 줄로: 목록 뒤에 조건을 괄호로 붙인다(칸을 나누면 목록이 두 줄이 된다)
+            h += `<tr><td class="k">디자인 · 글꼴</td><td colspan="2">${byLicence(oss.design)} ` +
+              `<span class="cond-in">(${esc(F.design_note || '') || join(oss.design, (o) => `${esc(o.name)}: ${esc(o.used_for)}`)})</span></td></tr>`;
           }
         } else {
           h += `<tr><td class="k">도입한 공개 자료</td><td colspan="2" style="padding-right:0"><div style="height:.4in">` +
@@ -753,7 +757,9 @@
         h += `<tr><td class="k">오픈소스</td><td>${byLicence(sw)}</td><td class="cond">${esc(r[2])}</td></tr>`;
         return;
       }
-      h += `<tr><td class="k">${esc(r[0])}</td><td>${esc(r[1])}</td><td class="cond">${esc(r[2])}</td></tr>`;
+      // 날짜(2019-09-24, 2026-11-10~11)는 줄 끝에서 끊기지 않게
+      const cell = (x) => esc(x).replace(/\d{4}-\d{2}-\d{2}(?:~\d{1,2})?/g, (m) => `<span class="nw">${m}</span>`);
+      h += `<tr><td class="k">${esc(r[0])}</td><td>${cell(r[1])}</td><td class="cond">${cell(r[2])}</td></tr>`;
     });
     el.innerHTML = h;
   }

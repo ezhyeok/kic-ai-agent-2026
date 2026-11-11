@@ -79,7 +79,7 @@ def print_content(html: Path, data: dict, theme: str, out_pdf: Path) -> dict:
     return report
 
 
-def overlay(frame_pdf: Path, content_pdf: Path, out_pdf: Path, pages: list[int] | None = None) -> None:
+def overlay(frame_pdf: Path, content_pdf: Path, out_pdf: Path, pages: list[int] | None = None, author: str = "DiliGent") -> None:
     frame, content = PdfReader(str(frame_pdf)), PdfReader(str(content_pdf))
     if len(frame.pages) != len(content.pages):
         raise SystemExit(f"쪽 수가 다르다: 양식 {len(frame.pages)}쪽, 내용 {len(content.pages)}쪽")
@@ -94,7 +94,7 @@ def overlay(frame_pdf: Path, content_pdf: Path, out_pdf: Path, pages: list[int] 
         for i in reversed(range(len(w.pages))):
             if i + 1 not in keep:
                 del w.pages[i]
-    w.add_metadata({"/Title": "DiliGent 예선 기획서", "/Author": "DiliGent", "/Creator": "DiliGent",
+    w.add_metadata({"/Title": "DiliGent 예선 기획서", "/Author": author or "DiliGent", "/Creator": "DiliGent",
                     "/Producer": "DiliGent deck pipeline (LibreOffice + Chromium + pypdf)"})
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     with open(out_pdf, "wb") as f:
@@ -252,6 +252,8 @@ def check(pdf: Path, allow_placeholders: bool, report: dict, link: dict) -> tupl
     words = set(report.get("latin_words") or [])
     if words:
         pdf_words = set(re.findall(r"[A-Za-z][A-Za-z0-9.'-]{3,}", " ".join(texts)))
+        # 화면 쪽 낱말은 끝의 마침표·따옴표·붙임표를 떼고 모은다(deck.js). PDF 쪽도 같게 해야 'pytest.' 같은 문장 끝 낱말이 잘못 걸리지 않는다
+        pdf_words |= {w.rstrip(".'-") for w in pdf_words}
         split = sorted(w for w in words if w not in pdf_words)
         if split:
             fatal.append(f"PDF 글자에서 끊긴 라틴 낱말 {len(split)}개(글자 사이 벌어짐): {', '.join(split[:12])}")
@@ -308,6 +310,7 @@ def main():
     ap.add_argument("--compare-theme", default=None, choices=["orange", "cobalt"])
     ap.add_argument("--compare-pages", default="1-4")
     ap.add_argument("--strict", action="store_true", help="넘침·안전 영역 경고도 실패로 처리")
+    ap.add_argument("--author", default="DiliGent", help="PDF 메타데이터의 작성자(제출용은 표지 팀명). 기본 DiliGent")
     a = ap.parse_args()
 
     out = Path(a.out).resolve()
@@ -324,7 +327,7 @@ def main():
     content = work / f"content_{a.theme}.pdf"
     report = print_content(Path(a.html), data, a.theme, content)
     tmp = work / "merged.pdf"
-    overlay(Path(a.frame), content, tmp)
+    overlay(Path(a.frame), content, tmp, author=a.author)
 
     fatal, warn = check(tmp, a.allow_placeholders, report, link)
     for msg in link_problems:  # 접근 코드·QR 이 없으면 제출용 빌드는 실패, 작업본은 자리 표시로

@@ -81,7 +81,13 @@
     "managers_source": "더퍼블릭 2025-10-27(안도걸 의원실 자료)",
     "fee_eok": "7.2",
     "fee_year": "2025",
-    "fee_source": "뉴스후플러스 2026-10-21(의원 국감 자료 인용)"
+    "fee_source": "뉴스후플러스 2026-10-21(의원 국감 자료 인용)",
+    "n_invest_staff": "123",
+    "invest_staff_asof": "2026-06",
+    "n_invest_ops_regular": "82",
+    "invest_ops_asof": "2026 상반기",
+    "staff_source": "MTN 2026-10-12(금융투자업계 인용)",
+    "checks_per_manager_per_year": 4
   },
 
   "sec": {
@@ -119,10 +125,16 @@
     },
     "peers": {
       "gpif": "일본 GPIF는 AI로 위탁운용사의 실제 보유·매매 데이터에서 이상 징후를 포착",
-      "gpif_source": "MTN 2026-10-16"
+      "gpif_short": "일본 GPIF는 AI로 위탁운용사 보유·매매 데이터의 이상 징후 포착",
+      "gpif_source": "MTN 2026-10-16",
+      "_nps_note": "국민연금공단 발표(MTN 2026-10-13): “분기별 180시간이 소요됐던 실적 분석을 단 10분만에”. 분기 기업 실적 분석이며 운용사 점검이 아님(쓸 때 그렇게 적는다)",
+      "nps_hours": "180",
+      "nps_minutes": "10",
+      "nps_source": "MTN 2026-10-13"
     },
     "kic_policy": {
       "title": "KIC 투자정책서(5차 개정, 2019-09-24)",
+      "title_short": "KIC 투자정책서",
       "monitor_quote": "공사는 외부자산운용사를 지속적으로 모니터링하여야 하며",
       "n_report_items": "7",
       "report_items_quote": "(5) 주요 운용인력의 변동, (6) 법규 또는 규정의 위반",
@@ -134,11 +146,19 @@
       "year": "2018",
       "quote": "반기별 모니터에서 최하 등급을 받아 주요 관찰 대상으로 지정됐음에도"
     },
+    "_backstop_note": "Backstop·Mercer 의뢰 설문(2022-11-01 발표, 기관 배분 담당자 100명, 2022-06-27~08-15 조사). 주당 근무 50시간(2020년 44), 기존 운용사 9시간(2020년 5), 신규 운용사 6시간(2020년 4), 운용사 면담의 거의 50%를 사실 확인에 씀. KIC 의 수치가 아니다(KIC 자체 소요 시간은 공개돼 있지 않음). 비중(%)은 collect_data 가 계산한다",
     "backstop": {
-      "source": "Backstop·Mercer 설문(2022-11-01, 기관 배분 담당자 100명, 업체 후원)",
+      "source": "Backstop·Mercer 설문(2022-11-01, 기관 배분 담당자 100명, 업체 의뢰)",
+      "source_short": "Backstop·Mercer 설문(2022, 기관 배분 담당자 100명, 업체 의뢰)",
+      "year": "2022",
+      "n": "100",
+      "hours_week": "50",
+      "hours_week_2020": "44",
       "hours_now": "9",
       "year_prev": "2020",
       "hours_2020": "5",
+      "hours_new": "6",
+      "hours_new_2020": "4",
       "fact_share": "약 절반"
     },
     "sbai": {
@@ -151,7 +171,7 @@
       "year": "2022"
     }
   },
-  "hit_definition": "적중: 기준 시점 뒤 공시로 확인된 변화(핵심 운용역 교체·징계·운용자산 기준 이탈)를 그 전 점검이 ‘약화’ 이상으로 짚었는가. 놓침과 오경보를 함께 보고",
+  "hit_definition": "적중 기준: 기준 시점 뒤 공시로 확인된 변화(핵심 운용역 교체·징계·운용자산 기준 이탈)를 그 전 점검이 ‘약화’ 이상으로 판정했는지 여부. 놓침과 오경보를 함께 보고",
   "oss_display_names": {"Pretendard": "Pretendard(길형진)"},
 
   "contest": {
@@ -241,9 +261,7 @@
   "run_copy": {
     "_note": "그 실행에서만 맞는 문장. 키는 실행 번호. 주 실행을 바꾸면 그 실행의 기록을 읽고 새로 쓴다(없으면 PLACEHOLDER).",
     "20261111-101456-2d5ed2": {
-      "cover_judgment": "에이전트의 결론을 가른 건 규모가 아니라 회전율·옵션·차입이었습니다",
-      "p7_headline": "계획부터 놓친 신호 등록까지, 판단은 에이전트가 했습니다",
-      "quality": "에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})를 반대 측이 기준 안이라며 낮췄습니다.",
+      "quality": "에이전트가 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})는 반대 측 검증에서 영향이 하향되었습니다(기준 이내).",
       "cover_path": [
         "조사: 13F {run.proposed.facts.net_selling_quarters}개 분기 순매도와 Form ADV 운용자산 {run.by_metric.raum_change_pct.value_text}를 함께 봄",
         "반박: 규제 운용자산 1년 {run.by_metric.raum_change_pct.value_text}는 기준({run.by_metric.raum_change_pct.threshold_label}) 안 → 규모 신호 낮춤",
@@ -330,14 +348,13 @@
   ],
 
   "oss_label": "에이전트 설계<br>참고 자료",
-  "oss_note": "스킬은 위 자료의 생각만 우리말로 다시 썼고 원문 문장은 옮기지 않음(스킬 폴더마다 NOTICE.md). 위 기관들과 관계없으며 검토·보증을 받지 않음",
-  "design_note": "색 단계·간격·글자 크기·그림자 값만 참고. 코드 복제 없음",
+  "design_note": "색·간격·글자 크기·그림자 값만 참고, 코드 복제 없음",
 
   "appendix": [
     ["데이터",
      "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률), N-CEN, 요약 투자설명서(497K) · SEC IAPD와 Form ADV Part 1·Part 2(브로슈어), SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
      "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집 {run.collected_range}"],
-    ["AI 모델·API", "운영: {exhibits.gpt_ops.label}(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic {run.model_label}(Agent SDK, Python) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol · 함정 작성: {exhibits.traps_gpt.author_label}", "Anthropic·OpenAI 이용 약관. 운영: 서버의 Codex CLI(운영자 ChatGPT 계정) · 공개 실행은 접근 코드·실행 제한, 본선 전 API 키 전환"],
+    ["AI 모델·API", "운영: {exhibits.gpt_ops.label}(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic {run.model_label}(Agent SDK, Python) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol · 함정 작성: {exhibits.traps_gpt.author_label}", "Anthropic·OpenAI 이용 약관. 운영: 서버의 Codex CLI(참가자 ChatGPT 계정) · 공개 실행은 접근 코드·실행 제한, 본선 전 API 키 전환"],
     ["오픈소스",
      "FastAPI, Pydantic, python-pptx (MIT) · Uvicorn, httpx, lxml, pypdf (BSD-3) · Playwright (Apache-2.0)",
      "각 라이선스 고지 준수, 외부 코드 복제 없음. 기획서 PDF 변환에 LibreOffice(MPL-2.0)"],
@@ -347,8 +364,8 @@
     ["시연 사례",
      "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳, 펀드 {runs.n_fund}개({runs.fund_labels})를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval({exhibits.traps.date})",
      "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
-    ["참고 자료 · KIC", "운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 {facts.kic.external_eok}억 달러·국내 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source} · 위탁운용사 해외 {facts.kic.n_foreign}·국내 {facts.kic.n_domestic}곳: {facts.kic.managers_source} · 수수료: {facts.kic.fee_source} · 사장 발언: {facts.oversight.ceo.source} · {facts.oversight.kic_policy.title} · 감사: {facts.oversight.audit.source} · AI 과제: {facts.oversight.ai.task_source}·AI혁신실: {facts.oversight.ai.office_source}", "언론 보도·KIC 공개 문서 인용, 기준 시점이 서로 다름. 해외 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산. 수수료는 의원실 자료 인용 보도"],
-    ["참고 자료 · 업계", "{facts.oversight.backstop.source} · 다른 기관 사례: {facts.oversight.peers.gpif_source}(일본 GPIF)", "업계 설문은 업체 후원. 다른 기관의 발표 인용이며 DiliGent의 결과가 아님"],
+    ["참고 자료 · KIC", "위탁운용 {facts.kic.external_eok}억 달러·국내 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source} · 위탁운용사 해외 {facts.kic.n_foreign}·국내 {facts.kic.n_domestic}곳: {facts.kic.managers_source} · 투자부문 인력 {facts.kic.n_invest_staff}명({facts.kic.invest_staff_asof}): {facts.kic.staff_source} · 수수료: {facts.kic.fee_source} · 사장 발언: {facts.oversight.ceo.source} · {facts.oversight.kic_policy.title} · 감사: {facts.oversight.audit.source} · AI 과제: {facts.oversight.ai.task_source}·AI혁신실: {facts.oversight.ai.office_source}", "언론 보도·KIC 공개 문서 인용, 기준 시점이 서로 다름. 해외 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산. 연 {facts.kic.checks_per_year}건은 {facts.kic.n_total}곳 × 분기 {facts.kic.checks_per_manager_per_year}회의 단순 계산. 인력·수수료는 인용 보도"],
+    ["참고 자료 · 업계", "{facts.oversight.backstop.source}: 주 {facts.oversight.backstop.hours_week}시간 중 기존 운용사 {facts.oversight.backstop.hours_now}시간, 운용사 면담의 {facts.oversight.backstop.fact_share}은 사실 확인 · 다른 기관 사례: {facts.oversight.peers.gpif_source}(일본 GPIF) · {facts.oversight.peers.nps_source}(국민연금, 기업 실적 분석)", "업계 설문은 업체 의뢰이며 KIC의 수치가 아님. 다른 기관의 발표 인용이며 DiliGent의 결과가 아님"],
     ["ETF 확장 근거",
      "국내 상장 ETF 순자산 {facts.etf_market.krx_net_assets.value}({facts.etf_market.krx_net_assets.count}, {facts.etf_market.krx_net_assets.asof}): {facts.etf_market.krx_net_assets.source_short} · 구성종목이 투자설명서 운용전략에 맞는지 확인하라는 투자자 안내: {facts.etf_market.fss_guidance.source_short}",
      "스타일 이탈 점검 자체는 새로운 방법이 아님(펀드 평가 회사들이 오래 해 온 일)"],

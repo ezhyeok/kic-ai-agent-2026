@@ -651,14 +651,14 @@ def build_decisions(run: dict, facts: dict, ctx: dict) -> list[dict]:
         mid = re.search(r"(S\d+): 근거 ID가 필요", err)
         ok_t = next((c["t"] for c in calls if c["tool"] == rej.get("tool") and c["t"] > rej["t"]), None)
         if m:
-            what = f"수치 대조가 근거에 없는 숫자 ‘{m.group(1)}’ 발견 → 반려"
+            what = f"수치 대조에서 근거에 없는 숫자 ‘{m.group(1)}’ 발견 → 반려"
         elif mid:
-            what = f"제출 검증이 근거 ID 없는 판정({mid.group(1)}) 발견 → 반려"
+            what = f"제출 검증에서 근거 ID 없는 판정({mid.group(1)}) 발견 → 반려"
         elif rej.get("tool") == "submit_brief":
-            what = "수치 대조가 근거에 없는 숫자 발견 → 반려"
+            what = "수치 대조에서 근거에 없는 숫자 발견 → 반려"
         else:
-            what = "제출 검증이 형식 오류 발견 → 반려"
-        add("rejection", "반려 → 다시 제출", rej["t"], text=what + (f". {mmss(ok_t)}에 고쳐 다시 제출해 통과" if ok_t else ""))
+            what = "제출 검증에서 형식 오류 발견 → 반려"
+        add("rejection", "반려 → 다시 제출", rej["t"], text=what + (f". {mmss(ok_t)}에 수정 후 재제출해 통과" if ok_t else ""))
 
     # 예전 실행 기록용(새 기록이 없을 때만 고른다)
     trend = next((c for c in inv if c["tool"] == "trend"), None)
@@ -743,6 +743,7 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
             "from_eok": eok(a["equity_value_usd"]), "to_eok": eok(b["equity_value_usd"]),
             "months": DROP_LOOKBACK_QUARTERS * 3, "quarters": DROP_LOOKBACK_QUARTERS,
             "pct": round(p, 4), "pct_label": pct(p, 0), "pct_label1": pct(p, 1),
+            "pct_abs_label": f"{abs(round(p * 100))}%",  # '56% 감소'처럼 부호 없이 쓸 때
             "trade_share": round(share, 3) if share is not None else None,
             # 1% 단위, 반올림은 0.5 올림(76.5% → 77%)
             "trade_share_label": f"약 {int(share * 100 + 0.5)}%" if share is not None else None,
@@ -1889,20 +1890,24 @@ def baseline_audit(rel_path: str | None, main_manager: str | None) -> dict | Non
     main = next((x for x in per if x["manager"] == main_manager), per[0])
     same = "권고는 같았지만" if n_match == n else f"권고는 {n_match}곳에서 같았고"
     if not errs:
-        err_clause = "다시 계산하니 틀린 숫자는 없었습니다"
+        err_clause = "다시 계산한 결과 틀린 숫자는 없었습니다"
         err_short = "틀린 숫자 없음"
     elif len(errs) == 1:
-        err_clause = f"1곳에서는 틀린 숫자 {errs[0]['errors']}개가 섞였습니다"
+        err_clause = f"1곳에서는 틀린 숫자 {errs[0]['errors']}개가 포함되었습니다"
         err_short = f"1곳은 틀린 숫자 {errs[0]['errors']}개"
     else:
-        err_clause = f"{len(errs)}곳에서 틀린 숫자가 섞였습니다(" + "·".join(str(x["errors"]) for x in errs) + "개)"
-        err_short = f"{len(errs)}곳은 틀린 숫자가 섞임"
+        err_clause = f"{len(errs)}곳에서 틀린 숫자가 포함되었습니다(" + "·".join(str(x["errors"]) for x in errs) + "개)"
+        err_short = f"{len(errs)}곳은 틀린 숫자 포함"
+    # 5쪽 제목(권고 일치 수에 따라 달라진다)과 머리글: 제목이 말한 것을 머리글에서 되풀이하지 않는다
+    headline = ("단일 LLM 호출과의 비교: 권고는 같았지만 숫자의 출처는 확인할 수 없었습니다" if n_match == n else
+                f"단일 LLM 호출과의 비교: 권고는 {n}곳 중 {n_match}곳에서 같았고 숫자의 출처는 확인할 수 없었습니다")
     return {
         "n": n, "n_match": n_match, "errors_by_manager": "·".join(str(x["errors"]) for x in per),
         "n_err_managers": len(errs), "main_numbers": main["numbers"], "main_errors": main["errors"],
         "main_recount": "다시 계산하니 모두 맞음" if not main["errors"] else f"다시 계산하니 틀린 숫자 {main['errors']}개",
-        "lede": f"같은 자료를 받은 단일 호출(운용사 {n}곳)도 {same} 숫자에 출처가 없어 기계로 대조할 수 없었고, {err_clause}. "
-                "DiliGent는 숫자마다 근거 ID를 붙여 코드가 대조합니다.",
+        "headline": headline,
+        "lede": f"같은 모델에 같은 자료를 준 단일 호출 결과입니다(운용사 {n}곳). 숫자에 출처 표기가 없어 코드로 대조할 수 없었고, {err_clause}. "
+                "DiliGent는 숫자마다 근거 ID를 표기하고 코드로 대조합니다.",
         "p2": f"같은 모델 단일 호출과 실측 비교(운용사 {n}곳): {same.replace('같았지만', '같았지만')} 숫자에 출처가 없어 대조 불가, {err_short}",
         "cell_extra": f"운용사 {n}곳: 권고 {of_label(n_match, n, '곳', pct_=False)} 일치, 틀린 숫자 " + "·".join(str(x["errors"]) for x in per) + "개",
         "file": rel_path,
@@ -2081,7 +2086,7 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     g = next((x for x in ex["traps_models"] or [] if x["key"] == "redteam_traps_gpt"), None)
     if g and ex["traps"]:
         # 분수 대신 말로: '함정 24회 모두 잡고 정상 신호 24회 모두 유지'(같지 않으면 '24회 중 21회(88%)')
-        ex["traps"]["cross_label"] = (f"반대 측을 다른 회사 모델(GPT)로 바꿔도 함정 {of_label(g['trap_ok'], g['trap_trials'], '회')} 잡고 "
+        ex["traps"]["cross_label"] = (f"반대 측을 타사 모델(GPT)로 교체한 시험: 함정 {of_label(g['trap_ok'], g['trap_trials'], '회')} 탐지, "
                                       f"정상 신호 {of_label(g['control_ok'], g['control_trials'], '회')} 유지")
     ex["gpt_run"] = other_model_run(files.get("gpt_redteam_run"), main, facts)
     ex["gpt_ops"] = gpt_operation(files, runs, facts)
@@ -2267,6 +2272,17 @@ def main():
     q = ((p4.get("by_metric") or {}).get(facts.get("p4_ddq_metric") or "adv_sma_borrowings") or {}).get("question")
     p4["ddq_example"] = clip(q, 50) if q else None  # 한 줄에 들어가게 첫 문장만
     facts["kic"]["foreign_share_pct"] = round(100 - float(facts["kic"]["domestic_share_pct"]))
+    # 3쪽 현황: 운용사 수 합계, 연간 분기 점검 건수(운용사 수 × 분기 점검 횟수, 단순 계산), 업계 설문의 근무 시간 비중(계산)
+    kic = facts["kic"]
+    if str(kic.get("n_foreign", "")).isdigit() and str(kic.get("n_domestic", "")).isdigit():
+        kic["n_total"] = int(kic["n_foreign"]) + int(kic["n_domestic"])
+        kic["checks_per_year"] = kic["n_total"] * int(kic.get("checks_per_manager_per_year") or 4)
+        if str(kic.get("n_invest_staff", "")).isdigit():
+            kic["managers_per_staff"] = round(kic["n_total"] / int(kic["n_invest_staff"]), 1)
+    bs = (facts.get("oversight") or {}).get("backstop") or {}
+    if str(bs.get("hours_now", "")).isdigit() and str(bs.get("hours_week", "")).isdigit():
+        bs["share_existing_pct"] = round(100 * int(bs["hours_now"]) / int(bs["hours_week"]))
+        bs["share_existing_label"] = f"{bs['share_existing_pct']}%"
     data = {
         "meta": {
             "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),

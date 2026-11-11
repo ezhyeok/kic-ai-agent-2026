@@ -61,5 +61,8 @@ echo "== 3/4 frame.pdf (LibreOffice)"
 /usr/bin/python3 scripts/pptx_to_pdf.py "$WORK/frame.pptx" "$WORK/frame.pdf"
 
 echo "== 4/4 내용 겹치기, 검수, PNG"
+# PDF 메타데이터의 작성자: 표지 팀명을 받았으면 팀명, 작업본(자리 표시)이면 DiliGent
+AUTHOR=()
+[[ "$TEAM" != "(닉네임)" && -n "$TEAM" ]] && AUTHOR=(--author "$TEAM")
 "${UVRUN[@]}" scripts/deck/render.py --frame "$WORK/frame.pdf" --out "$OUT" --png-dir "$WORK/png" \
-  --theme "$THEME" --compare-theme "$OTHER" --compare-pages 1-4 "${ALLOW[@]}"
+  --theme "$THEME" --compare-theme "$OTHER" --compare-pages 1-4 "${ALLOW[@]}" "${AUTHOR[@]}"
