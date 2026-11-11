@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?><edgarSubmission xmlns="http://www.sec.gov/edgar/nport" xmlns:com="http://www.sec.gov/edgar/common" xmlns:ncom="http://www.sec.gov/edgar/nportcommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <headerData>
+    <submissionType>NPORT-P</submissionType>
+    <isConfidential>false</isConfidential>
+    <filerInfo>
+
+      <filer>
+        <issuerCredentials>
+          <cik>0000811030</cik>
+          <ccc>XXXXXXXX</ccc>
+        </issuerCredentials>
+      </filer>
+
+
+      <seriesClassInfo>
+        <seriesId>S000089351</seriesId>
+        <classId>C000255872</classId>
+      </seriesClassInfo>
+
+
+    </filerInfo>
+  </headerData>
+  <formData>
+    <genInfo>
+      <regName>Professionally Managed Portfolios</regName>
+      <regFileNumber>811-05037</regFileNumber>
+      <regCik>0000811030</regCik>
+      <regLei>254900BPISCYGRJD2727</regLei>
+      <regStreet1>615 East Michigan Street</regStreet1>
+      <regCity>Milwaukee</regCity>
+      <regStateConditional regCountry="US" regState="US-WI"/>
+      <regZipOrPostalCode>53202</regZipOrPostalCode>
+      <regPhone>414-516-1523</regPhone>
+      <seriesName>Akre Focus ETF</seriesName>
+      <seriesId>S000089351</seriesId>
+      <seriesLei>254900HSBIRHXKKCR891</seriesLei>
+      <repPdEnd>2026-07-31</repPdEnd>
+      <repPdDate>2025-10-31</repPdDate>
+      <isFinalFiling>N</isFinalFiling>
+    </genInfo>
+    <fundInfo>
+      <totAssets>10440418628.060000000000</totAssets>
+      <totLiabs>27887550.510000000000</totLiabs>
+      <netAssets>10412531077.550000000000</netAssets>
+      <assetsAttrMiscSec>0.000000000000</assetsAttrMiscSec>
+      <assetsInvested>0.000000000000</assetsInvested>
+      <amtPayOneYrBanksBorr>0.000000000000</amtPayOneYrBanksBorr>
+      <amtPayOneYrCtrldComp>0.000000000000</amtPayOneYrCtrldComp>
+      <amtPayOneYrOthAffil>0.000000000000</amtPayOneYrOthAffil>
+      <amtPayOneYrOther>0.000000000000</amtPayOneYrOther>
+      <amtPayAftOneYrBanksBorr>0.000000000000</amtPayAftOneYrBanksBorr>
+      <amtPayAftOneYrCtrldComp>0.000000000000</amtPayAftOneYrCtrldComp>
+      <amtPayAftOneYrOthAffil>0.000000000000</amtPayAftOneYrOthAffil>
+      <amtPayAftOneYrOther>0.000000000000</amtPayAftOneYrOther>
+      <delayDeliv>0.000000000000</delayDeliv>
+      <standByCommit>0.000000000000</standByCommit>
+      <liquidPref>0.000000000000</liquidPref>
+      <cshNotRptdInCorD>118591523.260000000000</cshNotRptdInCorD>
+      <isNonCashCollateral>N</isNonCashCollateral>
+      <returnInfo>
+        <monthlyTotReturns>
+          <monthlyTotReturn classId="C000255872" rtn1="-.89" rtn2="-5.34" rtn3="-3.430000000000"/>
+        </monthlyTotReturns>
+        <othMon1 netRealizedGain="472101326.260000000000" netUnrealizedAppr="-580440980.700000000000"/>
+        <othMon2 netRealizedGain="112816735.13" netUnrealizedAppr="-744521843.810000000000"/>
+        <othMon3 netRealizedGain="233382585.010000000000" netUnrealizedAppr="-603127608.680000000000"/>
+      </returnInfo>
+      <mon1Flow redemption="817991791.110000000000" reinvestment="389253653.780000000000" sales="610554389.810000000000"/>
+      <mon2Flow redemption="373395938.720000000000" reinvestment="-41570.650000000000" sales="212497449.110000000000"/>
+      <mon3Flow redemption="5297771735.140000000000" reinvestment=".000000000000" sales="4849959612.470000000000"/>
+
+
+
+      <varInfo>
+
+        <fundsDesignatedInfo>
+          <nameDesignatedIndex>N/A</nameDesignatedIndex>
+          <indexIdentifier>N/A</indexIdentifier>
+
+        </fundsDesignatedInfo>
+
+      </varInfo>
+    </fundInfo>
+    <invstOrSecs>
+      <invstOrSec>
+        <name>Brookfield Corp</name>
+        <lei>C6J3FGIWG6MBDGTE8F80</lei>
+        <title>Brookfield Corp</title>
+        <cusip>11271J107</cusip>
+        <identifiers>
+          <isin value="CA11271J1075"/>
+          <ticker value="BN"/>
+        </identifiers>
+        <balance>25577500.000000000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>1177843875.000000000000</valUSD>
+        <pctVal>11.3117921688</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>CA</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>LVMH Moet Hennessy Louis Vuitt</name>
+        <lei>IOG4E947OATN0KJYSD45</lei>
+        <title>LVMH Moet Hennessy Louis Vuitton SE</title>
+        <cusip>N/A</cusip>
+        <identifiers>
+          <isin value="FR0000121014"/>
+          <ticker value="MC"/>
+        </identifiers>
+        <balance>429539.000000000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="EUR" exchangeRt=".867570000000"/>
+        <valUSD>303054303.280000000000</valUSD>
+        <pctVal>2.9104768190</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>FR</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+    </invstOrSecs>
+    <signature>
+      <ncom:dateSigned>2025-12-29</ncom:dateSigned>
+      <ncom:nameOfApplicant>Professionally Managed Portfolios</ncom:nameOfApplicant>
+      <ncom:signature>/s/ Craig Benton</ncom:signature>
+      <ncom:signerName>Craig Benton</ncom:signerName>
+      <ncom:title>Treasurer</ncom:title>
+    </signature>
+  </formData>
+  <documents>XXXX</documents>
+</edgarSubmission>

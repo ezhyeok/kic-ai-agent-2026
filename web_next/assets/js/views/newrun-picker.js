@@ -1,0 +1,309 @@
+// 새 점검 화면의 운용사 찾기(콤보박스). SEC EDGAR 법인과 IAPD 자문사를 이름으로 찾아 고른다. 비어 있으면 최근 점검한 운용사를 보여 준다.
+// 접근성: ARIA combobox(목록 팝업) 규칙을 따른다. 입력칸 role=combobox, 목록 role=listbox, 강조한 후보는 aria-activedescendant.
+// 키: ↑ ↓ 이동, Enter 선택, Esc 닫기. 13F 보유내역이 없는 법인은 보이되 고를 수 없다.
+import { html, cx, useState, useEffect, useRef, useMemo, useCallback } from '../lib.js';
+import { Icon } from '../ui.js';
+import { RECOMMENDATION, MANAGER_STATUS, REGISTRATION } from '../labels.js';
+import { num, usd, usdExact, quarter, issuerFull, dateOnly } from '../format.js';
+import * as api from '../api.js';
+
+const DEBOUNCE_MS = 250;
+const QMIN = 2, QMAX = 60;
+const POLL_MS = 800, POLLS = 6;          // 서버가 '확인 중'이라고 하면 잠시 뒤 다시 묻는다
+const results = new Map();               // 검색어(소문자) → 응답. 다른 화면에 다녀와도 남는다
+let recent = null;                       // 최근 점검한 운용사(처음 펼칠 때 한 번 받는다)
+
+/** 화면에 보일 법인 이름: 공식 이름을 읽기 쉬운 대소문자로("AKRE CAPITAL MANAGEMENT LLC" → "Akre Capital Management LLC") */
+export const managerName = c => issuerFull(c?.name || '') || '';
+
+const LEGAL = new Set(['llc', 'lp', 'llp', 'inc', 'inc.', 'corp', 'co', 'co.', 'ltd', 'l.p.', 'l.l.c.', 'plc', '&', 'and', 'the', 'of']);
+function monogram(name) {
+  const words = String(name || '').replace(/[,()]/g, ' ').split(/\s+/).filter(w => w && !LEGAL.has(w.toLowerCase()));
+  return (words.slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
+}
+
+/** 이름 비교용(대소문자·문장부호·끝의 법인 형태 무시) */
+export function sameName(a, b) {
+  const n = s => String(s || '').toLowerCase().replace(/[.,'’]/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/(\s(llc|inc|lp|llp|corp|co|ltd|plc|incorporated|corporation|company|limited))+$/, '');
+  return Boolean(n(a)) && n(a) === n(b);
+}
+
+/** "운용자산 118.2억 달러, 2026-06 기준" 에 쓰는 기준 달 */
+const month = d => (d ? String(d).slice(0, 7) : '');
+
+/** 후보 한 줄의 보조 정보: CIK · CRD · 13F N건 · 최근 YYYY년 N분기 */
+export function metaParts(c) {
+  const out = [];
+  if (c.cik) out.push(`CIK ${c.cik}`);
+  if (c.crd) out.push(`CRD ${c.crd}`);
+  if (c.filings_13f) out.push(`13F ${num(c.filings_13f)}건${c.filings_13f_complete === false ? ' 이상' : ''}`);
+  if (c.latest_13f_period) out.push(`최근 ${quarter(c.latest_13f_period)}`);
+  return out;
+}
+
+/** 후보 아래 한 줄 설명(고를 수 없거나 주의가 필요할 때) */
+export function statusLine(c) {
+  if (c.status === 'stale' && c.latest_13f_period) return `최근 13F가 ${quarter(c.latest_13f_period)}입니다 — 지금의 운용과 다를 수 있습니다`;
+  return MANAGER_STATUS[c.status]?.line || '';
+}
+
+/** 검색어 낱말이 시작되는 자리를 굵게 */
+function highlight(name, q) {
+  const words = String(q || '').toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z0-9&]/g, '')).filter(Boolean);
+  const marks = [];
+  for (const w of words) {
+    const re = new RegExp(`(^|[^a-z0-9])(${w.replace(/[&]/g, '\\&')})`, 'i');
+    const m = re.exec(name);
+    if (m) marks.push([m.index + m[1].length, m.index + m[1].length + w.length]);
+  }
+  if (!marks.length) return name;
+  marks.sort((a, b) => a[0] - b[0]);
+  const out = [];
+  let at = 0;
+  for (const [s, e] of marks) {
+    if (s < at) continue;
+    if (s > at) out.push(name.slice(at, s));
+    out.push(html`<mark>${name.slice(s, e)}</mark>`);
+    at = e;
+  }
+  if (at < name.length) out.push(name.slice(at));
+  return out;
+}
+
+const optId = (base, c) => `${base}-opt-${String(c.key).replace(/[^\w-]/g, '-')}`;
+
+const aumTitle = c => `규제 기준 운용자산(Form ADV Item 5.F) ${usdExact(c.aum_usd)}${c.aum_date ? ` · ${c.aum_date} 제출분` : ''}`;
+
+function Option({ c, id, q, active, onHover, onChoose }) {
+  const st = MANAGER_STATUS[c.status] || MANAGER_STATUS.pending;
+  const rec = c.recommendation && RECOMMENDATION[c.recommendation];   // 최근 점검한 운용사(권고가 있다)
+  const why = rec || c.status === 'pending' ? '' : statusLine(c);   // 확인 중은 묶음 이름과 돌아가는 표시로 충분하다
+  const meta = rec ? [c.cik && `CIK ${c.cik}`, c.crd && `CRD ${c.crd}`, c.aum_usd && `운용자산 ${usd(c.aum_usd)}`].filter(Boolean) : metaParts(c);
+  if (c.alias) meta.push(`다른 이름 ${issuerFull(c.alias)}`);
+  return html`
+    <div role="option" id=${id} aria-selected=${active ? 'true' : 'false'} aria-disabled=${c.selectable ? undefined : 'true'}
+      class=${cx('mgr-opt', active && 'is-active', !c.selectable && 'is-disabled')}
+      onMouseMove=${onHover} onClick=${onChoose}>
+      <span class="mgr-mono" aria-hidden="true">${c.status === 'pending' ? html`<span class="mgr-spin mgr-spin-sm"></span>` : monogram(managerName(c))}</span>
+      <span class="mgr-opt-main">
+        <span class="mgr-opt-name">${highlight(managerName(c), q)}</span>
+        ${meta.length > 0 && html`<span class="mgr-opt-meta">${meta.map(m => html`<span>${m}</span>`)}</span>`}
+        ${why && html`<span class=${cx('mgr-opt-why', 'tone-' + st.tone)}>${why}</span>`}
+      </span>
+      <span class="mgr-opt-side">
+        ${rec ? html`
+          <span class=${cx('chip', 'tone-' + rec.tone)} title="가장 최근 점검의 권고"><span class="dot"></span>${rec.label}</span>
+          ${c.reviewed_at && html`<span class="mgr-when">${dateOnly(c.reviewed_at)} 점검${c.reviews > 1 ? ` · ${num(c.reviews)}회` : ''}</span>`}`
+        : c.aum_usd ? html`<span class="mgr-aum" title=${aumTitle(c)}>
+            <b>${usd(c.aum_usd)}</b><span>운용자산${c.aum_date ? `, ${month(c.aum_date)} 기준` : ''}</span></span>`
+        : c.value_13f_usd ? html`<span class="mgr-aum" title=${`최근 13F 보고 총액 ${usdExact(c.value_13f_usd)}`}>
+            <b>${usd(c.value_13f_usd)}</b><span>13F 보고액${c.latest_13f_period ? `, ${quarter(c.latest_13f_period)}` : ''}</span></span>` : null}
+      </span>
+    </div>`;
+}
+
+/** 고른 법인을 한 줄로 확인: "SEC EDGAR·IAPD에서 확인 · CIK … · CRD … · 13F N건, 최근 … · 운용자산 …" */
+export function SelectedLine({ c, id }) {
+  if (!c) return null;
+  const warn = c.status === 'stale' || c.status === 'unverified';
+  const facts = [];
+  if (c.cik) facts.push(`CIK ${c.cik}`);
+  if (c.crd) facts.push(`CRD ${c.crd}`);
+  if (c.registration && REGISTRATION[c.registration]) facts.push(REGISTRATION[c.registration]);
+  if (c.filings_13f) facts.push(`13F ${num(c.filings_13f)}건${c.filings_13f_complete === false ? ' 이상' : ''}${c.latest_13f_period ? `, 최근 ${quarter(c.latest_13f_period)}` : ''}`);
+  if (c.aum_usd) facts.push(`운용자산 ${usd(c.aum_usd)}${c.aum_date ? `(${month(c.aum_date)} 기준)` : ''}`);
+  return html`
+    <p class=${cx('mgr-confirm', warn && 'is-warn')} id=${id}>
+      <${Icon} name=${warn ? 'alert' : 'shieldCheck'} size=${15} />
+      <span><b>${warn ? statusLine(c) : c.crd ? 'SEC EDGAR와 IAPD에서 확인한 법인' : 'SEC EDGAR에서 확인한 법인'}</b>${facts.map(f => html`<span class="mgr-confirm-fact">${f}</span>`)}</span>
+    </p>`;
+}
+
+/**
+ * props: id, text(입력칸 글), selected(고른 후보 또는 null), onText(글), onSelect(후보), onResults(응답: 이름만 적고 고르지 않은 경우 검사용),
+ *        onBlur(입력칸을 떠날 때: 검사 문구를 보이게), invalid, describedBy, searchable(false 면 찾지 않고 글만 받는다)
+ */
+export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSelect, onResults, onBlur, invalid, describedBy, searchable = true }) {
+  const [open, setOpen] = useState(false);
+  const [activeKey, setActiveKey] = useState(null);
+  const [res, setRes] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [sugs, setSugs] = useState(recent);
+  const timer = useRef(0), ctrl = useRef(null), polls = useRef(0), listRef = useRef(null), inputRef = useRef(null);
+  const listId = `${id}-list`;
+  const q = text.trim();
+  const isSelectedText = Boolean(selected) && managerName(selected) === text;
+  const mode = !searchable ? 'off' : isSelectedText ? 'selected' : !q ? 'recent' : q.length < QMIN ? 'short' : q.length > QMAX ? 'long' : 'search';
+
+  const loadRecent = useCallback(() => {
+    if (recent) return;
+    api.managerSuggestions().then(b => { recent = Array.isArray(b?.suggestions) ? b.suggestions : []; setSugs(recent); })
+      .catch(() => { recent = []; setSugs(recent); });
+  }, []);
+
+  const run = useCallback(async query => {
+    ctrl.current?.abort();
+    const c = ctrl.current = new AbortController();
+    try {
+      const body = await api.searchManagers(query, { signal: c.signal });
+      if (c.signal.aborted) return;
+      results.set(query.toLowerCase(), body);
+      setRes(body); setError(null); setLoading(false);
+      onResults && onResults(body);
+      if (body.pending && polls.current < POLLS) {
+        polls.current += 1;
+        timer.current = setTimeout(() => run(query), POLL_MS);
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+      setError(typeof e?.status === 'number' && e.message ? e.message : '검색 서버에 연결하지 못했습니다.');
+      setLoading(false);
+    }
+  }, [onResults]);
+
+  // 글이 바뀌면 잠시 기다렸다 찾는다(같은 검색어는 기억해 둔 응답을 바로 쓴다)
+  useEffect(() => {
+    clearTimeout(timer.current);
+    if (mode !== 'search') { ctrl.current?.abort(); setLoading(false); setError(null); return undefined; }
+    const hit = results.get(q.toLowerCase());
+    polls.current = 0;
+    if (hit) { setRes(hit); setError(null); onResults && onResults(hit); }
+    if (hit && !hit.pending) { setLoading(false); return undefined; }
+    setLoading(true);
+    timer.current = setTimeout(() => run(q), hit ? POLL_MS : DEBOUNCE_MS);
+    return () => clearTimeout(timer.current);
+  }, [q, mode]);
+  useEffect(() => () => { clearTimeout(timer.current); ctrl.current?.abort(); }, []);
+
+  const groups = useMemo(() => {
+    if (mode === 'recent') return sugs?.length ? [{ id: 'recent', label: '최근 점검한 운용사', items: sugs }] : [];
+    if (mode !== 'search' || !res || error) return [];
+    const cs = res.candidates || [];
+    return [
+      { id: 'ok', label: '13F를 내는 운용사', items: cs.filter(c => c.selectable) },
+      { id: 'wait', label: '13F 제출 여부 확인 중', items: cs.filter(c => !c.selectable && c.status === 'pending') },
+      { id: 'no', label: '공시로 점검할 수 없는 법인', items: cs.filter(c => !c.selectable && c.status !== 'pending') },
+    ].filter(g => g.items.length);
+  }, [mode, sugs, res, error]);
+  const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
+  const activeIndex = flat.findIndex(c => c.key === activeKey);
+
+  // 목록이 바뀌면 고를 수 있는 첫 후보를 강조한다(Enter 로 바로 고를 수 있게). 이미 강조한 후보가 남아 있으면 그대로 둔다.
+  useEffect(() => {
+    if (activeIndex >= 0) return;
+    const first = flat.find(c => c.selectable) || null;
+    setActiveKey(mode === 'search' && first ? first.key : null);
+  }, [flat]);
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    document.getElementById(optId(id, flat[activeIndex]))?.scrollIntoView({ block: 'nearest' });
+  }, [activeKey, open]);
+
+  const message = (() => {
+    if (mode === 'short') return { icon: 'search', text: '두 글자 이상 입력하면 SEC EDGAR와 IAPD에서 찾습니다.' };
+    if (mode === 'long') return { icon: 'alert', text: `검색어는 ${QMAX}자 이하로 줄여 주십시오.` };
+    if (mode !== 'search') return null;
+    if (error) return { icon: 'alert', tone: 'bad', text: error, sub: '이름을 그대로 적어 두면 점검을 시작할 때 에이전트가 직접 찾습니다.' };
+    if (res?.notice === 'english') return { icon: 'info', text: '영문 이름으로 찾아 주십시오. SEC 공시는 영문 이름만 씁니다.', sub: '예: Akre, Dodge & Cox, Gardner Russo' };
+    if (!res) return null;
+    if (!res.candidates?.length && !res.pending) return { icon: 'search', text: `‘${q}’와 맞는 운용사를 찾지 못했습니다.`, sub: '공식 영문 이름의 앞부분으로 찾아 보십시오. 예: Dodge & Cox → dodge' };
+    return null;
+  })();
+  const showSkeleton = mode === 'search' && loading && !res && !error;
+  const hasList = groups.length > 0;
+  const popup = open && (hasList || message || showSkeleton);
+
+  const live = mode === 'search'
+    ? (loading && !res ? '찾는 중' : error ? error : res ? (res.candidates?.length ? `후보 ${res.candidates.length}곳, 고를 수 있는 운용사 ${res.candidates.filter(c => c.selectable).length}곳` : '맞는 운용사가 없습니다') : '')
+    : mode === 'recent' && open && sugs?.length ? `최근 점검한 운용사 ${sugs.length}곳` : '';
+
+  const choose = c => {
+    if (!c || !c.selectable) return;
+    onSelect(c);
+    setOpen(false);
+  };
+  const move = dir => {
+    if (!flat.length) return;
+    const i = activeIndex < 0 ? (dir > 0 ? 0 : flat.length - 1) : (activeIndex + dir + flat.length) % flat.length;
+    setActiveKey(flat[i].key);
+  };
+  const onKeyDown = e => {
+    if (e.isComposing) return;                              // 한글 조합 중에는 키를 가로채지 않는다
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) { setOpen(true); if (mode === 'recent') loadRecent(); return; }
+      move(e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter') {
+      if (open && hasList && activeIndex >= 0) { e.preventDefault(); choose(flat[activeIndex]); }
+    } else if (e.key === 'Escape') {
+      if (open) { e.preventDefault(); setOpen(false); }
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+  const clear = () => {
+    onText('');
+    setRes(null); setError(null);
+    inputRef.current?.focus();
+    setOpen(true); loadRecent();
+  };
+
+  const lead = isSelectedText ? html`<${Icon} name="check" size=${17} />`
+    : loading && mode === 'search' ? html`<span class="mgr-spin"></span>` : html`<${Icon} name="search" size=${17} />`;
+
+  return html`
+    <div class=${cx('mgr', popup && 'is-open', isSelectedText && 'is-selected', invalid && 'is-invalid')}>
+      <div class="mgr-field">
+        <span class="mgr-lead" aria-hidden="true">${lead}</span>
+        <input ref=${inputRef} id=${id} class="input mgr-input" type="text" role="combobox" aria-autocomplete="list"
+          aria-expanded=${popup && hasList ? 'true' : 'false'} aria-controls=${listId}
+          aria-activedescendant=${popup && activeIndex >= 0 ? optId(id, flat[activeIndex]) : undefined}
+          aria-invalid=${invalid ? 'true' : undefined} aria-describedby=${describedBy}
+          autocomplete="off" autocapitalize="off" spellcheck=${false} maxlength="120"
+          placeholder=${searchable ? '예: Akre, Dodge & Cox, Polen' : '예: Sample Value Partners'} value=${text}
+          onInput=${e => { onText(e.target.value); setOpen(true); if (!e.target.value.trim()) loadRecent(); }}
+          onFocus=${() => {
+            setOpen(true); loadRecent();
+            // 좁은 화면(휴대폰)에서는 입력칸을 위로 올려 키보드가 떠도 후보 목록이 보이게 한다
+            if (window.matchMedia('(max-width: 720px)').matches) setTimeout(() => inputRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+          }} onClick=${() => { if (!open) setOpen(true); }}
+          onBlur=${() => { setOpen(false); onBlur && onBlur(); }} onKeyDown=${onKeyDown} />
+        ${text && html`<button type="button" class="mgr-clear" aria-label="운용사 지우기" title="지우기"
+          onMouseDown=${e => e.preventDefault()} onClick=${clear}><${Icon} name="x" size=${15} /></button>`}
+      </div>
+      ${popup && html`
+        <div class="mgr-pop" onMouseDown=${e => e.preventDefault()}>
+          ${loading && res && html`<div class="mgr-progress" aria-hidden="true"></div>`}
+          ${hasList && html`
+            <div id=${listId} role="listbox" aria-label="운용사 후보" class="mgr-list" ref=${listRef}>
+              ${groups.map(g => html`
+                <div role="group" aria-labelledby=${`${listId}-${g.id}`} key=${g.id}>
+                  <div class="mgr-group" id=${`${listId}-${g.id}`} role="presentation">
+                    <span>${g.label}</span><span class="mgr-group-n num">${num(g.items.length)}</span></div>
+                  ${g.items.map(c => html`<${Option} key=${c.key} c=${c} id=${optId(id, c)} q=${mode === 'search' ? q : ''}
+                      active=${c.key === activeKey} onHover=${() => activeKey !== c.key && setActiveKey(c.key)} onChoose=${() => choose(c)} />`)}
+                </div>`)}
+            </div>`}
+          ${showSkeleton && html`
+            <div class="mgr-skel" aria-hidden="true">
+              ${[0, 1, 2].map(i => html`<div class="mgr-skel-row" key=${i}><span class="skeleton mgr-skel-mono"></span>
+                <span class="mgr-skel-lines"><span class="skeleton" style=${`width:${[62, 48, 55][i]}%;height:13px`}></span>
+                <span class="skeleton" style=${`width:${[40, 52, 34][i]}%;height:11px`}></span></span></div>`)}
+              <p class="mgr-skel-cap">SEC EDGAR와 IAPD에서 찾는 중</p>
+            </div>`}
+          ${message && !hasList && html`
+            <div class=${cx('mgr-msg', message.tone && 'tone-' + message.tone)}>
+              <${Icon} name=${message.icon} size=${16} />
+              <div><p>${message.text}</p>${message.sub && html`<p class="mgr-msg-sub">${message.sub}</p>`}</div>
+            </div>`}
+          <div class="mgr-foot">
+            <span>${mode === 'recent' ? '이 서버에서 점검한 기록' : res && res.sources?.edgar === 'error' ? 'EDGAR 검색에 실패해 IAPD 결과만 보여 줍니다'
+              : res && res.sources?.iapd === 'error' ? 'IAPD 검색에 실패해 EDGAR 결과만 보여 줍니다' : 'SEC EDGAR · IAPD'}</span>
+            <span class="mgr-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택 <kbd>Esc</kbd> 닫기</span>
+          </div>
+        </div>`}
+      <div class="sr-only" aria-live="polite">${live}</div>
+    </div>`;
+}

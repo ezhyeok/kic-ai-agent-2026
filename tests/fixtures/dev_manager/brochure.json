@@ -1,0 +1,48 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 브로셔(Form ADV Part 2A/2B) 글. 실존 운용사와 무관. 형식은 diligent.brochure.from_records 설명 참고.",
+ "firms": {
+  "999001": {
+   "name": "SAMPLE VALUE PARTNERS LLC",
+   "listed": [
+    {
+     "name": "SAMPLE VALUE PARTNERS LLC FORM ADV PART 2A AND 2B",
+     "filed_date": "2026-03-28"
+    }
+   ],
+   "files": [
+    {
+     "filed_date": "2026-03-28",
+     "name": "SAMPLE VALUE PARTNERS LLC FORM ADV PART 2A AND 2B",
+     "brochure_id": 990001,
+     "version": 3,
+     "pages": [
+      "SAMPLE VALUE PARTNERS LLC\n100 Sample Street, Sample City\nForm ADV Part 2A Brochure\nMarch 28, 2026\nThis brochure provides information about the qualifications and business practices of Sample Value Partners LLC.\n",
+      "Item 2 Material Changes\nSince our last annual update dated March 27, 2025, Riley D. Sample, a portfolio manager, left the firm in January 2026. Alex A. Sample continues to lead the investment team. There were no other material changes.\n",
+      "Table of Contents\nItem 2 Material Changes ........................ 2\nItem 4 Advisory Business ........................ 3\nItem 8 Methods of Analysis, Investment Strategies and Risk of Loss ........ 4\n",
+      "Item 4 Advisory Business\nSample Value Partners LLC has provided investment advice since 2009.\nAs of December 31, 2025, we managed approximately $2.6 billion of client assets on a discretionary basis and $50 million on a non-discretionary basis.\n",
+      "Item 8 Methods of Analysis, Investment Strategies and Risk of Loss\nWe invest in a concentrated portfolio of 40 to 60 U.S. companies that we believe can compound intrinsic value over long periods. We rely on fundamental, bottom-up research and hold positions for many years. We do not use leverage or short selling.\nItem 9 Disciplinary Information\nThere are no legal or disciplinary events.\n",
+      "Brochure Supplement\nAlex A. Sample\nMarch 28, 2026\nThis brochure supplement provides information about Alex A. Sample that supplements the Sample Value Partners LLC brochure.\nItem 2 Educational Background and Business Experience\nAlex A. Sample (YOB 1968)\nChief Investment Officer\nAlex joined the firm in 2009 after ten years as an equity analyst.\nItem 3 Disciplinary Information\nNone.\n",
+      "Brochure Supplement\nCasey C. Sample\nMarch 28, 2026\nThis brochure supplement provides information about Casey C. Sample that supplements the Sample Value Partners LLC brochure.\nItem 2 Educational Background and Business Experience\nCasey C. Sample (YOB 1980)\nPortfolio Manager\nCasey joined the firm in 2014 and became a portfolio manager in 2020.\nItem 3 Disciplinary Information\nNone.\n"
+     ]
+    },
+    {
+     "filed_date": "2025-03-27",
+     "name": "SAMPLE VALUE PARTNERS LLC FORM ADV PART 2A AND 2B",
+     "brochure_id": 990001,
+     "version": 2,
+     "pages": [
+      "SAMPLE VALUE PARTNERS LLC\n100 Sample Street, Sample City\nForm ADV Part 2A Brochure\nMarch 27, 2025\nThis brochure provides information about the qualifications and business practices of Sample Value Partners LLC.\n",
+      "Item 2 Material Changes\nThere have been no material changes since our last annual update dated March 26, 2024.\n",
+      "Table of Contents\nItem 2 Material Changes ........................ 2\nItem 4 Advisory Business ........................ 3\nItem 8 Methods of Analysis, Investment Strategies and Risk of Loss ........ 4\n",
+      "Item 4 Advisory Business\nSample Value Partners LLC has provided investment advice since 2009.\nAs of December 31, 2024, we managed approximately $2.4 billion of client assets on a discretionary basis and $45 million on a non-discretionary basis.\n",
+      "Item 8 Methods of Analysis, Investment Strategies and Risk of Loss\nWe invest in a concentrated portfolio of 40 to 60 U.S. companies that we believe can compound intrinsic value over long periods. We rely on fundamental, bottom-up research and hold positions for many years. We do not use leverage or short selling.\nItem 9 Disciplinary Information\nThere are no legal or disciplinary events.\n",
+      "Brochure Supplement\nAlex A. Sample\nMarch 27, 2025\nThis brochure supplement provides information about Alex A. Sample that supplements the Sample Value Partners LLC brochure.\nItem 2 Educational Background and Business Experience\nAlex A. Sample (YOB 1968)\nChief Investment Officer\nAlex joined the firm in 2009 after ten years as an equity analyst.\nItem 3 Disciplinary Information\nNone.\n",
+      "Brochure Supplement\nRiley D. Sample\nMarch 27, 2025\nThis brochure supplement provides information about Riley D. Sample that supplements the Sample Value Partners LLC brochure.\nItem 2 Educational Background and Business Experience\nRiley D. Sample (YOB 1975)\nPortfolio Manager\nRiley joined the firm in 2011 and co-manages the concentrated strategy.\nItem 3 Disciplinary Information\nNone.\n",
+      "Brochure Supplement\nCasey C. Sample\nMarch 27, 2025\nThis brochure supplement provides information about Casey C. Sample that supplements the Sample Value Partners LLC brochure.\nItem 2 Educational Background and Business Experience\nCasey C. Sample (YOB 1980)\nPortfolio Manager\nCasey joined the firm in 2014 and became a portfolio manager in 2020.\nItem 3 Disciplinary Information\nNone.\n"
+     ]
+    }
+   ]
+  }
+ }
+}

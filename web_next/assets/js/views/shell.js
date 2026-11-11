@@ -5,7 +5,7 @@ import { html, cx } from '../lib.js';
 import { Icon, Dot } from '../ui.js';
 import { RECOMMENDATION, RUN_STATUS } from '../labels.js';
 import { plain } from '../rich.js';
-import { dateTime, duration, isNum } from '../format.js';
+import { dateTime, dateOnly, duration, isNum } from '../format.js';
 import { runPath } from '../routes.js';
 
 export const Logo = ({ onDark }) => html`
@@ -19,38 +19,51 @@ export const Logo = ({ onDark }) => html`
 const runTime = r => Date.parse(r.created_at) || 0;
 const isRunning = r => r.status === 'running';
 
-/** 같은 운용사의 점검끼리 묶는다. 묶음 안은 최신 순, 묶음끼리도 최신 점검 순(실행 중인 점검이 있으면 맨 앞). */
+/** 점검의 기준일('YYYY-MM-DD'): 과거 시점으로 다시 본 점검은 그 기준 시점(as_of), 아니면 실행한 날(현지 날짜).
+ *  '최신 점검'은 늦게 실행한 점검이 아니라 기준일이 가장 최근인 점검이다(오늘 만든 2026-05-20 기준 점검이 오늘의 점검을 밀어내지 않게). */
+export const referenceDate = r => (/^\d{4}-\d{2}-\d{2}/.test(String(r?.as_of || '')) ? String(r.as_of).slice(0, 10) : dateOnly(r?.created_at));
+/** 기준일이 최근인 순서. 같으면 나중에 실행한 점검이 먼저. */
+export const byReference = (a, b) => referenceDate(b).localeCompare(referenceDate(a)) || runTime(b) - runTime(a);
+/** 과거 시점으로 다시 본 점검(기준 시점이 실행한 날보다 앞선다) */
+export const isPastDated = r => Boolean(r?.as_of) && referenceDate(r) < dateOnly(r.created_at);
+
+/** 같은 운용사의 점검끼리 묶는다. 묶음 안은 기준일이 최근인 순서, 묶음끼리는 대표 점검의 기준일 순서(실행 중인 점검이 있는 묶음이 맨 앞). */
 export function groupByManager(runs) {
   const key = r => String(r.manager || '').trim().replace(/\s+/g, ' ').toLowerCase() || r.run_id;
-  const order = (a, b) => isRunning(b) - isRunning(a) || runTime(b) - runTime(a);
+  const live = list => list.some(isRunning);
   const map = new Map();
   for (const r of runs || []) {
     const k = key(r);
     if (!map.has(k)) map.set(k, []);
     map.get(k).push(r);
   }
-  return [...map.values()].map(list => list.slice().sort(order)).sort((a, b) => order(a[0], b[0]));
+  return [...map.values()].map(list => list.slice().sort(byReference))
+    .sort((a, b) => live(b) - live(a) || byReference(a[0], b[0]));
 }
 
-/** 점검 한 건. compact 는 묶음 안의 앞선 점검: 운용사 이름 대신 실행 시각을 앞에 둔다. */
+/** 점검 한 건. compact 는 묶음 안의 앞선 점검: 운용사 이름 대신 실행 시각을 앞에 둔다.
+ *  과거 시점으로 다시 본 점검은 실행 시각 대신 기준 시점("2026-05-20 기준")을 적는다. */
 function RunItem({ r, active, compact, class: cls }) {
   const rec = RECOMMENDATION[r.recommendation];
   const st = RUN_STATUS[r.status] || RUN_STATUS.incomplete;
   const running = isRunning(r);
   const when = dateTime(r.created_at);                 // "2026-11-11 02:19"
+  const past = isPastDated(r);
+  const stamp = past ? `${referenceDate(r)} 기준` : when.slice(5);
   const verdict = running ? '실행 중' : rec?.label || st.label;
   // 서버가 한 줄 결론·걸린 시간을 주면 툴팁에 보탠다(예전 서버는 주지 않는다)
-  const tip = [r.manager, r.headline && plain(r.headline), when && `${when} 실행`, !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
+  const tip = [r.manager, r.headline && plain(r.headline), past && `기준 시점 ${referenceDate(r)}(과거 시점 점검)`, when && `${when} 실행`,
+    !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
   const dot = running ? html`<${Dot} tone="info" live />` : html`<${Dot} tone=${rec?.tone || st.tone} />`;
   return html`
     <a class=${cx('run-item', compact && 'is-compact', active && 'is-active', cls)} href=${runPath(r.run_id)} title=${tip || undefined} aria-current=${active ? 'page' : undefined}>
       ${compact ? html`
-        <span class="run-item-top">${dot}<span class="run-item-when num">${when.slice(5) || '시각 미상'}</span><span class="run-item-verdict">${verdict}</span></span>` : html`
+        <span class="run-item-top">${dot}<span class="run-item-when num">${stamp || '시각 미상'}</span><span class="run-item-verdict">${verdict}</span></span>` : html`
         <span class="run-item-top">${dot}<span class="run-item-name">${r.manager || '이름 없는 점검'}</span></span>
         <span class="run-item-meta">
           <span>${verdict}</span>
           <span aria-hidden="true">·</span><span>${r.synthetic ? '가상' : 'SEC'}</span>
-          ${when && html`<span aria-hidden="true">·</span><span class="num">${when.slice(5)}</span>`}
+          ${stamp && html`<span aria-hidden="true">·</span><span class="num">${stamp}</span>`}
         </span>`}
     </a>`;
 }
@@ -63,7 +76,7 @@ function RunGroup({ runs, currentRunId }) {
     <div class=${cx('run-group', activeOlder && 'has-active-older')}>
       <${RunItem} r=${latest} active=${latest.run_id === currentRunId} class="run-latest" />
       ${older.length > 0 && html`
-        <details class="run-older" open=${activeOlder ? true : undefined}>
+        <details class="run-older" open=${activeOlder || older.some(isRunning) ? true : undefined}>
           <summary><${Icon} name="chevronRight" size=${12} />이전 점검 ${older.length}건</summary>
           <div class="run-older-list">${older.map(r => html`<${RunItem} r=${r} active=${r.run_id === currentRunId} compact key=${r.run_id} />`)}</div>
         </details>`}
@@ -83,8 +96,10 @@ export function Shell({ ctx, currentRunId, children }) {
         <a class="btn btn-primary sidebar-new" href="#/new"><${Icon} name="plus" />새 점검 시작</a>
         <nav class="sidebar-nav">
           <a class=${cx('nav-item', ctx.route.name === 'home' && 'is-active')} href="#/"><${Icon} name="home" />소개</a>
+          <a class=${cx('nav-item', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio" aria-current=${ctx.route.name === 'portfolio' ? 'page' : undefined}><${Icon} name="building" />운용사 현황</a>
         </nav>
         <div class="sidebar-scroll">
+          <a class=${cx('pf-mobile-entry', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio"><${Icon} name="building" size=${15} />운용사 현황</a>
           <div class="sidebar-label">점검 기록</div>
           ${runs == null && html`<div class="sidebar-empty">불러오는 중입니다.</div>`}
           ${runs && !runs.length && html`<div class="sidebar-empty">아직 점검 기록이 없습니다.</div>`}

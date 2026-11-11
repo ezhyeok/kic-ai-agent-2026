@@ -1,0 +1,1635 @@
+"""점검 결과 내보내기: 저장된 실행 문서(runs/<id>.json) → 점검 메모(Word .docx), 표(Excel .xlsx).
+
+담당자가 바로 돌려 보고 고쳐 쓸 수 있는 문서를 만든다. 두 파일은 같은 '보기'(build_view)에서 그리므로 내용이 같다.
+- 사람이 읽는 말은 diligent/labels.py(화면 labels.js·rich.js plain() 의 이식본) 한 곳에서 가져온다. 코드값·내부 필드
+  이름은 내보내지 않고, 예전 실행의 에이전트 글은 화면과 같은 규칙(plain)으로 고친다.
+- 지표 이름·값·기준 표기는 실행 결과에 적힌 것(metric_label, value_text, criterion_text)을 먼저 쓰고, 그것이 없던 예전
+  실행은 서버 정의(analytics.METRIC_SPECS, check_wording)로 같은 표기를 만든다.
+- 필드가 없는 예전 실행, 끝나지 않은 실행(브리프 없음)도 깨지지 않는다.
+
+글꼴: 문서 전체를 한 가족 '맑은 고딕'으로 쓴다. 받는 사람(기관 담당자)의 Windows·Office 에 기본으로 들어 있어 따로 설치하거나
+문서에 넣지 않아도 같은 모양으로 열린다(글꼴을 문서에 넣으면 파일이 커지고, 맑은 고딕은 라이선스상 넣어 배포할 수 없다).
+Word 글꼴 표에는 영문 이름(Malgun Gothic)을 함께 적어 영문판 Office 에서도 찾게 했다. 맑은 고딕이 없는 환경(리눅스 서버의
+LibreOffice 변환 등)에서는 화면 글꼴인 Pretendard(SIL OFL)로 바꿔 그리도록 글꼴 설정(fontconfig 별칭)을 두는 것을 권한다.
+"""
+
+from __future__ import annotations
+
+import io
+import math
+import re
+from datetime import date, datetime, timezone
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
+
+from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_TAB_ALIGNMENT
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+from lxml import etree
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+from . import labels as L
+from .analytics import METRIC_SPECS, check_wording
+
+KST = ZoneInfo("Asia/Seoul")
+DASH = "—"
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples"  # 시연용 가상 선정 논리(실제 선정 사유 아님)
+
+MEDIA_TYPES = {
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+}
+FILE_PREFIX = {"docx": ("점검메모", "memo"), "xlsx": ("점검표", "table")}
+
+# 보유내역으로 추정하는 지표(분기 중 매매가 빠진다는 한계를 적을 때 쓴다)
+_HOLDINGS_METRICS = {"turnover_ttm", "annualized_turnover", "quarterly_turnover", "net_flow_ratio", "held_4q_share",
+                     "held_8q_share", "holding_age_quarters"}
+
+
+# ---------------------------------------------------------------- 작은 도우미
+def _list(v) -> list:
+    return v if isinstance(v, list) else []
+
+
+def _dict(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def _isnum(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _by(items, key: str) -> dict:
+    return {x[key]: x for x in _list(items) if isinstance(x, dict) and x.get(key) is not None}
+
+
+def _local(iso) -> datetime | None:
+    """ISO 시각 → 한국 시각(시간대 없는 값은 UTC 로 본다)."""
+    if not iso:
+        return None
+    try:
+        d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return d.astimezone(KST)
+
+
+def _hm(d: datetime | None) -> str:
+    return d.strftime("%Y-%m-%d %H:%M") if d else ""
+
+
+def _day(iso) -> date | None:
+    try:
+        return date.fromisoformat(str(iso)[:10]) if iso else None
+    except ValueError:
+        return None
+
+
+def _norm(s) -> str:
+    return re.sub(r"\s+", "", str(s or ""))
+
+
+@lru_cache(maxsize=1)
+def _sample_theses() -> frozenset:
+    if not EXAMPLES.is_dir():
+        return frozenset()
+    return frozenset(_norm(p.read_text(encoding="utf-8")) for p in EXAMPLES.glob("*.txt")
+                     if not p.name.lower().startswith("readme"))
+
+
+def _josa_tail() -> str:
+    return r"(?:(으로|이라|이다|을|를|이|가|은|는|와|과|로|라|다)(?=[\s,.)!?·:;'\"」]|$))?"
+
+
+_REF_GROUP = re.compile(r"\s*\(\s*([EA]\d{1,3}(?:\s*[,·]\s*[EA]\d{1,3})*)\s*\)", re.A)
+_BARE_A = re.compile(r"(?<![A-Za-z0-9])(A\d{1,3})(?![A-Za-z0-9])" + _josa_tail(), re.A)
+_ALL_REFS = re.compile(r"\s*\((?:[ESA]\d{1,3})(?:\s*,\s*[ESA]\d{1,3})*\)", re.A)
+_SIGNAL_PREFIX = re.compile(r"^\s*S\d+(?:\s*,\s*S\d+)*\s*:\s*", re.A)
+
+
+def _clean(text) -> str:
+    """에이전트·코드가 쓴 글을 문서용으로: 화면과 같은 plain() 규칙 + 문서에 남으면 안 되는 원자료 표기를 뺀다."""
+    s = L.plain(text)
+    s = re.sub(r"\s*\(\s*(?:null|undefined|NaN)\s*\)", "", s, flags=re.A)
+    s = re.sub(r"\b(?:null|undefined|NaN)\b", "값 없음", s, flags=re.A)
+    s = re.sub(r"`([^`]+)`", r"\1", s)
+    return s.strip()
+
+
+class _Refs:
+    """문장 속 가정 번호(A3)를 가정 이름으로 바꾼다(화면 rich.js inline() 과 같은 규칙).
+    '회전율 20% 이하(A3)'처럼 이름 바로 뒤에 붙은 번호는 겹치므로 빼고, 홀로 나온 번호는 ‘가정 이름’으로 쓴다.
+    근거 번호(E7)와 신호 번호(S2)는 문서의 근거 목록·신호 번호와 짝지어 읽도록 그대로 둔다."""
+
+    def __init__(self, labels: dict[str, str]):
+        self.labels = labels
+
+    def _name(self, aid: str) -> str:
+        return self.labels.get(aid, "")
+
+    def prose(self, text) -> str:
+        s = _clean(text)
+        if not s:
+            return ""
+        out, last = [], 0
+        for m in _REF_GROUP.finditer(s):
+            ids = re.split(r"\s*[,·]\s*", m.group(1))
+            before = s[last:m.start()]
+            out.append(before)
+            if all(i.startswith("E") for i in ids):
+                out.append(m.group(0))
+            else:
+                name = self._name(ids[0]).rstrip("…") if len(ids) == 1 else ""
+                if not (name and before.rstrip().endswith(name)):
+                    out.append(m.group(0))
+            last = m.end()
+        out.append(s[last:])
+        s = "".join(out)
+
+        def bare(m: re.Match) -> str:
+            label = self._name(m.group(1))
+            if not label:
+                return m.group(0)
+            return f"‘{label}’{L.josa(label, m.group(2))}"
+
+        return _BARE_A.sub(bare, s)
+
+    def sending(self, text) -> str:
+        """운용사에 보내는 글(추가 질의): 내부 번호를 모두 빼거나 이름으로 바꾼다(화면 questions.js forSending)."""
+        s = _ALL_REFS.sub("", _clean(text))
+        s = _SIGNAL_PREFIX.sub("", s)
+        s = _BARE_A.sub(lambda m: (f"‘{self._name(m.group(1))}’{L.josa(self._name(m.group(1)), m.group(2))}"
+                                   if self._name(m.group(1)) else m.group(0)), s)
+        return re.sub(r"[ \t]+", " ", s).strip()
+
+
+def _split_lead(summary: str) -> tuple[str, str]:
+    """한 줄 결론이 없는 예전 실행: 요약의 첫 문장을 결론 자리에 올린다(화면 run.js splitLead)."""
+    text = (summary or "").strip()
+    m = re.match(r"^(.{12,96}?[가-힣)\]'\"’”][.!?])\s+(?=\S)", text, re.S)
+    if m and "\n" not in m.group(1):
+        return m.group(1), text[m.end():]
+    return "", text
+
+
+# ---------------------------------------------------------------- 근거 자료
+_LEGACY_TITLE_TYPES = (("분해한 가정", "assumptions"), ("확정한 가정", "assumptions"), ("분기 목록", "quarter_list"),
+                       ("가정 수치 점검", "checks"), ("분기 추이", "trend"), ("종목 상세", "position"), ("분기 비교", "compare"))
+
+
+def evidence_type(e: dict) -> str:
+    """근거 종류. 서버가 type 을 준 실행은 그대로(화면이 아직 모르는 새 종류는 일반 근거로), 예전 실행은 출처 구분·데이터
+    모양·제목으로 추정한다."""
+    if e.get("type"):
+        return e["type"] if e["type"] in L.EVIDENCE_TYPES else "other"
+    by_kind = {"search": "manager_search", "adviser": "adviser", "filing": "filing"}.get(e.get("kind"))
+    if by_kind:
+        return by_kind
+    d = _dict(e.get("data"))
+    rows = d.get("rows")
+    if isinstance(d.get("assumptions"), list):
+        return "assumptions"
+    if d.get("edgar_entities") or d.get("iapd_firms"):
+        return "manager_search"
+    if isinstance(d.get("quarters"), list):
+        return "quarter_list"
+    if isinstance(d.get("checks"), list):
+        return "checks"
+    if isinstance(rows, list) and rows and isinstance(rows[0], dict) and "net_flow_ratio" in rows[0]:
+        return "trend"
+    if "price_effect_usd" in d and "period_old" in d and "cusip" not in d:
+        return "compare"
+    if "cusip" in d and "weight_new" in d:
+        return "position"
+    title = e.get("title") or ""
+    return next((t for needle, t in _LEGACY_TITLE_TYPES if needle in title), "other")
+
+
+def _periods(e: dict, by_id: dict) -> tuple[str, str] | None:
+    d = _dict(e.get("data"))
+    if d.get("period_old") and d.get("period_new"):
+        return d["period_old"], d["period_new"]
+    for eid in _list(e.get("derived_from")):
+        p = _dict(_dict(by_id.get(eid)).get("data"))
+        if p.get("period_old") and p.get("period_new") and "price_effect_usd" in p:
+            return p["period_old"], p["period_new"]
+    found = re.findall(r"\d{4}-\d{2}-\d{2}", e.get("title") or "")
+    return (found[0], found[1]) if len(found) >= 2 else None
+
+
+def evidence_title(e: dict, kind: str, by_id: dict, manager: str) -> str:
+    """사람이 읽는 근거 제목(화면 evidence.js evidenceTitle 과 같은 규칙에 제출일 등을 덧붙임)."""
+    d = _dict(e.get("data"))
+    raw = _clean(e.get("title"))
+    rng = _periods(e, by_id)
+    rng_text = L.quarter_range(*rng) if rng else ""
+    if kind == "assumptions":
+        n = len(_list(d.get("assumptions")))
+        base = raw if raw and "가정" in raw else "선정 논리에서 나눈 가정"
+        return f"{base} {n}개" if n else base
+    if kind == "manager_search":
+        m = re.search(r":\s*(.+)$", e.get("title") or "")
+        name = (m.group(1) if m else manager) or ""
+        return f"‘{name.strip()}’ 운용사 검색 결과" if name.strip() else "운용사 검색 결과"
+    if kind == "quarter_list":
+        return "13F 제출 이력"
+    if kind == "filing":
+        base = f"{L.quarter(d['period'])} 13F 보유내역" if d.get("period") else (raw or "13F 보유내역")
+        return f"{base} ({d['filing_date']} 제출)" if d.get("filing_date") else base
+    if kind == "compare":
+        return f"{rng_text} 분기 비교" if rng_text else "분기 비교"
+    if kind == "checks":
+        return f"가정 수치 점검 · {rng_text}" if rng_text else "가정 수치 점검"
+    if kind == "position":
+        name = L.issuer_name(d.get("issuer")) or "종목"
+        return f"{name} 종목 상세 · {rng_text}" if rng_text else f"{name} 종목 상세"
+    if kind == "trend":
+        rows = [r for r in _list(d.get("rows")) if isinstance(r, dict)]
+        if rows and rows[0].get("period") and rows[-1].get("period"):
+            return f"최근 {len(rows)}개 분기 추이({L.quarter(rows[0]['period'])}~{L.quarter(rows[-1]['period'])})"
+        return raw or "분기 추이"
+    if kind == "adviser":
+        name = L.issuer_name(d.get("name"))
+        return f"{name} 투자자문사 등록 정보(IAPD)" if name else "투자자문사 등록 정보(IAPD)"
+    if kind == "adv":
+        name = L.issuer_name(d.get("name"))
+        base = f"{name} Form ADV 등록 사항" if name else "Form ADV 등록 사항"
+        return f"{base} ({d['adv_filing_date']} 제출분)" if d.get("adv_filing_date") else base
+    return raw or "근거 자료"
+
+
+def _evidence_rows(r: dict, manager: str) -> list[dict]:
+    items = [e for e in _list(r.get("evidence")) if isinstance(e, dict) and e.get("id")]
+    by_id = {e["id"]: e for e in items}
+    out = []
+    for e in items:
+        kind = evidence_type(e)
+        url = str(e.get("url") or "")
+        derived = [x for x in _list(e.get("derived_from")) if isinstance(x, str)]
+        if url.startswith("fixture://"):
+            source, link = "개발용 가상 데이터", None
+        elif url.startswith(("http://", "https://")):
+            source, link = L.EVIDENCE_TYPES[kind]["source"] or "공개 공시", url
+        elif derived:
+            source, link = "코드 계산", None
+        elif kind == "assumptions" and "확정" in (e.get("title") or ""):
+            source, link = "담당자 확정", None
+        else:
+            source, link = L.EVIDENCE_TYPES[kind]["source"] or "코드 계산", None
+        fetched = _local(e.get("fetched_at"))
+        out.append({"id": e["id"], "kind": L.EVIDENCE_TYPES[kind]["label"], "type": kind,
+                    "title": evidence_title(e, kind, by_id, manager), "source": source, "url": link,
+                    "fetched": fetched, "fetched_text": _hm(fetched), "derived_from": derived})
+    return out
+
+
+# ---------------------------------------------------------------- 가정·신호·질의
+def _assumption_label(a: dict) -> str:
+    """가정의 짧은 이름: 서버가 label 을 주면 그대로, 없으면 지표 이름이나 문장 앞부분(화면 model.js 와 같다)."""
+    if a.get("label"):
+        return _clean(a["label"])
+    m = L.METRICS.get(a.get("metric"))
+    if a.get("metric") and a.get("metric") != "qualitative" and m:
+        return m.get("short") or m["label"]
+    s = re.sub(r"[.。]\s*$", "", _clean(a.get("statement")))
+    return s[:15] + "…" if len(s) > 16 else s
+
+
+def _metric_label(metric, check: dict) -> str:
+    """지표 이름: 화면과 같은 이름(labels.METRICS)을 먼저, 없으면 실행 결과·서버 정의의 이름."""
+    m = L.METRICS.get(metric)
+    if m and metric != "qualitative":
+        return m["label"]
+    if check.get("metric_label"):
+        return _clean(check["metric_label"])
+    return _dict(METRIC_SPECS.get(metric)).get("label") or "측정 지표"
+
+
+def _metric_definition(metric, check: dict) -> str:
+    """지표 정의: 화면이 담당자에게 보여 주는 설명(help)을 먼저 쓴다. 없으면 서버 정의에서 에이전트용 안내(입력 양식)와
+    0~1 소수 표기를 뺀 문장."""
+    help_text = _dict(L.METRICS.get(metric)).get("help")
+    if help_text:
+        return help_text
+    raw = str(check.get("metric_definition") or _dict(METRIC_SPECS.get(metric)).get("definition") or "")
+    sentences = [x for x in re.split(r"(?<=[.다])\s+", raw.replace("(0~1)", "")) if x.strip()]
+    keep = [x for x in sentences if not re.search(r"\b(?:operator|threshold|metric)\b", x, re.A)]
+    return _clean(" ".join(keep))
+
+
+def _excel_format(metric, precise: bool) -> str | None:
+    """측정값·기준값 셀의 표시 형식(값은 숫자 그대로 두고, 보이는 모양만 화면 표기와 같게)."""
+    m = L.METRICS.get(metric) or {}
+    unit = m.get("unit")
+    digits = "0.00" if precise else "0.0"
+    if unit == "pct":
+        return f"{digits}%"
+    if unit == "pct_signed":
+        return f"+{digits}%;−{digits}%;{digits}%"
+    if unit == "pp":
+        return f'+{digits}%"p";−{digits}%"p";{digits}%"p"'
+    if unit == "count":
+        return f'#,##0"{m.get("suffix") or "개"}"'
+    if unit == "days":
+        return '#,##0"일"'
+    if unit == "quarters":
+        return '0.0"분기"'
+    if unit == "days_late":
+        return '"기한 대비 "0"일 지연";"기한 "0"일 전 제출";"기한 당일 제출"'
+    if unit == "bool":
+        return '"해당 있음";"해당 있음";"해당 없음"'
+    if unit == "yes":
+        return '"등록됨";"등록됨";"미등록"'
+    return None
+
+
+_EXPECTED = {"PASS": "HOLDS", "FAIL": "BROKEN", "NOT_MEASURABLE": "UNVERIFIABLE"}
+
+
+def _insight(measurable: bool, check_status, final_status) -> str:
+    """수치 점검과 최종 판정이 다를 때 그 차이를 짚는 한 줄(화면 assumptions.js insight 와 같다)."""
+    c = check_status if measurable else "NOT_MEASURABLE"
+    label = L.label_of(L.ASSUMPTION_STATUS, final_status)
+    if not c or not label or c not in _EXPECTED or _EXPECTED[c] == final_status:
+        return ""
+    if c == "PASS":
+        return ("수치는 기준을 충족했지만, 공시만으로는 확인할 수 없다고 판정했습니다." if final_status == "UNVERIFIABLE"
+                else f"수치는 기준을 충족했지만 최종 판정은 '{label}'입니다.")
+    if c == "FAIL":
+        if final_status == "WEAKENED":
+            return "수치는 기준을 벗어났지만 최종 판정은 '훼손'이 아니라 '약화'입니다."
+        if final_status == "UNVERIFIABLE":
+            return "수치는 기준을 벗어났지만, 공시만으로는 결론을 내릴 수 없다고 판정했습니다."
+        return f"수치는 기준을 벗어났지만 최종 판정은 '{label}'입니다."
+    return f"공시 수치로는 잴 수 없지만, 조사에서 찾은 근거로 '{label}'{L.josa(label, '으로')} 판정했습니다."
+
+
+def _measure(a: dict, c: dict, value) -> tuple[str, str, bool]:
+    """(측정값, 기준, 한 자리 더 보였는지). 화면과 같은 표기(labels.measure_texts)를 쓰고, 화면이 모르는 지표는
+    실행 결과에 적힌 표기, 그것도 없으면 서버 정의(check_wording)로 만든다."""
+    metric, op, lo, hi = a.get("metric"), a.get("operator"), a.get("threshold"), a.get("threshold_high")
+    if metric in L.METRICS:
+        t = L.measure_texts({"metric": metric, "operator": op, "threshold": lo, "threshold_high": hi}, value)
+        return (t["value"] if value is not None else DASH), (t["criterion"] or ""), t["precise"]
+    if c.get("value_text") is not None:
+        return _clean(c["value_text"]) or DASH, _clean(c.get("criterion_text") or ""), False
+    if metric in METRIC_SPECS:
+        v, crit = check_wording(metric, op, value, lo, hi)
+        return (v if value is not None else DASH), crit, False
+    return (f"{value:,.4g}" if value is not None else DASH), "", False
+
+
+def _assumptions(r: dict, finals: dict, refs: _Refs) -> list[dict]:
+    checks = _by(r.get("checks"), "assumption_id")
+    out = []
+    for a in _list(r.get("assumptions")):
+        if not isinstance(a, dict) or not a.get("id"):
+            continue
+        aid, metric, op = a["id"], a.get("metric"), a.get("operator")
+        c, f = _dict(checks.get(aid)), _dict(finals.get(aid))
+        measurable = metric != "qualitative" and op not in (None, "none")
+        value = c.get("value") if _isnum(c.get("value")) and c.get("status") != "NOT_MEASURABLE" else None
+        if measurable:
+            value_text, criterion, precise = _measure(a, c, value)
+        else:
+            value_text, criterion, precise = DASH, "운용사 답변으로 확인", False
+        check_status = c.get("status") if c else None
+        final_status = f.get("status")
+        label, statement = _assumption_label(a), refs.prose(a.get("statement"))
+        # 예전 실행은 짧은 이름이 없어 문장 앞부분을 잘라 쓴다. 그럴 때는 문장 자체를 제목으로 쓴다(화면과 같다).
+        title = statement if label.endswith("…") and statement.startswith(label[:-1]) else label
+        out.append({
+            "id": aid, "label": label, "title": title, "statement": statement,
+            "metric": metric, "metric_label": _metric_label(metric, c) if measurable else "운용사 확인 항목",
+            "definition": _metric_definition(metric, c) if measurable else "",
+            "measurable": measurable, "criterion": criterion or DASH, "value_text": value_text, "value": value,
+            "threshold": a.get("threshold") if _isnum(a.get("threshold")) and measurable else None,
+            "threshold_high": a.get("threshold_high") if _isnum(a.get("threshold_high")) and measurable else None,
+            "number_format": _excel_format(metric, precise) if measurable else None,
+            "check": L.label_of(L.CHECK_STATUS, check_status if measurable else "NOT_MEASURABLE") or (DASH if not c else ""),
+            "check_tone": L.label_of(L.CHECK_STATUS, check_status if measurable else "NOT_MEASURABLE", "tone", "neutral"),
+            "status_code": final_status, "status": L.label_of(L.ASSUMPTION_STATUS, final_status),
+            "tone": L.label_of(L.ASSUMPTION_STATUS, final_status, "tone", "neutral"),
+            "summary": refs.prose(f.get("summary")), "evidence_ids": [x for x in _list(f.get("evidence_ids")) if isinstance(x, str)],
+            "importance": a.get("importance") if _isnum(a.get("importance")) else None,
+            "insight": _insight(measurable, check_status, final_status) if f else "",
+        })
+    return out
+
+
+def _periods_text(periods) -> str:
+    """분기 목록 → '2026년 1·2분기' (해가 다르면 '2025년 4분기, 2026년 1분기'). 화면 model.js periodsText."""
+    by_year: dict[str, list[int]] = {}
+    for p in sorted(str(x) for x in _list(periods) if re.match(r"^\d{4}-\d{2}-\d{2}", str(x))):
+        q = (int(p[5:7]) + 2) // 3
+        if q not in by_year.setdefault(p[:4], []):
+            by_year[p[:4]].append(q)
+    return ", ".join(f"{y}년 {'·'.join(map(str, qs))}분기" for y, qs in by_year.items())
+
+
+def signal_title(raw: dict | None, labels: dict[str, str]) -> str:
+    """버린 신호처럼 브리프 제목이 없는 신호의 이름(화면 model.js signalTitle 과 같은 규칙)."""
+    if not raw:
+        return "후보 신호"
+    f, code = _dict(raw.get("facts")), raw.get("code")
+    kind = L.SIGNAL_CODES.get(code)
+    tail = re.sub(r"\s*\(.*$", "", ":".join(str(raw.get("title") or "").split(":")[1:])).strip()
+    issuer = L.issuer_name(f.get("issuer") or (tail if re.fullmatch(r"[A-Z0-9][A-Z0-9 &.,'/-]+", tail) else ""))
+    if code == "ASSUMPTION_CHECK_FAIL":
+        m = L.METRICS.get(f.get("metric")) or {}
+        name = labels.get(f.get("assumption_id")) or f.get("assumption_label") or m.get("short") or m.get("label") or "수치 기준"
+        return f"{kind}: {_clean(name)}"
+    if code == "MANDATE_BREACH":
+        return f"{_dict(L.MANDATE_RULES.get(f.get('rule'))).get('label') or '가이드라인 조항'} · 운용사 전체 기준"
+    if code == "POSITION_COUNT_SHIFT":
+        return f"{kind}: {L.num(f['n_old'])}개 → {L.num(f['n_new'])}개" if _isnum(f.get("n_old")) and _isnum(f.get("n_new")) else kind
+    if code in ("AMENDED_FILING", "LATE_FILING", "AMENDMENT_APPLIED"):
+        return f"{L.quarter(f['period'])} {kind}" if f.get("period") else kind
+    if code in ("CONFIDENTIAL_OMITTED", "TOTALS_MISMATCH", "COMBINATION_REPORT", "OTHER_MANAGERS_INCLUDED"):
+        text = _periods_text(f.get("periods"))
+        return f"{kind}: {text}" if text else kind
+    if code == "AGENT_PROPOSED":  # 에이전트가 직접 등록한 신호: 코드가 숫자를 근거와 대조한 제목을 그대로 쓴다
+        return _clean(raw.get("title")) or kind
+    if kind:
+        return f"{kind}: {issuer}" if issuer else kind
+    return "후보 신호"
+
+
+def _signal_kind(raw: dict | None) -> str:
+    return L.SIGNAL_CODES.get(_dict(raw).get("code")) or ""
+
+
+def _review(doc: dict, sid: str) -> dict:
+    rv = _dict(_dict(doc.get("review")).get(sid))
+    decision = {"approve": "승인", "reject": "기각"}.get(rv.get("decision"), "")
+    return {"decision": decision, "memo": str(rv.get("memo") or "").strip(), "at": _hm(_local(rv.get("at")))}
+
+
+def _signals(doc: dict, r: dict, brief: dict, refs: _Refs, asm: dict) -> tuple[list[dict], list[dict]]:
+    raw = _by(r.get("signals"), "id")
+    judgments = _by(_dict(r.get("assessment")).get("judgments"), "signal_id")
+    verdicts = _by(_dict(r.get("verdicts")).get("verdicts"), "signal_id")
+    top = []
+    for rank, t in enumerate([x for x in _list(brief.get("top_signals")) if isinstance(x, dict) and x.get("signal_id")], 1):
+        sid = t["signal_id"]
+        jd, vd = _dict(judgments.get(sid)), _dict(verdicts.get(sid))
+        code = t.get("redteam") if t.get("redteam") in L.REDTEAM else vd.get("verdict")
+        outcome = L.REDTEAM.get(code) or {}
+        word = L.magnitude_word(jd.get("magnitude"))
+        impact = ""
+        if word:
+            impact = (f"영향 크기 '{word}' → 더 낮게" if code == "DOWNGRADE"
+                      else f"영향 크기 '{word}' 그대로" if code == "UPHOLD" else f"영향 크기 '{word}'")
+        ids = [a for a in _list(t.get("assumption_ids")) if isinstance(a, str)]
+        top.append({
+            "rank": rank, "id": sid, "headline": refs.prose(t.get("headline")) or signal_title(raw.get(sid), asm),
+            "kind": _signal_kind(raw.get(sid)),
+            "direction": L.label_of(L.DIRECTION, t.get("direction")),
+            "direction_tone": L.label_of(L.DIRECTION, t.get("direction"), "tone", "neutral"),
+            "assumptions": [asm[a] for a in ids if a in asm],
+            "why": refs.prose(t.get("why_it_matters")),
+            "redteam": outcome.get("label", ""), "redteam_tone": outcome.get("tone", "neutral"), "impact": impact,
+            "redteam_note": refs.prose(t.get("redteam_note") or vd.get("argument")),
+            "checks": [L.REDTEAM_CHECKS[c] for c in _list(vd.get("checks_performed")) if c in L.REDTEAM_CHECKS],
+            "flags": [L.label_of(L.REASONING_FLAGS, x) for x in _list(vd.get("reasoning_flags")) if x in L.REASONING_FLAGS],
+            "magnitude": word, "confidence": L.confidence_word(jd.get("confidence")),
+            "review_question": refs.prose(t.get("review_question")),
+            "review_evidence_id": t.get("review_evidence_id") if isinstance(t.get("review_evidence_id"), str) else "",
+            "evidence_ids": [x for x in _list(t.get("evidence_ids")) if isinstance(x, str)],
+            "review": _review(doc, sid),
+        })
+    discarded = []
+    for d in [x for x in _list(brief.get("discarded")) if isinstance(x, dict) and x.get("signal_id")]:
+        sid = d["signal_id"]
+        jd, vd = _dict(judgments.get(sid)), _dict(verdicts.get(sid))
+        discarded.append({
+            "id": sid, "title": signal_title(raw.get(sid), asm), "kind": _signal_kind(raw.get(sid)),
+            "judgment": L.label_of(L.DIRECTION, jd.get("label")),
+            "redteam": L.discard_verdict(vd.get("verdict"))["label"],
+            "reason": refs.prose(d.get("reason")),
+        })
+    return top, discarded
+
+
+def _questions(brief: dict, assumptions: list[dict], refs: _Refs) -> list[dict]:
+    """추가 질의(화면 questions.js orderQuestions 와 같은 순서): 필수 → 권장, 같은 우선순위 안에서는 가정 상태가 나쁜 것부터,
+    그다음은 에이전트가 낸 순서. 마무리 질문은 언제나 맨 끝."""
+    by_id = {a["id"]: a for a in assumptions}
+    status_rank = {k: i for i, k in enumerate(L.ASSUMPTION_STATUS_ORDER)}
+    pri_rank = {k: i for i, k in enumerate(L.DDQ_PRIORITY_ORDER)}
+    items = [(i, q) for i, q in enumerate(_list(brief.get("ddq_questions"))) if isinstance(q, dict) and q.get("question")]
+
+    def key(x):
+        i, q = x
+        pri = 99 if q.get("catch_all") is True else pri_rank.get(q.get("priority"), len(pri_rank))
+        st = status_rank.get(_dict(by_id.get(q.get("assumption_id"))).get("status_code"), len(status_rank))
+        return pri, st, i
+
+    out = []
+    for n, (_, q) in enumerate(sorted(items, key=key), 1):
+        a = by_id.get(q.get("assumption_id")) or {}
+        catch_all = q.get("catch_all") is True
+        sid = q.get("signal_id") if isinstance(q.get("signal_id"), str) and re.fullmatch(r"S\d+", q.get("signal_id")) else ""
+        out.append({"n": n, "priority": "마무리 질문" if catch_all else L.label_of(L.DDQ_PRIORITY, q.get("priority")),
+                    "must": q.get("priority") == "must" and not catch_all,
+                    "question": refs.sending(q.get("question")), "reason": refs.prose(q.get("reason")),
+                    "assumption": a.get("label", ""), "assumption_status": a.get("status", ""),
+                    "assumption_tone": a.get("tone", "neutral"), "signal": sid, "catch_all": catch_all})
+    return out
+
+
+def _mandate(mandate: dict) -> list[str]:
+    """위탁 가이드라인을 말로(화면 format.js mandateItems)."""
+    out = []
+    for key, rule in L.MANDATE_RULES.items():
+        v = _dict(mandate).get(key)
+        name = rule.get("short") or rule["label"]
+        if rule["kind"] == "allow":
+            if isinstance(v, bool):
+                out.append(f"{name} {'허용' if v else '금지'}")
+        elif _isnum(v):
+            if rule["kind"] == "pct":
+                x = v * 100
+                out.append(f"{name} {x:.0f}%" if abs(x - round(x)) < 1e-6 else f"{name} {x:.1f}%")
+            else:
+                out.append(f"{name} {v:,.0f}개")
+    return out
+
+
+def _next_steps(brief: dict) -> list[str]:
+    raw = brief.get("next_steps") or _dict(brief.get("overall")).get("next_steps") or []
+    steps = []
+    for s in raw if isinstance(raw, list) else [raw]:
+        text = s if isinstance(s, str) else next((s.get(k) for k in ("text", "step", "action", "description")
+                                                  if isinstance(s, dict) and isinstance(s.get(k), str)), "")
+        if text and text.strip():
+            steps.append(text)
+    return steps
+
+
+# ---------------------------------------------------------------- 보기(두 파일이 함께 쓰는 정리된 내용)
+def build_view(doc: dict) -> dict:
+    """실행 문서 → 문서에 그릴 내용. 모든 글은 사람이 읽는 말로 정리돼 있고, 숫자는 숫자 그대로 함께 둔다."""
+    r = _dict(_dict(doc).get("result"))
+    inp, focus = _dict(r.get("input")), _dict(r.get("focus"))
+    brief = _dict(r.get("brief"))
+    overall = _dict(brief.get("overall"))
+    source = _dict(r.get("source"))
+    synthetic = bool(source.get("synthetic") or inp.get("synthetic"))
+    manager = str(inp.get("manager") or "").strip()
+    thesis = str(inp.get("thesis") or "").strip()
+    finals = _by(brief.get("assumption_status"), "assumption_id")
+
+    base_labels = {a["id"]: _assumption_label(a) for a in _list(r.get("assumptions")) if isinstance(a, dict) and a.get("id")}
+    refs = _Refs(base_labels)
+    assumptions = _assumptions(r, finals, refs)
+    asm_names = {a["id"]: a["label"] for a in assumptions}
+    top, discarded = _signals(doc, r, brief, refs, asm_names)
+    questions = _questions(brief, assumptions, refs)
+    evidence = _evidence_rows(r, manager)
+
+    counts = {k: sum(1 for a in assumptions if a["status_code"] == k) for k in L.ASSUMPTION_STATUS_ORDER}
+    rec = L.RECOMMENDATION.get(overall.get("recommendation")) or {}
+    headline = refs.prose(overall.get("headline"))
+    summary = refs.prose(overall.get("summary"))
+    if brief and not headline:
+        headline, summary = _split_lead(summary)
+
+    g = _dict(r.get("grounding"))
+    grounding = None
+    if g and _isnum(g.get("numbers_checked")):
+        checked = int(g["numbers_checked"])
+        unmatched = int(g.get("numbers_unmatched") or 0)
+        matched = checked - unmatched
+        ok = bool(g.get("pass")) and unmatched == 0
+        text = (f"브리프 숫자 {checked}개, 근거와 일치" if ok and checked else
+                "브리프에 대조할 숫자가 없음" if not checked else f"브리프 숫자 {checked}개 중 {matched}개 일치, {unmatched}개 불일치")
+        grounding = {"checked": checked, "matched": matched, "unmatched": unmatched, "pass": ok, "text": text,
+                     "scoped": g.get("scope") == "cited-evidence"}
+
+    created = _local(r.get("created_at") or inp.get("created_at"))
+    has_adv = any(e["type"] == "adv" for e in evidence)
+    data_source = ("개발용 가상 데이터(실존 운용사·종목 아님)" if synthetic else
+                   "SEC EDGAR 13F 보유내역 · SEC IAPD" + (" · Form ADV" if has_adv else "") + " (공개 공시)")
+    src = _dict(r.get("assumptions_source"))
+    asm_source = {"confirmed": "담당자가 확정한 가정", "decomposed": "선정 논리에서 분해한 가정"}.get(src.get("kind"), "")
+    prev = _dict(r.get("previous_review"))
+    changes = []
+    for c in _list(brief.get("changes_since_last")):
+        if isinstance(c, dict) and c.get("assumption_id"):
+            changes.append({"assumption": asm_names.get(c["assumption_id"], ""),
+                            "previous": L.label_of(L.ASSUMPTION_STATUS, c.get("previous")),
+                            "previous_tone": L.label_of(L.ASSUMPTION_STATUS, c.get("previous"), "tone", "neutral"),
+                            "current": L.label_of(L.ASSUMPTION_STATUS, c.get("current")),
+                            "current_tone": L.label_of(L.ASSUMPTION_STATUS, c.get("current"), "tone", "neutral"),
+                            "note": refs.prose(c.get("note"))})
+    status = r.get("status") or "incomplete"
+    metrics_used = {a["metric"] for a in assumptions if a["measurable"]}
+    hypothetical = synthetic or (_norm(thesis) in _sample_theses() if thesis else False)
+    return {
+        "run_id": r.get("run_id") or "", "status": status, "status_label": L.label_of(L.RUN_STATUS, status),
+        "has_brief": bool(brief), "manager": manager or "운용사", "synthetic": synthetic,
+        "hypothetical": hypothetical,
+        "thesis": thesis, "mandate": _mandate(inp.get("mandate")),
+        "period_old": focus.get("period_old"), "period_new": focus.get("period_new"),
+        "quarters": L.quarter_range(focus.get("period_old"), focus.get("period_new")),
+        "as_of": _day(inp.get("as_of")),
+        "as_of_text": f"{inp['as_of']}까지 접수된 공시" if inp.get("as_of") else "최신 공시(실행 시점 기준)",
+        "created": created, "created_text": _hm(created),
+        "cik": focus.get("cik"), "crd": focus.get("crd"),
+        "data_source": data_source, "assumption_source": asm_source,
+        "recommendation": rec.get("memo", ""), "recommendation_tone": rec.get("tone", "neutral"),
+        "recommendation_blurb": rec.get("blurb", ""), "headline": headline, "summary": summary,
+        "assumptions": assumptions, "counts": counts,
+        "top_signals": top, "discarded": discarded, "questions": questions,
+        "changes": changes, "previous": ({"date": prev.get("reviewed_on"), "run_id": prev.get("run_id"),
+                                          "recommendation": L.label_of(L.RECOMMENDATION, prev.get("recommendation"), "memo")}
+                                         if prev.get("found") else None),
+        "next_steps": [refs.prose(s) for s in _next_steps(brief)],
+        "evidence": evidence, "grounding": grounding,
+        "limits": _limits(grounding, has_adv, metrics_used, bool(inp.get("as_of"))),
+        "disclaimer": _disclaimer(synthetic, hypothetical),
+    }
+
+
+def _limits(grounding: dict | None, has_adv: bool, metrics: set, past: bool) -> list[str]:
+    out = [
+        "13F 보유내역은 운용사가 재량권을 가진 모든 계좌를 합친 자료입니다. 위탁 계좌 하나의 수치가 아니므로, 위탁 가이드라인의 "
+        "준수 여부는 수탁은행 보유내역으로 확인해야 합니다. 이 메모는 13F 수치로 계좌의 준수 여부를 판정하지 않습니다.",
+        "13F에는 미국 상장주식 등 13(f) 증권의 롱 포지션만 나옵니다. 공매도·현금·비상장 자산과 옵션 매도 포지션은 보이지 않고, "
+        "옵션 금액은 기초자산 기준입니다. 분기말 후 최대 45일 뒤에 공개되므로 지금의 포트폴리오보다 늦습니다.",
+        "13F의 순매도는 고객 자금 유출과 같은 말이 아닙니다. 이 메모는 순매도를 '순매도(자금 유출 가능성)'로만 적습니다.",
+    ]
+    if metrics & _HOLDINGS_METRICS:
+        out.append("회전율과 보유 기간은 분기말 보유내역의 변화로 추정한 값이라, 분기 중에 사고판 거래는 빠집니다.")
+    adv = " Form ADV의 규제 기준 운용자산은 보통 연 1회 갱신됩니다." if has_adv else ""
+    out.append("IAPD(투자자문사 등록 정보)는 조회한 날의 현재 정보만 보여 줍니다"
+               + (". 과거 기준 시점으로 점검한 이번 결과에서는 시점이 맞지 않을 수 있습니다." if past else "."
+                  " 과거 기준 시점으로 점검할 때는 시점이 맞지 않을 수 있습니다.") + adv)
+    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(브리프가 만들어지지 않음).")
+    out.append("모든 수치는 코드가 공시 원문에서 계산해 근거 번호(E#)로 저장했고, 에이전트는 근거 번호로만 인용합니다. "
+               "브리프 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
+    return out
+
+
+def _disclaimer(synthetic: bool, hypothetical: bool) -> str:
+    parts = ["이 메모는 공개 공시를 바탕으로 한 정기 점검 보조 자료이며 투자 권유나 투자 자문이 아닙니다.",
+             "판정과 권고는 에이전트가 낸 초안이고, 최종 판단과 결정은 담당자가 합니다."]
+    if hypothetical:
+        parts.append("이 점검에 쓴 선정 논리는 시연을 위해 가상으로 작성한 것으로, 실제 기관의 선정 사유가 아닙니다.")
+    else:
+        parts.append("시연용으로 제공되는 예시 선정 논리는 모두 가상으로 작성한 것입니다.")
+    if synthetic:
+        parts.append("개발용 가상 데이터로 실행한 결과로, 실존 운용사·종목과 무관합니다.")
+    return " ".join(parts)
+
+
+# ---------------------------------------------------------------- 파일 이름
+def export_filename(doc: dict, kind: str) -> tuple[str, str]:
+    """(한국어 파일 이름, ASCII 대체 이름). 예: 점검메모_Akre_Capital_Management_2026-11-11.docx"""
+    r = _dict(_dict(doc).get("result"))
+    manager = str(_dict(r.get("input")).get("manager") or "").strip()
+    safe = re.sub(r"\s+", "_", re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "", manager)).strip("._") or "운용사"
+    created = _local(r.get("created_at"))
+    day = (created.date() if created else datetime.now(KST).date()).isoformat()
+    ko, en = FILE_PREFIX[kind]
+    ascii_name = re.sub(r"_+", "_", re.sub(r"[^A-Za-z0-9._-]", "", safe)).strip("_")
+    return f"{ko}_{safe}_{day}.{kind}", "_".join(x for x in ("DiliGent", en, ascii_name, day) if x) + f".{kind}"
+
+
+def content_disposition(filename: str, fallback: str) -> str:
+    """내려받기 머리글: 한국어 이름은 RFC 5987 filename*, 옛 브라우저용 ASCII 이름은 filename."""
+    return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
+
+
+def export(doc: dict, kind: str) -> tuple[bytes, str, str, str]:
+    """(파일 내용, 파일 이름, ASCII 대체 이름, 미디어 형식)"""
+    if kind not in MEDIA_TYPES:
+        raise ValueError(f"unknown export kind: {kind}")
+    view = build_view(doc)
+    body = memo_docx(view) if kind == "docx" else workbook_xlsx(view)
+    name, fallback = export_filename(doc, kind)
+    return body, name, fallback, MEDIA_TYPES[kind]
+
+
+# ================================================================ Word 메모
+
+FONT, FONT_EN = "맑은 고딕", "Malgun Gothic"
+INK, BODY, TEXT2, TEXT3 = "0A0B0D", "1E2025", "5B616E", "6F7480"
+RULE, RULE_SOFT, FILL, FILL_SOFT, LINK, NAVY = "CED2DB", "E3E6EB", "EEF0F3", "F7F8F9", "005EA6", "001736"
+TONE = {  # 글자, 옅은 바탕, 테두리·막대 (화면 tokens.css 와 같은 값)
+    "good": ("006B48", "EAF5F2", "00875D"), "warn": ("9E4200", "FFECD9", "C75300"), "bad": ("BA1729", "FFECEA", "E52135"),
+    "info": ("005EA6", "EAF6FF", "0078CF"), "accent": ("5A30AD", "F4E8FF", "8A55E9"), "neutral": ("464B55", "EEF0F3", "717886"),
+}
+TINT = {"good": "F3FAF7", "warn": "FFF6EE", "bad": "FFF5F4", "info": "F2F8FF", "accent": "FAF5FF", "neutral": "F5F6F8"}  # 큰 상자 바탕
+WIDTH = 16.6  # 본문 폭(cm): A4 21.0 − 좌우 여백 2.2 × 2
+_EV_GROUP = re.compile(r"(\s*\(\s*E\d{1,3}(?:\s*[,·]\s*E\d{1,3})*\s*\))", re.A)
+
+
+def _rgb(hexstr: str) -> RGBColor:
+    return RGBColor.from_string(hexstr)
+
+
+def _set_fonts(rpr, name: str = FONT) -> None:
+    """글꼴을 한 가족으로: 라틴·한글·복합 문자 모두 같은 이름. 테마 글꼴 지정은 지운다(테마가 이름보다 앞서므로)."""
+    rf = rpr.find(qn("w:rFonts"))
+    if rf is None:
+        rf = OxmlElement("w:rFonts")
+        first = rpr[0] if len(rpr) else None
+        if first is not None and first.tag == qn("w:rStyle"):
+            first.addnext(rf)
+        else:
+            rpr.insert(0, rf)
+    for att in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+        rf.attrib.pop(qn(att), None)
+    for att in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        rf.set(qn(att), name)
+
+
+def _el(tag: str, **attrs) -> OxmlElement:
+    e = OxmlElement(tag)
+    for k, v in attrs.items():
+        e.set(qn(f"w:{k}"), str(v))
+    return e
+
+
+# OOXML 은 속성 요소의 순서가 정해져 있다(어기면 Word 가 파일을 손상됐다고 본다). 넣을 때 이 순서를 지킨다.
+_ORDER = {
+    "pPr": ("pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers",
+            "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct",
+            "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing",
+            "mirrorIndents", "suppressOverlap", "jc", "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl",
+            "divId", "cnfStyle", "rPr", "sectPr", "pPrChange"),
+    "tblPr": ("tblStyle", "tblpPr", "tblOverlap", "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc",
+              "tblCellSpacing", "tblInd", "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption",
+              "tblDescription", "tblPrChange"),
+    "tcPr": ("cnfStyle", "tcW", "gridSpan", "hMerge", "vMerge", "tcBorders", "shd", "noWrap", "tcMar", "textDirection",
+             "tcFitText", "vAlign", "hideMark", "headers", "cellIns", "cellDel", "cellMerge", "tcPrChange"),
+    "trPr": ("cnfStyle", "divId", "gridBefore", "gridAfter", "wBefore", "wAfter", "cantSplit", "trHeight", "tblHeader",
+             "tblCellSpacing", "jc", "hidden", "ins", "del", "trPrChange"),
+}
+
+
+def _put(parent, child):
+    """child 를 정해진 순서 자리에 넣는다. 같은 요소가 이미 있으면 바꾼다."""
+    order = _ORDER[etree.QName(parent).localname]
+    old = parent.find(child.tag)
+    if old is not None:
+        parent.replace(old, child)
+        return child
+    later = {qn("w:" + n) for n in order[order.index(etree.QName(child).localname) + 1:]}
+    for el in parent:
+        if el.tag in later:
+            el.addprevious(child)
+            return child
+    parent.append(child)
+    return child
+
+
+def _short_url(url: str, limit: int = 64) -> str:
+    """인쇄용 링크 글: 주소가 길면 'www.sec.gov/…/0001112520-25-000029-index.htm'처럼 줄인다(링크는 전체 주소)."""
+    bare = re.sub(r"^https?://", "", url).rstrip("/")
+    if len(bare) <= limit:
+        return bare
+    host, _, rest = bare.partition("/")
+    return f"{host}/…/{rest.rsplit('/', 1)[-1]}"
+
+
+class _Memo:
+    def __init__(self, view: dict):
+        self.v = view
+        self.doc = Document()
+        self._setup()
+
+    # ---------------------------------------------------------- 문서 틀: 쪽, 글꼴, 스타일, 머리말·꼬리말
+    def _setup(self) -> None:
+        doc, v = self.doc, self.v
+        sec = doc.sections[0]
+        sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
+        sec.left_margin = sec.right_margin = Cm(2.2)
+        sec.top_margin, sec.bottom_margin = Cm(2.0), Cm(1.9)
+        sec.header_distance, sec.footer_distance = Cm(1.0), Cm(0.9)
+
+        styles = doc.styles
+        # 문서 기본값: 맑은 고딕 9.5pt, 한국어, 한글 단어 단위 줄바꿈, 한글·영문 사이 자동 간격 없음
+        defaults = styles.element.find(qn("w:docDefaults"))
+        rpr = defaults.find(qn("w:rPrDefault")).find(qn("w:rPr"))
+        _set_fonts(rpr)
+        lang = rpr.find(qn("w:lang"))
+        if lang is None:
+            lang = OxmlElement("w:lang")
+            rpr.append(lang)
+        lang.set(qn("w:val"), "ko-KR")
+        lang.set(qn("w:eastAsia"), "ko-KR")
+        normal = styles["Normal"]
+        normal.font.size = Pt(9.5)
+        normal.font.color.rgb = _rgb(BODY)
+        _set_fonts(normal.element.get_or_add_rPr())
+        pf = normal.paragraph_format
+        pf.space_before, pf.space_after, pf.line_spacing = Pt(0), Pt(4), 1.3
+        ppr = normal.element.get_or_add_pPr()
+        for tag in ("w:wordWrap", "w:autoSpaceDE", "w:autoSpaceDN"):
+            _put(ppr, _el(tag, val=0))
+
+        def para_style(name, size, *, bold=False, color=BODY, before=0, after=3, line=1.3, base="Normal"):
+            st = styles[name] if name in styles else styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+            st.base_style = styles[base]
+            st.font.size, st.font.bold = Pt(size), bold
+            st.font.color.rgb = _rgb(color)
+            st.font.italic = False
+            _set_fonts(st.element.get_or_add_rPr())
+            f = st.paragraph_format
+            f.space_before, f.space_after, f.line_spacing = Pt(before), Pt(after), line
+            return st
+
+        h1 = para_style("Heading 1", 12.5, bold=True, color=INK, before=16, after=7, line=1.2)
+        h1.paragraph_format.keep_with_next = True
+        _put(h1.element.get_or_add_pPr(), self._border_xml("bottom", 6, RULE, space=3))
+        h2 = para_style("Heading 2", 10.5, bold=True, color=INK, before=10, after=4, line=1.2)
+        h2.paragraph_format.keep_with_next = True
+        para_style("표 본문", 8.5, after=0, line=1.2)
+        para_style("표 머리", 8, bold=True, color=TEXT2, after=0, line=1.15)
+        para_style("주석", 8, color=TEXT3, after=2, line=1.25)
+        self._font_table()
+
+        cp = doc.core_properties
+        cp.title = f"위탁운용사 정기 점검 메모 — {v['manager']}"
+        cp.subject = f"{v['quarters']} 정기 점검" if v["quarters"] else "정기 점검"
+        cp.author = cp.last_modified_by = "DiliGent"
+        cp.category, cp.language, cp.keywords = "위탁운용사 정기 점검", "ko-KR", "DiliGent, 정기 점검, 13F"
+        cp.comments = f"실행 번호 {v['run_id']}"
+        now = datetime.now(timezone.utc).replace(microsecond=0, tzinfo=None)
+        cp.created = cp.modified = now
+        cp.revision = 1
+
+        sec.different_first_page_header_footer = True
+        sec.first_page_header.paragraphs[0].style = styles["주석"]  # 첫 쪽은 제목이 있으므로 머리말을 비운다
+        head = sec.header.paragraphs[0]
+        head.style = styles["주석"]
+        head.paragraph_format.tab_stops.add_tab_stop(Cm(WIDTH), WD_TAB_ALIGNMENT.RIGHT)
+        self._run(head, f"위탁운용사 정기 점검 메모 · {v['manager']}", size=7.5, color=TEXT3)
+        self._run(head, "\t내부 검토용", size=7.5, color=TEXT3, bold=True)
+        _put(head._p.get_or_add_pPr(), self._border_xml("bottom", 4, RULE_SOFT, space=4))
+        for footer in (sec.footer, sec.first_page_footer):
+            p = footer.paragraphs[0]
+            p.style = styles["주석"]
+            p.paragraph_format.tab_stops.add_tab_stop(Cm(WIDTH), WD_TAB_ALIGNMENT.RIGHT)
+            made = datetime.now(KST).date().isoformat()
+            self._run(p, f"DiliGent · 실행 번호 {v['run_id']} · {made} 작성", size=7.5, color=TEXT3)
+            self._run(p, "\t", size=7.5)
+            self._field(p, "PAGE")
+            self._run(p, " / ", size=7.5, color=TEXT3)
+            self._field(p, "NUMPAGES")
+
+    def _font_table(self) -> None:
+        """글꼴 표에 맑은 고딕(영문 이름 Malgun Gothic, 한글 문자 집합)을 적어 영문판 Office 에서도 같은 글꼴을 찾게 한다."""
+        part = self.doc.part
+        ft = next((rel.target_part for rel in part.rels.values() if rel.reltype == RT.FONT_TABLE), None)
+        if ft is None or not hasattr(ft, "_blob"):
+            return
+        root = etree.fromstring(ft.blob)
+        w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        font = etree.SubElement(root, f"{{{w}}}font", {f"{{{w}}}name": FONT})
+        for tag, val in (("altName", FONT_EN), ("panose1", "020B0503020000020004"), ("charset", "81"),
+                         ("family", "swiss"), ("pitch", "variable")):
+            etree.SubElement(font, f"{{{w}}}{tag}", {f"{{{w}}}val": val})
+        ft._blob = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+
+    @staticmethod
+    def _border_xml(side: str, size: int, color: str, space: int = 1):
+        pbdr = OxmlElement("w:pBdr")
+        pbdr.append(_el(f"w:{side}", val="single", sz=size, space=space, color=color))
+        return pbdr
+
+    # ---------------------------------------------------------- 글자
+    def _run(self, p, text: str, *, size=None, color=None, bold=None, italic=None):
+        r = p.add_run(text)
+        if size is not None:
+            r.font.size = Pt(size)
+        if color:
+            r.font.color.rgb = _rgb(color)
+        if bold is not None:
+            r.font.bold = bold
+        if italic is not None:
+            r.font.italic = italic
+        return r
+
+    def _rich(self, p, text: str, *, size=None, color=None, bold=False) -> None:
+        """에이전트 글: **굵게**는 굵게, 근거 번호 묶음 (E21, E22)은 작고 옅게(근거 목록과 짝지어 읽는 표식)."""
+        ev_size = (size or 9.5) - 1.5
+        for part in re.split(r"(\*\*[^*]+\*\*)", text or ""):
+            if not part:
+                continue
+            b = bold
+            if part.startswith("**") and part.endswith("**") and len(part) > 4:
+                part, b = part[2:-2], True
+            for seg in _EV_GROUP.split(part):
+                if not seg:
+                    continue
+                if _EV_GROUP.fullmatch(seg):
+                    self._run(p, seg, size=ev_size, color=TEXT3)
+                else:
+                    self._run(p, seg, size=size, color=color, bold=b or None)
+
+    def _field(self, p, instr: str) -> None:
+        r = self._run(p, "", size=7.5, color=TEXT3)
+        for el in (_el("w:fldChar", fldCharType="begin"), None, _el("w:fldChar", fldCharType="separate"), "1",
+                   _el("w:fldChar", fldCharType="end")):
+            if el is None:
+                t = OxmlElement("w:instrText")
+                t.set(qn("xml:space"), "preserve")
+                t.text = f" {instr} "
+                r._r.append(t)
+            elif isinstance(el, str):
+                t = OxmlElement("w:t")
+                t.text = el
+                r._r.append(t)
+            else:
+                r._r.append(el)
+
+    def _link(self, p, url: str, text: str, size: float = 7.5) -> None:
+        r_id = p.part.relate_to(url, RT.HYPERLINK, is_external=True)
+        h = OxmlElement("w:hyperlink")
+        h.set(qn("r:id"), r_id)
+        r = OxmlElement("w:r")
+        rpr = OxmlElement("w:rPr")
+        rpr.append(_el("w:color", val=LINK))
+        rpr.append(_el("w:sz", val=int(size * 2)))
+        r.append(rpr)
+        t = OxmlElement("w:t")
+        t.text = text
+        t.set(qn("xml:space"), "preserve")
+        r.append(t)
+        h.append(r)
+        p._p.append(h)
+
+    def para(self, text: str = "", style: str | None = None, *, size=None, color=None, bold=False, rich=True,
+             after=None, before=None, keep=False, indent=None, align=None):
+        p = self.doc.add_paragraph(style=style)
+        if text:
+            (self._rich if rich else self._run)(p, text, size=size, color=color, bold=bold)
+        f = p.paragraph_format
+        if after is not None:
+            f.space_after = Pt(after)
+        if before is not None:
+            f.space_before = Pt(before)
+        if keep:
+            f.keep_with_next = True
+        if indent is not None:
+            f.left_indent = Cm(indent)
+        if align:
+            p.alignment = align
+        return p
+
+    def heading(self, text: str, level: int = 1):
+        return self.doc.add_paragraph(text, style=f"Heading {level}")
+
+    def spacer(self, pt: float = 4):
+        """정확히 pt 높이의 빈 줄. 표와 표 사이에 꼭 둔다(붙어 있으면 Word 가 한 표로 합쳐 그린다)."""
+        p = self.doc.add_paragraph()
+        f = p.paragraph_format
+        f.space_before = f.space_after = Pt(0)
+        f.line_spacing = Pt(pt)
+        return p
+
+    # ---------------------------------------------------------- 표
+    def table(self, widths: list[float], *, header: list[str] | None = None, rules=True, inner=True, box=None,
+              fill=None, left_bar=None, pad=(70, 110)):
+        """선만 가는 기관 문서 표: 위 굵은 선, 아래 선, 행 사이 옅은 선, 세로선 없음. box 를 주면 사방 테두리 상자,
+        left_bar 를 주면 왼쪽에 굵은 색 막대(권고·알림 상자)."""
+        t = self.doc.add_table(rows=1 if header else 0, cols=len(widths))
+        t.alignment = WD_TABLE_ALIGNMENT.LEFT
+        t.autofit = False
+        tbl_pr = t._tbl.tblPr
+        _put(tbl_pr, _el("w:tblW", w=int(sum(widths) * 567), type="dxa"))
+
+        def edge(side, sz, color):
+            return _el(f"w:{side}", val="single", sz=sz, space=0, color=color)
+
+        def none(side):
+            return _el(f"w:{side}", val="nil")
+
+        if box:
+            sides = {s: edge(s, 4, box) for s in ("top", "left", "bottom", "right")}
+        else:
+            sides = {"top": edge("top", 8, INK) if rules else none("top"), "left": none("left"),
+                     "bottom": edge("bottom", 6, RULE) if rules else none("bottom"), "right": none("right")}
+        sides["insideH"] = edge("insideH", 4, RULE_SOFT) if inner and not box else none("insideH")
+        sides["insideV"] = none("insideV")
+        if left_bar:
+            sides["left"] = edge("left", 24, left_bar)
+        borders = OxmlElement("w:tblBorders")
+        for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+            borders.append(sides[side])
+        _put(tbl_pr, borders)
+        mar = OxmlElement("w:tblCellMar")
+        for side, val in (("top", pad[0]), ("left", pad[1]), ("bottom", pad[0]), ("right", pad[1])):
+            mar.append(_el(f"w:{side}", w=val, type="dxa"))
+        _put(tbl_pr, mar)
+        grid = t._tbl.tblGrid
+        for i, gc in enumerate(grid.findall(qn("w:gridCol"))):
+            gc.set(qn("w:w"), str(int(widths[i] * 567)))
+        self._widths = widths
+        self._fill = fill
+        if header:
+            row = t.rows[0]
+            self._row_props(row, header=True)
+            for i, text in enumerate(header):
+                c = row.cells[i]
+                self._cell_setup(c, i, FILL)
+                c.paragraphs[0].style = self.doc.styles["표 머리"]
+                self._run(c.paragraphs[0], text)
+        return t
+
+    def _row_props(self, row, header=False, cant_split=True) -> None:
+        tr_pr = row._tr.get_or_add_trPr()
+        if cant_split:
+            _put(tr_pr, _el("w:cantSplit"))
+        if header:
+            _put(tr_pr, _el("w:tblHeader"))
+
+    def _cell_setup(self, cell, i: int, fill: str | None = None) -> None:
+        cell.width = Cm(self._widths[i])
+        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+        fill = fill or self._fill
+        if fill:
+            _put(cell._tc.get_or_add_tcPr(), _el("w:shd", val="clear", color="auto", fill=fill))
+
+    def row(self, t, cells: list, *, fills: dict | None = None, cant_split=True):
+        """cells: 글(str) 또는 칸에 그리는 함수(cell → None)"""
+        row = t.add_row()
+        self._row_props(row, cant_split=cant_split)
+        for i, val in enumerate(cells):
+            c = row.cells[i]
+            self._cell_setup(c, i, (fills or {}).get(i))
+            p = c.paragraphs[0]
+            p.style = self.doc.styles["표 본문"]
+            if callable(val):
+                val(c)
+            elif val:
+                self._rich(p, str(val))
+        return row
+
+    # ---------------------------------------------------------- 본문
+    def build(self) -> bytes:
+        v = self.v
+        self._title()
+        n = 0
+
+        def section(title):
+            nonlocal n
+            n += 1
+            self.heading(f"{n}. {title}")
+
+        section("점검 결론")
+        self._conclusion()
+        section("가정 점검")
+        self._assumptions()
+        section("반대 측 검증을 거쳐 남은 신호")
+        self._signals()
+        section("버린 신호")
+        self._discarded()
+        if v["changes"]:
+            section("지난 점검 대비 변화")
+            self._changes()
+        section("추가 질의")
+        self._questions()
+        if v["next_steps"]:
+            section("다음 단계")
+            for s in v["next_steps"]:
+                self._bullet(s)
+        section("방법과 한계")
+        self._limits()
+        self.doc.add_page_break()
+        self.heading("부록 1. 근거 자료")
+        self._evidence()
+        if any(a["definition"] for a in v["assumptions"]):
+            self.heading("부록 2. 지표 정의")
+            self._definitions()
+        buf = io.BytesIO()
+        self.doc.save(buf)
+        return buf.getvalue()
+
+    def _title(self) -> None:
+        v = self.v
+        p = self.para(after=2)
+        self._run(p, "위탁운용사 정기 점검 메모", size=18, bold=True, color=INK)
+        sub = " · ".join(x for x in (v["manager"], v["quarters"]) if x)
+        p = self.para(after=8)
+        self._run(p, sub, size=11, color=TEXT2)
+        _put(p._p.get_or_add_pPr(), self._border_xml("bottom", 12, NAVY, space=6))
+
+        def period(cell):
+            p = cell.paragraphs[0]
+            self._run(p, v["quarters"] or "확인되지 않음")
+            if v["quarters"]:
+                q = cell.add_paragraph(style="표 본문")
+                self._run(q, f"{v['period_old']} → {v['period_new']} 분기말", size=7.5, color=TEXT3)
+
+        rows = [("대상 운용사", v["manager"], "비교 분기", period),
+                ("기준 시점", v["as_of_text"], "점검 실행", f"{v['created_text']} (한국 시각)" if v["created_text"] else DASH),
+                ("실행 번호", v["run_id"] or DASH, "자료 출처", v["data_source"])]
+        ids = " · ".join(x for x in (f"SEC CIK {v['cik']}" if v["cik"] else "", f"IAPD CRD {v['crd']}" if v["crd"] else "") if x)
+        t = self.table([2.3, 5.6, 2.2, 6.5], rules=False, inner=False, pad=(30, 0))
+        for a, b, c, d in rows:
+            self.row(t, [lambda cell, a=a: self._run(cell.paragraphs[0], a, color=TEXT3), b,
+                         lambda cell, c=c: self._run(cell.paragraphs[0], c, color=TEXT3), d])
+        extra = [("위탁 가이드라인", " · ".join(v["mandate"]) or "입력 없음")]
+        if ids:
+            extra.append(("식별 번호", ids))
+        for a, b in extra:
+            r = self.row(t, [lambda cell, a=a: self._run(cell.paragraphs[0], a, color=TEXT3), b, "", ""])
+            r.cells[1].merge(r.cells[3])
+        if v["synthetic"]:
+            self._notice("개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.", "warn")
+        if v["status"] != "completed":
+            self._notice(f"이 점검은 끝까지 진행되지 않았습니다({v['status_label'] or '미완료'}). 브리프가 없을 수 있으며, "
+                         "아래에는 그때까지 모은 가정·수치·근거를 담았습니다.", "bad")
+
+    def _notice(self, text: str, tone: str) -> None:
+        fg, _, bar = TONE[tone]
+        self.spacer(6)
+        t = self.table([WIDTH], rules=False, inner=False, fill=TINT[tone], left_bar=bar, pad=(80, 140))
+        self.row(t, [lambda c: self._run(c.paragraphs[0], text, size=8.5, color=fg, bold=True)])
+        self.spacer(2)
+
+    def _conclusion(self) -> None:
+        v = self.v
+        if not v["has_brief"]:
+            self.para("브리프가 만들어지지 않아 권고가 없습니다. 실행이 끝까지 진행되지 않았습니다.", color=TEXT2)
+            return
+        fg, _, bar = TONE[v["recommendation_tone"]]
+        t = self.table([WIDTH], rules=False, inner=False, fill=TINT[v["recommendation_tone"]], left_bar=bar, pad=(110, 200))
+
+        def body(cell):
+            p = cell.paragraphs[0]
+            p.paragraph_format.space_after = Pt(4)
+            self._run(p, "권고  ", size=8.5, color=fg, bold=True)
+            self._run(p, v["recommendation"] or "권고 없음", size=15, color=fg, bold=True)
+            if v["headline"]:
+                p = cell.add_paragraph(style="Normal")
+                p.paragraph_format.space_after = Pt(4)
+                self._rich(p, v["headline"], size=11, color=INK, bold=True)
+            for chunk in [x for x in re.split(r"\n\s*\n|\n", v["summary"]) if x.strip()] or [v["recommendation_blurb"]]:
+                p = cell.add_paragraph(style="Normal")
+                p.paragraph_format.space_after = Pt(2)
+                self._rich(p, chunk.strip(), size=9.5, color=BODY)
+
+        self.row(t, [body])
+        self.spacer(8)
+        c, top, g = v["counts"], v["top_signals"], v["grounding"]
+        kpis = [(f"{len(v['assumptions'])}개", "가정의 최종 판정"),
+                (f"{len(top)}건", "반대 측 검증을 거쳐 남은 신호"),
+                (f"{g['matched']}/{g['checked']}" if g else DASH,
+                 ("브리프 숫자, 근거와 일치" if g["pass"] else "브리프 숫자 중 근거와 일치") if g else "수치 대조 기록 없음"),
+                (f"{len(v['questions'])}건", "운용사에 물을 추가 질의")]
+        t = self.table([5.6, 3.6, 3.8, 3.6], rules=True, inner=False, pad=(70, 110))
+
+        def kpi(value, label, tally=False):
+            def draw(cell):
+                p = cell.paragraphs[0]
+                self._run(p, value, size=13, bold=True, color=INK)
+                q = cell.add_paragraph(style="표 본문")
+                self._run(q, label, size=7.5, color=TEXT3)
+                if tally:  # 상태별 개수: 0이 아닌 나쁜 상태만 색으로
+                    q = cell.add_paragraph(style="표 본문")
+                    for i, k in enumerate(L.ASSUMPTION_STATUS_ORDER):
+                        st = L.ASSUMPTION_STATUS[k]
+                        hot = bool(c[k]) and k != "HOLDS"
+                        if i:
+                            self._run(q, " · ", size=7.5, color=TEXT3)
+                        self._run(q, f"{st['label']} {c[k]}", size=7.5, color=TONE[st["tone"]][0] if hot else TEXT2, bold=hot)
+            return draw
+
+        self.row(t, [kpi(*kpis[0], tally=True)] + [kpi(a, b) for a, b in kpis[1:]])
+
+    def _assumptions(self) -> None:
+        v = self.v
+        if v["thesis"]:
+            t = self.table([WIDTH], rules=False, inner=False, box=RULE_SOFT, fill=FILL_SOFT, pad=(90, 160))
+
+            def thesis(cell):
+                p = cell.paragraphs[0]
+                p.paragraph_format.space_after = Pt(3)
+                self._run(p, "담당자가 입력한 선정 논리", size=8, bold=True, color=TEXT2)
+                if v["hypothetical"]:
+                    self._run(p, "   시연용 가상 작성", size=7.5, bold=True, color=TONE["warn"][0])
+                for line in [x for x in v["thesis"].splitlines() if x.strip()]:
+                    q = cell.add_paragraph(style="표 본문")
+                    q.paragraph_format.space_after = Pt(1)
+                    self._run(q, line.strip(), size=8.5, color=BODY)
+
+            self.row(t, [thesis])
+        n = len(v["assumptions"])
+        if not n:
+            self.para("이 실행에는 선정 논리를 나눈 가정이 기록되지 않았습니다.", color=TEXT2, before=6)
+            return
+        lead = (f"담당자가 확정한 가정 {n}개로 점검했습니다." if v["assumption_source"] == "담당자가 확정한 가정"
+                else f"선정 논리를 점검할 수 있는 가정 {n}개로 나눴습니다.")
+        self.para(lead + " 수치 점검은 코드가 공시 수치(운용사 전체)를 가정의 기준과 비교한 결과이고, 최종 판정은 에이전트가 "
+                  "조사와 반대 측 검증을 거쳐 내린 결론입니다.", before=8, after=5, color=TEXT2, size=9)
+        t = self.table([1.0, 5.6, 4.2, 2.0, 1.9, 1.9], header=["번호", "가정", "지표 · 기준", "측정값", "수치 점검", "최종 판정"])
+        for a in v["assumptions"]:
+            def name(cell, a=a):
+                p = cell.paragraphs[0]
+                self._run(p, a["title"], bold=True, color=INK)
+                if a["statement"] and a["statement"] != a["title"]:
+                    q = cell.add_paragraph(style="표 본문")
+                    self._rich(q, a["statement"], size=7.5, color=TEXT2)
+
+            def crit(cell, a=a):
+                p = cell.paragraphs[0]
+                self._run(p, a["metric_label"], size=7.5, color=TEXT2)
+                q = cell.add_paragraph(style="표 본문")
+                self._run(q, a["criterion"])
+
+            def status(text, tone, bold):
+                return lambda cell: self._run(cell.paragraphs[0], text or DASH, color=TONE[tone][0], bold=bold)
+
+            fills = {5: TONE[a["tone"]][1]} if a["status_code"] in ("BROKEN", "WEAKENED", "UNVERIFIABLE") else None
+            self.row(t, [lambda c, a=a: self._run(c.paragraphs[0], a["id"], color=TEXT3), name, crit,
+                         lambda c, a=a: self._run(c.paragraphs[0], a["value_text"], bold=True, color=INK),
+                         status(a["check"], a["check_tone"], False), status(a["status"], a["tone"], True)], fills=fills)
+
+        self.heading("가정별 판정 사유", 2)
+        rank = {k: i for i, k in enumerate(L.ASSUMPTION_STATUS_ORDER)}
+        for a in sorted(v["assumptions"], key=lambda a: rank.get(a["status_code"], 9)):
+            p = self.para(keep=True, after=1, before=3)
+            self._run(p, f"{a['id']}  ", size=8.5, color=TEXT3)
+            self._run(p, a["title"], bold=True, color=INK)
+            if a["status"]:
+                self._run(p, f"  {a['status']}", bold=True, color=TONE[a["tone"]][0])
+            if a["summary"]:
+                self.para(a["summary"], size=9, indent=0.5, after=1)
+            elif not a["status"]:
+                self.para("최종 판정이 없습니다.", size=9, color=TEXT3, indent=0.5, after=1)
+            if a["insight"]:
+                self.para(a["insight"], "주석", indent=0.5, after=3)
+
+    def _signals(self) -> None:
+        v = self.v
+        if not v["has_brief"]:
+            self.para("브리프가 없어 정리된 신호가 없습니다.", color=TEXT2)
+            return
+        if not v["top_signals"]:
+            self.para("반대 측 검증을 거쳐 남은 신호가 없습니다. 가정별 판정은 2장에 있습니다.", color=TEXT2)
+            return
+        self.para("반대 측 에이전트가 판정마다 다른 설명(주가 효과, 분할, 정정 공시, 13F의 한계, 일시 현상 등)을 따져 본 뒤 남은 "
+                  "신호입니다. 영향이 큰 순서로 놓았습니다.", size=9, color=TEXT2, after=4)
+        for s in v["top_signals"]:
+            p = self.para(keep=True, before=8, after=1)
+            self._run(p, f"{s['rank']}  ", size=11, bold=True, color=TEXT3)
+            self._rich(p, s["headline"], size=11, bold=True, color=INK)
+            meta = [x for x in (s["id"], s["kind"]) if x]
+            p = self.para(keep=True, after=4, indent=0.55)
+            self._run(p, " · ".join(meta), size=8, color=TEXT3)
+            if s["direction"]:
+                self._run(p, "   " + s["direction"], size=8, bold=True, color=TONE[s["direction_tone"]][0])
+            if s["assumptions"]:
+                self._run(p, "   관련 가정 ", size=8, color=TEXT3)
+                self._run(p, ", ".join(s["assumptions"]), size=8, color=BODY)
+            t = self.table([2.7, 13.9], rules=True, inner=True, pad=(60, 100))
+            label = lambda text: (lambda c: self._run(c.paragraphs[0], text, size=8, bold=True, color=TEXT2))  # noqa: E731
+            if s["why"]:
+                self.row(t, [label("왜 중요한가"), s["why"]], cant_split=False)
+
+            def red(cell, s=s):
+                p = cell.paragraphs[0]
+                fg = TONE["accent"][0]
+                head = [x for x in (s["redteam"], s["impact"]) if x]
+                if head:
+                    self._run(p, " · ".join(head), bold=True, color=fg)
+                    p = cell.add_paragraph(style="표 본문")
+                if s["redteam_note"]:
+                    self._rich(p, s["redteam_note"])
+                if s["checks"]:
+                    q = cell.add_paragraph(style="표 본문")
+                    q.paragraph_format.space_before = Pt(2)
+                    self._run(q, f"따져 본 반박 {len(s['checks'])}가지: ", size=7.5, bold=True, color=TEXT3)
+                    self._run(q, " · ".join(s["checks"]), size=7.5, color=TEXT3)
+                if s["flags"]:
+                    q = cell.add_paragraph(style="표 본문")
+                    self._run(q, "찾은 추론 오류: ", size=7.5, bold=True, color=TEXT3)
+                    self._run(q, " · ".join(s["flags"]), size=7.5, color=TEXT3)
+
+            if s["redteam"] or s["redteam_note"] or s["checks"]:
+                self.row(t, [label("반대 측 검증"), red], cant_split=False)
+            if s["review_question"]:
+                q = s["review_question"] + (f" (근거 {s['review_evidence_id']})" if s["review_evidence_id"] else "")
+                self.row(t, [label("승인 전 확인할 질문"), q])
+            if s["evidence_ids"]:
+                self.row(t, [label("근거 자료"), ", ".join(s["evidence_ids"])])
+            rv = s["review"]
+            if rv["decision"] or rv["memo"]:
+                text = " · ".join(x for x in (rv["decision"], rv["memo"], f"{rv['at']} 저장" if rv["at"] else "") if x)
+                self.row(t, [label("담당자 검토"), text])
+
+    def _discarded(self) -> None:
+        v = self.v
+        if not v["discarded"]:
+            self.para("이번 점검에서 버린 신호는 없습니다." if v["has_brief"] else "브리프가 없어 정리된 신호가 없습니다.", color=TEXT2)
+            return
+        self.para("조사 에이전트가 선정 논리와 무관하다고 보거나 반대 측 검증에서 걸러진 신호입니다. 숨기지 않고 이유와 함께 남깁니다.",
+                  size=9, color=TEXT2, after=4)
+        t = self.table([1.1, 4.6, 3.3, 7.6], header=["번호", "신호", "판정", "버린 이유"])
+        for d in v["discarded"]:
+            def verdicts(cell, d=d):
+                p = cell.paragraphs[0]
+                self._run(p, "조사 ", size=7.5, color=TEXT3)
+                self._run(p, d["judgment"] or DASH)
+                q = cell.add_paragraph(style="표 본문")
+                self._run(q, "반대 측 ", size=7.5, color=TEXT3)
+                self._run(q, d["redteam"] or DASH)
+
+            self.row(t, [lambda c, d=d: self._run(c.paragraphs[0], d["id"], color=TEXT3),
+                         lambda c, d=d: self._run(c.paragraphs[0], d["title"], bold=True, color=INK), verdicts, d["reason"]],
+                     cant_split=False)
+
+    def _changes(self) -> None:
+        v = self.v
+        prev = v["previous"]
+        if prev and prev.get("date"):
+            rec = f", 권고 {prev['recommendation']}" if prev.get("recommendation") else ""
+            self.para(f"지난 점검: {prev['date']}(실행 번호 {prev['run_id']}{rec}). 상태가 바뀐 가정만 적습니다.",
+                      size=9, color=TEXT2, after=4)
+        t = self.table([4.4, 3.6, 8.6], header=["가정", "지난 점검 → 이번", "무엇이 달라졌나"])
+        for c in v["changes"]:
+            def move(cell, c=c):
+                p = cell.paragraphs[0]
+                self._run(p, c["previous"] or DASH, color=TONE[c["previous_tone"]][0])
+                self._run(p, " → ", color=TEXT3)
+                self._run(p, c["current"] or DASH, bold=True, color=TONE[c["current_tone"]][0])
+
+            self.row(t, [lambda cell, c=c: self._run(cell.paragraphs[0], c["assumption"] or DASH, bold=True, color=INK), move, c["note"]])
+
+    def _questions(self) -> None:
+        v = self.v
+        qs = v["questions"]
+        if not qs:
+            self.para("운용사에 물을 추가 질의가 없습니다." if v["has_brief"] else "브리프가 없어 정리된 추가 질의가 없습니다.",
+                      color=TEXT2)
+            return
+        must = sum(1 for q in qs if q["must"])
+        lead = f"공시만으로 확인할 수 없는 것을 운용사 면담에서 물을 질문 {len(qs)}개로 정리했습니다"
+        lead += f"(필수 {must}개)." if must else "."
+        self.para(lead + " 답변을 받으면 해당 가정의 판정을 다시 확인합니다.", size=9, color=TEXT2, after=5)
+        for q in qs:
+            p = self.para(keep=True, after=1, before=4)
+            f = p.paragraph_format
+            f.left_indent, f.first_line_indent = Cm(0.8), Cm(-0.8)
+            f.tab_stops.add_tab_stop(Cm(0.8))
+            self._run(p, f"{q['n']}\t", bold=True, color=TEXT3)
+            if q["priority"]:  # 우선순위는 색 대신 굵기로(필수는 진하게, 권장·마무리 질문은 옅게)
+                self._run(p, f"[{q['priority']}] ", size=8.5, bold=True, color=INK if q["must"] else TEXT3)
+            self._rich(p, q["question"], color=INK)
+            if q["reason"]:
+                p = self.para(size=8.5, indent=0.8, after=1, keep=bool(q["assumption"] or q["signal"]))
+                self._run(p, "질의 배경  ", size=7.5, bold=True, color=TEXT3)
+                self._rich(p, q["reason"], size=8.5, color=TEXT2)
+            tags = []
+            if q["assumption"]:
+                tags.append(f"관련 가정 {q['assumption']}" + (f"({q['assumption_status']})" if q["assumption_status"] else ""))
+            if q["signal"]:
+                tags.append(f"관련 신호 {q['signal']}")
+            if tags:
+                self.para(" · ".join(tags), "주석", indent=0.8, after=3)
+
+    def _bullet(self, text: str, size=9.0, color=BODY, style=None) -> None:
+        p = self.para(style=style, after=2)
+        f = p.paragraph_format
+        f.left_indent, f.first_line_indent = Cm(0.45), Cm(-0.3)
+        self._run(p, "•  ", size=size, color=TEXT3)
+        self._rich(p, text, size=size, color=color)
+
+    def _limits(self) -> None:
+        v = self.v
+        t = self.table([WIDTH], rules=False, inner=False, box=RULE, fill=FILL_SOFT, pad=(100, 170))
+
+        def box(cell):
+            first = True
+            for line in v["limits"]:
+                p = cell.paragraphs[0] if first else cell.add_paragraph(style="표 본문")
+                first = False
+                f = p.paragraph_format
+                f.left_indent, f.first_line_indent, f.space_after = Cm(0.4), Cm(-0.3), Pt(3)
+                self._run(p, "•  ", size=8.5, color=TEXT3)
+                self._run(p, line, size=8.5, color=BODY)
+
+        self.row(t, [box])
+        p = self.para(before=10, after=0)
+        _put(p._p.get_or_add_pPr(), self._border_xml("top", 4, RULE_SOFT, space=6))
+        self._run(p, "고지  ", size=7.5, bold=True, color=TEXT3)
+        self._run(p, v["disclaimer"], size=7.5, color=TEXT3)
+
+    def _evidence(self) -> None:
+        v = self.v
+        rows = v["evidence"]
+        if not rows:
+            self.para("이 실행에는 저장된 근거 자료가 없습니다.", color=TEXT2)
+            return
+        self.para("본문의 (E번호)는 이 목록의 근거 자료를 가리킵니다. 코드가 계산한 자료는 어떤 자료에서 계산했는지 함께 적었습니다. "
+                  "수집 시각은 한국 시각입니다.", size=8.5, color=TEXT2, after=4)
+        t = self.table([1.1, 2.6, 9.8, 3.1], header=["번호", "종류", "자료와 출처", "수집 시각"], pad=(50, 90))
+        for e in rows:
+            def what(cell, e=e):
+                p = cell.paragraphs[0]
+                self._run(p, e["title"], color=INK)
+                q = cell.add_paragraph(style="표 본문")
+                if e["url"]:
+                    self._run(q, f"{e['source']}  ", size=7.5, color=TEXT3)
+                    self._link(q, e["url"], _short_url(e["url"]))
+                elif e["derived_from"]:
+                    self._run(q, f"{e['source']} · {', '.join(e['derived_from'])}에서 계산", size=7.5, color=TEXT3)
+                else:
+                    self._run(q, e["source"], size=7.5, color=TEXT3)
+
+            self.row(t, [lambda c, e=e: self._run(c.paragraphs[0], e["id"], color=TEXT3),
+                         lambda c, e=e: self._run(c.paragraphs[0], e["kind"], size=8, color=TEXT2), what,
+                         lambda c, e=e: self._run(c.paragraphs[0], e["fetched_text"] or DASH, size=8, color=TEXT2)])
+
+    def _definitions(self) -> None:
+        seen, rows = set(), []
+        for a in self.v["assumptions"]:
+            if a["definition"] and a["metric"] not in seen:
+                seen.add(a["metric"])
+                rows.append((a["metric_label"], a["definition"]))
+        t = self.table([4.6, 12.0], header=["지표", "정의"], pad=(50, 90))
+        for name, text in rows:
+            self.row(t, [lambda c, name=name: self._run(c.paragraphs[0], name, bold=True, color=INK), text])
+
+
+def memo_docx(view: dict) -> bytes:
+    """점검 메모(Word). view 는 build_view 의 결과."""
+    return _Memo(view).build()
+
+
+# ================================================================ Excel 표
+
+_XF = Font(name=FONT, size=10, color="FF" + BODY)
+_XH = Font(name=FONT, size=10, bold=True, color="FF" + INK)
+_XFILL = PatternFill("solid", fgColor="FF" + FILL)
+_XBORDER = Border(bottom=Side(style="thin", color="FF" + RULE))
+_WRAP = Alignment(wrap_text=True, vertical="top")
+_TOP = Alignment(vertical="top")
+
+
+class _Sheet:
+    def __init__(self, ws, columns: list[tuple[str, float]], freeze: str = "A2"):
+        self.ws = ws
+        self.wrap = set()
+        for i, (name, width) in enumerate(columns, 1):
+            c = ws.cell(row=1, column=i, value=name)
+            c.font, c.fill, c.border = _XH, _XFILL, _XBORDER
+            c.alignment = Alignment(vertical="center", wrap_text=True)
+            ws.column_dimensions[get_column_letter(i)].width = width
+            if width >= 24:
+                self.wrap.add(i)
+        ws.freeze_panes = freeze
+        ws.row_dimensions[1].height = 22
+        ws.sheet_view.zoomScale = 100
+        ws.page_setup.orientation = "landscape"
+        ws.page_setup.paperSize = ws.PAPERSIZE_A4
+        ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.print_title_rows = "1:1"
+        self.n = len(columns)
+
+    def add(self, values: list, formats: dict | None = None, colors: dict | None = None, fills: dict | None = None,
+            links: dict | None = None):
+        r = self.ws.max_row + 1
+        for i, val in enumerate(values, 1):
+            if isinstance(val, str):
+                val = val.replace("**", "")
+                val = val if val.strip() else None
+            c = self.ws.cell(row=r, column=i, value=val)
+            c.font = _XF
+            c.alignment = _WRAP if i in self.wrap else _TOP
+            if formats and i in formats and formats[i]:
+                c.number_format = formats[i]
+            if colors and colors.get(i):
+                c.font = Font(name=FONT, size=10, bold=True, color="FF" + colors[i])
+            if fills and fills.get(i):
+                c.fill = PatternFill("solid", fgColor="FF" + fills[i])
+            if links and links.get(i):
+                c.hyperlink = links[i]
+                c.font = Font(name=FONT, size=10, color="FF" + LINK, underline="single")
+                c.alignment = _TOP  # 주소는 줄을 바꾸지 않는다
+        return r
+
+    def finish(self):
+        if self.ws.max_row > 1:
+            self.ws.auto_filter.ref = f"A1:{get_column_letter(self.n)}{self.ws.max_row}"
+
+
+def _xdt(d: datetime | None):
+    return d.replace(tzinfo=None) if d else None
+
+
+def workbook_xlsx(view: dict) -> bytes:
+    """점검 결과 표(Excel): 요약, 가정 점검, 신호, 추가 질의, 근거. 숫자·날짜는 값 그대로 두고 표시 형식만 붙인다."""
+    v = view
+    wb = Workbook()
+    wb.properties.title = f"위탁운용사 정기 점검 — {v['manager']}"
+    wb.properties.creator = wb.properties.lastModifiedBy = "DiliGent"
+    wb.properties.subject = f"{v['quarters']} 정기 점검" if v["quarters"] else "정기 점검"
+    tone_fg = lambda t: TONE[t][0]  # noqa: E731
+
+    # 요약
+    ws = wb.active
+    ws.title = "요약"
+    s = _Sheet(ws, [("항목", 24), ("내용", 96)])
+    g, c = v["grounding"], v["counts"]
+    rows = [
+        ("문서", "위탁운용사 정기 점검 결과", None),
+        ("운용사", v["manager"], None),
+        ("비교 분기", v["quarters"] or "확인되지 않음", None),
+        ("앞 분기말", _day(v["period_old"]), "yyyy-mm-dd"),
+        ("뒤 분기말", _day(v["period_new"]), "yyyy-mm-dd"),
+        ("기준 시점", v["as_of"] or "최신 공시(실행 시점 기준)", "yyyy-mm-dd" if v["as_of"] else None),
+        ("점검 실행(한국 시각)", _xdt(v["created"]), "yyyy-mm-dd hh:mm"),
+        ("실행 번호", v["run_id"], None),
+        ("실행 상태", v["status_label"], None),
+        ("자료 출처", v["data_source"], None),
+        ("위탁 가이드라인", " · ".join(v["mandate"]) or "입력 없음", None),
+        ("권고", v["recommendation"] or "권고 없음", None),
+        ("한 줄 결론", v["headline"], None),
+        ("요약", v["summary"], None),
+        ("가정 수", len(v["assumptions"]), '0"개"'),
+        *[(f"최종 판정: {L.ASSUMPTION_STATUS[k]['label']}", c[k], '0"개"') for k in L.ASSUMPTION_STATUS_ORDER],
+        ("남은 신호", len(v["top_signals"]), '0"건"'),
+        ("버린 신호", len(v["discarded"]), '0"건"'),
+        ("추가 질의", len(v["questions"]), '0"건"'),
+        ("브리프 숫자(대조한 수)", g["checked"] if g else None, '0"개"'),
+        ("브리프 숫자(근거와 일치)", g["matched"] if g else None, '0"개"'),
+        ("수치 대조 결과", g["text"] if g else "기록 없음", None),
+        ("고지", v["disclaimer"], None),
+    ]
+    for label, value, fmt in rows:
+        r = s.add([label, value], formats={2: fmt})
+        ws.cell(row=r, column=1).font = Font(name=FONT, size=10, color="FF" + TEXT2)
+        ws.cell(row=r, column=2).alignment = Alignment(wrap_text=True, vertical="top", horizontal="left")
+        if label == "권고" and v["recommendation"]:
+            ws.cell(row=r, column=2).font = Font(name=FONT, size=11, bold=True, color="FF" + tone_fg(v["recommendation_tone"]))
+
+    # 가정 점검
+    s = _Sheet(wb.create_sheet("가정 점검"), [
+        ("번호", 7), ("가정", 22), ("내용", 44), ("지표", 30), ("기준", 16), ("기준값", 10), ("기준 상한", 10), ("측정값", 10),
+        ("수치 점검", 14), ("최종 판정", 11), ("중요도(1~5)", 11), ("판정 사유", 70), ("근거", 14), ("지표 정의", 60)], freeze="C2")
+    for a in v["assumptions"]:
+        fmt = a["number_format"]
+        s.add([a["id"], a["label"], a["statement"], a["metric_label"], a["criterion"], a["threshold"], a["threshold_high"],
+               a["value"], a["check"], a["status"] or None, int(a["importance"]) if a["importance"] is not None else None,
+               a["summary"], ", ".join(a["evidence_ids"]), a["definition"]],
+              formats={6: fmt, 7: fmt, 8: fmt},
+              colors={9: tone_fg(a["check_tone"]) if a["check"] else None, 10: tone_fg(a["tone"]) if a["status"] else None},
+              fills={10: TONE[a["tone"]][1] if a["status_code"] in ("BROKEN", "WEAKENED", "UNVERIFIABLE") else None})
+    s.finish()
+
+    # 신호
+    s = _Sheet(wb.create_sheet("신호"), [
+        ("구분", 10), ("순위", 7), ("번호", 7), ("신호", 44), ("신호 종류", 22), ("방향", 18), ("관련 가정", 24),
+        ("반대 측 판정", 18), ("영향 크기", 10), ("확신도", 9), ("왜 중요한가 · 버린 이유", 70), ("반대 측 메모", 70),
+        ("따져 본 반박", 40), ("승인 전 확인할 질문", 44), ("근거", 14), ("담당자 검토", 11), ("검토 메모", 30)], freeze="D2")
+    for t in v["top_signals"]:
+        rv = t["review"]
+        s.add(["남은 신호", t["rank"], t["id"], t["headline"], t["kind"], t["direction"], ", ".join(t["assumptions"]),
+               t["redteam"], t["magnitude"], t["confidence"], t["why"], t["redteam_note"], " · ".join(t["checks"]),
+               t["review_question"], ", ".join(t["evidence_ids"]), rv["decision"], rv["memo"]],
+              colors={6: tone_fg(t["direction_tone"]) if t["direction"] else None, 8: TONE["accent"][0] if t["redteam"] else None})
+    for d in v["discarded"]:
+        s.add(["버린 신호", None, d["id"], d["title"], d["kind"], d["judgment"], None, d["redteam"], None, None, d["reason"]])
+    s.finish()
+
+    # 추가 질의
+    s = _Sheet(wb.create_sheet("추가 질의"), [
+        ("번호", 7), ("우선순위", 10), ("질문", 70), ("질의 배경", 60), ("관련 가정", 24), ("가정 상태", 11), ("관련 신호", 10)],
+        freeze="C2")
+    for q in v["questions"]:
+        s.add([q["n"], q["priority"], q["question"], q["reason"], q["assumption"], q["assumption_status"], q["signal"]],
+              colors={2: INK if q["must"] else None,
+                      6: tone_fg(q["assumption_tone"]) if q["assumption_status"] else None})
+    s.finish()
+
+    # 근거
+    s = _Sheet(wb.create_sheet("근거"), [
+        ("번호", 8), ("종류", 18), ("자료", 50), ("출처", 22), ("수집 시각(한국)", 18), ("계산에 쓴 근거", 28), ("출처 주소", 70)],
+        freeze="C2")
+    for e in v["evidence"]:
+        s.add([e["id"], e["kind"], e["title"], e["source"], _xdt(e["fetched"]), ", ".join(e["derived_from"]), e["url"]],
+              formats={5: "yyyy-mm-dd hh:mm"}, links={7: e["url"]})
+    s.finish()
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

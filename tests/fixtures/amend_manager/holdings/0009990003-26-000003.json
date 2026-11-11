@@ -1,0 +1,47 @@
+{
+ "cover": {
+  "report_type": "13F HOLDINGS REPORT",
+  "is_amendment": true,
+  "amendment_no": 1,
+  "amendment_type": "RESTATEMENT",
+  "confidential_omitted": true,
+  "other_managers_count": 0,
+  "table_entry_total": 3,
+  "table_value_total": 3600000,
+  "schema_version": "X0202",
+  "submission_type": "13F-HR/A",
+  "period": "2026-03-31"
+ },
+ "positions": [
+  {
+   "issuer": "FICTIONAL ALPHA INC",
+   "title_class": "COM",
+   "cusip": "FXA000100",
+   "value_usd": 1100000,
+   "shares": 11000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL BETA INC",
+   "title_class": "COM",
+   "cusip": "FXB000109",
+   "value_usd": 2000000,
+   "shares": 20000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL GAMMA INC",
+   "title_class": "COM",
+   "cusip": "FXC000108",
+   "value_usd": 500000,
+   "shares": 5000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  }
+ ]
+}

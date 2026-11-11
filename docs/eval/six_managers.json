@@ -1,0 +1,1301 @@
+{
+ "name": "six_managers",
+ "description": "같은 에이전트로 규모와 스타일이 다른 운용사 여섯 곳을 점검(최신 공시). 선정 논리는 각 운용사의 공개된 운용 방식을 바탕으로 쓴 가상의 것이며 실제 기관의 선정 사유나 투자 의견이 아니다.",
+ "generated_from": [
+  "20261111-083402-cb1f79",
+  "20261111-083402-80c727",
+  "20261111-083402-31ba9b",
+  "20261111-083726-9e8266",
+  "20261111-083926-29f010",
+  "20261111-083944-74364b"
+ ],
+ "runs": [
+  {
+   "case": "akre",
+   "run_id": "20261111-083402-cb1f79",
+   "manager": "Akre Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": "회전율 기준 이탈과 옵션·별도 계좌 차입이 이어져 심층 점검 상정을 권고한다.",
+   "assumptions_source": {
+    "kind": "decomposed"
+   },
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "statement": "13F 기준 보유 종목 수가 15~25개 범위에 머무는 집중 포트폴리오다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 15,
+     "threshold_high": 25,
+     "importance": 5,
+     "value": 19.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "단일 비중 20% 이하",
+     "statement": "집중하더라도 단일 발행인 최대 비중은 위탁 가이드라인 한도인 20% 이하에 머문다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2001,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "statement": "최근 4개 분기 회전율이 20% 이하인 저회전 운용이다.",
+     "metric": "turnover_ttm",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.2054,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A4",
+     "label": "2년 이상 보유 70%",
+     "statement": "현재 주식 보유액의 70% 이상이 2년 이상 빠짐없이 보유해 온 기업이다(기준 수치는 담당자 확인 필요).",
+     "metric": "held_8q_share",
+     "operator": ">=",
+     "threshold": 0.7,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.8233,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A5",
+     "label": "운용자산 감소 20% 이내",
+     "statement": "규제 기준 운용자산이 1년 사이 20% 넘게 줄지 않아 강제 매도 위험이 낮다(기준 수치는 담당자 확인 필요).",
+     "metric": "raum_change_pct",
+     "operator": ">=",
+     "threshold": -0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.1778,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A6",
+     "label": "옵션 미사용",
+     "statement": "옵션을 쓰지 않는 롱온리 운용이며 13F에 옵션 포지션이 없다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A7",
+     "label": "별도계좌 차입 없음",
+     "statement": "별도 운용 계좌에서 차입(레버리지) 거래를 하지 않는다.",
+     "metric": "adv_sma_borrowings",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A8",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "IAPD 기준 징계·분쟁 공시에 해당하지 않는 깨끗한 이력을 유지한다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "핵심 운용역 유지",
+     "statement": "창업자 시절의 운용 철학이 이어지고 있고 현 핵심 운용역이 교체 없이 운용을 맡고 있다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 3,
+    "WEAKENED": 2,
+    "BROKEN": 3,
+    "UNVERIFIABLE": 1
+   },
+   "top_signals": [
+    {
+     "id": "S4",
+     "headline": "최근 4개 분기 회전율이 세 분기 연속 기준을 넘었다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A3"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "운용사 전체 13F에 옵션 포지션이 두 분기 연속 나타났다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A6"
+     ]
+    },
+    {
+     "id": "S5",
+     "headline": "Form ADV에 별도 계좌 차입 거래가 해당 있음으로 보고됐다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A7"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "Mastercard 비중이 매수 없이 한도 수준에 닿았다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    },
+    {
+     "id": "S6",
+     "headline": "여러 분기 순매도로 13F 주식 보유액이 크게 줄었다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A5"
+     ]
+    }
+   ],
+   "discarded": 1,
+   "redteam": {
+    "DOWNGRADE": 2,
+    "UPHOLD": 4
+   },
+   "questions": 7,
+   "lookups": 10,
+   "lookups_by_agent": {
+    "investigator": 9,
+    "redteam": 1
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "previous_review": 1,
+    "list_quarters": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "compare_quarters": 1,
+    "trend": 2,
+    "form_adv": 1,
+    "propose_signal": 1
+   },
+   "rejections": 1,
+   "signals_proposed_by_agent": 1,
+   "duration_s": 323.3,
+   "cost_usd": 1.5831,
+   "grounding": {
+    "numbers_checked": 34,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": "cited-evidence"
+   }
+  },
+  {
+   "case": "polen",
+   "run_id": "20261111-083402-80c727",
+   "manager": "Polen Capital Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "REVIEW",
+   "headline": "운용자산이 크게 줄고 회전율이 높아져 심층 점검 상정을 권고한다.",
+   "assumptions_source": {
+    "kind": "decomposed"
+   },
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 20~35개",
+     "statement": "운용사는 20~35개 종목에 집중한 확신형 포트폴리오를 유지한다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 20,
+     "threshold_high": 35,
+     "importance": 5,
+     "value": 219.0,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A2",
+     "label": "단일 발행인 12% 이하",
+     "statement": "집중 투자를 하더라도 한 발행인의 비중은 위탁 가이드라인 한도인 12%를 넘지 않는다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.12,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0689,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "statement": "장기 보유 전략에 따라 최근 4개 분기 회전율이 20% 이하로 유지된다.",
+     "metric": "turnover_ttm",
+     "operator": "<=",
+     "threshold": 0.2,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.3618,
+     "check": "FAIL",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": "운용 규모 안정",
+     "statement": "운용 규모가 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮다. 규제 기준 운용자산의 1년 감소 폭이 20% 이내다(기준 수치는 담당자 확인 필요).",
+     "metric": "raum_change_pct",
+     "operator": ">=",
+     "threshold": -0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": -0.3618,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "운용사는 옵션을 쓰지 않는 롱온리 운용을 한다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A6",
+     "label": "레버리지 미사용",
+     "statement": "운용사는 별도 운용 계좌에서 차입을 통한 레버리지를 쓰지 않는다.",
+     "metric": "adv_sma_borrowings",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A7",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "운용사는 SEC 등록 투자자문사로서 규제·법률 이슈 없는 깨끗한 이력을 유지한다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": "성장주 철학 일관",
+     "statement": "운용사는 대형 성장주 중심의 투자 철학과 종목 선정 과정을 일관되게 지킨다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A9",
+     "label": "핵심 운용역 유지",
+     "statement": "포트폴리오 운용 책임자와 핵심 운용 팀이 안정적으로 유지된다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "WEAKENED": 3,
+    "HOLDS": 3,
+    "BROKEN": 1,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S3",
+     "headline": "규제 기준 운용자산이 36.2% 감소해 반증 조건을 넘었다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "최근 4개 분기 회전율 36.2%, 7개 분기째 기준 초과",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A3"
+     ]
+    },
+    {
+     "id": "S5",
+     "headline": "7개 분기 연속 순매도로 13F 보유액이 크게 줄었다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "운용사 전체 보유 종목 수 219개로 기준을 크게 웃돈다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A1"
+     ]
+    },
+    {
+     "id": "S4",
+     "headline": "2025년 4분기말 풋옵션 3건이 공시됐다",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A5"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 3,
+    "UPHOLD": 2
+   },
+   "questions": 9,
+   "lookups": 14,
+   "lookups_by_agent": {
+    "investigator": 12,
+    "redteam": 2
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "list_quarters": 2,
+    "previous_review": 1,
+    "compare_quarters": 2,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "form_adv": 1,
+    "trend": 1,
+    "consult_playbook": 2,
+    "propose_signal": 2
+   },
+   "rejections": 2,
+   "signals_proposed_by_agent": 2,
+   "duration_s": 341.25,
+   "cost_usd": 1.6704,
+   "grounding": {
+    "numbers_checked": 41,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": "cited-evidence"
+   }
+  },
+  {
+   "case": "weitz",
+   "run_id": "20261111-083402-31ba9b",
+   "manager": "Weitz Investment Management",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "MAINTAIN",
+   "headline": "정량 가정이 모두 기준을 충족해 유지를 권고하고, 한도에 다가선 비중은 확인한다",
+   "assumptions_source": {
+    "kind": "decomposed"
+   },
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 30~60개",
+     "statement": "운용사는 30~60개 종목에 집중한 가치주 포트폴리오를 유지한다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 30,
+     "threshold_high": 60,
+     "importance": 4,
+     "value": 50.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "단일 비중 10% 이하",
+     "statement": "집중 운용이더라도 단일 발행인 비중은 위탁 가이드라인 한도인 10% 이하로 유지된다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.1,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0941,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 25% 이하",
+     "statement": "운용사는 최근 4개 분기 회전율 25% 이하의 장기 보유 운용을 유지한다.",
+     "metric": "turnover_ttm",
+     "operator": "<=",
+     "threshold": 0.25,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.115,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A4",
+     "label": "운용자산 안정",
+     "statement": "운용 규모가 안정적이어서 규제 기준 운용자산의 1년 감소 폭이 20% 이내에 머문다(기준 수치는 담당자 확인 필요).",
+     "metric": "raum_change_pct",
+     "operator": ">=",
+     "threshold": -0.2,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.1837,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "운용사는 옵션을 쓰지 않는 롱온리 운용을 한다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A6",
+     "label": "별도 계좌 차입 없음",
+     "statement": "운용사는 별도 운용 계좌 고객을 위해 차입 거래를 하지 않는다.",
+     "metric": "adv_sma_borrowings",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A7",
+     "label": "펀드 레버리지 미사용",
+     "statement": "운용사가 운용하는 펀드 안에서도 차입·공매도·장외파생상품을 쓰지 않는다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 2,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A8",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "운용사는 규제·법률 이슈가 없는 깨끗한 이력을 유지한다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "핵심 운용역 유지",
+     "statement": "창업자 시절부터 이어진 가치투자 철학과 핵심 운용역이 그대로 유지된다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 7,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S1",
+     "headline": "Berkshire Hathaway 비중이 매수 없이 10% 한도에 근접",
+     "direction": "UNCERTAIN",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "7개 분기 연속 순매도, 운용자산은 증가",
+     "direction": "UNCERTAIN",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A4"
+     ]
+    },
+    {
+     "id": "S3",
+     "headline": "13F에 운용사 자산의 일부만 보임",
+     "direction": "UNCERTAIN",
+     "redteam": "NEEDS_MORE",
+     "assumption_ids": [
+      "A1",
+      "A2",
+      "A3",
+      "A5"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "DOWNGRADE": 1,
+    "UPHOLD": 1,
+    "NEEDS_MORE": 1
+   },
+   "questions": 6,
+   "lookups": 15,
+   "lookups_by_agent": {
+    "investigator": 12,
+    "redteam": 3
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "previous_review": 1,
+    "list_quarters": 2,
+    "compare_quarters": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "trend": 1,
+    "form_adv": 1,
+    "position_detail": 2,
+    "propose_signal": 3,
+    "consult_playbook": 1
+   },
+   "rejections": 1,
+   "signals_proposed_by_agent": 3,
+   "duration_s": 203.19,
+   "cost_usd": 1.2048,
+   "grounding": {
+    "numbers_checked": 30,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": "cited-evidence"
+   }
+  },
+  {
+   "case": "gardner-russo",
+   "run_id": "20261111-083726-9e8266",
+   "manager": "Gardner Russo & Quinn",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "WATCH",
+   "headline": "버크셔 비중이 한도를 오래 넘어 관찰대상(Watch List) 편입 검토를 권고한다",
+   "assumptions_source": {
+    "kind": "decomposed"
+   },
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "상위 10종목 70% 이상",
+     "statement": "상위 10종목 비중이 70% 이상인 집중 포트폴리오를 유지한다.",
+     "metric": "top10_weight",
+     "operator": ">=",
+     "threshold": 0.7,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.7998,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "단일 비중 15% 이하",
+     "statement": "단일 발행인 최대 비중이 위탁 가이드라인 한도인 15% 이하로 유지된다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.15,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.1806,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 15% 이하",
+     "statement": "최근 4개 분기 회전율이 15% 이하로 초장기 보유 원칙을 지킨다.",
+     "metric": "turnover_ttm",
+     "operator": "<=",
+     "threshold": 0.15,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.1115,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A4",
+     "label": "2년 이상 보유 80%",
+     "statement": "현재 주식 보유액의 80% 이상이 2년 넘게 빠짐없이 보유해 온 종목이다(기준 수치는 담당자 확인 필요).",
+     "metric": "held_8q_share",
+     "operator": ">=",
+     "threshold": 0.8,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.9083,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A5",
+     "label": "운용자산 감소 15% 이내",
+     "statement": "규제 기준 운용자산이 1년 사이 15% 넘게 줄지 않아 운용 규모가 안정적이다(기준 수치는 담당자 확인 필요).",
+     "metric": "raum_change_pct",
+     "operator": ">=",
+     "threshold": -0.15,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0445,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A6",
+     "label": "옵션 미사용",
+     "statement": "옵션을 보유하지 않는 롱온리 운용을 한다(위탁 가이드라인상 옵션 불허).",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A7",
+     "label": "별도계좌 차입 없음",
+     "statement": "별도 운용 계좌 고객을 위해 차입 거래를 하지 않는다.",
+     "metric": "adv_sma_borrowings",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A8",
+     "label": "펀드 차입·공매도 없음",
+     "statement": "펀드를 포함한 전체 운용에서 차입, 공매도, 옵션 매도를 쓰지 않는다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A9",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "IAPD 기준 징계·분쟁 공시에 해당하지 않는 깨끗한 이력을 유지한다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A10",
+     "label": "창업자 직접 운용",
+     "statement": "창업자가 계속 포트폴리오 운용을 직접 이끌고 투자 철학이 바뀌지 않는다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 7,
+    "BROKEN": 1,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S1",
+     "headline": "버크셔 합산 비중이 열두 분기째 한도를 넘는다",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A2"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "최근 4개 분기 회전율이 한 분기 만에 크게 올랐다",
+     "direction": "UNCERTAIN",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A3"
+     ]
+    },
+    {
+     "id": "S3",
+     "headline": "여러 분기 순매도와 계좌 수 감소가 이어졌다",
+     "direction": "UNCERTAIN",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A5"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "UPHOLD": 2,
+    "DOWNGRADE": 1
+   },
+   "questions": 6,
+   "lookups": 13,
+   "lookups_by_agent": {
+    "investigator": 11,
+    "redteam": 2
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "previous_review": 1,
+    "list_quarters": 1,
+    "compare_quarters": 2,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "position_detail": 1,
+    "trend": 2,
+    "form_adv": 1,
+    "propose_signal": 2
+   },
+   "rejections": 2,
+   "signals_proposed_by_agent": 2,
+   "duration_s": 282.24,
+   "cost_usd": 1.3775,
+   "grounding": {
+    "numbers_checked": 18,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": "cited-evidence"
+   }
+  },
+  {
+   "case": "davis",
+   "run_id": "20261111-083926-29f010",
+   "manager": "Davis Selected Advisers",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-06-30",
+    "2026-09-30"
+   ],
+   "recommendation": "WATCH",
+   "headline": "회전율 기준 초과와 민사 절차 공시가 확인되어 관찰대상 편입 검토를 권고한다.",
+   "assumptions_source": {
+    "kind": "decomposed"
+   },
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 80~130개",
+     "statement": "13F에 보고된 보유 종목 수가 80~130개 범위에 있다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 80,
+     "threshold_high": 130,
+     "importance": 4,
+     "value": 117.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "단일 비중 10% 이하",
+     "statement": "가장 큰 발행인 한 곳의 비중이 주식 보유액의 10% 이하로 유지된다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.1,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.07,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 25% 이하",
+     "statement": "최근 4개 분기 회전율이 25% 이하로 장기 보유 성향이 유지된다.",
+     "metric": "turnover_ttm",
+     "operator": "<=",
+     "threshold": 0.25,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.2706,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A4",
+     "label": "운용 규모 안정",
+     "statement": "Form ADV의 규제 기준 운용자산이 1년 사이 20% 넘게 줄지 않는다(기준 수치는 담당자 확인 필요).",
+     "metric": "raum_change_pct",
+     "operator": ">=",
+     "threshold": -0.2,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.1897,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미보유",
+     "statement": "13F에 옵션 포지션이 한 건도 보고되지 않는다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A6",
+     "label": "별도 계좌 차입 없음",
+     "statement": "별도 운용 계좌 고객을 위해 차입 거래를 하지 않는다고 Form ADV에 보고한다.",
+     "metric": "adv_sma_borrowings",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A7",
+     "label": "옵션 매도·차입 미사용",
+     "statement": "펀드 안을 포함해 옵션 매도, 차입, 공매도 같은 레버리지 수단을 쓰지 않는 롱온리 운용을 한다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    },
+    {
+     "id": "A8",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "IAPD 기준 징계·분쟁 공시에 해당하지 않는다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A9",
+     "label": "운용 인력 연속성",
+     "statement": "운용 철학을 이어 온 핵심 운용 인력과 의사결정 체계가 바뀌지 않고 유지된다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 4,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 5,
+    "BROKEN": 2,
+    "UNVERIFIABLE": 2
+   },
+   "top_signals": [
+    {
+     "id": "S2",
+     "headline": "최근 4개 분기 회전율 27.1%로 세 분기말 연속 기준 초과",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A3"
+     ]
+    },
+    {
+     "id": "S1",
+     "headline": "IAPD 징계·분쟁 공시 해당 있음, 민사 소송 문항 '예'",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A8"
+     ]
+    },
+    {
+     "id": "S3",
+     "headline": "과거 한 분기 Capital One 비중 10.19%, 최신 분기 7.0%",
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "assumption_ids": [
+      "A2"
+     ]
+    },
+    {
+     "id": "S4",
+     "headline": "보유액의 87.5%가 4개 분기 이상 연속 보유 종목",
+     "direction": "SUPPORTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A3"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "UPHOLD": 3,
+    "DOWNGRADE": 1
+   },
+   "questions": 6,
+   "lookups": 16,
+   "lookups_by_agent": {
+    "decomposer": 1,
+    "investigator": 11,
+    "redteam": 4
+   },
+   "tools_by_name": {
+    "consult_playbook": 3,
+    "search_manager": 1,
+    "list_quarters": 2,
+    "previous_review": 1,
+    "compare_quarters": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "trend": 2,
+    "form_adv": 1,
+    "propose_signal": 2,
+    "position_detail": 1
+   },
+   "rejections": 1,
+   "signals_proposed_by_agent": 2,
+   "duration_s": 327.38,
+   "cost_usd": 1.5592,
+   "grounding": {
+    "numbers_checked": 29,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": "cited-evidence"
+   }
+  },
+  {
+   "case": "dodge-cox",
+   "run_id": "20261111-083944-74364b",
+   "manager": "Dodge & Cox",
+   "as_of": null,
+   "source": "SEC EDGAR / IAPD",
+   "synthetic": false,
+   "model": "claude-opus-5-5",
+   "status": "completed",
+   "periods": [
+    "2026-03-31",
+    "2026-06-30"
+   ],
+   "recommendation": "WATCH",
+   "headline": "별도 계좌 파생상품 거래 보고로 관찰대상 편입 검토를 권고한다.",
+   "assumptions_source": {
+    "kind": "decomposed"
+   },
+   "assumptions": [
+    {
+     "id": "A1",
+     "label": "종목 수 150~250개",
+     "statement": "운용사 전체 기준으로 13F 보유 종목 수가 150~250개 범위에 있다.",
+     "metric": "n_equity_positions",
+     "operator": "between",
+     "threshold": 150,
+     "threshold_high": 250,
+     "importance": 4,
+     "value": 222.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A2",
+     "label": "단일 종목 5% 이하",
+     "statement": "운용사 전체 기준으로 단일 발행인 최대 비중이 5% 이하로 유지된다.",
+     "metric": "max_position_weight",
+     "operator": "<=",
+     "threshold": 0.05,
+     "threshold_high": null,
+     "importance": 5,
+     "value": 0.0427,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A3",
+     "label": "회전율 30% 이하",
+     "statement": "최근 4개 분기 회전율이 30% 이하로 장기 보유 성향이 유지된다.",
+     "metric": "turnover_ttm",
+     "operator": "<=",
+     "threshold": 0.3,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.2549,
+     "check": "PASS",
+     "status": "WEAKENED"
+    },
+    {
+     "id": "A4",
+     "label": "운용 규모 안정",
+     "statement": "규제 기준 운용자산이 1년 사이 20% 넘게 줄지 않아 자금 유출에 따른 강제 매도 위험이 낮다(기준 수치는 담당자 확인 필요).",
+     "metric": "raum_change_pct",
+     "operator": ">=",
+     "threshold": -0.2,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.1656,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "statement": "운용사 전체 기준으로 13F에 옵션 포지션이 공시되지 않는다.",
+     "metric": "option_rows",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 4,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A6",
+     "label": "별도 계좌 차입 없음",
+     "statement": "별도 운용 계좌 고객을 위한 차입 거래를 하지 않아 레버리지를 쓰지 않는다.",
+     "metric": "adv_sma_borrowings",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A7",
+     "label": "별도 계좌 파생 없음",
+     "statement": "별도 운용 계좌 고객을 위한 파생상품 거래를 하지 않는 단순한 롱온리 운용이다.",
+     "metric": "adv_sma_derivatives",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 1.0,
+     "check": "FAIL",
+     "status": "BROKEN"
+    },
+    {
+     "id": "A8",
+     "label": "징계·분쟁 공시 없음",
+     "statement": "IAPD 기준으로 징계·분쟁 공시에 해당하지 않는다.",
+     "metric": "adv_disclosures",
+     "operator": "==",
+     "threshold": 0,
+     "threshold_high": null,
+     "importance": 3,
+     "value": 0.0,
+     "check": "PASS",
+     "status": "HOLDS"
+    },
+    {
+     "id": "A9",
+     "label": "투자위원회 팀 운용",
+     "statement": "투자 결정이 투자위원회 중심으로 이뤄져 특정 운용역 한 사람에 의존하지 않는다.",
+     "metric": "qualitative",
+     "operator": "none",
+     "threshold": null,
+     "threshold_high": null,
+     "importance": 3,
+     "value": null,
+     "check": "NOT_MEASURABLE",
+     "status": "UNVERIFIABLE"
+    }
+   ],
+   "status_counts": {
+    "HOLDS": 6,
+    "WEAKENED": 1,
+    "BROKEN": 1,
+    "UNVERIFIABLE": 1
+   },
+   "top_signals": [
+    {
+     "id": "S1",
+     "headline": "Form ADV에 별도 계좌 파생상품 거래 해당 있음 보고",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A7"
+     ]
+    },
+    {
+     "id": "S2",
+     "headline": "최근 4개 분기 회전율이 다섯 분기 연속 상승",
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "assumption_ids": [
+      "A3"
+     ]
+    }
+   ],
+   "discarded": 0,
+   "redteam": {
+    "UPHOLD": 2
+   },
+   "questions": 6,
+   "lookups": 12,
+   "lookups_by_agent": {
+    "investigator": 9,
+    "redteam": 3
+   },
+   "tools_by_name": {
+    "search_manager": 1,
+    "previous_review": 1,
+    "list_quarters": 1,
+    "compare_quarters": 1,
+    "evaluate_assumptions": 1,
+    "screen_signals": 1,
+    "form_adv": 2,
+    "trend": 1,
+    "propose_signal": 1,
+    "position_detail": 1,
+    "consult_playbook": 1
+   },
+   "rejections": 3,
+   "signals_proposed_by_agent": 1,
+   "duration_s": 342.72,
+   "cost_usd": 1.5433,
+   "grounding": {
+    "numbers_checked": 17,
+    "numbers_unmatched": 0,
+    "pass": true,
+    "scope": "cited-evidence"
+   }
+  }
+ ]
+}

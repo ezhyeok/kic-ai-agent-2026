@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?><edgarSubmission xmlns="http://www.sec.gov/edgar/nport" xmlns:com="http://www.sec.gov/edgar/common" xmlns:ncom="http://www.sec.gov/edgar/nportcommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <headerData>
+    <submissionType>NPORT-P</submissionType>
+    <isConfidential>false</isConfidential>
+    <filerInfo>
+
+      <filer>
+        <issuerCredentials>
+          <cik>0000029440</cik>
+          <ccc>XXXXXXXX</ccc>
+        </issuerCredentials>
+      </filer>
+
+
+      <seriesClassInfo>
+        <seriesId>S000011202</seriesId>
+        <classId>C000030875</classId>
+        <classId>C000235734</classId>
+      </seriesClassInfo>
+
+
+    </filerInfo>
+  </headerData>
+  <formData>
+    <genInfo>
+      <regName>Dodge &amp; Cox Funds</regName>
+      <regFileNumber>811-00173</regFileNumber>
+      <regCik>0000029440</regCik>
+      <regLei>549300R3H2V5UI5MR803</regLei>
+      <regStreet1>555 California Street</regStreet1>
+      <regStreet2>40th Floor</regStreet2>
+      <regCity>San Francisco</regCity>
+      <regStateConditional regCountry="US" regState="US-CA"/>
+      <regZipOrPostalCode>94104</regZipOrPostalCode>
+      <regPhone>415-981-1710</regPhone>
+      <seriesName>Dodge &amp; Cox Stock Fund</seriesName>
+      <seriesId>S000011202</seriesId>
+      <seriesLei>549300N2LAR50107F166</seriesLei>
+      <repPdEnd>2026-12-31</repPdEnd>
+      <repPdDate>2026-06-30</repPdDate>
+      <isFinalFiling>N</isFinalFiling>
+    </genInfo>
+    <fundInfo>
+      <totAssets>118393594143.880000000000</totAssets>
+      <totLiabs>45927281.410000000000</totLiabs>
+      <netAssets>118347666862.470000000000</netAssets>
+      <assetsAttrMiscSec>0.000000000000</assetsAttrMiscSec>
+      <assetsInvested>0.000000000000</assetsInvested>
+      <amtPayOneYrBanksBorr>0.000000000000</amtPayOneYrBanksBorr>
+      <amtPayOneYrCtrldComp>0.000000000000</amtPayOneYrCtrldComp>
+      <amtPayOneYrOthAffil>0.000000000000</amtPayOneYrOthAffil>
+      <amtPayOneYrOther>0.000000000000</amtPayOneYrOther>
+      <amtPayAftOneYrBanksBorr>0.000000000000</amtPayAftOneYrBanksBorr>
+      <amtPayAftOneYrCtrldComp>0.000000000000</amtPayAftOneYrCtrldComp>
+      <amtPayAftOneYrOthAffil>0.000000000000</amtPayAftOneYrOthAffil>
+      <amtPayAftOneYrOther>0.000000000000</amtPayAftOneYrOther>
+      <delayDeliv>0.000000000000</delayDeliv>
+      <standByCommit>0.000000000000</standByCommit>
+      <liquidPref>0.000000000000</liquidPref>
+      <cshNotRptdInCorD>4494.750000000000</cshNotRptdInCorD>
+      <isNonCashCollateral>N</isNonCashCollateral>
+      <returnInfo>
+        <monthlyTotReturns>
+          <monthlyTotReturn classId="C000030875" rtn1="5.34" rtn2="0" rtn3="0.2"/>
+          <monthlyTotReturn classId="C000235734" rtn1="5.34" rtn2="0" rtn3="0.23"/>
+        </monthlyTotReturns>
+        <monthlyReturnCats>
+          <equityContracts>
+            <mon1 netRealizedGain="N/A" netUnrealizedAppr="N/A"/>
+            <mon2 netRealizedGain="N/A" netUnrealizedAppr="N/A"/>
+            <mon3 netRealizedGain="-14140.2000" netUnrealizedAppr="-1530058.5400"/>
+            <futureCategory>
+              <instrMon1 netRealizedGain="N/A" netUnrealizedAppr="N/A"/>
+              <instrMon2 netRealizedGain="N/A" netUnrealizedAppr="N/A"/>
+              <instrMon3 netRealizedGain="-14140.2000" netUnrealizedAppr="-1530058.5400"/>
+            </futureCategory>
+          </equityContracts>
+        </monthlyReturnCats>
+        <othMon1 netRealizedGain="851971200.6200" netUnrealizedAppr="5182978029.3400"/>
+        <othMon2 netRealizedGain="2037437800.8300" netUnrealizedAppr="-2222141014.8100"/>
+        <othMon3 netRealizedGain="1440028474.4600" netUnrealizedAppr="-1256469151.0800"/>
+      </returnInfo>
+      <mon1Flow redemption="2045078504.3100" reinvestment="0.0000" sales="1377695692.4800"/>
+      <mon2Flow redemption="2441960638.6100" reinvestment="0.0000" sales="1447764405.8200"/>
+      <mon3Flow redemption="2651766301.77" reinvestment="368815192.42" sales="1577532552.48"/>
+
+
+
+    </fundInfo>
+    <invstOrSecs>
+      <invstOrSec>
+        <name>Adobe, Inc.</name>
+        <lei>FU4LY2G4933NH2E1CP29</lei>
+        <title>Adobe, Inc.</title>
+        <cusip>00724F101</cusip>
+        <identifiers>
+          <isin value="US00724F1012"/>
+          <ticker value="ADBE"/>
+        </identifiers>
+        <balance>2344200.0000000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>480607884.0000000000</valUSD>
+        <pctVal>0.4060983176</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Aegon, Ltd.</name>
+        <lei>O4QK7KMMK83ITNTHUG69</lei>
+        <title>Aegon, Ltd., NY Shs</title>
+        <cusip>0076CA104</cusip>
+        <identifiers>
+          <isin value="US0076CA1045"/>
+          <ticker value="AEG"/>
+          <other otherDesc="SEDOL" value="BSB7ZN3"/>
+        </identifiers>
+        <balance>35745439.0000000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>301691505.1600000000</valUSD>
+        <pctVal>0.2549196897</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>BM</invCountry>
+
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Taiwan Semiconductor Manufacturing Co., Ltd.</name>
+        <lei>549300KB6NK5SBD14S87</lei>
+        <title>Taiwan Semiconductor Manufacturing Co., Ltd.</title>
+        <cusip>N/A</cusip>
+        <identifiers>
+          <isin value="TW0002330008"/>
+          <other otherDesc="SEDOL" value="6889106"/>
+        </identifiers>
+        <balance>54567700.0000000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="TWD" exchangeRt="31.8565000000"/>
+        <valUSD>4190179761.8500000000</valUSD>
+        <pctVal>3.5405681184</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>TW</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>State Street Institutional US</name>
+        <lei>549300BZ5TGIFZUZDZ37</lei>
+        <title>SSC GOVERNMENT MM GVMXX</title>
+        <cusip>N/A</cusip>
+        <identifiers>
+          <ticker value="GVMXX"/>
+        </identifiers>
+        <balance>746100376.7800000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>746100376.7800000000</valUSD>
+        <pctVal>0.6304309976</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>STIV</assetCat>
+        <issuerCat>RF</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Fixed Income Clearing Corporation</name>
+        <lei>549300H47WTHXPU08X20</lei>
+        <title>FIXED INC CLEARING CORP.REPO</title>
+        <cusip>N/A</cusip>
+        <identifiers>
+          <other otherDesc="Internal ID" value="85748R009"/>
+        </identifiers>
+        <balance>118108346.9300000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>118108346.9300000000</valUSD>
+        <pctVal>0.0997977823</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>RA</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <repurchaseAgrmt>
+          <transCat>Repurchase</transCat>
+          <clearedCentCparty centralCounterparty="Fixed Income Clearing Corporation" isCleared="Y"/>
+          <isTriParty>N</isTriParty>
+          <repurchaseRt>1.3500000000</repurchaseRt>
+          <maturityDt>2026-07-01</maturityDt>
+          <repurchaseCollaterals>
+            <repurchaseCollateral>
+              <principalAmt>121362700</principalAmt>
+              <principalCd>USD</principalCd>
+              <collateralVal>120470587.06484</collateralVal>
+              <collateralCd>USD</collateralCd>
+              <invstCat>UST</invstCat>
+            </repurchaseCollateral>
+          </repurchaseCollaterals>
+        </repurchaseAgrmt>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Fixed Income Clearing Corporation</name>
+        <lei>549300H47WTHXPU08X20</lei>
+        <title>FIXED INC CLEARING CORP.REPO</title>
+        <cusip>N/A</cusip>
+        <identifiers>
+          <other otherDesc="Internal ID" value="85748R009A"/>
+        </identifiers>
+        <balance>192000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>192000000</valUSD>
+        <pctVal>0.1622338700</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>RA</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <repurchaseAgrmt>
+          <transCat>Repurchase</transCat>
+          <clearedCentCparty centralCounterparty="Fixed Income Clearing Corporation" isCleared="Y"/>
+          <isTriParty>N</isTriParty>
+          <repurchaseRt>3.61</repurchaseRt>
+          <maturityDt>2026-07-01</maturityDt>
+          <repurchaseCollaterals>
+            <repurchaseCollateral>
+              <principalAmt>191656300</principalAmt>
+              <principalCd>USD</principalCd>
+              <collateralVal>195840013.28677496</collateralVal>
+              <collateralCd>USD</collateralCd>
+              <invstCat>UST</invstCat>
+            </repurchaseCollateral>
+          </repurchaseCollaterals>
+        </repurchaseAgrmt>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+    </invstOrSecs>
+    <signature>
+      <ncom:dateSigned>2026-08-28</ncom:dateSigned>
+      <ncom:nameOfApplicant>Dodge &amp; Cox Funds</ncom:nameOfApplicant>
+      <ncom:signature>Shelly Chu</ncom:signature>
+      <ncom:signerName>Shelly Chu</ncom:signerName>
+      <ncom:title>Treasurer</ncom:title>
+    </signature>
+  </formData>
+</edgarSubmission>

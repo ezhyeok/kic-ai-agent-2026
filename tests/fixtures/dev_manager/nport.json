@@ -1,0 +1,492 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 N-PORT 값. 실존 펀드와 무관. 형식은 diligent.nport.RecordsNport 설명 참고(금액은 달러, 수익률은 소수).",
+ "series": [
+  {
+   "series_id": "S000999001",
+   "name": "Sample Value Fund",
+   "registrant_cik": 9990002,
+   "registrant_name": "SAMPLE VALUE PARTNERS FUNDS TRUST",
+   "file_number": "811-99999",
+   "classes": [
+    {
+     "class_id": "C000999001",
+     "name": "Investor Class",
+     "ticker": "SVPFX"
+    },
+    {
+     "class_id": "C000999002",
+     "name": "Institutional Class",
+     "ticker": "SVPIX"
+    }
+   ]
+  },
+  {
+   "series_id": "S000999002",
+   "name": "Sample Value Income Fund",
+   "registrant_cik": 9990002,
+   "registrant_name": "SAMPLE VALUE PARTNERS FUNDS TRUST",
+   "file_number": "811-99999",
+   "classes": [
+    {
+     "class_id": "C000999003",
+     "name": "Investor Class",
+     "ticker": "SVPNX"
+    }
+   ]
+  },
+  {
+   "series_id": "S000999101",
+   "name": "Unrelated Sample Growth ETF",
+   "registrant_cik": 9990009,
+   "registrant_name": "OTHER SAMPLE ETF TRUST",
+   "file_number": "811-99990",
+   "classes": [
+    {
+     "class_id": "C000999101",
+     "name": "Unrelated Sample Growth ETF",
+     "ticker": "USGX"
+    }
+   ]
+  }
+ ],
+ "filings": [
+  {
+   "series_id": "S000999001",
+   "cik": 9990002,
+   "form": "NPORT-P",
+   "accession": "0009990002-25-000005",
+   "filing_date": "2025-08-27",
+   "accepted": "2025-08-27T16:00:00-04:00"
+  },
+  {
+   "series_id": "S000999001",
+   "cik": 9990002,
+   "form": "NPORT-P",
+   "accession": "0009990002-25-000008",
+   "filing_date": "2025-11-25",
+   "accepted": "2025-11-25T16:00:00-05:00"
+  },
+  {
+   "series_id": "S000999001",
+   "cik": 9990002,
+   "form": "NPORT-P",
+   "accession": "0009990002-26-000002",
+   "filing_date": "2026-02-26",
+   "accepted": "2026-02-26T16:00:00-05:00"
+  },
+  {
+   "series_id": "S000999001",
+   "cik": 9990002,
+   "form": "NPORT-P",
+   "accession": "0009990002-26-000004",
+   "filing_date": "2026-05-28",
+   "accepted": "2026-05-28T16:00:00-04:00"
+  },
+  {
+   "series_id": "S000999001",
+   "cik": 9990002,
+   "form": "NPORT-P/A",
+   "accession": "0009990002-26-000005",
+   "filing_date": "2026-06-15",
+   "accepted": "2026-06-15T16:00:00-04:00"
+  },
+  {
+   "series_id": "S000999001",
+   "cik": 9990002,
+   "form": "NPORT-P",
+   "accession": "0009990002-26-000007",
+   "filing_date": "2026-08-27",
+   "accepted": "2026-08-27T16:00:00-04:00"
+  }
+ ],
+ "strategies": {
+  "S000999001": {
+   "form": "497K",
+   "accession": "0009990002-26-000003",
+   "filing_date": "2026-04-28",
+   "accepted": "2026-04-28T16:00:00-04:00",
+   "investment_objective": "The Fund seeks long-term capital appreciation.",
+   "principal_strategies": "The Fund invests in a concentrated portfolio of 40 to 60 U.S. companies selected through fundamental research.",
+   "portfolio_managers": "Alex A. Sample, Chief Investment Officer, has managed the Fund since 2009.",
+   "portfolio_turnover_pct": 18.0
+  }
+ },
+ "reports": {
+  "0009990002-25-000005": {
+   "period_end": "2025-06-30",
+   "fiscal_year_end": "2025-12-31",
+   "net_assets_usd": 1450000000,
+   "total_assets_usd": 1455000000,
+   "flows": [
+    [
+     22000000,
+     0,
+     25000000
+    ],
+    [
+     19000000,
+     0,
+     24000000
+    ],
+    [
+     21000000,
+     0,
+     27000000
+    ]
+   ],
+   "returns": {
+    "C000999001": [
+     0.0105,
+     0.0312,
+     0.0154
+    ],
+    "C000999002": [
+     0.0107,
+     0.0314,
+     0.0156
+    ]
+   }
+  },
+  "0009990002-25-000008": {
+   "period_end": "2025-09-30",
+   "fiscal_year_end": "2025-12-31",
+   "net_assets_usd": 1420000000,
+   "total_assets_usd": 1424000000,
+   "flows": [
+    [
+     20000000,
+     0,
+     30000000
+    ],
+    [
+     18000000,
+     0,
+     28000000
+    ],
+    [
+     22000000,
+     0,
+     38000000
+    ]
+   ],
+   "returns": {
+    "C000999001": [
+     0.0121,
+     -0.0043,
+     0.0098
+    ],
+    "C000999002": [
+     0.0123,
+     -0.0041,
+     0.01
+    ]
+   }
+  },
+  "0009990002-26-000002": {
+   "period_end": "2025-12-31",
+   "fiscal_year_end": "2025-12-31",
+   "net_assets_usd": 1400000000,
+   "total_assets_usd": 1403000000,
+   "flows": [
+    [
+     15000000,
+     0,
+     40000000
+    ],
+    [
+     17000000,
+     0,
+     38000000
+    ],
+    [
+     25000000,
+     40000000,
+     60000000
+    ]
+   ],
+   "returns": {
+    "C000999001": [
+     0.0187,
+     0.0065,
+     -0.0112
+    ],
+    "C000999002": [
+     0.0189,
+     0.0067,
+     -0.011
+    ]
+   }
+  },
+  "0009990002-26-000004": {
+   "period_end": "2026-03-31",
+   "fiscal_year_end": "2026-12-31",
+   "net_assets_usd": 1300000000,
+   "total_assets_usd": 1302000000,
+   "flows": [
+    [
+     12000000,
+     0,
+     45000000
+    ],
+    [
+     14000000,
+     0,
+     50000000
+    ],
+    [
+     10000000,
+     0,
+     58000000
+    ]
+   ],
+   "returns": {
+    "C000999001": [
+     -0.0251,
+     -0.0134,
+     0.0076
+    ],
+    "C000999002": [
+     -0.0249,
+     -0.0132,
+     0.0078
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL HOLDINGS 01 INC",
+     "title": "COM",
+     "cusip": "FX0001109",
+     "value_usd": 92000000,
+     "balance": 1665267,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.1
+    },
+    {
+     "name": "FICTIONAL HOLDINGS 02 INC",
+     "title": "COM",
+     "cusip": "FX0002107",
+     "value_usd": 81000000,
+     "balance": 950000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.2
+    },
+    {
+     "name": "FICTIONAL OVERSEAS 03 PLC",
+     "title": "ORD",
+     "cusip": "",
+     "isin": "GB00FX000031",
+     "value_usd": 40000000,
+     "balance": 2000000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 3.1
+    },
+    {
+     "name": "FICTIONAL GOVERNMENT MONEY MARKET FUND",
+     "title": "INSTITUTIONAL",
+     "cusip": "",
+     "other_id": "TICKER:FXMXX",
+     "value_usd": 25000000,
+     "balance": 25000000,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 1.9
+    },
+    {
+     "name": "FICTIONAL CLEARING CORP REPO",
+     "title": "REPO 3.50 20260701",
+     "cusip": "",
+     "other_id": "Internal ID:FX9REPO01",
+     "value_usd": 10000000,
+     "balance": 10000000,
+     "units": "PA",
+     "asset_category": "RA",
+     "pct_of_net_assets": 0.8
+    }
+   ]
+  },
+  "0009990002-26-000005": {
+   "period_end": "2026-03-31",
+   "fiscal_year_end": "2026-12-31",
+   "net_assets_usd": 1300000000,
+   "total_assets_usd": 1302000000,
+   "flows": [
+    [
+     12000000,
+     0,
+     45000000
+    ],
+    [
+     14000000,
+     0,
+     50000000
+    ],
+    [
+     10000000,
+     0,
+     61000000
+    ]
+   ],
+   "returns": {
+    "C000999001": [
+     -0.0251,
+     -0.0134,
+     0.0076
+    ],
+    "C000999002": [
+     -0.0249,
+     -0.0132,
+     0.0078
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL HOLDINGS 01 INC",
+     "title": "COM",
+     "cusip": "FX0001109",
+     "value_usd": 92000000,
+     "balance": 1665267,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.1
+    },
+    {
+     "name": "FICTIONAL HOLDINGS 02 INC",
+     "title": "COM",
+     "cusip": "FX0002107",
+     "value_usd": 81000000,
+     "balance": 950000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.2
+    },
+    {
+     "name": "FICTIONAL OVERSEAS 03 PLC",
+     "title": "ORD",
+     "cusip": "",
+     "isin": "GB00FX000031",
+     "value_usd": 40000000,
+     "balance": 2000000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 3.1
+    },
+    {
+     "name": "FICTIONAL GOVERNMENT MONEY MARKET FUND",
+     "title": "INSTITUTIONAL",
+     "cusip": "",
+     "other_id": "TICKER:FXMXX",
+     "value_usd": 25000000,
+     "balance": 25000000,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 1.9
+    },
+    {
+     "name": "FICTIONAL CLEARING CORP REPO",
+     "title": "REPO 3.50 20260701",
+     "cusip": "",
+     "other_id": "Internal ID:FX9REPO01",
+     "value_usd": 10000000,
+     "balance": 10000000,
+     "units": "PA",
+     "asset_category": "RA",
+     "pct_of_net_assets": 0.8
+    }
+   ]
+  },
+  "0009990002-26-000007": {
+   "period_end": "2026-06-30",
+   "fiscal_year_end": "2026-12-31",
+   "net_assets_usd": 1250000000,
+   "total_assets_usd": 1251000000,
+   "flows": [
+    [
+     10000000,
+     0,
+     55000000
+    ],
+    [
+     9000000,
+     0,
+     60000000
+    ],
+    [
+     11000000,
+     0,
+     70000000
+    ]
+   ],
+   "returns": {
+    "C000999001": [
+     0.0412,
+     0.0123,
+     -0.0087
+    ],
+    "C000999002": [
+     0.0414,
+     0.0125,
+     -0.0085
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL HOLDINGS 01 INC",
+     "title": "COM",
+     "cusip": "FX0001109",
+     "value_usd": 96600000,
+     "balance": 1665267,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.1
+    },
+    {
+     "name": "FICTIONAL HOLDINGS 02 INC",
+     "title": "COM",
+     "cusip": "FX0002107",
+     "value_usd": 85050000,
+     "balance": 800000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.2
+    },
+    {
+     "name": "FICTIONAL OVERSEAS 03 PLC",
+     "title": "ORD",
+     "cusip": "",
+     "isin": "GB00FX000031",
+     "value_usd": 42000000,
+     "balance": 2000000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 3.1
+    },
+    {
+     "name": "FICTIONAL GOVERNMENT MONEY MARKET FUND",
+     "title": "INSTITUTIONAL",
+     "cusip": "",
+     "other_id": "TICKER:FXMXX",
+     "value_usd": 25000000,
+     "balance": 25000000,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 1.9
+    },
+    {
+     "name": "FICTIONAL CLEARING CORP REPO",
+     "title": "REPO 3.50 20260701",
+     "cusip": "",
+     "other_id": "Internal ID:FX9REPO01",
+     "value_usd": 10000000,
+     "balance": 10000000,
+     "units": "PA",
+     "asset_category": "RA",
+     "pct_of_net_assets": 0.8
+    }
+   ]
+  }
+ }
+}

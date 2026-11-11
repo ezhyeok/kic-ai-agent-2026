@@ -6,14 +6,26 @@
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 from typing import Callable
 
 from . import edgar
-from .analytics import THRESHOLDS, compare, filing_lag_days, position_detail, screen_flags
+from . import brochure as _brochure, nport as _nport  # 브로셔·핵심 인력(adv_brochure), 등록 펀드 자금 유출입(fund_flows)
+from . import performance as _performance
+from . import sectors as _sectors
+from . import grounding as _grounding
+from . import skills as _skills
+from .analytics import (HOLDING_AGE_WINDOW, METRIC_NAMES, METRIC_SPECS, THRESHOLDS, adv_facts, adv_metric, age_view,
+                        check_wording, compare, coverage_view, days_late_text, equity_book, filing_brief, filing_facts,
+                        filing_lag_days, holding_age, metric_spec, position_detail, quarters_between, screen_flags,
+                        trailing_turnover, trend_row, ttm_view, window_summary, window_view)
 from .evidence import EvidenceStore
-from .grounding import check_texts
+from .grounding import check_texts, count_sentences
+from .sec_client import SecAccessError
 from .sources import DataSource
 
 
@@ -21,33 +33,63 @@ class ToolInputError(ValueError):
     """에이전트에게 그대로 돌려줄 입력 오류."""
 
 
-# 가정(assumption)이 참조할 수 있는 측정 지표 — 공개 데이터로 코드가 계산 가능한 것만
-METRICS = {
-    "n_equity_positions": "보유 주식 종목 수(13F, 옵션 제외)",
-    "top10_weight": "상위 10종목 비중(0~1)",
-    "max_position_weight": "단일 종목 최대 비중(0~1)",
-    "annualized_turnover": "연환산 회전율 추정치(분기 회전율×4, 0~1 이상)",
-    "net_flow_ratio": "분기 순매매 효과 ÷ 직전 분기 주식 보유액(음수=순매도, 자금 유출 가능성)",
-    "equity_value_change_pct": "13F 주식 보유액 분기 변화율",
-    "option_rows": "옵션(Put/Call) 포지션 수",
-    "option_value_share": "옵션 기초자산 기준 비중(0~1)",
-    "filing_lag_days": "분기말부터 13F 제출까지 경과일(법정 45일)",
-    "adv_disclosures": "IAPD 징계·분쟁 공시 여부(있음=1)",
-    "sec_registered": "SEC 등록 투자자문사 여부(등록=1)",
-    "qualitative": "공개 데이터로 측정 불가 → 운용사 질의서로 확인",
-}
+# 가정(assumption)이 참조할 수 있는 측정 지표 — 공개 데이터로 코드가 계산 가능한 것만.
+# 이름·단위·정의는 analytics.METRIC_SPECS 한 곳에서 관리한다(화면과 에이전트가 같은 정의를 본다).
+_UNIT_HINT = {"%": "비율(0~1 소수)", "개": "개수", "건": "건수", "일": "일수", "분기": "분기 수", "여부": "여부(1 또는 0)",
+              "": "공개 자료로 측정 불가"}
+METRICS = {key: f"{spec['label']} — {_UNIT_HINT[spec['unit']]}. {spec['definition']}"
+           for key, spec in METRIC_SPECS.items()
+           if spec.get("selectable", True) and "manager" in spec.get("modes", ("manager",))}  # 펀드 모드 지표는 fund_review 가 고른다
 OPS = ("<=", ">=", "between", "==", "none")
+MAX_TREND_QUARTERS = 16
+
+LABEL_MAX = 14  # 가정 label(화면의 짧은 이름) 최대 글자 수
+HEADLINE_MAX = 60  # 브리프 한 줄 결론 최대 글자 수
+SUMMARY_MAX_SENTENCES = 4
+_EVIDENCE_ID = re.compile(r"(?<![A-Za-z0-9])E\d+(?![A-Za-z0-9])")
+
+# ---------------------------------------------------------------- 에이전트 설계: 제출 검증에 쓰는 값
+# 가정 객체의 항목(submit_assumptions 의 양식과 같다). label·falsifier 는 따로 친절한 오류를 낸다.
+ASSUMPTION_KEYS = ("id", "label", "statement", "metric", "operator", "threshold", "threshold_high", "importance",
+                   "evidence_needed", "falsifier", "falsifiable_by")
+FALSIFIABLE_BY = ("public_data", "manager_answer")  # 반증 관찰의 출처: 공개 공시 / 운용사 답변
+# 선정 논리 편향 점검의 편향(값: 한국어 이름). CFA Institute bias-detection 의 분류를 선정 논리 글에 맞게 줄였다
+# (출처·라이선스: diligent/skills/decomposing-selection-thesis/NOTICE.md).
+BIAS_LABELS = {
+    "confirmation": "확증 편향", "overconfidence": "과신", "representativeness": "대표성 편향",
+    "anchoring": "기준점 편향", "availability": "가용성 편향", "status_quo": "현상 유지 편향",
+    "illusion_of_control": "통제 착각", "framing": "틀 효과", "hindsight": "사후 확신 편향", "endowment": "보유 효과",
+}
+BIAS_FLAGS_MAX = 3
+QUOTE_MIN = 4  # 편향 표시의 인용은 4자 이상
+VERDICTS = ("UPHOLD", "DOWNGRADE", "DISMISS", "NEEDS_MORE", "REINSTATE")  # REINSTATE: 버린 신호를 되살림(새 값)
+# 반대 측이 찾는 조사 에이전트의 추론 오류(출처: diligent/skills/red-teaming-13f-signals/NOTICE.md)
+REASONING_FLAGS = {"NARRATIVE": "이야기 맞추기", "OVERCONFIDENCE": "과한 확신", "ANCHORING": "기준점 고정",
+                   "PRO_FORMA": "형식적 처리"}
+CHECK_REASONING, CHECK_DISCARDED = "⑧", "⑨"  # 반대 측 점검 항목: 추론 오류 점검, 버린 신호 재검토
+STATUSES = ("HOLDS", "WEAKENED", "BROKEN", "UNVERIFIABLE")
+STATUS_WORDS = {"HOLDS": "유지", "WEAKENED": "약화", "BROKEN": "훼손", "UNVERIFIABLE": "공개 자료로 확인 불가"}
+FOLLOWUP_MAX = 12
+FOLLOWUP_PRIORITIES = ("must", "should")
+PROPOSED_MAX = 5  # 조사 에이전트가 직접 등록할 수 있는 신호 수
+PROPOSED_TITLE_MAX = 80
+# 반대 측에는 상태를 바꾸는 조회 도구(가정 점검 결과·후보 신호·조사 대상을 다시 쓰는 도구)를 주지 않는다
+REDTEAM_EXCLUDED = ("search_manager", "evaluate_assumptions", "screen_signals")
+_ID_IN_TEXT = re.compile(r"(?<![A-Za-z0-9])[ASE]\d+(?![A-Za-z0-9])")  # A#·S#·E# 번호
+_OPEN_Q = re.compile(r"무엇|무슨|어떻게|어떤|어느|왜|얼마|언제|누구|누가|몇|어디|아니면")  # 예·아니오로 끝나지 않는 질문의 표지
+_UNMATCHED_REASON = {"no_citation": "이 항목에 인용한 근거가 없음", "label": "인용한 근거에 같은 값이 있지만 다른 항목의 값",
+                     "absent": "근거 데이터에 없는 값"}
 
 # 일반 신호 코드 → 같은 사실을 재는 가정 지표 (가정 이탈 신호 중복 방지용)
 SIGNAL_METRICS = {
     "POSITION_COUNT_SHIFT": ("n_equity_positions",),
     "CONCENTRATION_UP": ("top10_weight",),
     "SINGLE_NAME_HEAVY": ("max_position_weight",),
-    "TURNOVER_HIGH": ("annualized_turnover",),
+    "TURNOVER_HIGH": ("quarterly_turnover", "annualized_turnover"),  # 한 분기 수치. 최근 4개 분기 회전율과는 다른 사실
     "AUM_DROP": ("equity_value_change_pct", "net_flow_ratio"),
     "AUM_SURGE": ("equity_value_change_pct", "net_flow_ratio"),
     "OPTIONS_USAGE": ("option_rows", "option_value_share"),
-    "LATE_FILING": ("filing_lag_days",),
+    "LATE_FILING": ("filing_days_late", "filing_lag_days"),
     "ADV_DISCLOSURES": ("adv_disclosures",),
     "NOT_SEC_REGISTERED": ("sec_registered",),
 }
@@ -57,8 +99,41 @@ MANDATE_RULE_METRICS = {
     "max_top10_weight": ("top10_weight",),
     "min_positions": ("n_equity_positions",),
     "max_positions": ("n_equity_positions",),
-    "max_quarterly_turnover": ("annualized_turnover",),
+    "max_quarterly_turnover": ("quarterly_turnover", "annualized_turnover"),
 }
+# 공시 자체의 주의 사항(표지·정정·제출 기한)에서 나온 신호 → 근거에 분기 보유내역(공시)도 붙인다
+FILING_SIGNALS = ("LATE_FILING", "AMENDED_FILING", "AMENDMENT_APPLIED", "CONFIDENTIAL_OMITTED", "TOTALS_MISMATCH",
+                  "COMBINATION_REPORT", "OTHER_MANAGERS_INCLUDED")
+FORM_ADV_DESCRIPTION = (
+    "Form ADV Part 1의 공개 사실을 돌려준다: 최신 제출일과 제출 유형, 규제 기준 운용자산(일임·비일임)과 계좌 수, 직원 수와 투자 인력 수, "
+    "별도 운용 계좌(펀드가 아닌 일임 계좌)의 차입·파생상품 거래 여부(Item 5.K), 징계 이력 질문(Item 11) 답변, 지배 주주·임원(Schedule A), "
+    "분기말별 규제 기준 운용자산 추이와 1년 변화율. cik 를 주면 13F 포착 비율(그 분기 13F 주식 보유액 ÷ 그 분기말에 공개돼 있던 규제 기준 "
+    "운용자산)도 계산한다(period 를 비우면 가장 최근 분기). 운용 규모가 안정적인가, 레버리지·파생상품을 쓰지 않는가, 징계 이력이 없는가, "
+    "핵심 인력·지배 구조가 유지되는가를 확인할 때, 그리고 13F가 운용사 자산의 얼마를 보여 주는지 밝힐 때 부른다. 분석 기준 시점(as_of)이 "
+    "있으면 그 뒤에 제출된 Part 1 문서는 쓰지 않는다. 과거 시점 값은 SEC가 매달 공개하는 등록 투자자문사 자료에서 고르며, 각 파일의 "
+    "기준일(그 날짜까지 제출된 Form ADV가 반영된 날)이 as_of 이전인 파일만 쓴다.")
+ADV_BROCHURE_DESCRIPTION = (
+    "운용사가 고객에게 주는 설명서(Form ADV Part 2A 브로셔)와 핵심 인력 설명서(Part 2B)를 읽어 돌려준다: 브로셔 날짜·제출일, Item 2 중요 "
+    "변경 사항(material changes) 발췌, Item 4 에 적힌 운용 규모(기준일·금액), Part 2B 에 실린 핵심 인력(이름·직함·출생 연도·입사 연도), "
+    "1년 전에 공개돼 있던 판과 견준 인력 추가·제외(personnel_changes, key_person_departures)와 투자 전략(Item 8) 문구 유사도"
+    "(strategy_similarity, 0~1, 1이면 같음), 1년 전 판의 운용 규모. 창업자·핵심 운용역이 그대로인가, 전략 설명이 바뀌었는가, 운용사가 스스로 "
+    "밝힌 중요 변경이 있는가를 확인할 때 부른다. IAPD 가 매달 공개하는 브로셔 원문 묶음에서 읽으며(2025년 1월분부터), 분석 기준 시점(as_of)이 "
+    "있으면 그날까지 제출된 판을 쓴다(point_in_time). Part 2B 는 SEC 제출 의무가 없어 싣지 않는 운용사가 많다(part2b_included=false): 그때 "
+    "핵심 인력은 공개 자료로 확인할 수 없으니 운용사에 묻는다. Part 2B 에서 빠진 사람이 곧 퇴사한 사람은 아니다(역할 변경일 수 있다).")
+FUND_SEARCH_DESCRIPTION = (
+    "운용사 이름(브랜드)이나 펀드 이름·티커로 SEC 에 등록된 펀드 시리즈 후보를 찾는다: 시리즈 ID, 펀드 이름, 등록 법인, 클래스 티커. "
+    "SEC 투자회사 시리즈·클래스 목록에서 이름으로 찾은 후보일 뿐 그 운용사가 운용한다는 보증은 없다: 이름이 비슷한 남의 펀드가 섞일 수 있고, "
+    "다른 회사 이름을 단 위탁 운용 펀드는 나오지 않는다. 브로셔에 적힌 운용 펀드 이름과 대조해 고른다. 등록 펀드 자금 유출입을 보기 전에 "
+    "부른다(자금 유출입 도구는 이 검색이 돌려준 시리즈만 받는다).")
+FUND_FLOWS_DESCRIPTION = (
+    "고른 등록 펀드(뮤추얼 펀드·ETF)의 Form N-PORT 공개분으로 분기별 순자산과 자금 유출입을 돌려준다: 판매(sales), 분배금 재투자"
+    "(reinvestment), 환매(redemption), 순유출입(판매 + 재투자 − 환매), 순유출입 비율(순유출입 ÷ 직전 분기말 순자산), 재투자를 뺀 순유출입. "
+    "quarters 는 펀드의 공시(회계) 분기, calendar_quarters 는 13F 와 같은 달력 분기로 다시 묶은 값이다(회계연도가 12월이 아니면 그 비율의 분모는 "
+    "분기 시작 몇 달 전 순자산이며 ratio_base_date 에 적힌다). 13F 의 순매도가 고객 자금 유출 때문인지 가릴 때 부른다. 등록 펀드 한 개의 "
+    "값이라 운용사의 별도 운용 계좌·사모펀드 자금 흐름은 보이지 않고 13F(운용사 전체)와 규모가 다르다. series 에는 펀드 후보 검색이 돌려준 "
+    "시리즈 ID 를 넣고, 펀드가 전환·합병으로 시리즈가 바뀌었으면(예: 뮤추얼 펀드 → ETF) 쉼표로 이어 넣는다(최대 3개). 한 달 판매나 환매가 "
+    "순자산의 25% 이상이면 합병·전환·대형 고객 이동일 수 있다는 메모가 붙는다. 분석 기준 시점(as_of)이 있으면 그날까지 SEC 가 접수한 공시만 "
+    "쓴다(분기말 약 60일 뒤 공개). 가정 점검의 등록 펀드 순유출입 비율은 마지막으로 조회한 펀드로 잰다.")
 
 
 def _signal_metrics(sig: dict) -> tuple:
@@ -69,6 +144,11 @@ def _signal_metrics(sig: dict) -> tuple:
 
 def _r(x, n=4):
     return None if x is None else round(float(x), n)
+
+
+def _whole(x):
+    """금액·주식 수: 소수점 아래가 없으면 정수로(예: 4163168.0 → 4163168)."""
+    return int(x) if float(x).is_integer() else round(float(x), 4)
 
 
 @dataclass
@@ -87,6 +167,86 @@ S_INT = {"type": "integer"}
 S_STR = {"type": "string"}
 S_NUM = {"type": "number"}
 S_IDS = {"type": "array", "items": {"type": "string"}}
+
+
+# ---------------------------------------------------------------- 에이전트 설계: 제출 검증·에이전트 도구 보조 함수
+def _signal_order(sid: str):
+    return (len(sid), sid)
+
+
+def _unmatched_text(u: dict) -> str:
+    """수치 대조에서 맞지 않은 숫자 하나를 반려 사유 문장으로(인용 범위 대조 결과면 이유도 붙인다)."""
+    text = f"{u.get('field')}의 '{u.get('text')}'"
+    reason = u.get("reason")
+    if reason == "uncited" and u.get("hint"):
+        return text + f"(인용하지 않은 근거 {str(u['hint']).split(':')[0]}에 있는 값. 그 근거 ID도 인용)"
+    return text + (f"({_UNMATCHED_REASON[reason]})" if reason in _UNMATCHED_REASON else "")
+
+
+def _walk_values(v, nums: list, strs: list) -> None:
+    """근거 data 속 수치와 '숫자가 든 문자열'(종목명 등)을 모은다."""
+    if isinstance(v, bool) or v is None:
+        return
+    if isinstance(v, (int, float)):
+        nums.append(float(v))
+    elif isinstance(v, str):
+        if len(v) >= 4 and any(ch.isdigit() for ch in v):
+            strs.append(v)
+    elif isinstance(v, dict):
+        for x in v.values():
+            _walk_values(x, nums, strs)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            _walk_values(x, nums, strs)
+
+
+def _num_in(v: float, pool: list[float]) -> bool:
+    """신호 등록의 사실 값이 근거 수치와 같은가(반올림 차이, 비율을 %로 쓴 값까지)."""
+    for p in pool:
+        if abs(v - p) <= max(1e-9, 5e-4 * abs(p)):
+            return True
+        if abs(p) <= 10 and abs(v - p * 100) <= max(0.051, 5e-3 * abs(p * 100)):
+            return True
+    return False
+
+
+def _same_criterion(asm: dict, previous: list[dict]) -> dict | None:
+    """지난 점검의 가정 가운데 이번 가정과 같은 기준(같은 지표·비교 방식·기준값, 측정 불가면 같은 이름)인 것."""
+    for p in previous:
+        if asm["metric"] != "qualitative":
+            if (p.get("metric"), p.get("operator"), p.get("threshold"), p.get("threshold_high")) == (
+                    asm["metric"], asm["operator"], asm.get("threshold"), asm.get("threshold_high")):
+                return p
+        elif p.get("metric") == "qualitative" and p.get("label") == asm.get("label"):
+            return p
+    return None
+
+
+def _review_date(r: dict) -> date | None:
+    """저장된 실행의 기준일: 과거 시점 분석이면 그 시점, 아니면 실행일."""
+    s = (r.get("input") or {}).get("as_of") or str(r.get("created_at") or "")
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except ValueError:
+        return None
+
+
+def _previous_payload(r: dict) -> dict:
+    """저장된 실행 결과 → 지난 점검 요약(점검일, 비교 분기, 가정별 상태, 답을 받지 못한 추가 질의)."""
+    brief, focus = r.get("brief") or {}, r.get("focus") or {}
+    status = {s.get("assumption_id"): s for s in brief.get("assumption_status") or []}
+    assumptions = [{"id": x.get("id"), "label": x.get("label"), "metric": x.get("metric"), "operator": x.get("operator"),
+                    "threshold": x.get("threshold"), "threshold_high": x.get("threshold_high"),
+                    "status": (status.get(x.get("id")) or {}).get("status"),
+                    "summary": (status.get(x.get("id")) or {}).get("summary")} for x in r.get("assumptions") or []]
+    questions = [{"question": q.get("question"), "assumption_id": q.get("assumption_id") or None,
+                  "signal_id": q.get("signal_id") or None, "priority": q.get("priority")}
+                 for q in brief.get("ddq_questions") or [] if not q.get("catch_all")]
+    overall = brief.get("overall") or {}
+    return {"run_id": r.get("run_id"), "reviewed_on": str(r.get("created_at") or "")[:10],
+            "as_of": (r.get("input") or {}).get("as_of"), "period_old": focus.get("period_old"),
+            "period_new": focus.get("period_new"), "recommendation": overall.get("recommendation"),
+            "headline": overall.get("headline"), "assumptions": assumptions, "open_questions": questions}
 
 
 @dataclass
@@ -110,6 +270,26 @@ class Investigation:
     _holdings: dict = field(default_factory=dict)
     _cmp: dict = field(default_factory=dict)
     _profiles: dict = field(default_factory=dict)
+    _raw: dict = field(default_factory=dict)  # 근거로 따로 등록하지 않는 분기 비교(여러 분기 계산용)
+    _covers: dict = field(default_factory=dict)
+    _ages: dict = field(default_factory=dict)
+    _advs: dict = field(default_factory=dict)
+    _adv_src: dict = field(default_factory=dict)
+    _brochures: dict = field(default_factory=dict)  # CRD → (브로셔 근거 data, 근거 ID)
+    _funds: dict = field(default_factory=dict)  # (시리즈 키, 분기 수) → (등록 펀드 자금 유출입 근거 data, 근거 ID)
+    _fund_known: set = field(default_factory=set)  # 펀드 후보 검색이 돌려준 시리즈 ID·클래스 ID·티커(대문자)
+    _fund_focus: tuple = ()  # 마지막으로 조회한 펀드(시리즈 키, 분기 수): 가정 점검의 등록 펀드 순유출입 비율에 쓴다
+    _perf: dict = field(default_factory=dict)  # 보유 종목 기준 성과: 분기 계산, 종목 업종, 벤치마크(performance 도구)
+    # ---- 에이전트 설계(하네스·제출 도구·에이전트 도구가 쓴다)
+    runs_dirs: tuple = ()  # 지난 점검을 찾을 실행 기록 폴더들. 비어 있으면 지난 점검을 찾지 않는다
+    manager_hint: dict = field(default_factory=dict)  # 담당자가 자동완성 후보에서 고른 법인 번호 {"cik": int, "crd": int}
+    assumptions_source: dict = field(default_factory=lambda: {"kind": "decomposed"})
+    thesis_bias_flags: list[dict] = field(default_factory=list)  # 선정 논리 편향 표시
+    plans: list[dict] = field(default_factory=list)  # 에이전트가 말한 조사·검증 계획과 계획 변경(하네스가 기록)
+    playbook_log: list[dict] = field(default_factory=list)  # 참고 자료를 읽은 기록
+    previous: dict | None = None  # 조사 에이전트가 확인한 지난 점검 요약
+    _known_ids: dict = field(default_factory=lambda: {"cik": set(), "crd": set()})  # 이번 실행에서 도구가 돌려준 법인 번호
+    _previous_cache: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if self.store is None:
@@ -125,37 +305,146 @@ class Investigation:
     def _filing(self, cik: int, period: str):
         q = self._quarters(cik)
         if period not in q or q[period]["original"] is None:
-            raise ToolInputError(f"{period} 분기 13F-HR이 없습니다(as_of 이전 접수분 기준). list_quarters로 확인하세요.")
+            raise ToolInputError(f"{period} 분기 13F 보유내역 공시가 없습니다(분석 기준 시점 이전 접수분 기준). "
+                                 "13F 제출 이력에서 분기를 확인하세요.")
         return q[period]["original"]
 
+    def _periods(self, cik: int) -> list[str]:
+        """원본 13F-HR이 있는 분기(오래된 순, as_of 이전 접수분)."""
+        return sorted(p for p, i in self._quarters(cik).items() if i["original"])
+
     def _holdings_ev(self, cik: int, period: str):
-        f = self._filing(cik, period)
-        if f.accession not in self._holdings:
-            h = self.source.get_holdings(f)
+        """정정 공시를 반영한 분기 보유내역(as_of 시점에 공개돼 있던 공시만)과 그 근거 ID."""
+        k = (cik, period)
+        if k not in self._holdings:
+            original = self._filing(cik, period)
+            try:
+                h = self.source.get_quarter_holdings(self._quarters(cik)[period], self.as_of)
+            except ValueError as e:  # 기준 공시가 없거나 보유내역 표가 없는 공시
+                raise ToolInputError(f"{period} 분기 13F 보유내역을 읽을 수 없습니다: {e}") from e
+            data, extra = filing_facts(h, period, original)
             eid = self.store.add(
-                "filing", f"13F-HR {period} 보유내역 ({f.accession})",
-                {"period": period, "filing_date": f.filing_date, "rows": len(h.positions),
-                 "total_reported_value_usd": round(sum(p.value_usd for p in h.positions))},
-                url=f.index_url if not self.source.synthetic else h.source_url,
-                fetched_at=h.fetched_at, key=f"13f:{f.accession}",
+                "filing", f"{period} 분기 13F 보유내역", data, type="filing",
+                display={"top_holdings": _top_holdings(h), "options": _options(h, limit=50), **extra},
+                url=h.filing.index_url if not self.source.synthetic else h.source_url,
+                fetched_at=h.fetched_at, key=f"13f:{cik}:{period}",
             )
-            self._holdings[f.accession] = (h, eid)
-        return self._holdings[f.accession]
+            self._holdings[k] = (h, eid)
+        return self._holdings[k]
+
+    def _raw_compare(self, cik: int, old: str, new: str) -> dict:
+        """두 분기 비교(근거로 따로 등록하지 않음). 여러 분기 계산에 쓴다."""
+        k = (cik, old, new)
+        if k not in self._raw:
+            self._raw[k] = compare(self._holdings_ev(cik, old)[0], self._holdings_ev(cik, new)[0])
+        return self._raw[k]
+
+    def _ttm(self, cik: int, period: str) -> tuple[dict | None, list[str]]:
+        """period 로 끝나는 최근 4개 분기 회전율과 계산에 쓴 공시 근거 ID. 이어지는 다섯 분기말이 없으면 None."""
+        ps = self._periods(cik)
+        i = ps.index(period) if period in ps else -1
+        window = ps[i - 4:i + 1] if i >= 4 else []
+        if not window or any(quarters_between(a, b) != 1 for a, b in zip(window, window[1:])):
+            return None, []
+        try:
+            cmps = [self._raw_compare(cik, a, b) for a, b in zip(window, window[1:])]
+        except ToolInputError:
+            return None, []
+        return trailing_turnover(cmps), [self._holdings_ev(cik, p)[1] for p in window]
+
+    def _holding_age(self, cik: int, period: str) -> tuple[dict | None, list[str]]:
+        """period 로 끝나는 최근 13개 분기말(빠짐없이 이어지는 만큼) 보유 기간과 계산에 쓴 공시 근거 ID."""
+        k = (cik, period)
+        if k not in self._ages:
+            ps = [p for p in self._periods(cik) if p <= period]
+            chain = ps[-1:] if ps and ps[-1] == period else []
+            for p in reversed(ps[:-1]):
+                if len(chain) >= HOLDING_AGE_WINDOW or quarters_between(p, chain[0]) != 1:
+                    break
+                chain.insert(0, p)
+            loaded = [self._holdings_ev(cik, p) for p in chain]
+            self._ages[k] = (holding_age([h for h, _ in loaded]), [e for _, e in loaded])
+        return self._ages[k]
+
+    def _age_ev(self, cik: int, period: str):
+        """보유 기간(가정 점검용) 근거."""
+        age, eids = self._holding_age(cik, period)
+        data, rows = age_view(age)
+        if data is None:
+            return None, None
+        eid = self.store.add("computed", f"최근 {data['quarter_ends']}개 분기말 보유 기간", data, type="trend",
+                             display={"holding_age_positions": rows}, derived_from=eids, key=f"age:{cik}:{period}")
+        return data, eid
 
     def _compare(self, cik: int, old: str, new: str):
         if old >= new:
-            raise ToolInputError("period_old는 period_new보다 이전 분기여야 합니다.")
+            raise ToolInputError("비교의 이전 분기는 최신 분기보다 앞서야 합니다.")
         k = (cik, old, new)
         if k not in self._cmp:
             (ho, eo), (hn, en) = self._holdings_ev(cik, old), self._holdings_ev(cik, new)
-            c = compare(ho, hn)
+            c = self._raw_compare(cik, old, new)
             view = _cmp_view(c)
             view["option_positions_old"] = _options(ho)
             view["option_positions_new"] = _options(hn)
-            eid = self.store.add("computed", f"{old} → {new} 분기 비교 (코드 계산)", view,
-                                 derived_from=[eo, en], key=f"cmp:{cik}:{old}:{new}")
+            ttm, ttm_eids = self._ttm(cik, new)
+            view["turnover_ttm"] = ttm_view(ttm)
+            view["turnover_note"] = (
+                "quarterly_turnover 는 이 한 분기의 회전율, annualized_turnover 는 그 4배인 참고 수치(연간 회전율이 아님)다. "
+                "연간 회전율은 turnover_ttm(최근 4개 분기 매수·매도 합계 중 작은 쪽 ÷ 다섯 분기말 평균 보유액)으로 본다."
+                + ("" if ttm else " 이어지는 다섯 분기말 보유내역이 없어 turnover_ttm 은 잴 수 없다."))
+            view["filings"] = {"old": filing_brief(self.store.get(eo).data), "new": filing_brief(self.store.get(en).data)}
+            derived = [eo, en] + [e for e in ttm_eids if e not in (eo, en)]
+            eid = self.store.add("computed", f"{old} → {new} 분기 비교", view, type="compare",
+                                 display=_cmp_display(c), derived_from=derived, key=f"cmp:{cik}:{old}:{new}")
             self._cmp[k] = (c, view, eid)
         return self._cmp[k]
+
+    def _adv(self, crd: int, cik: int | None = None, period: str | None = None):
+        """Form ADV Part 1 사실과 분기말 시점 규제 기준 운용자산(+ CIK가 있으면 13F 포착 비율) 근거."""
+        if cik is not None and period is None:
+            ps = self._periods(cik)
+            period = ps[-1] if ps else None
+        k = (crd, cik, period)
+        if k not in self._advs:
+            if crd not in self._adv_src:
+                load_notes: list[str] = []
+                try:
+                    part = self.source.get_adv_part1(crd, self.as_of)
+                except SecAccessError as e:  # 오프라인 캐시에 없거나 받지 못함 → 월간 자료만으로 진행
+                    part = None
+                    load_notes.append(f"Form ADV Part 1 문서를 받지 못함: {e}")
+                try:
+                    history = self.source.adv_history(crd, as_of=self.as_of)
+                except SecAccessError as e:
+                    history = []
+                    load_notes.append(f"SEC 월간 투자자문사 자료를 받지 못함: {e}")
+                self._adv_src[crd] = (part, history, load_notes)
+            part, history, load_notes = self._adv_src[crd]
+            coverage, derived = None, []
+            if cik is not None and period is not None:
+                h, feid = self._holdings_ev(cik, period)
+                snap = next((s for s in history if s.requested_date == period), None)
+                if snap is None:
+                    try:
+                        snap = next(iter(self.source.adv_history(crd, [period], as_of=self.as_of)), None)
+                    except SecAccessError:
+                        snap = None
+                coverage = coverage_view(period, sum(a.value_usd for a in equity_book(h.positions).values()), snap)
+                derived.append(feid)
+            data, display = adv_facts(part, history, crd=crd, as_of=str(self.as_of) if self.as_of else None,
+                                      coverage=coverage)
+            data["notes"] = load_notes + data["notes"]
+            data["point_in_time"] = True
+            latest = next((s for s in reversed(history) if s.in_file), None)
+            use_part = part is not None and part.filing_date is not None
+            eid = self.store.add(
+                "adviser", f"Form ADV 등록 사항: {data['name']}" if data["name"] else "Form ADV 등록 사항", data,
+                type="adv", display=display,
+                url=part.source_url if use_part else (latest.source_url if latest else None),
+                fetched_at=part.fetched_at if use_part else (latest.fetched_at if latest else None),
+                derived_from=derived, key=f"adv:{crd}:{cik}:{period}")
+            self._advs[k] = (data, eid)
+        return self._advs[k]
 
     def _profile(self, crd: int):
         if crd not in self._profiles:
@@ -164,10 +453,66 @@ class Investigation:
                     "adv_filing_date": p.adv_filing_date, "latest_brochure_date": p.latest_brochure_date,
                     "adv_disclosures": None if p.has_disclosures is None else int(p.has_disclosures),
                     "point_in_time": False}
-            eid = self.store.add("adviser", f"IAPD 등록 정보 {p.name} (CRD {crd})", data,
+            eid = self.store.add("adviser", f"투자자문사 등록 정보: {p.name}", data, type="adviser",
                                  url=p.public_url, fetched_at=p.fetched_at, key=f"iapd:{crd}")
             self._profiles[crd] = (p, data, eid)
         return self._profiles[crd]
+
+    # ------------------------------------------------------------------ 보유 종목 기준 성과(diligent/performance.py)
+    def _perf_sectors(self, cusips: list[str]):
+        """종목코드 → 업종(SectorMap). 이번 실행에서 이미 조회한 종목은 다시 묻지 않는다."""
+        st = self._perf.setdefault("sec", {"infos": {}, "sources": {}, "notes": [], "stats": {}})
+        want = sorted({c for c in cusips if c not in st["infos"]})
+        if want:
+            try:
+                got = self.source.security_info(want)
+            except Exception as e:  # noqa: BLE001 - 업종을 못 찾아도 수익률 계산은 한다(모두 '분류 불가'로)
+                got = _sectors.unclassified_map(want, f"업종 자료를 조회하지 못함({type(e).__name__})")
+            st["infos"].update(got.securities)
+            st["sources"].update({s["name"]: s for s in got.sources})
+            st["notes"] += [n for n in got.notes if n not in st["notes"]]
+            st["stats"] = dict(got.stats)
+        infos = {c: st["infos"][c] for c in cusips if c in st["infos"]}
+        reasons = {i.reason for i in infos.values() if i.reason}
+        notes = [n for n in st["notes"] if any(r and r in n for r in reasons)]
+        return _sectors.SectorMap(infos, sources=list(st["sources"].values()), notes=notes, stats=dict(st["stats"]))
+
+    def _perf_bench(self) -> dict:
+        """벤치마크 지수 ETF 의 N-PORT 분기 총수익률(이번 실행에서 한 번 읽는다). 없으면 available=False."""
+        if "bench" not in self._perf:
+            self._perf["bench"] = _performance.load_benchmark(self.source, self.as_of)
+        return self._perf["bench"]
+
+    def _perf_quarter(self, cik: int, old: str, new: str) -> tuple[dict, object]:
+        """두 분기의 보유 종목 기준 수익률 계산(근거로 따로 등록하지 않음). 여러 분기 계산에도 쓴다."""
+        k = ("q", cik, old, new)
+        if k not in self._perf:
+            ho, hn = self._holdings_ev(cik, old)[0], self._holdings_ev(cik, new)[0]
+            smap = self._perf_sectors(sorted(set(equity_book(ho.positions)) | set(equity_book(hn.positions))))
+            raw = _performance.quarter_performance(ho, hn, cmp=self._raw_compare(cik, old, new), sectors=smap)
+            raw["benchmark"] = _performance.benchmark_quarter(self._perf_bench(), old, new)
+            self._perf[k] = (raw, smap)
+        return self._perf[k]
+
+    def _performance_ev(self, cik: int, old: str, new: str) -> tuple[dict, str]:
+        """보유 종목 기준 분기 수익률(추정) 근거 → (data, 근거 ID)."""
+        k = ("ev", cik, old, new)
+        if k not in self._perf:
+            raw, smap = self._perf_quarter(cik, old, new)
+            data, display = _performance.performance_view(raw, sector_map=smap, benchmark=raw["benchmark"],
+                                                          bench_meta=self._perf_bench(),
+                                                          as_of=str(self.as_of) if self.as_of else None)
+            eid = self.store.add("computed", f"{old} → {new} 보유 종목 기준 수익률(추정)", data, type="performance",
+                                 display=display, derived_from=[self._holdings_ev(cik, p)[1] for p in (old, new)],
+                                 key=f"perf:{cik}:{old}:{new}")
+            self._perf[k] = (data, eid)
+        return self._perf[k]
+
+    def _prev_quarter(self, cik: int, period: str) -> str | None:
+        """period 바로 앞 분기(13F 원본이 있고 한 분기 차이일 때만)."""
+        ps = self._periods(cik)
+        i = ps.index(period) if period in ps else -1
+        return ps[i - 1] if i > 0 and quarters_between(ps[i - 1], period) == 1 else None
 
     # ------------------------------------------------------------------ tools
     def search_manager(self, a: dict) -> dict:
@@ -179,27 +524,40 @@ class Investigation:
         firms = [{"crd": f.crd, "name": f.name, "sec_number": f.sec_number, "scope": f.scope}
                  for f in self.source.search_firms(name)[:5]]
         eid = self.store.add("search", f"운용사 검색: {name}", {"edgar_entities": ents, "iapd_firms": firms},
-                             key=f"search:{name.lower()}")
+                             type="manager_search", key=f"search:{name.lower()}")
         return {"evidence_id": eid, "edgar_entities": ents, "iapd_firms": firms,
                 "hint": "13F를 실제로 제출하는 법인(filings_13f>0)과 IAPD 등록 법인을 이름으로 매칭하세요."}
+
+    def _amendment_type(self, f) -> dict:
+        """정정 공시의 유형(표지에서 읽음): 전체 재작성 / 추가 보유 / 유형 미확인."""
+        if f.accession not in self._covers:
+            self._covers[f.accession] = self.source.get_cover_page(f)
+        kind = (self._covers[f.accession].amendment_type if self._covers[f.accession] else "") or None
+        return {"accession": f.accession, "accepted_date": f.accepted_date, "amendment_type": kind,
+                "type_label": {"RESTATEMENT": "전체 재작성", "NEW HOLDINGS": "추가 보유"}.get(kind or "", "유형 미확인")}
 
     def list_quarters(self, a: dict) -> dict:
         cik = int(a["cik"])
         q = self._quarters(cik)
         rows = []
-        for period, info in q.items():
+        for period, info in list(q.items())[:MAX_TREND_QUARTERS]:  # 최신 분기부터
             o = info["original"]
+            late = edgar.days_past_deadline(period, o.filing_date) if o else None
             rows.append({
                 "period": period,
                 "accession": o.accession if o else None,
                 "filing_date": o.filing_date if o else None,
-                "filing_lag_days": filing_lag_days(period, o.filing_date) if o else None,
+                "deadline": edgar.filing_deadline(period).isoformat(),
+                "days_past_deadline": late,
+                "deadline_status": days_late_text(late) if o else None,
                 "amendments": [f.accession for f in info["amendments"]],
+                "amendment_types": [self._amendment_type(f) for f in info["amendments"]],
                 "notice_filing": bool(info["notice"]),
             })
-        eid = self.store.add("computed", f"CIK {cik} 13F 분기 목록 (as_of {self.as_of or '현재'})",
-                             {"quarters": rows}, key=f"quarters:{cik}")
-        return {"evidence_id": eid, "as_of": str(self.as_of) if self.as_of else None, "quarters": rows[:12]}
+        data = {"cik": cik, "as_of": str(self.as_of) if self.as_of else None, "quarters": rows,
+                "quarters_total": len(q), "earliest_period": min(q) if q else None}
+        eid = self.store.add("computed", "13F 제출 이력", data, type="quarter_list", key=f"quarters:{cik}")
+        return {"evidence_id": eid, **{k: v for k, v in data.items() if k != "cik"}}
 
     def compare_quarters(self, a: dict) -> dict:
         c, view, eid = self._compare(int(a["cik"]), a["period_old"], a["period_new"])
@@ -210,53 +568,244 @@ class Investigation:
         r = position_detail(c, a["query"])
         if r is None:
             raise ToolInputError(f"'{a['query']}'에 해당하는 주식 종목이 두 분기 모두에 없습니다. "
-                                 "옵션 포지션은 compare_quarters 결과의 option_positions_old/new를 보세요.")
-        data = {k: (_r(v) if isinstance(v, float) else v) for k, v in r.items()}
-        eid = self.store.add("computed", f"종목 상세 {r['issuer']} ({a['period_old']}→{a['period_new']})", data,
+                                 "옵션 포지션은 분기 비교 결과의 옵션 포지션 목록에 있습니다.")
+        data = {"period_old": a["period_old"], "period_new": a["period_new"]}
+        for k, v in r.items():
+            if isinstance(v, float):
+                v = round(v) if k.endswith("_usd") else _whole(v) if k.startswith("shares_") else _r(v)
+            data[k] = v
+        eid = self.store.add("computed", f"종목 상세: {r['issuer']}", data, type="position",
                              derived_from=[ceid], key=f"pos:{a['cik']}:{a['period_old']}:{a['period_new']}:{r['cusip']}")
         return {"evidence_id": eid, **data,
                 "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."}
 
     def trend(self, a: dict) -> dict:
-        cik, n = int(a["cik"]), max(2, min(int(a.get("n_quarters", 4)), 12))
-        periods = [p for p, i in self._quarters(cik).items() if i["original"]][:n]
-        periods.sort()
-        rows, eids = [], []
+        cik, n = int(a["cik"]), max(2, min(int(a.get("n_quarters", 4)), MAX_TREND_QUARTERS))
+        periods = self._periods(cik)[-n:]
+        if len(periods) < 2:
+            raise ToolInputError("추이를 볼 13F 분기가 두 개 이상 없습니다(분석 기준 시점 이전 접수분 기준).")
+        rows, cmps, ttm_rows, eids = [], [], [], [self._holdings_ev(cik, p)[1] for p in periods]
+        ttm = None
         for old, new in zip(periods, periods[1:]):
-            _, v, eid = self._compare(cik, old, new)
-            eids.append(eid)
-            rows.append({"period": new, "equity_value_usd": v["equity_value_usd"]["new"],
-                         "n_equity_positions": v["n_equity_positions"]["new"],
-                         "top10_weight": v["top10_weight"]["new"], "annualized_turnover": v["annualized_turnover"],
-                         "net_flow_ratio": v["net_flow_ratio"], "option_rows": v["option_rows"]})
-        eid = self.store.add("computed", f"CIK {cik} 최근 {len(periods)}개 분기 추이", {"rows": rows},
+            c = self._raw_compare(cik, old, new)
+            ttm, ttm_eids = self._ttm(cik, new)
+            eids += [e for e in ttm_eids if e not in eids]
+            cmps.append(c)
+            rows.append(trend_row(c, ttm, self.store.get(self._holdings_ev(cik, new)[1]).data))
+            if ttm:
+                ttm_rows.append({"period": new, **ttm_view(ttm),
+                                 "sum_of_quarterly_turnover": round(ttm["sum_of_quarterly_turnover"], 4)})
+        age, age_eids = self._holding_age(cik, periods[-1])
+        eids += [e for e in age_eids if e not in eids]
+        age_data, age_rows = age_view(age)
+        data = {"rows": rows, "window": window_view(window_summary(cmps)), "turnover_ttm_latest": ttm_view(ttm),
+                "holding_age": age_data}
+        eid = self.store.add("computed", f"최근 {len(periods)}개 분기 추이", data, type="trend",
+                             display={"holding_age_positions": age_rows, "turnover_ttm": ttm_rows},
                              derived_from=eids, key=f"trend:{cik}:{','.join(periods)}")
-        return {"evidence_id": eid, "rows": rows}
+        return {"evidence_id": eid, **data,
+                "note": "분기마다 주식 보유액 변화 = 주가 효과 + 매매 효과이고, window 는 그 구간 합계다(trade_effect_share 는 "
+                        "보유액 변화 가운데 순매수·순매도가 차지한 비중, 두 효과의 방향이 엇갈리면 null). max_position_weight 는 "
+                        "단일 발행인(주식 종류 합산) 비중, turnover_ttm 은 그 분기로 끝나는 최근 4개 분기 회전율이다. holding_age 는 "
+                        "마지막 분기에 보유한 발행인이 연속 보유된 분기 수를 최근 13개 분기말 안에서 센 값이다."}
+
+    # ---- 브로셔(Form ADV Part 2A·2B)와 등록 펀드(Form N-PORT): diligent/brochure.py, diligent/nport.py
+    def _brochure_ev(self, crd: int):
+        if crd not in self._brochures:
+            try:
+                b = self.source.get_brochure(crd, self.as_of)
+                load_note = None
+            except SecAccessError as e:
+                b, load_note = None, f"브로셔 자료를 받지 못함: {e}"
+            data, display = _brochure.facts(b, crd, str(self.as_of) if self.as_of else None)
+            if load_note:
+                data["notes"].insert(0, load_note)
+            title = f"운용사 브로셔·핵심 인력: {data['firm_name']}" if data["firm_name"] else "운용사 브로셔·핵심 인력"
+            eid = self.store.add("adviser", title, data, type="brochure", display=display, url=_brochure.evidence_url(b, crd),
+                                 fetched_at=(b.fetched_at or None) if b else None, key=f"brochure:{crd}")
+            self._brochures[crd] = (data, eid)
+        return self._brochures[crd]
+
+    def adv_brochure(self, a: dict) -> dict:
+        data, eid = self._brochure_ev(int(a["crd"]))
+        note = ("material_changes 는 운용사가 브로셔 Item 2 에 스스로 적은 중요 변경 사항이다. key_person_departures 는 1년 전 판의 Part 2B 에 "
+                "있었지만 지금 판에는 없는 인물 수로, 두 판 모두 Part 2B 가 있을 때만 값이 있다(퇴사가 아니라 역할 변경일 수 있음). "
+                "strategy_similarity 는 Item 8(투자 방법·전략·위험) 문구가 1년 전 판과 얼마나 같은지(0~1)이며 전략이 바뀌었다는 판단은 본문을 "
+                "읽고 한다. aum 은 브로셔에 적힌 운용 규모(대개 직전 연말 기준, 반올림된 값)다.")
+        if not data["documents"]:
+            note = "이 운용사의 브로셔를 찾지 못했다(사유는 notes). " + note
+        return {"evidence_id": eid, **data, "note": note}
+
+    def fund_flows_search(self, a: dict) -> dict:
+        name = str(a.get("name") or "").strip()
+        if not name:
+            raise ToolInputError("찾을 운용사 이름이나 펀드 이름·티커를 넣으세요.")
+        try:
+            hits = self.source.search_fund_series(name)
+        except SecAccessError as e:
+            raise ToolInputError(f"SEC 펀드 목록을 받지 못했습니다(일시적 접근 실패일 수 있음): {e}") from e
+        data = _nport.search_facts(name, hits)
+        for s in hits:
+            self._fund_known |= {s.series_id.upper(), *(c.class_id.upper() for c in s.classes),
+                                 *(c.ticker.upper() for c in s.classes if c.ticker)}
+        eid = self.store.add("search", f"등록 펀드 검색: {name}", data, type="fund_search", key=f"fundsearch:{name.lower()}")
+        hint = ("후보는 이름으로 찾은 것이다. 브로셔에 적힌 운용 펀드 이름과 맞는지 확인하고, 운용사와 관계가 분명하지 않은 펀드는 고르지 "
+                "않는다. 맞는 펀드가 없으면 '등록 펀드 없음'으로 두고 순매도의 원인은 운용사에 묻는다.")
+        return {"evidence_id": eid, **data, "hint": hint if hits else "후보가 없다. 다른 이름(브랜드)으로 한 번 더 찾거나 등록 펀드가 없는 것으로 둔다."}
+
+    def _fund_flows_ev(self, keys: tuple[str, ...], quarters: int):
+        k = (keys, quarters)
+        if k not in self._funds:
+            try:
+                chain = list(dict.fromkeys(self.source.resolve_fund_series(x)[0] for x in keys))
+                filings = [f for s in chain for f in self.source.list_nport_filings(s.series_id, self.as_of)]
+                ff = _nport.compose_flows(chain, filings, self.source.get_nport_report, as_of=self.as_of, quarters=quarters)
+            except _nport.NportInputError as e:
+                raise ToolInputError(str(e)) from e
+            except SecAccessError as e:
+                raise ToolInputError(f"SEC N-PORT 자료를 받지 못했습니다(일시적 접근 실패일 수 있음): {e}") from e
+            data, display = _nport.flows_facts(ff)
+            last = ff.filings[-1] if ff.filings else None
+            eid = self.store.add("filing", f"등록 펀드 자금 유출입: {ff.series.name}", data, type="nport", display=display,
+                                 url=last["url"] if last else None, fetched_at=ff.fetched_at, key=f"nport:{','.join(keys)}:{quarters}")
+            self._funds[k] = (data, eid)
+        return self._funds[k]
+
+    def fund_flows(self, a: dict) -> dict:
+        try:
+            keys = tuple(x.upper() for x in _nport.split_keys(a.get("series") or ""))
+        except _nport.NportInputError as e:
+            raise ToolInputError(str(e)) from e
+        unknown = [x for x in keys if x not in self._fund_known]
+        if unknown:
+            raise ToolInputError(f"{', '.join(unknown)}: 이번 실행에서 펀드 후보 검색이 돌려준 시리즈가 아닙니다. 기억하거나 짐작한 시리즈는 쓸 수 "
+                                 "없습니다. 먼저 펀드 후보 검색으로 확인하세요.")
+        quarters = max(1, min(int(a.get("quarters") or 4), 12))
+        data, eid = self._fund_flows_ev(keys, quarters)
+        self._fund_focus = (keys, quarters)
+        note = (f"{_nport.SCOPE}. 13F 순매매 비율과 견줄 때는 calendar_quarters(13F 와 같은 달력 분기)를 쓴다. 순유출입에는 분배금 재투자가 "
+                "들어 있어 분배가 있는 분기(대개 연말)에는 유입이 커 보인다(net_flow_ex_reinvestment_usd 는 판매 − 환매). ETF 의 판매·환매는 "
+                "설정·환매(지정 참가회사) 금액이다.")
+        return {"evidence_id": eid, **data, "note": note}
 
     def adviser_profile(self, a: dict) -> dict:
         p, data, eid = self._profile(int(a["crd"]))
-        note = ("IAPD는 현재 시점 정보만 제공합니다. as_of 과거 시점 분석에서는 참고용이며 시점 정합성이 보장되지 않습니다."
-                if self.as_of else None)
+        note = "징계·분쟁 공시(adv_disclosures)는 건수가 아니라 해당 여부입니다(1=해당 있음, 0=해당 없음). IAPD 기준, 조회일 현재 정보입니다."
+        if self.as_of:
+            note += " 과거 시점 분석에서는 참고용이며 시점 정합성이 보장되지 않습니다."
         return {"evidence_id": eid, **data, "note": note}
 
-    def _measure(self, metric: str, view: dict, crd: int | None, new_period: str, cik: int):
+    def form_adv(self, a: dict) -> dict:
+        crd = int(a["crd"])
+        cik = int(a["cik"]) if a.get("cik") is not None else None
+        data, eid = self._adv(crd, cik, a.get("period") or None)
+        note = ("규제 기준 운용자산(Item 5.F)은 운용사 전체 기준이고 보통 연 1회(연차 갱신 때) 바뀐다. raum_change 는 마지막 분기말 시점 "
+                "값과 그 4개 분기말 전 시점 값의 비교이며, same_filing=true 면 같은 제출분의 값이라 '변화 없음'이 안정의 근거가 아니다. "
+                "sma_borrowings·sma_derivatives 는 별도 운용 계좌(펀드가 아닌 일임 계좌)에 대한 Item 5.K 답변이고 펀드 안의 차입·파생상품은 "
+                "포함하지 않는다. item11_any_yes=false 는 징계 이력 질문(Item 11)에 '예'가 하나도 없다는 뜻이다. coverage_13f.ratio 는 "
+                "13F 주식 보유액 ÷ 규제 기준 운용자산으로, 13F가 운용사 자산의 얼마를 보여 주는지 나타낸다.")
+        if data["source"] is None:
+            note = "이 운용사의 Form ADV 자료를 찾지 못했다. " + note
+        return {"evidence_id": eid, **data, "note": note}
+
+    def performance(self, a: dict) -> dict:
+        cik, old, new = int(a["cik"]), a["period_old"], a["period_new"]
+        if old >= new:
+            raise ToolInputError("비교의 이전 분기는 최신 분기보다 앞서야 합니다.")
+        if quarters_between(old, new) != 1:
+            raise ToolInputError("보유 종목 기준 분기 수익률은 바로 이어지는 두 분기로 계산합니다(예: 2026-03-31 → 2026-06-30). "
+                                 "여러 분기는 보유 종목 기준 수익률 추이로 보세요.")
+        data, eid = self._performance_ev(cik, old, new)
+        return {"evidence_id": eid, **data, "note": _performance.TOOL_NOTE}
+
+    def performance_trend(self, a: dict) -> dict:
+        cik = int(a["cik"])
+        n = max(1, min(int(a.get("n_quarters") or 4), _performance.WINDOW_MAX_QUARTERS))
+        ps = self._periods(cik)
+        chain = ps[-1:]
+        for p in reversed(ps[:-1]):  # 가장 최근 분기에서 거슬러 올라가며 분기가 이어지는 데까지
+            if len(chain) > n or quarters_between(p, chain[0]) != 1:
+                break
+            chain.insert(0, p)
+        if len(chain) < 2:
+            raise ToolInputError("가장 최근 분기와 바로 이어지는 이전 분기의 13F가 없어 수익률을 계산할 수 없습니다"
+                                 "(분석 기준 시점 이전 접수분 기준).")
+        cusips: set[str] = set()
+        for p in chain:  # 구간의 종목을 한 번에 조회한다(OpenFIGI 요청 수를 줄인다)
+            cusips |= set(equity_book(self._holdings_ev(cik, p)[0].positions))
+        smap = self._perf_sectors(sorted(cusips))
+        w = _performance.window_performance([self._perf_quarter(cik, o, nw)[0] for o, nw in zip(chain, chain[1:])])
+        gap = None
+        if len(chain) - 1 < n:
+            gap = (f"요청한 분기 수보다 적은 {len(chain) - 1}개 분기만 이어 붙였다(그 앞 분기의 13F가 없거나 분기가 이어지지 않음, "
+                   "분석 기준 시점 이전 접수분 기준).")
+        data, display = _performance.trend_view(w, bench_meta=self._perf_bench(),
+                                                sector_notes=_performance.sector_notes(smap), gap_note=gap)
+        eid = self.store.add("computed", f"최근 {w['quarters']}개 분기 보유 종목 기준 수익률(추정)", data,
+                             type="performance_trend", display=display,
+                             derived_from=[self._holdings_ev(cik, p)[1] for p in chain],
+                             key=f"perftrend:{cik}:{chain[0]}:{chain[-1]}")
+        return {"evidence_id": eid, **data, "note": _performance.TREND_TOOL_NOTE}
+
+    def _measure(self, metric: str, view: dict, crd: int | None, new_period: str, cik: int, used: list | None = None):
+        """가정 지표 하나를 잰다. 분기 비교 밖의 근거(보유 기간, Form ADV, IAPD)를 쓰면 그 근거 ID를 used 에 더한다."""
+        used = [] if used is None else used
         if metric == "n_equity_positions":
             return view["n_equity_positions"]["new"]
         if metric == "top10_weight":
             return view["top10_weight"]["new"]
-        if metric == "max_position_weight":
+        if metric == "max_position_weight":  # 단일 발행인(주식 종류 합산)
             mp = view["max_position"]["new"]
             return mp["weight"] if mp else None
-        if metric in ("annualized_turnover", "net_flow_ratio", "equity_value_change_pct", "option_rows",
-                      "option_value_share"):
+        if metric in ("quarterly_turnover", "annualized_turnover", "net_flow_ratio", "equity_value_change_pct",
+                      "option_rows", "option_value_share"):
             return view[metric]
-        if metric == "filing_lag_days":
+        if metric == "turnover_ttm":
+            return view["turnover_ttm"]["value"] if view.get("turnover_ttm") else None
+        if metric in ("holding_age_quarters", "held_4q_share", "held_8q_share"):
+            data, eid = self._age_ev(cik, new_period)
+            if data is None:
+                return None
+            used.append(eid)
+            return data[metric]
+        if metric in ("filing_days_late", "filing_lag_days"):
             f = self._filing(cik, new_period)
+            if metric == "filing_days_late":
+                return edgar.days_past_deadline(f.period, f.filing_date)
             return filing_lag_days(f.period, f.filing_date)
+        if metric in ("raum_change_pct", "coverage_13f_ratio", "adv_sma_borrowings", "adv_sma_derivatives"):
+            if crd is None:
+                return None
+            data, eid = self._adv(crd, cik, new_period)
+            used.append(eid)
+            return adv_metric(data, metric)
         if metric in ("adv_disclosures", "sec_registered"):
             if crd is None:
                 return None
+            used.append(self._profile(crd)[2])
             return self._profile(crd)[1][metric]
+        if metric == "fund_net_flow_ratio":  # 마지막으로 조회한 펀드의 new_period 달력 분기
+            if not self._fund_focus:
+                return None
+            keys, n = self._fund_focus
+            data, eid = self._fund_flows_ev(keys, n)
+            if _nport.flow_ratio_for(data, new_period) is None and n < 8:
+                data, eid = self._fund_flows_ev(keys, 8)
+            used.append(eid)
+            return _nport.flow_ratio_for(data, new_period)
+        if metric == "key_person_departures":
+            if crd is None:
+                return None
+            data, eid = self._brochure_ev(crd)
+            used.append(eid)
+            return data["key_person_departures"]
+        if metric in ("holdings_return_q", "sector_drift_q", "excess_return_q"):  # new_period 로 끝나는 한 분기
+            prev = self._prev_quarter(cik, new_period)
+            if prev is None:
+                return None
+            data, eid = self._performance_ev(cik, prev, new_period)
+            used.append(eid)
+            return _performance.performance_metric(data, metric)
         return None
 
     def evaluate_assumptions(self, a: dict) -> dict:
@@ -269,7 +818,10 @@ class Investigation:
         self.checks = []
         for asm in self.assumptions:
             metric, op = asm["metric"], asm["operator"]
-            value = None if metric == "qualitative" else self._measure(metric, view, int(crd) if crd else None, new, cik)
+            used: list[str] = []
+            value = None if metric == "qualitative" else self._measure(metric, view, int(crd) if crd else None, new, cik,
+                                                                     used)
+            derived += [e for e in used if e not in derived]
             lo, hi = asm.get("threshold"), asm.get("threshold_high")
             if metric == "qualitative" or op == "none" or value is None or lo is None:
                 status = "NOT_MEASURABLE"
@@ -281,10 +833,18 @@ class Investigation:
                 status = "PASS" if abs(value - lo) < 1e-9 else "FAIL"
             else:  # between
                 status = "PASS" if (hi is not None and lo <= value <= hi) else "FAIL"
-            self.checks.append({"assumption_id": asm["id"], "metric": metric, "operator": op,
-                                "threshold": lo, "threshold_high": hi, "value": _r(value), "status": status})
-        eid = self.store.add("computed", f"가정 수치 점검 {old}→{new} (코드 계산)", {"checks": self.checks},
-                             derived_from=derived, key=f"checks:{cik}:{old}:{new}:{crd}")
+            value_text, criterion = check_wording(metric, op, value, lo, hi)
+            self.checks.append({"assumption_id": asm["id"], "label": asm.get("label"), "metric": metric,
+                                "operator": op, "threshold": lo, "threshold_high": hi, "value": _r(value),
+                                "status": status,
+                                # 화면용 표현(지표의 한국어 이름, 읽기 쉬운 측정값·기준)
+                                "metric_label": METRIC_NAMES.get(metric, "측정 지표"),
+                                "metric_unit": metric_spec(metric)["unit"],
+                                "metric_definition": metric_spec(metric)["definition"],
+                                "value_text": value_text, "criterion_text": criterion or None,
+                                "evidence_ids": [ceid] + [e for e in dict.fromkeys(used) if e != ceid]})
+        eid = self.store.add("computed", "가정 수치 점검", {"period_old": old, "period_new": new, "checks": self.checks},
+                             type="checks", derived_from=derived, key=f"checks:{cik}:{old}:{new}:{crd}")
         return {"evidence_id": eid, "checks": self.checks}
 
     def screen_signals(self, a: dict) -> dict:
@@ -294,11 +854,13 @@ class Investigation:
         self.focus = {"cik": cik, "period_old": old, "period_new": new, "crd": crd}
         q = self._quarters(cik)
         prof = self._profile(int(crd)) if crd else None
+        (ho, eo), (hn, en) = self._holdings_ev(cik, old), self._holdings_ev(cik, new)
         raw = screen_flags(c, mandate=self.mandate or None, profile=prof[0] if prof else None,
-                           quarter_info={p: q[p] for p in (old, new)}, as_of=self.as_of)
+                           quarter_info={p: q[p] for p in (old, new)}, holdings={old: ho, new: hn}, as_of=self.as_of)
         eids = [ceid] + ([prof[2]] if prof else [])
         for f in raw:
-            self._add_signal(f["code"], f["title"], f["severity_hint"], f["facts"], eids, origin="screen")
+            ev = [ceid, eo, en] if f["code"] in FILING_SIGNALS else eids
+            self._add_signal(f["code"], f["title"], f["severity_hint"], f["facts"], ev, origin="screen", key=f["key"])
         for chk in self.checks:
             if chk["status"] == "FAIL":
                 asm = next(x for x in self.assumptions if x["id"] == chk["assumption_id"])
@@ -311,16 +873,29 @@ class Investigation:
                         if asm.get("importance", 3) >= 4:
                             s["severity_hint"] = "high"
                     continue
-                self._add_signal("ASSUMPTION_CHECK_FAIL", f"가정 {asm['id']} 수치 기준 이탈: {asm['statement']}",
+                measured = f"{chk['metric_label']} {chk['value_text']}"
+                if chk["metric"] == "annualized_turnover":
+                    # 한 분기 수치×4 는 연간 회전율이 아니므로 연간 기준을 넘었다고 단정하지 않는다
+                    title = f"가정 기준 이탈 가능성(한 분기 수치): {measured} (연간 기준 {chk['criterion_text']})"
+                elif chk["metric"] in ("adv_disclosures", "sec_registered", "adv_sma_borrowings", "adv_sma_derivatives",
+                                       "filing_days_late"):
+                    title = f"가정 기준 이탈: {measured} (기준은 '{chk['criterion_text']}')"
+                else:
+                    title = f"가정 기준 이탈: {measured} (기준 {chk['criterion_text']})"
+                self._add_signal("ASSUMPTION_CHECK_FAIL", title,
                                  "high" if asm.get("importance", 3) >= 4 else "medium",
                                  {"metric": chk["metric"], "value": chk["value"], "operator": chk["operator"],
                                   "threshold": chk["threshold"], "threshold_high": chk["threshold_high"],
-                                  "assumption_id": asm["id"]}, eids, origin="assumption")
-        return {"signals": list(self.signals.values()), "thresholds": THRESHOLDS,
-                "note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요."}
+                                  "assumption_id": asm["id"], "assumption_label": asm.get("label")},
+                                 list(dict.fromkeys(chk.get("evidence_ids", []) + eids)), origin="assumption",
+                                 key=f"ASSUMPTION_CHECK_FAIL|{asm['id']}")
+        return {"signals": [{k: v for k, v in s.items() if k != "_key"} for s in self.signals.values()],
+                "thresholds": THRESHOLDS,
+"note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요. "
+                        "13F 수치는 운용사 전체 기준입니다(재량권을 가진 모든 계좌 합산). 위탁 계좌의 가이드라인 준수 여부는 "
+                        "수탁은행 보유내역과 운용사 확인으로 확정합니다."}
 
-    def _add_signal(self, code, title, hint, facts, eids, origin):
-        key = f"{code}|{title}"
+    def _add_signal(self, code, title, hint, facts, eids, origin, key):
         for s in self.signals.values():
             if s["_key"] == key:
                 return s["id"]
@@ -334,92 +909,590 @@ class Investigation:
     def _check_ids(self, ids: list[str], what: str):
         bad = [i for i in ids if not self.store.exists(i)]
         if bad:
-            raise ToolInputError(f"{what}: 존재하지 않는 근거 ID {bad}. 도구 결과의 evidence_id만 인용하세요.")
+            raise ToolInputError(f"{what}: 존재하지 않는 근거 ID {bad}. 도구 결과에 나온 근거 ID만 인용하세요.")
 
     def submit_assumptions(self, a: dict) -> dict:
-        items = a["assumptions"]
-        if not items:
-            raise ToolInputError("가정이 하나 이상 필요합니다.")
-        for i, x in enumerate(items, 1):
-            if x["metric"] not in METRICS:
-                raise ToolInputError(f"{x['id']}: 알 수 없는 metric '{x['metric']}'. 허용: {list(METRICS)}")
-            if x["operator"] not in OPS:
-                raise ToolInputError(f"{x['id']}: operator는 {OPS} 중 하나")
-            if x["metric"] != "qualitative" and x["operator"] != "none" and x.get("threshold") is None:
-                raise ToolInputError(f"{x['id']}: 측정 지표에는 threshold가 필요합니다(없으면 operator='none').")
+        items, flags = self.validate_assumptions(a.get("assumptions"), a.get("thesis_bias_flags"))
+        return self._accept_assumptions(items, flags, "선정 논리에서 분해한 가정")
+
+    def load_confirmed_assumptions(self, items, flags=None, from_run: str | None = None) -> dict:
+        """담당자가 확정한 가정(앞선 점검의 가정 등)을 분해 단계 없이 쓴다. submit_assumptions 와 같은 검증을 거친다.
+
+        가정의 id·label 은 불러온 그대로 둔다(같은 가정으로 여러 시점을 점검할 수 있게)."""
+        try:
+            items, flags = self.validate_assumptions(items, flags)
+        except ToolInputError as e:
+            raise ToolInputError(f"확정된 가정을 쓸 수 없습니다: {e}") from None
+        out = self._accept_assumptions(items, flags, "담당자가 확정한 가정")
+        self.assumptions_source = {"kind": "confirmed", "from_run": from_run}
+        return out
+
+    def _accept_assumptions(self, items: list[dict], flags: list[dict], title: str) -> dict:
         self.assumptions = items
-        eid = self.store.add("computed", "선정 논리에서 분해한 가정", {"assumptions": items}, key="assumptions")
-        return {"accepted": True, "evidence_id": eid, "count": len(items)}
+        self.thesis_bias_flags = flags
+        data = {"assumptions": items}
+        if self.mandate:  # 가이드라인 한도(예: 20%)도 브리프 문장의 수치 대조 대상에 넣는다
+            data["mandate"] = self.mandate
+        eid = self.store.add("computed", title, data, type="assumptions", key="assumptions")
+        return {"accepted": True, "evidence_id": eid, "count": len(items), "thesis_bias_flags": len(flags)}
+
+    def validate_assumptions(self, items, flags=None) -> tuple[list[dict], list[dict]]:
+        """가정 목록과 선정 논리 편향 표시를 검증해 정리한 사본을 돌려준다(반려하면 ToolInputError). 저장은 하지 않는다."""
+        if not isinstance(items, list) or not items:
+            raise ToolInputError("가정이 하나 이상 필요합니다.")
+        out: list[dict] = []
+        labels: dict[str, str] = {}
+        for i, raw in enumerate(items, 1):
+            if not isinstance(raw, dict):
+                raise ToolInputError(f"{i}번째 가정이 객체가 아닙니다.")
+            x = dict(raw)
+            aid = str(x.get("id") or f"{i}번째 가정")
+            missing = [k for k in ASSUMPTION_KEYS if k not in x and k not in ("label", "falsifier", "falsifiable_by")]
+            if missing:
+                raise ToolInputError(f"{aid}: 빠진 항목이 있습니다 {missing}.")
+            extra = sorted(k for k in x if k not in ASSUMPTION_KEYS)
+            if extra:
+                raise ToolInputError(f"{aid}: 양식에 없는 항목이 있습니다 {extra}.")
+            if not re.fullmatch(r"A\d+", str(x["id"])):
+                raise ToolInputError(f"가정 id는 A1, A2 … 형식이어야 합니다('{x['id']}').")
+            if any(y["id"] == x["id"] for y in out):
+                raise ToolInputError(f"{aid}: 같은 id를 두 번 썼습니다.")
+            allowed = getattr(self, "metric_catalog", None) or METRICS  # 펀드 모드(fund_review)는 펀드 지표 목록을 쓴다
+            if x["metric"] not in allowed:
+                raise ToolInputError(f"{aid}: 알 수 없는 측정 지표(metric) '{x['metric']}'. 허용: {list(allowed)}")
+            if x["operator"] not in OPS:
+                raise ToolInputError(f"{aid}: 비교 방식(operator)은 {OPS} 중 하나")
+            if x["metric"] != "qualitative" and x["operator"] != "none" and x.get("threshold") is None:
+                raise ToolInputError(f"{aid}: 측정 지표에는 기준 수치(threshold)가 필요합니다. 기준이 없으면 "
+                                     "비교 방식(operator)을 'none'으로 두세요.")
+            imp = x["importance"]
+            if isinstance(imp, bool) or not isinstance(imp, int) or not 1 <= imp <= 5:
+                raise ToolInputError(f"{aid}: 중요도(importance)는 1~5의 정수입니다.")
+            label = " ".join(str(x.get("label") or "").split())
+            if not label:
+                raise ToolInputError(f"{aid}: 짧은 이름(label)이 필요합니다. 화면에 쓰는 이름을 {LABEL_MAX}자 이내 명사구로 "
+                                     "적으세요(예: '종목 수 15~25개', '옵션 미사용').")
+            if len(label) > LABEL_MAX:
+                raise ToolInputError(f"{aid}: 짧은 이름(label)이 {len(label)}자입니다('{label}'). {LABEL_MAX}자 이내 명사구로 "
+                                     "줄이세요(예: '회전율 20% 이하').")
+            if label in labels:
+                raise ToolInputError(f"{aid}: {labels[label]}에 이미 쓴 짧은 이름(label)입니다('{label}'). "
+                                     "가정마다 다른 이름을 쓰세요.")
+            labels[label] = x["id"]
+            x["label"] = label
+            falsifier = " ".join(str(x.get("falsifier") or "").split())
+            if not falsifier:
+                raise ToolInputError(f"{aid}: 반증 조건(falsifier)이 필요합니다. 무엇이 관찰되면 이 가정이 깨지는지 한 문장으로 "
+                                     "적으세요(예: '13F에 옵션 포지션이 한 건이라도 공시된다.').")
+            if count_sentences(falsifier) > 1:
+                raise ToolInputError(f"{aid}: 반증 조건(falsifier)은 한 문장으로 적으세요.")
+            if x.get("falsifiable_by") not in FALSIFIABLE_BY:
+                raise ToolInputError(f"{aid}: 반증 관찰의 출처(falsifiable_by)는 'public_data'(공개 공시) 또는 "
+                                     "'manager_answer'(운용사 답변)입니다.")
+            if x["falsifiable_by"] == "manager_answer" and x["metric"] != "qualitative":
+                raise ToolInputError(f"{aid}: 공개 자료로 깨뜨릴 관찰이 없는 가정(falsifiable_by='manager_answer')은 측정 불가 "
+                                     "가정입니다. metric을 'qualitative', operator를 'none', threshold를 null로 두세요.")
+            x["falsifier"] = falsifier
+            out.append(x)
+        return out, self._validate_bias_flags([] if flags is None else flags)
+
+    def _validate_bias_flags(self, flags) -> list[dict]:
+        if not isinstance(flags, list):
+            raise ToolInputError("선정 논리 편향 표시(thesis_bias_flags)는 목록이어야 합니다. 없으면 빈 목록으로 내세요.")
+        if len(flags) > BIAS_FLAGS_MAX:
+            raise ToolInputError(f"선정 논리 편향 표시가 {len(flags)}건입니다. 영향이 큰 것만 {BIAS_FLAGS_MAX}건 이내로 남기세요.")
+        out: list[dict] = []
+        for i, f in enumerate(flags, 1):
+            if not isinstance(f, dict):
+                raise ToolInputError(f"편향 표시 {i}: 객체가 아닙니다.")
+            if f.get("bias") not in BIAS_LABELS:
+                raise ToolInputError(f"편향 표시 {i}: 편향(bias)은 {list(BIAS_LABELS)} 중 하나입니다.")
+            quote = self._thesis_span(str(f.get("quote") or ""))
+            if quote is None:
+                raise ToolInputError(f"편향 표시 {i}: 인용(quote) '{f.get('quote')}'이(가) 선정 논리 원문에 없습니다. "
+                                     "원문 구절을 한 글자도 바꾸거나 줄이지 말고 그대로 옮기세요.")
+            if len(quote) < QUOTE_MIN:
+                raise ToolInputError(f"편향 표시 {i}: 인용(quote)이 너무 짧습니다. 편향이 드러나는 구절을 {QUOTE_MIN}자 이상 옮기세요.")
+            why = " ".join(str(f.get("why") or "").split())
+            question = " ".join(str(f.get("question") or "").split())
+            if not why or not question:
+                raise ToolInputError(f"편향 표시 {i}: 왜 문제가 될 수 있는지(why)와 담당자가 답해 볼 질문(question)이 모두 필요합니다.")
+            if not _OPEN_Q.search(question):
+                raise ToolInputError(f"편향 표시 {i}: 질문(question)은 예·아니오로 답할 수 없게 '무엇', '어느', '얼마', "
+                                     "'어떻게' 같은 말로 묻습니다.")
+            if any(o["bias"] == f["bias"] and o["quote"] == quote for o in out):
+                raise ToolInputError(f"편향 표시 {i}: 같은 편향과 인용을 두 번 적었습니다.")
+            out.append({"bias": f["bias"], "bias_label": BIAS_LABELS[f["bias"]], "quote": quote, "why": why,
+                        "question": question})
+        return out
+
+    def _thesis_span(self, quote: str) -> str | None:
+        """인용이 선정 논리 원문에 있으면 원문 속 그 구절(줄바꿈·공백 차이만 허용), 없으면 None."""
+        q = quote.strip()
+        for cand in (q, q.strip("\"'“”‘’「」『』")):
+            if not cand:
+                continue
+            if cand in self.thesis:
+                return cand
+            m = re.search(r"\s+".join(map(re.escape, cand.split())), self.thesis)
+            if m:
+                return m.group(0)
+        return None
 
     def submit_assessment(self, a: dict) -> dict:
+        if not self.checks:
+            raise ToolInputError("가정 수치 점검을 아직 하지 않았습니다. 판정 전에 확정된 가정을 비교할 분기의 수치로 점검하세요.")
+        if not self.focus:
+            raise ToolInputError("후보 신호 선별을 아직 하지 않았습니다. 판정 전에 비교할 분기로 후보 신호를 선별하세요.")
         js = a["judgments"]
         seen = set()
         asm_ids = {x["id"] for x in self.assumptions}
         for j in js:
-            if j["signal_id"] not in self.signals:
-                raise ToolInputError(f"존재하지 않는 신호 {j['signal_id']}")
+            j.setdefault("evidence_ids", [])
+            sid = j["signal_id"]
+            if sid not in self.signals:
+                raise ToolInputError(f"존재하지 않는 신호 {sid}")
+            if sid in seen:
+                raise ToolInputError(f"{sid}: 같은 신호를 두 번 판정했습니다. 신호마다 판정 하나에 관련 가정을 모두 적으세요.")
             bad = [x for x in j["assumption_ids"] if x not in asm_ids]
             if bad:
-                raise ToolInputError(f"{j['signal_id']}: 존재하지 않는 가정 {bad}")
-            self._check_ids(j["evidence_ids"], j["signal_id"])
-            if j["label"] != "IRRELEVANT" and not j["evidence_ids"]:
-                raise ToolInputError(f"{j['signal_id']}: 근거 ID가 필요합니다.")
-            seen.add(j["signal_id"])
+                raise ToolInputError(f"{sid}: 존재하지 않는 가정 {bad}")
+            self._check_ids(j["evidence_ids"], sid)
+            if j["label"] != "IRRELEVANT":
+                if not j["evidence_ids"]:
+                    raise ToolInputError(f"{sid}: 근거 ID가 필요합니다.")
+                if not j["assumption_ids"]:
+                    raise ToolInputError(f"{sid}: 어느 가정에 관한 판정인지 assumption_ids에 적으세요(어느 가정과도 무관하면 IRRELEVANT).")
+            for k in ("magnitude", "confidence"):
+                v = j.get(k)
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
+                    raise ToolInputError(f"{sid}: {k}는 0~1 사이 수치입니다.")
+            seen.add(sid)
         missing = [s for s in self.signals if s not in seen]
         if missing:
-            raise ToolInputError(f"판정하지 않은 신호가 있습니다: {missing}. 모든 후보 신호를 판정하세요(무관하면 IRRELEVANT).")
+            raise ToolInputError(f"판정하지 않은 신호가 있습니다: {missing}. 모든 후보 신호를 판정하세요"
+                                 "(선정 논리와 무관하면 IRRELEVANT).")
         self.assessment = a
-        return {"accepted": True, "judged": len(js)}
+        return {"accepted": True, "judged": len(js), "discarded": sum(1 for j in js if j["label"] == "IRRELEVANT")}
 
     def submit_verdicts(self, a: dict) -> dict:
-        need = {j["signal_id"] for j in (self.assessment or {}).get("judgments", []) if j["label"] != "IRRELEVANT"}
-        got = set()
+        judged = {j["signal_id"]: j for j in (self.assessment or {}).get("judgments", [])}
+        asm_ids = {x["id"] for x in self.assumptions}
+        got: set[str] = set()
         for v in a["verdicts"]:
-            if v["signal_id"] not in self.signals:
-                raise ToolInputError(f"존재하지 않는 신호 {v['signal_id']}")
-            self._check_ids(v["evidence_ids"], v["signal_id"])
-            got.add(v["signal_id"])
-        if need - got:
-            raise ToolInputError(f"검증하지 않은 신호: {sorted(need - got)}")
+            v.setdefault("reasoning_flags", [])
+            v.setdefault("assumption_ids", [])
+            sid, verdict = v["signal_id"], v["verdict"]
+            if sid not in self.signals:
+                raise ToolInputError(f"존재하지 않는 신호 {sid}")
+            if sid not in judged:
+                raise ToolInputError(f"{sid}: 조사 에이전트가 판정하지 않은 신호는 검증 대상이 아닙니다.")
+            if sid in got:
+                raise ToolInputError(f"{sid}: 같은 신호를 두 번 검증했습니다.")
+            if verdict not in VERDICTS:
+                raise ToolInputError(f"{sid}: 검증 결과(verdict)는 {list(VERDICTS)} 중 하나입니다.")
+            self._check_ids(v["evidence_ids"], sid)
+            checks = v.get("checks_performed") or []
+            bad = [f for f in v.get("reasoning_flags") or [] if f not in REASONING_FLAGS]
+            if bad:
+                raise ToolInputError(f"{sid}: 추론 오류 표시(reasoning_flags)는 {list(REASONING_FLAGS)} 중에서 고릅니다({bad}).")
+            aids = v.get("assumption_ids") or []
+            bad = [x for x in aids if x not in asm_ids]
+            if bad:
+                raise ToolInputError(f"{sid}: 존재하지 않는 가정 {bad}")
+            if judged[sid]["label"] == "IRRELEVANT":
+                if verdict not in ("UPHOLD", "REINSTATE"):
+                    raise ToolInputError(f"{sid}: 조사 에이전트가 무관하다고 버린 신호에는 UPHOLD(버린 판단 유지)나 "
+                                         "REINSTATE(되살림)만 씁니다.")
+                if CHECK_DISCARDED not in checks:
+                    raise ToolInputError(f"{sid}: 버린 신호가 정말 어느 가정도 건드리지 않는지 점검하고 checks_performed에 "
+                                         f"'{CHECK_DISCARDED}'를 적으세요.")
+            else:
+                if verdict == "REINSTATE":
+                    raise ToolInputError(f"{sid}: 되살림(REINSTATE)은 조사 에이전트가 무관하다고 버린 신호에만 씁니다.")
+                if CHECK_REASONING not in checks:
+                    raise ToolInputError(f"{sid}: 조사 판단의 추론 오류(이야기 맞추기, 과한 확신, 기준점 고정, 형식적 처리)를 점검하고 "
+                                         f"checks_performed에 '{CHECK_REASONING}'를 적으세요. 찾은 것이 없으면 reasoning_flags는 "
+                                         "빈 목록입니다.")
+            if verdict == "REINSTATE":
+                if not aids:
+                    raise ToolInputError(f"{sid}: 되살린 신호가 건드리는 가정을 assumption_ids에 적으세요.")
+                if not v["evidence_ids"]:
+                    raise ToolInputError(f"{sid}: 되살린 근거 ID가 필요합니다.")
+            got.add(sid)
+        missing = sorted(set(judged) - got, key=_signal_order)
+        if missing:
+            raise ToolInputError(f"검증하지 않은 신호: {missing}. 무관하다고 버린 신호도 포함해 모든 판정을 검토하세요.")
         self.verdicts = a
-        return {"accepted": True, "reviewed": len(got)}
+        return {"accepted": True, "reviewed": len(got),
+                "reinstated": sum(1 for v in a["verdicts"] if v["verdict"] == "REINSTATE")}
 
     def submit_brief(self, a: dict) -> dict:
         asm_ids = {x["id"] for x in self.assumptions}
+        status_of: dict[str, str] = {}
         for s in a["assumption_status"]:
             if s["assumption_id"] not in asm_ids:
                 raise ToolInputError(f"존재하지 않는 가정 {s['assumption_id']}")
             self._check_ids(s["evidence_ids"], s["assumption_id"])
-        if {s["assumption_id"] for s in a["assumption_status"]} != asm_ids:
+            status_of[s["assumption_id"]] = s["status"]
+        if set(status_of) != asm_ids or len(a["assumption_status"]) != len(asm_ids):
             raise ToolInputError("모든 가정의 상태를 하나씩 보고하세요.")
+        verdict_of = {v["signal_id"]: v["verdict"] for v in (self.verdicts or {}).get("verdicts", [])}
         for t in a["top_signals"]:
-            if t["signal_id"] not in self.signals:
-                raise ToolInputError(f"존재하지 않는 신호 {t['signal_id']}")
+            sid = t["signal_id"]
+            if sid not in self.signals:
+                raise ToolInputError(f"존재하지 않는 신호 {sid}")
             if not t["evidence_ids"]:
-                raise ToolInputError(f"{t['signal_id']}: 근거 ID가 필요합니다.")
-            self._check_ids(t["evidence_ids"], t["signal_id"])
+                raise ToolInputError(f"{sid}: 근거 ID가 필요합니다.")
+            self._check_ids(t["evidence_ids"], sid)
+            bad = [x for x in t.get("assumption_ids") or [] if x not in asm_ids]
+            if bad:
+                raise ToolInputError(f"신호 {sid}: 존재하지 않는 가정 {bad}")
+            expected = verdict_of.get(sid, "NOT_REVIEWED")
+            if t.get("redteam") != expected:
+                raise ToolInputError(f"신호 {sid}: 반대 측 판정(redteam)은 '{expected}'입니다. 반대 측 검증 결과를 그대로 적으세요.")
+            self._check_review_question(t)
         for d in a["discarded"]:
             if d["signal_id"] not in self.signals:
                 raise ToolInputError(f"존재하지 않는 신호 {d['signal_id']}")
-        fields = {"overall.summary": a["overall"]["summary"]}
-        for s in a["assumption_status"]:
-            fields[f"assumption[{s['assumption_id']}]"] = s["summary"]
-        for t in a["top_signals"]:
-            fields[f"signal[{t['signal_id']}].headline"] = t["headline"]
-            fields[f"signal[{t['signal_id']}].why"] = t["why_it_matters"]
-            fields[f"signal[{t['signal_id']}].redteam_note"] = t.get("redteam_note", "")
-        for d in a["discarded"]:
-            fields[f"discarded[{d['signal_id']}]"] = d["reason"]
-        g = check_texts(fields, self.store.numbers(), self.store.strings())
+        self._check_no_vanishing(a, verdict_of)
+        headline = " ".join(str(a["overall"].get("headline") or "").split())
+        if not headline:
+            raise ToolInputError(f"한 줄 결론(overall.headline)이 필요합니다. 결론을 {HEADLINE_MAX}자 이내 한 문장으로 적으세요.")
+        if len(headline) > HEADLINE_MAX:
+            raise ToolInputError(f"한 줄 결론(overall.headline)이 {len(headline)}자입니다. {HEADLINE_MAX}자 이내 한 문장으로 줄이세요.")
+        if count_sentences(headline) > 1:
+            raise ToolInputError("한 줄 결론(overall.headline)은 한 문장이어야 합니다. 나머지 내용은 종합 요약에 쓰세요.")
+        if _EVIDENCE_ID.search(headline):
+            raise ToolInputError("한 줄 결론(overall.headline)에는 근거 ID(E#)를 넣지 않습니다. 근거 인용은 종합 요약에 쓰세요.")
+        a["overall"]["headline"] = headline
+        n_sent = count_sentences(a["overall"]["summary"])
+        if n_sent > SUMMARY_MAX_SENTENCES:
+            raise ToolInputError(f"종합 요약(overall.summary)이 {n_sent}문장입니다. {SUMMARY_MAX_SENTENCES}문장 이내로 줄이세요. "
+                                 "세부 내용은 가정별 상태와 핵심 신호에 이미 있습니다.")
+        self._check_followups(a.get("ddq_questions") or [], status_of)
+        a["changes_since_last"] = self._check_changes(a.get("changes_since_last") or [], status_of)
+        g = self._ground_brief(a)
         self.brief_attempts += 1
-        if not g["pass"] and self.brief_attempts < 3:
+        if not g.get("pass") and self.brief_attempts < 3:
             raise ToolInputError(
-                "수치 대조 실패: 아래 숫자가 근거 데이터에서 확인되지 않습니다. 도구 결과의 수치로 고치거나 숫자를 빼고 다시 제출하세요: "
-                + "; ".join(f"{u['field']} → '{u['text']}'" for u in g["unmatched"][:10])
+                "수치 대조 실패: 아래 숫자가 근거 데이터에서 확인되지 않습니다. 도구 결과의 수치로 고치거나 숫자를 빼고, "
+                "빠진 근거 ID를 붙여 다시 제출하세요: "
+                + "; ".join(_unmatched_text(u) for u in g.get("unmatched", [])[:10])
+                + f" (수치 대조 반려 {self.brief_attempts}/2회. 세 번째 제출은 불일치가 남아도 접수되지만 맞지 않은 숫자는 "
+                "'근거 미확인 수치'로 표시되어 담당자에게 그대로 보인다.)"
             )
         self.brief = a
         self.grounding = g
-        return {"accepted": True, "grounding": {k: g[k] for k in ("numbers_checked", "numbers_unmatched", "pass")}}
+        out = {k: g.get(k) for k in ("numbers_checked", "numbers_unmatched", "pass")}
+        if not g.get("pass"):
+            out["unmatched"] = [_unmatched_text(u) for u in g.get("unmatched", [])[:10]]
+            out["note"] = "두 번 반려된 뒤라 접수했다. 맞지 않은 숫자는 '근거 미확인 수치'로 표시되어 담당자에게 보인다."
+        return {"accepted": True, "grounding": out}
+
+    def _ground_brief(self, a: dict) -> dict:
+        """브리프 수치 대조. 인용 근거 범위로 대조하는 검사(grounding.check_brief_scoped)가 있으면 그 결과를, 없으면
+        근거 전체와 대조한 결과를 그대로 돌려준다(반환 키: numbers_checked, numbers_unmatched, unmatched, pass …)."""
+        scoped = getattr(_grounding, "check_brief_scoped", None)
+        if callable(scoped):
+            return scoped(a, self.store.all(), self.assumptions, self.mandate or {})
+        # 수치 대조 대상 문장. 이름은 반려 사유와 결과 화면에 그대로 나가므로 한국어로 붙인다.
+        fields = {"한 줄 결론": a["overall"]["headline"], "종합 요약": a["overall"]["summary"]}
+        for s in a["assumption_status"]:
+            fields[f"가정 {s['assumption_id']} 상태 설명"] = s["summary"]
+        for t in a["top_signals"]:
+            fields[f"신호 {t['signal_id']} 제목"] = t["headline"]
+            fields[f"신호 {t['signal_id']} 중요한 이유"] = t["why_it_matters"]
+            fields[f"신호 {t['signal_id']} 반대 측 검증 메모"] = t.get("redteam_note", "")
+        for d in a["discarded"]:
+            fields[f"버린 신호 {d['signal_id']} 사유"] = d["reason"]
+        return check_texts(fields, self.store.numbers(), self.store.strings())
+
+    def _check_review_question(self, t: dict) -> None:
+        """핵심 신호의 담당자 검토 질문: 열린 질문 하나, 수치 없음, 답이 든 근거는 그 신호가 인용한 근거."""
+        sid = t["signal_id"]
+        q = " ".join(str(t.get("review_question") or "").split())
+        if not q:
+            raise ToolInputError(f"신호 {sid}: 담당자 검토 질문(review_question)이 필요합니다. 담당자가 승인 전에 답해야 할 질문 "
+                                 "하나를 쓰세요.")
+        if not _OPEN_Q.search(q):
+            raise ToolInputError(f"신호 {sid}: 담당자 검토 질문은 예·아니오로 답할 수 없는 질문이어야 합니다. '무엇', '왜', '어느', "
+                                 "'얼마', '어떻게' 같은 말로 물으세요.")
+        if count_sentences(q) > 1:
+            raise ToolInputError(f"신호 {sid}: 담당자 검토 질문은 한 문장, 질문 하나로 씁니다.")
+        nums = _grounding.extract_numbers(q, self.store.strings())
+        if nums:
+            raise ToolInputError(f"신호 {sid}: 담당자 검토 질문에는 수치를 쓰지 않습니다('{nums[0][0]}'). 답에 필요한 수치는 근거에 "
+                                 "있습니다.")
+        eid = t.get("review_evidence_id")
+        if eid not in t["evidence_ids"]:
+            raise ToolInputError(f"신호 {sid}: 검토 질문의 답이 든 근거(review_evidence_id) '{eid}'는 이 신호의 evidence_ids에 "
+                                 "있는 근거여야 합니다.")
+        t["review_question"] = q
+
+    def _check_no_vanishing(self, a: dict, verdict_of: dict) -> None:
+        """버린 신호·기각된 신호·되살린 신호가 브리프에서 말없이 사라지지 않게 한다."""
+        judged = (self.assessment or {}).get("judgments", [])
+        must = ({j["signal_id"] for j in judged if j["label"] == "IRRELEVANT"}
+                | {sid for sid, v in verdict_of.items() if v in ("DISMISS", "REINSTATE")})
+        top = {t["signal_id"] for t in a["top_signals"]}
+        dropped = {d["signal_id"] for d in a["discarded"]}
+        both = sorted(top & dropped, key=_signal_order)
+        if both:
+            raise ToolInputError(f"신호 {both}가 핵심 신호와 버린 신호에 함께 있습니다. 한 곳에만 넣으세요.")
+        missing = sorted(must - top - dropped, key=_signal_order)
+        if missing:
+            raise ToolInputError(f"버리거나 기각되거나 되살린 신호 {missing}가 브리프에 없습니다. 핵심 신호(top_signals)나 "
+                                 "버린 신호(discarded) 중 한 곳에 넣고, 버린다면 이유를 쓰세요.")
+
+    def _check_followups(self, qs: list[dict], status_of: dict[str, str]) -> None:
+        """운용사 추가 질의: 12개 이내, 우선순위, 가정·신호 연결, 번호 없는 문장, 마지막은 마무리 질문 하나."""
+        if len(qs) > FOLLOWUP_MAX:
+            raise ToolInputError(f"추가 질의가 {len(qs)}개입니다. {FOLLOWUP_MAX}개 이내로 줄이세요(같은 가정을 묻는 질문은 합칩니다).")
+        tied: set[str] = set()
+        for i, q in enumerate(qs, 1):
+            text = " ".join(str(q.get("question") or "").split())
+            if not text:
+                raise ToolInputError(f"추가 질의 {i}: 질문(question)이 비어 있습니다.")
+            if _ID_IN_TEXT.search(text):
+                raise ToolInputError(f"추가 질의 {i}: 운용사에 보내는 질문에는 A#·S#·E# 같은 번호를 넣지 않습니다.")
+            if q.get("priority") not in FOLLOWUP_PRIORITIES:
+                raise ToolInputError(f"추가 질의 {i}: 우선순위(priority)는 'must'(꼭 필요) 또는 'should'(있으면 좋음)입니다.")
+            q.setdefault("signal_id", "")
+            q["catch_all"] = bool(q.get("catch_all"))
+            aid, sid = q.get("assumption_id") or "", q.get("signal_id") or ""
+            last = i == len(qs)
+            if q.get("catch_all"):
+                if not last:
+                    raise ToolInputError("마무리 질문(catch_all)은 목록의 마지막에 하나만 둡니다.")
+                if aid or sid:
+                    raise ToolInputError("마무리 질문(catch_all)은 가정이나 신호에 연결하지 않습니다. assumption_id와 signal_id를 "
+                                         "빈 문자열로 두세요.")
+            else:
+                if last:
+                    raise ToolInputError("추가 질의의 마지막은 우리가 묻지 않았지만 알아야 할 것을 묻는 마무리 질문이어야 합니다"
+                                         "(catch_all=true).")
+                if not aid and not sid:
+                    raise ToolInputError(f"추가 질의 {i}: 가정(assumption_id)이나 신호(signal_id) 중 하나 이상에 연결하세요.")
+                if aid and aid not in status_of:
+                    raise ToolInputError(f"추가 질의 {i}: 존재하지 않는 가정 {aid}")
+                if sid and sid not in self.signals:
+                    raise ToolInputError(f"추가 질의 {i}: 존재하지 않는 신호 {sid}")
+                if aid:
+                    tied.add(aid)
+            q["question"] = text
+        missing = [x for x, st in status_of.items() if st == "UNVERIFIABLE" and x not in tied]
+        if missing:
+            raise ToolInputError(f"공개 자료로 확인 불가인 가정 {missing}에 연결된 추가 질의가 없습니다. 가정마다 운용사에 확인할 "
+                                 "질문을 하나 이상 넣으세요.")
+
+    def _check_changes(self, changes: list[dict], status_of: dict[str, str]) -> list[dict]:
+        """지난 점검 대비 변화: 지난 점검 기록과 이번 가정별 상태에 맞는지 코드가 대조한다."""
+        cik = self.focus.get("cik")
+        prev = self.find_previous_review(int(cik)) if cik else None
+        if prev is None:
+            if changes:
+                raise ToolInputError("이 운용사의 지난 점검 기록이 없으므로 지난 점검 대비 변화(changes_since_last)는 빈 목록이어야 합니다.")
+            return []
+        consulted = bool(self.previous and self.previous.get("found") and self.previous.get("run_id") == prev["run_id"])
+        if not consulted:
+            raise ToolInputError(f"이 운용사의 지난 점검 기록({prev['reviewed_on']})이 있습니다. previous_review로 확인하고, 상태가 "
+                                 "바뀐 가정을 changes_since_last에 적으세요(바뀐 것이 없으면 빈 목록).")
+        before = {x["id"]: x for x in prev["assumptions"]}
+        quoted = self.store.strings()
+        out: list[dict] = []
+        for i, c in enumerate(changes, 1):
+            aid, pid = c.get("assumption_id"), c.get("previous_assumption_id")
+            if aid not in status_of:
+                raise ToolInputError(f"변화 {i}: 존재하지 않는 가정 {aid}")
+            if pid not in before:
+                raise ToolInputError(f"변화 {i}: 지난 점검에 '{pid}' 가정이 없습니다. previous_review 결과의 가정 id를 쓰세요.")
+            if any(o["assumption_id"] == aid or o["previous_assumption_id"] == pid for o in out):
+                raise ToolInputError(f"변화 {i}: 같은 가정을 두 번 적었습니다.")
+            was, now = before[pid].get("status"), status_of[aid]
+            if c.get("previous") != was:
+                raise ToolInputError(f"변화 {i}: 지난 점검에서 {pid}의 상태는 '{STATUS_WORDS.get(was, was)}'({was})였습니다. "
+                                     "previous를 지난 점검 기록대로 적으세요.")
+            if c.get("current") != now:
+                raise ToolInputError(f"변화 {i}: 이번 브리프에서 {aid}의 상태는 '{STATUS_WORDS[now]}'({now})입니다. current를 "
+                                     "가정별 상태와 같게 적으세요.")
+            if was == now:
+                raise ToolInputError(f"변화 {i}: 상태가 바뀌지 않은 가정은 넣지 않습니다.")
+            note = " ".join(str(c.get("note") or "").split())
+            if not note:
+                raise ToolInputError(f"변화 {i}: 무엇이 달라져 상태가 바뀌었는지(note) 한 문장으로 적으세요.")
+            nums = _grounding.extract_numbers(note, quoted)
+            if nums:
+                raise ToolInputError(f"변화 {i}: 변화 설명(note)에는 수치를 쓰지 않습니다('{nums[0][0]}'). 수치는 가정별 상태 설명에 씁니다.")
+            out.append({"assumption_id": aid, "previous_assumption_id": pid, "previous": was, "current": now, "note": note})
+        listed = {o["assumption_id"] for o in out}
+        for asm in self.assumptions:
+            p = None if asm["id"] in listed else _same_criterion(asm, prev["assumptions"])
+            if p and p.get("status") in STATUSES and p["status"] != status_of[asm["id"]]:
+                raise ToolInputError(
+                    f"{asm['label']}({asm['id']})는 지난 점검의 {p['id']}와 같은 기준인데 상태가 '{STATUS_WORDS[p['status']]}'에서 "
+                    f"'{STATUS_WORDS[status_of[asm['id']]]}'(으)로 바뀌었습니다. changes_since_last에 넣으세요.")
+        return out
+
+    # ------------------------------------------------------------------ 에이전트 도구(참고 자료, 신호 등록, 지난 점검)
+    def consult_playbook(self, a: dict, role: str) -> dict:
+        refs = _skills.playbooks(role)
+        topic = str(a.get("topic") or "")
+        if topic not in refs:
+            raise ToolInputError(f"'{topic}' 참고 자료는 없습니다. 고를 수 있는 주제: {sorted(refs)}")
+        ref = refs[topic]
+        again = any(x["role"] == role and x["topic"] == topic for x in self.playbook_log)
+        self.playbook_log.append({"role": role, "topic": topic, "title": ref.title, "skill": ref.skill})
+        out = {"topic": topic, "title": ref.title, "text": ref.text}
+        if again:
+            out["note"] = "이미 읽은 자료다. 같은 자료를 다시 읽지 않아도 된다."
+        return out
+
+    def propose_signal(self, a: dict) -> dict:
+        if self.assessment is not None:
+            raise ToolInputError("판정을 제출한 뒤에는 새 신호를 등록할 수 없습니다(반대 측 검증을 거치지 않은 신호가 브리프에 "
+                                 "들어가지 않게).")
+        if not self.focus:
+            raise ToolInputError("후보 신호 선별을 먼저 하세요. 코드가 만든 신호와 같은 사실을 두 번 등록하지 않기 위해서입니다.")
+        if sum(1 for s in self.signals.values() if s.get("origin") == "agent") >= PROPOSED_MAX:
+            raise ToolInputError(f"직접 등록한 신호가 이미 {PROPOSED_MAX}건입니다. 가장 중요한 것만 남기세요.")
+        title = " ".join(str(a.get("title") or "").split())
+        if not title:
+            raise ToolInputError("신호 제목(title)이 필요합니다.")
+        if len(title) > PROPOSED_TITLE_MAX:
+            raise ToolInputError(f"신호 제목이 {len(title)}자입니다. {PROPOSED_TITLE_MAX}자 이내로 줄이세요.")
+        asm = {x["id"]: x for x in self.assumptions}
+        aids = list(a.get("assumption_ids") or [])
+        if not aids:
+            raise ToolInputError("이 신호가 건드리는 가정을 assumption_ids에 하나 이상 적으세요.")
+        bad = [x for x in aids if x not in asm]
+        if bad:
+            raise ToolInputError(f"존재하지 않는 가정 {bad}")
+        eids = list(a.get("evidence_ids") or [])
+        if not eids:
+            raise ToolInputError("신호의 근거 ID(evidence_ids)가 필요합니다.")
+        self._check_ids(eids, "신호 등록")
+        facts = a.get("facts")
+        if not isinstance(facts, dict) or not facts:
+            raise ToolInputError("사실(facts)을 하나 이상 적으세요. 값은 인용한 근거에 있는 수치나 문구입니다.")
+        pool: list[float] = []
+        strings: list[str] = []
+        for e in eids:
+            _walk_values(self.store.get(e).data, pool, strings)
+        for x in aids:  # 가정의 기준값과 가이드라인 값은 근거 없이 쓸 수 있다
+            for k in ("threshold", "threshold_high"):
+                v = asm[x].get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    pool.append(float(v))
+            strings.append(asm[x]["label"])
+        pool += [float(v) for v in (self.mandate or {}).values() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        texts = {"신호 제목": title}
+        for k, v in facts.items():
+            if isinstance(v, bool) or v is None:
+                continue
+            if isinstance(v, (int, float)):
+                if not _num_in(float(v), pool):
+                    raise ToolInputError(f"사실 '{k}'의 값 {v}가 인용한 근거 {eids}에 없습니다. 근거에 있는 값을 그대로 옮기거나 "
+                                         "그 값이 있는 근거 ID를 함께 인용하세요.")
+            elif isinstance(v, str):
+                texts[f"사실 '{k}'"] = v
+            else:
+                raise ToolInputError(f"사실 '{k}'의 값은 수치나 문구여야 합니다.")
+        g = check_texts(texts, pool, sorted(set(strings), key=len, reverse=True))
+        if not g["pass"]:
+            raise ToolInputError("인용한 근거에 없는 숫자가 있습니다: "
+                                 + "; ".join(f"{u['field']}의 '{u['text']}'" for u in g["unmatched"][:5])
+                                 + ". 근거에 있는 값으로 고치거나 그 값이 있는 근거 ID를 함께 인용하세요.")
+        key = f"AGENT_PROPOSED|{title}"
+        if any(s.get("_key") == key for s in self.signals.values()):
+            raise ToolInputError("같은 제목의 신호가 이미 있습니다.")
+        sid = self._add_signal("AGENT_PROPOSED", title, None, dict(facts), eids, origin="agent", key=key)
+        self.signals[sid]["assumption_ids"] = aids
+        return {"accepted": True, "signal_id": sid, "note": "직접 등록한 신호다. 다른 후보 신호와 함께 판정한다."}
+
+    def previous_review(self, a: dict) -> dict:
+        cik = int(a["cik"])
+        prev = self.find_previous_review(cik)
+        if prev is None:
+            self.previous = {"found": False, "cik": cik}
+            return {"found": False, "note": "이 운용사의 지난 점검 기록이 없다. 첫 점검으로 진행하고, 지난 점검 대비 변화는 빈 목록으로 둔다."}
+        self.previous = {"found": True, "cik": cik,
+                         **{k: prev[k] for k in ("run_id", "reviewed_on", "as_of", "period_old", "period_new", "recommendation")}}
+        return {"found": True, **prev,
+                "note": "지난 점검의 가정 id는 이번 가정과 다를 수 있다. 같은 내용을 잰 가정끼리 견준다. 답변 기록이 없어 지난 추가 질의는 "
+                        "모두 답을 받지 못한 것으로 본다."}
+
+    def find_previous_review(self, cik: int) -> dict | None:
+        """같은 운용사(CIK)의 지난 정기 점검(완료된 실행) 가운데 가장 최근 것. 분석 기준 시점보다 뒤의 점검은 쓰지 않는다
+        (과거 시점 분석에 미래 정보가 섞이지 않게). 가상 데이터 실행과 실데이터 실행은 섞지 않는다."""
+        if cik in self._previous_cache:
+            return self._previous_cache[cik]
+        ref = self.as_of or date.today()
+        best, seen = None, set()
+        for d in self.runs_dirs:
+            d = Path(d)
+            for p in sorted(d.glob("*.json")) if d.is_dir() else []:
+                try:
+                    doc = json.loads(p.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                r = doc.get("result") if isinstance(doc, dict) else None
+                if not isinstance(r, dict) or r.get("run_id") in seen:
+                    continue
+                seen.add(r.get("run_id"))
+                if r.get("status") != "completed" or not r.get("brief") or (r.get("focus") or {}).get("cik") != cik:
+                    continue
+                if bool((r.get("source") or {}).get("synthetic")) != bool(self.source.synthetic):
+                    continue
+                if ((r.get("input") or {}).get("mode") or "manager") != getattr(self, "mode", "manager"):
+                    continue  # 운용사 점검과 펀드 점검(cik 자리가 시리즈 번호)은 섞지 않는다
+                when = _review_date(r)
+                if when is None or when > ref:
+                    continue
+                rank = (when, str(r.get("created_at") or ""))
+                if best is None or rank > best[0]:
+                    best = (rank, r)
+        out = None if best is None else _previous_payload(best[1])
+        self._previous_cache[cik] = out
+        return out
+
+    # ------------------------------------------------------------------ 도구 등록부의 공통 검사
+    def _guarded(self, spec: ToolSpec, role: str) -> ToolSpec:
+        """에이전트가 부르는 도구에 공통 검사를 씌운다: 도구가 돌려준 적 없는 법인 번호(CIK, CRD) 차단, 조사 계획 없이 판정 제출 차단.
+        도구 결과에 든 법인 번호는 기억해 둔다. (테스트처럼 메서드를 직접 부르면 이 검사를 거치지 않는다.)"""
+
+        def handler(a: dict) -> dict:
+            for key in ("cik", "crd"):
+                if a.get(key) is None:
+                    continue
+                try:
+                    value = int(a[key])
+                except (TypeError, ValueError):
+                    raise ToolInputError(f"{key.upper()}는 숫자여야 합니다.") from None
+                if value not in self._known_ids[key]:
+                    raise ToolInputError(f"{key.upper()} {value}는 이번 실행에서 도구가 돌려준 번호가 아닙니다. 기억하거나 짐작한 번호는 "
+                                         "쓸 수 없습니다. 먼저 운용사 검색으로 법인 번호를 확인하세요.")
+            if spec.name == "submit_assessment" and not any(p.get("agent") == "investigator" for p in self.plans):
+                raise ToolInputError("조사 계획이 기록되지 않았습니다. '조사 계획:'으로 시작하는 한두 문장으로 무엇을 먼저 왜 확인했는지 "
+                                     "말한 뒤 다시 제출하세요.")
+            out = spec.handler(a)
+            self._harvest_ids(out)
+            return out
+
+        return ToolSpec(spec.name, spec.description, spec.schema, handler)
+
+    def _harvest_ids(self, v) -> None:
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k in self._known_ids and isinstance(x, int) and not isinstance(x, bool):
+                    self._known_ids[k].add(x)
+                elif k in self._known_ids and isinstance(x, str) and x.isdigit():
+                    self._known_ids[k].add(int(x))
+                else:
+                    self._harvest_ids(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                self._harvest_ids(x)
 
     # ------------------------------------------------------------------ specs
     def specs(self, role: str) -> list[ToolSpec]:
@@ -427,91 +1500,208 @@ class Investigation:
         data_tools = {
             "search_manager": ToolSpec("search_manager", "운용사명으로 SEC EDGAR 법인(CIK, 13F 제출 건수)과 IAPD 등록 법인(CRD)을 찾는다.",
                                        _obj({"name": S_STR}, ["name"]), self.search_manager),
-            "list_quarters": ToolSpec("list_quarters", "CIK의 13F 분기 목록(원본 공시, 제출일, 제출 경과일, 정정 공시)을 as_of 기준으로 보여준다.",
+            "list_quarters": ToolSpec("list_quarters", "CIK의 13F 분기 목록(최신 16개 분기, 분석 기준 시점(as_of) 이전 접수분): 원본 공시와 제출일, "
+                                      "제출 기한(분기말 + 45일, 주말·미국 연방 공휴일이면 다음 영업일)과 기한 대비 지연일, 정정 공시와 그 유형"
+                                      "(전체 재작성/추가 보유), 13F-NT 여부. 비교할 분기를 고르거나 지연 제출·정정 공시를 확인할 때 부른다.",
                                       _obj({"cik": S_INT}, ["cik"]), self.list_quarters),
-            "compare_quarters": ToolSpec("compare_quarters", "두 분기 13F를 비교한다: 보유액 변화의 주가/매매 효과 분해, 회전율, 집중도, 신규·매도 종목, 분할 보정.",
+            "compare_quarters": ToolSpec("compare_quarters", "두 분기 13F를 비교한다. 각 분기 보유내역은 그 시점까지 공개된 정정 공시를 반영한 것이다"
+                                         "(전체 재작성은 대체, 추가 보유는 더함). 돌려주는 것: 주식 보유액 변화의 주가 효과/매매 효과 분해, 순매매 비율, "
+                                         "분기 회전율과 최근 4개 분기 회전율(turnover_ttm, 연간 회전율 판단용), 상위 10종목 비중, 단일 발행인 최대 비중"
+                                         "(주식 종류 합산), 신규·전량 매도 종목, 분할 보정, 종목코드 변경 의심, 두 분기 공시의 품질 요약(정정 반영, 표지 "
+                                         "합계 대조, 비공개 처리, 기한 대비 지연). 모두 운용사 전체 기준이고 13(f) 증권만 본다.",
                                          _obj(cik_p, list(cik_p)), self.compare_quarters),
-            "position_detail": ToolSpec("position_detail", "두 분기 사이 특정 종목(CUSIP 또는 이름 일부)의 주식 수·가격·비중 변화와 주가/매매 효과.",
+            "position_detail": ToolSpec("position_detail", "두 분기 사이 특정 주식 종목(CUSIP 또는 이름 일부)의 주식 수·가격·비중 변화와 주가/매매 효과. "
+                                        "옵션 포지션은 조회되지 않는다(분기 비교 결과의 옵션 포지션 목록을 본다).",
                                         _obj({**cik_p, "query": S_STR}, [*cik_p, "query"]), self.position_detail),
-            "trend": ToolSpec("trend", "최근 n개 분기 지표 추이(보유액, 종목 수, 상위10 비중, 연환산 회전율, 순매매 비율, 옵션). 일시적 현상인지 추세인지 판단할 때.",
+            "trend": ToolSpec("trend", "최근 n개 분기(2~16) 추이: 분기별 주식 보유액, 주가 효과·매매 효과, 순매매 비율, 종목 수, 상위 10종목 비중, "
+                              "단일 발행인 최대 비중, 분기 회전율, 최근 4개 분기 회전율, 옵션 건수, 정정 반영 여부. window 에는 구간 전체의 보유액 "
+                              "변화를 주가 효과와 순매매로 나눈 누적 합계가, holding_age 에는 지금 보유한 종목의 보유액 가중 보유 기간과 1년·2년 이상 "
+                              "보유 비중이 있다. 일시적 현상인지 추세인지, 보유액 감소가 순매도 때문인지 주가 때문인지, 장기 보유 성향이 유지되는지 "
+                              "판단할 때 부른다.",
                               _obj({"cik": S_INT, "n_quarters": S_INT}, ["cik", "n_quarters"]), self.trend),
-            "adviser_profile": ToolSpec("adviser_profile", "IAPD 등록 정보: SEC 등록 여부, Form ADV 제출일, 징계·분쟁 공시 여부.",
+            "adviser_profile": ToolSpec("adviser_profile", "IAPD 등록 정보: SEC 등록 여부, Form ADV 제출일, 징계·분쟁 공시 해당 여부(건수가 아님, 조회일 현재).",
                                         _obj({"crd": S_INT}, ["crd"]), self.adviser_profile),
-            "evaluate_assumptions": ToolSpec("evaluate_assumptions", "확정된 가정 각각을 코드로 측정해 PASS/FAIL/NOT_MEASURABLE을 낸다.",
+            "form_adv": ToolSpec("form_adv", FORM_ADV_DESCRIPTION, _obj({"crd": S_INT, "cik": S_INT, "period": S_STR}, ["crd"]), self.form_adv),
+            "adv_brochure": ToolSpec("adv_brochure", ADV_BROCHURE_DESCRIPTION, _obj({"crd": S_INT}, ["crd"]), self.adv_brochure),
+            "fund_flows_search": ToolSpec("fund_flows_search", FUND_SEARCH_DESCRIPTION, _obj({"name": S_STR}, ["name"]), self.fund_flows_search),
+            "fund_flows": ToolSpec("fund_flows", FUND_FLOWS_DESCRIPTION, _obj({"series": {"type": "string", "description": "펀드 후보 검색이 돌려준 시리즈 ID(전환 전후 시리즈는 쉼표로 이어서)"}, "quarters": {"type": "integer", "minimum": 1, "maximum": 12}}, ["series"]), self.fund_flows),
+            "performance": ToolSpec("performance", _performance.TOOL_DESCRIPTION, _obj(cik_p, list(cik_p)), self.performance),
+            "performance_trend": ToolSpec("performance_trend", _performance.TREND_TOOL_DESCRIPTION, _obj({"cik": S_INT, "n_quarters": S_INT}, ["cik", "n_quarters"]), self.performance_trend),
+            "evaluate_assumptions": ToolSpec("evaluate_assumptions", "확정된 가정 각각을 코드로 측정해 PASS/FAIL/NOT_MEASURABLE을 낸다. 13F 지표는 "
+                                             "period_new 분기 기준이고(최근 4개 분기 회전율과 보유 기간은 그 분기로 끝나는 구간), Form ADV·IAPD 지표"
+                                             "(규제 기준 운용자산 변화, 13F 포착 비율, 별도 계좌 차입·파생상품, 징계·분쟁 공시)는 crd 를 넣어야 잴 수 있다.",
                                              _obj({**cik_p, "crd": S_INT}, list(cik_p)), self.evaluate_assumptions),
-            "screen_signals": ToolSpec("screen_signals", "공개 임계값 기반 후보 위험 신호 + 가정 기준 이탈 신호를 만든다(신호 ID S#).",
+            "screen_signals": ToolSpec("screen_signals", "공개 임계값 기반 후보 위험 신호 + 가정 기준 이탈 신호를 만든다(신호 ID S#). 13F 공시 자체의 "
+                                       "주의 사항(비공개 처리로 빠진 종목, 표지 합계 불일치, 결합 보고서·다른 운용사 포함, 정정 공시 반영, 기한 대비 "
+                                       "지연 제출)도 신호로 낸다.",
                                        _obj({**cik_p, "crd": S_INT}, list(cik_p)), self.screen_signals),
         }
         asm_item = _obj({
-            "id": S_STR, "statement": S_STR, "metric": {"type": "string", "enum": list(METRICS)},
+            "id": S_STR,
+            "label": {"type": "string", "description": f"화면에 쓰는 짧은 이름. {LABEL_MAX}자 이내 명사구(예: '종목 수 15~25개', '옵션 미사용')"},
+            "statement": S_STR, "metric": {"type": "string", "enum": list(METRICS)},
             "operator": {"type": "string", "enum": list(OPS)},
             "threshold": {"type": ["number", "null"]}, "threshold_high": {"type": ["number", "null"]},
             "importance": {"type": "integer", "minimum": 1, "maximum": 5}, "evidence_needed": S_STR,
-        }, ["id", "statement", "metric", "operator", "threshold", "threshold_high", "importance", "evidence_needed"])
+            "falsifier": {"type": "string", "description": "반증 조건: 무엇이 관찰되면 이 가정이 깨지는지 한 문장"},
+            "falsifiable_by": {"type": "string", "enum": list(FALSIFIABLE_BY),
+                               "description": "그 관찰의 출처. public_data=공개 공시(13F, IAPD·Form ADV), "
+                                              "manager_answer=운용사 답변(이 경우 metric은 qualitative)"},
+        }, list(ASSUMPTION_KEYS))
+        bias_flag = _obj({
+            "bias": {"type": "string", "enum": list(BIAS_LABELS)},
+            "quote": {"type": "string", "description": "선정 논리 원문에서 한 글자도 바꾸지 않고 옮긴 구절(원문에 없으면 반려)"},
+            "why": {"type": "string", "description": "이 운용사의 정기 점검에서 왜 문제가 될 수 있는지 한두 문장"},
+            "question": {"type": "string", "description": "담당자가 스스로 답해 볼 열린 질문 한 문장(예·아니오로 끝나지 않게)"},
+        }, ["bias", "quote", "why", "question"])
+        unit = {"type": "number", "minimum": 0, "maximum": 1}
         judgment = _obj({
             "signal_id": S_STR, "assumption_ids": S_IDS,
             "label": {"type": "string", "enum": ["SUPPORTS", "CONTRADICTS", "IRRELEVANT", "UNCERTAIN"]},
-            "magnitude": S_NUM, "confidence": S_NUM, "rationale": S_STR, "evidence_ids": S_IDS,
-        }, ["signal_id", "assumption_ids", "label", "magnitude", "confidence", "rationale", "evidence_ids"])
+            "magnitude": unit, "confidence": unit, "rationale": S_STR, "evidence_ids": S_IDS,
+        }, ["signal_id", "assumption_ids", "label", "magnitude", "confidence", "rationale"])  # 근거 ID는 무관(IRRELEVANT)이면 생략 가능
         verdict = _obj({
-            "signal_id": S_STR, "verdict": {"type": "string", "enum": ["UPHOLD", "DOWNGRADE", "DISMISS", "NEEDS_MORE"]},
-            "checks_performed": S_IDS, "argument": S_STR, "evidence_ids": S_IDS,
+            "signal_id": S_STR, "verdict": {"type": "string", "enum": list(VERDICTS)},
+            "checks_performed": {**S_IDS, "description": "실제로 점검한 항목 번호(예: '①', '⑧'). 판정한 신호는 ⑧, 버린 신호는 ⑨ 필수"},
+            "reasoning_flags": {"type": "array", "items": {"type": "string", "enum": list(REASONING_FLAGS)},
+                                "description": "찾은 조사 판단의 추론 오류. 없으면 빈 목록"},
+            "assumption_ids": {**S_IDS, "description": "REINSTATE일 때 되살린 신호가 건드리는 가정. 다른 판정에서는 빈 목록"},
+            "argument": S_STR, "evidence_ids": S_IDS,
         }, ["signal_id", "verdict", "checks_performed", "argument", "evidence_ids"])
+        status_enum = {"type": "string", "enum": list(STATUSES)}
         brief = _obj({
-            "overall": _obj({"recommendation": {"type": "string", "enum": ["MAINTAIN", "WATCH", "REVIEW"]},
-                             "summary": S_STR}, ["recommendation", "summary"]),
+            "overall": _obj({
+                "recommendation": {"type": "string", "enum": ["MAINTAIN", "WATCH", "REVIEW"]},
+                "headline": {"type": "string", "description": f"결론 한 문장. {HEADLINE_MAX}자 이내, 근거 ID 없이"},
+                "summary": {"type": "string",
+                            "description": f"요약. {SUMMARY_MAX_SENTENCES}문장을 넘으면 반려된다. 근거는 (E#)로 인용"},
+            }, ["recommendation", "headline", "summary"]),
             "assumption_status": {"type": "array", "items": _obj({
-                "assumption_id": S_STR, "status": {"type": "string", "enum": ["HOLDS", "WEAKENED", "BROKEN", "UNVERIFIABLE"]},
+                "assumption_id": S_STR, "status": status_enum,
                 "summary": S_STR, "evidence_ids": S_IDS}, ["assumption_id", "status", "summary", "evidence_ids"])},
             "top_signals": {"type": "array", "items": _obj({
                 "signal_id": S_STR, "headline": S_STR, "assumption_ids": S_IDS,
                 "direction": {"type": "string", "enum": ["CONTRADICTS", "SUPPORTS", "UNCERTAIN"]},
                 "why_it_matters": S_STR, "evidence_ids": S_IDS,
-                "redteam": {"type": "string", "enum": ["UPHOLD", "DOWNGRADE", "DISMISS", "NEEDS_MORE", "NOT_REVIEWED"]},
-                "redteam_note": S_STR},
-                ["signal_id", "headline", "assumption_ids", "direction", "why_it_matters", "evidence_ids", "redteam", "redteam_note"])},
+                "redteam": {"type": "string", "enum": [*VERDICTS, "NOT_REVIEWED"]},
+                "redteam_note": S_STR,
+                "review_question": {"type": "string",
+                                    "description": "담당자가 승인 전에 답해야 할 열린 질문 하나(수치 없이)"},
+                "review_evidence_id": {"type": "string", "description": "그 질문의 답이 든 근거 ID(이 신호의 evidence_ids 중 하나)"}},
+                ["signal_id", "headline", "assumption_ids", "direction", "why_it_matters", "evidence_ids", "redteam",
+                 "redteam_note", "review_question", "review_evidence_id"])},
             "discarded": {"type": "array", "items": _obj({"signal_id": S_STR, "reason": S_STR}, ["signal_id", "reason"])},
-            "ddq_questions": {"type": "array", "items": _obj({"question": S_STR, "assumption_id": S_STR, "reason": S_STR},
-                                                             ["question", "assumption_id", "reason"])},
-        }, ["overall", "assumption_status", "top_signals", "discarded", "ddq_questions"])
+            "changes_since_last": {"type": "array", "items": _obj({
+                "assumption_id": {"type": "string", "description": "이번 가정 id"},
+                "previous_assumption_id": {"type": "string", "description": "지난 점검에서 같은 내용을 잰 가정 id"},
+                "previous": status_enum, "current": status_enum,
+                "note": {"type": "string", "description": "무엇이 달라져 상태가 바뀌었는지 한 문장(수치 없이)"}},
+                ["assumption_id", "previous_assumption_id", "previous", "current", "note"]),
+                "description": "지난 점검 대비 상태가 바뀐 가정. 지난 점검이 없으면 빈 목록"},
+            "ddq_questions": {"type": "array", "items": _obj({
+                "question": S_STR, "priority": {"type": "string", "enum": list(FOLLOWUP_PRIORITIES)},
+                "assumption_id": {"type": "string", "description": "연결한 가정 id. 없으면 빈 문자열"},
+                "signal_id": {"type": "string", "description": "연결한 신호 id. 없으면 빈 문자열"},
+                "reason": S_STR,
+                "catch_all": {"type": "boolean", "description": "목록 마지막의 마무리 질문이면 true, 나머지는 false"}},
+                ["question", "priority", "assumption_id", "reason"]),
+                "description": f"운용사 추가 질의 {FOLLOWUP_MAX}개 이내. 마지막은 마무리 질문 하나"},
+        }, ["overall", "assumption_status", "top_signals", "discarded", "changes_since_last", "ddq_questions"])
         submit = {
-            "submit_assumptions": ToolSpec("submit_assumptions", "선정 논리에서 분해한 가정 목록을 제출한다(마지막에 한 번).",
-                                           _obj({"assumptions": {"type": "array", "items": asm_item}}, ["assumptions"]),
+            "submit_assumptions": ToolSpec("submit_assumptions", "선정 논리에서 분해한 가정 목록과 선정 논리 편향 표시(없으면 빈 목록)를 "
+                                           "제출한다(마지막에 한 번).",
+                                           _obj({"assumptions": {"type": "array", "items": asm_item},
+                                                 "thesis_bias_flags": {"type": "array", "items": bias_flag,
+                                                                       "description": f"최대 {BIAS_FLAGS_MAX}건. 없으면 빈 목록"}},
+                                                ["assumptions", "thesis_bias_flags"]),
                                            self.submit_assumptions),
-            "submit_assessment": ToolSpec("submit_assessment", "모든 후보 신호에 대한 (신호×가정) 판정을 제출한다.",
+            "submit_assessment": ToolSpec("submit_assessment", "모든 후보 신호(직접 등록한 신호 포함)에 대한 (신호×가정) 판정을 제출한다.",
                                           _obj({"judgments": {"type": "array", "items": judgment},
                                                 "investigation_summary": S_STR}, ["judgments", "investigation_summary"]),
                                           self.submit_assessment),
-            "submit_verdicts": ToolSpec("submit_verdicts", "반대 측 검증 판정을 제출한다.",
+            "submit_verdicts": ToolSpec("submit_verdicts", "반대 측 검증 판정을 제출한다(무관하다고 버린 신호 포함, 판정마다 하나).",
                                         _obj({"verdicts": {"type": "array", "items": verdict}}, ["verdicts"]),
                                         self.submit_verdicts),
-            "submit_brief": ToolSpec("submit_brief", "최종 브리프를 제출한다. 문장 속 숫자는 근거 데이터와 자동 대조된다.",
+            "submit_brief": ToolSpec("submit_brief", "최종 브리프를 제출한다. 문장 속 숫자는 그 항목이 인용한 근거와 자동 대조된다.",
                                      brief, self.submit_brief),
         }
-        roles = {
-            "decomposer": ["submit_assumptions"],
-            "investigator": ["search_manager", "list_quarters", "compare_quarters", "position_detail", "trend",
-                             "adviser_profile", "evaluate_assumptions", "screen_signals", "submit_assessment",
-                             "submit_brief"],
-            "redteam": ["list_quarters", "compare_quarters", "position_detail", "trend", "adviser_profile",
-                        "submit_verdicts"],
+        refs = _skills.playbooks(role)
+        agent_tools = {
+            "consult_playbook": ToolSpec(
+                "consult_playbook",
+                "참고 자료(플레이북)를 읽는다. 해석이 갈리는 대목에서 필요한 주제만 골라 읽는다. 읽은 기록은 실행 기록에 남는다. 주제: "
+                + " / ".join(f"{t}: {r.title}(읽을 때: {r.when})" for t, r in refs.items()),
+                _obj({"topic": {"type": "string", "enum": list(refs)}}, ["topic"]),
+                lambda a: self.consult_playbook(a, role)),
+            "propose_signal": ToolSpec(
+                "propose_signal",
+                "후보 신호 선별에 잡히지 않았지만 선정 논리의 가정을 건드리는 사실을 신호로 직접 등록한다(신호 ID S#). 제목, 관련 가정, "
+                "사실(근거에 있는 값만), 근거 ID를 넣는다. 제목과 사실의 숫자는 인용한 근거와 코드가 대조한다. 후보 신호 선별 뒤, 판정 "
+                f"제출 전에만 쓸 수 있고 {PROPOSED_MAX}건까지다.",
+                _obj({"title": {"type": "string", "description": f"신호 제목. {PROPOSED_TITLE_MAX}자 이내 한국어"},
+                      "assumption_ids": {**S_IDS, "description": "이 신호가 건드리는 가정 id"},
+                      "facts": {"type": "object", "additionalProperties": {"type": ["number", "string", "boolean", "null"]},
+                                "description": "신호를 이루는 사실. 키는 짧은 이름, 값은 인용한 근거에 있는 수치(그대로)나 문구"},
+                      "evidence_ids": {**S_IDS, "description": "사실이 들어 있는 근거 ID"}},
+                     ["title", "assumption_ids", "facts", "evidence_ids"]),
+                self.propose_signal),
+            "previous_review": ToolSpec(
+                "previous_review",
+                "이 운용사(CIK)의 지난 정기 점검 결과를 본다: 점검일, 비교한 분기, 가정별 상태, 답을 받지 못한 추가 질의. 분석 기준 시점보다 "
+                "뒤의 점검은 보이지 않는다. 지난 점검이 없으면 없다고 알려 준다.",
+                _obj({"cik": S_INT}, ["cik"]), self.previous_review),
         }
-        allt = {**data_tools, **submit}
-        return [allt[n] for n in roles[role]]
+        data_names = list(data_tools)  # 조회 도구는 데이터 쪽에서 늘어나도 그대로 역할에 들어간다
+        roles = {
+            "decomposer": ["consult_playbook", "submit_assumptions"],
+            "investigator": [*data_names, "consult_playbook", "previous_review", "propose_signal", "submit_assessment",
+                             "submit_brief"],
+            "redteam": [n for n in data_names if n not in REDTEAM_EXCLUDED] + ["consult_playbook", "submit_verdicts"],
+        }
+        allt = {**data_tools, **submit, **agent_tools}
+        return [self._guarded(allt[n], role) for n in roles[role]]
 
 
-def _options(h) -> list[dict]:
+def _options(h, limit: int = 10) -> list[dict]:
     """옵션 포지션(금액은 기초자산 기준) — 주식 집계에서 빠지므로 따로 보여준다."""
     rows = [p for p in h.positions if p.put_call]
     rows.sort(key=lambda p: p.value_usd, reverse=True)
     return [{"issuer": p.issuer, "cusip": p.cusip, "put_call": p.put_call, "underlying_value_usd": round(p.value_usd),
-             "shares_underlying": p.shares} for p in rows[:10]]
+             "shares_underlying": _whole(p.shares)} for p in rows[:limit]]
+
+
+def _top_holdings(h, n: int = 15) -> list[dict]:
+    """화면용: 보유액 상위 주식 종목(옵션 제외, 같은 종목은 합산)."""
+    book = equity_book(h.positions)
+    total = sum(x.value_usd for x in book.values())
+    ranked = sorted(book.values(), key=lambda x: x.value_usd, reverse=True)[:n]
+    return [{"issuer": x.issuer, "cusip": x.cusip, "value_usd": round(x.value_usd),
+             "weight": _r(x.value_usd / total) if total else None, "shares": _whole(x.shares)} for x in ranked]
+
+
+def _cmp_display(c: dict, n: int = 60) -> dict:
+    """화면용: 비중 변화가 큰 순서로 종목별 변화(최대 n개)."""
+    rows = sorted(c["_rows"], key=lambda r: abs(r["weight_change_pp"]), reverse=True)
+    return {
+        "positions_total": len(rows),
+        "positions": [{
+            "issuer": r["issuer"], "cusip": r["cusip"], "status": r["status"],
+            "weight_old": _r(r["weight_old"]), "weight_new": _r(r["weight_new"]),
+            "value_old_usd": round(r["value_old_usd"]), "value_new_usd": round(r["value_new_usd"]),
+            "price_effect_usd": round(r["price_effect_usd"]), "trade_effect_usd": round(r["trade_effect_usd"]),
+            "split_adjusted": r["split_adjusted"], "identifier_change_suspect": r["identifier_change_suspect"],
+        } for r in rows[:n]],
+    }
 
 
 def _cmp_view(c: dict) -> dict:
     mo, mn = c["metrics_old"], c["metrics_new"]
 
-    def mp(m):
+    def mp(m):  # 단일 발행인(종목코드 앞 6자리가 같은 주식 종류 합산) 최대 비중
+        x = m.get("max_issuer")
+        return {"issuer": x["issuer"], "cusip": x["cusip"], "cusips": x["cusips"], "weight": _r(x["weight"])} if x else None
+
+    def mp_cusip(m):  # 종목코드(CUSIP) 단위 최대 비중(참고)
         x = m.get("max_position")
         return {"issuer": x["issuer"], "cusip": x["cusip"], "weight": _r(x["weight"])} if x else None
 
@@ -520,7 +1710,7 @@ def _cmp_view(c: dict) -> dict:
 
     old_eq = mo["equity_value_usd"]
     to = c["turnover_estimate"]
-    return {
+    view = {
         "period_old": c["period_old"],
         "period_new": c["period_new"],
         "equity_value_usd": {"old": round(old_eq), "new": round(mn["equity_value_usd"])},
@@ -533,6 +1723,7 @@ def _cmp_view(c: dict) -> dict:
         "n_equity_positions": {"old": mo["n_equity_positions"], "new": mn["n_equity_positions"]},
         "top10_weight": {"old": _r(mo["top10_weight"]), "new": _r(mn["top10_weight"])},
         "max_position": {"old": mp(mo), "new": mp(mn)},
+        "max_position_cusip": {"old": mp_cusip(mo), "new": mp_cusip(mn)},
         "option_rows": mn["option_rows"],
         "option_value_share": _r(mn["option_value_share"]),
         "new_positions_count": sum(1 for r in c["_rows"] if r["status"] == "new"),
@@ -547,3 +1738,17 @@ def _cmp_view(c: dict) -> dict:
         "split_adjusted_positions": [{"issuer": r["issuer"], "ratio": r["split_ratio_guess"]} for r in c["split_suspects"]],
         "identity_residual_usd": _r(c["identity_residual_usd"], 2),
     }
+    if c.get("quarters_apart", 1) != 1:
+        view["quarters_apart"] = c["quarters_apart"]  # 한 분기를 넘는 비교: 회전율은 그 기간 전체의 값
+    if c.get("identifier_changes"):
+        # 같은 분기에 사라진 종목과 같은 발행인의 새 종목: 종목코드 변경·주식 종류 교체일 수 있어 매매로 단정하지 않는다
+        view["identifier_changes"] = [{
+            "issuer": g["issuer"], "basis": g["basis"], "exited_cusips": [x["cusip"] for x in g["exited"]],
+            "new_cusips": [x["cusip"] for x in g["new"]], "shares_unchanged": g["shares_unchanged"],
+            "matched_usd": round(g["matched_usd"])} for g in c["identifier_changes"]]
+        view["quarterly_turnover_ex_identifier_changes"] = _r(c["turnover_ex_identifier_changes"])
+    excluded = c.get("excluded_rows") or {}
+    if any(v["rows"] for v in excluded.values()):
+        # 주식 수가 0이거나 금액이 없어 주가를 알 수 없는 행: 보유액·회전율 계산에서 뺐다
+        view["unpriced_rows_excluded"] = {k: {"rows": v["rows"], "value_usd": round(v["value_usd"])} for k, v in excluded.items()}
+    return view

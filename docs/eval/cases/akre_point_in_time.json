@@ -1,6 +1,6 @@
 {
  "name": "akre_point_in_time",
- "description": "Akre Capital Management: 선정 때 확정한 같은 가정으로 과거 다섯 시점과 최신 시점을 점검. 각 시점에는 그날까지 SEC에 접수된 공시만 쓴다.",
+ "description": "Akre Capital Management: 확정한 같은 가정(akre_confirmed_assumptions.json)으로 과거 여섯 시점을 시간 순서대로 점검. 각 시점에는 그날까지 SEC에 접수된 공시만 쓰고, 지난 점검으로는 그 이전 시점의 점검만 참고한다. 순서가 중요하므로 --jobs 1로 돌린다.",
  "defaults": {
   "source": "sec",
   "manager": "Akre Capital Management",
@@ -9,7 +9,7 @@
    "max_position_weight": 0.2,
    "allow_options": false
   },
-  "assumptions_file": "__SET_AFTER_THREE_MANAGERS__"
+  "assumptions_file": "docs/eval/cases/akre_confirmed_assumptions.json"
  },
  "cases": [
   {
@@ -31,6 +31,10 @@
   {
    "id": "asof-2026-05-20",
    "as_of": "2026-05-20"
+  },
+  {
+   "id": "asof-2026-08-20",
+   "as_of": "2026-08-20"
   }
  ]
 }

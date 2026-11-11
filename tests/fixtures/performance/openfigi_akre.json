@@ -1,0 +1,499 @@
+{
+ "source": "Bloomberg OpenFIGI v3 매핑 API 응답(키 없이, 2026-11-11 수집)",
+ "records": {
+  "009066101": {
+   "cusip": "009066101",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "009066101",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG001Y2XS07",
+      "name": "AIRBNB INC-CLASS A",
+      "ticker": "ABNB",
+      "exchCode": "US",
+      "compositeFIGI": "BBG001Y2XS07",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001Y2XS16",
+      "securityType2": "Common Stock",
+      "securityDescription": "ABNB"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "03027X100": {
+   "cusip": "03027X100",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "03027X100",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000B9XYV2",
+      "name": "AMERICAN TOWER CORP",
+      "ticker": "AMT",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000B9XYV2",
+      "securityType": "REIT",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S5NPQ6",
+      "securityType2": "REIT",
+      "securityDescription": "AMT"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "084670702": {
+   "cusip": "084670702",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "084670702",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000DWG505",
+      "name": "BERKSHIRE HATHAWAY INC-CL B",
+      "ticker": "BRK/B",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000DWG505",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S90346",
+      "securityType2": "Common Stock",
+      "securityDescription": "BRK/B"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "11271J107": {
+   "cusip": "11271J107",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "11271J107",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000C9KL89",
+      "name": "BROOKFIELD CORP",
+      "ticker": "BN",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000C9KL89",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001SF86D7",
+      "securityType2": "Common Stock",
+      "securityDescription": "BN"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "12510Q100": {
+   "cusip": "12510Q100",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "12510Q100",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG00WNSJM49",
+      "name": "CCC INTELLIGENT SOLUTIONS HO",
+      "ticker": "CCC",
+      "exchCode": "US",
+      "compositeFIGI": "BBG00WNSJM49",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG00WNSJM58",
+      "securityType2": "Common Stock",
+      "securityDescription": "CCC"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "217204106": {
+   "cusip": "217204106",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "217204106",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000BM9RH1",
+      "name": "COPART INC",
+      "ticker": "CPRT",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000BM9RH1",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S7MTB1",
+      "securityType2": "Common Stock",
+      "securityDescription": "CPRT"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "22160N109": {
+   "cusip": "22160N109",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "22160N109",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000D7JKW9",
+      "name": "COSTAR GROUP INC",
+      "ticker": "CSGP",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000D7JKW9",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001SD3DY9",
+      "securityType2": "Common Stock",
+      "securityDescription": "CSGP"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "303250104": {
+   "cusip": "303250104",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "303250104",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000DW76Y6",
+      "name": "FAIR ISAAC CORP",
+      "ticker": "FICO",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000DW76Y6",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S8ZT61",
+      "securityType2": "Common Stock",
+      "securityDescription": "FICO"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "38267D109": {
+   "cusip": "38267D109",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "38267D109",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG00KHHBMC5",
+      "name": "GOOSEHEAD INSURANCE INC -A",
+      "ticker": "GSHD",
+      "exchCode": "US",
+      "compositeFIGI": "BBG00KHHBMC5",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG00KHHBMD4",
+      "securityType2": "Common Stock",
+      "securityDescription": "GSHD"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "48251W104": {
+   "cusip": "48251W104",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "48251W104",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000BCQ6J8",
+      "name": "KKR & CO INC",
+      "ticker": "KKR",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000BCQ6J8",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S6PW05",
+      "securityType2": "Common Stock",
+      "securityDescription": "KKR"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "57636Q104": {
+   "cusip": "57636Q104",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "57636Q104",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000F1ZSQ2",
+      "name": "MASTERCARD INC - A",
+      "ticker": "MA",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000F1ZSQ2",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001SKNNS6",
+      "securityType2": "Common Stock",
+      "securityDescription": "MA"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "615369105": {
+   "cusip": "615369105",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "615369105",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000F86GP6",
+      "name": "MOODY'S CORP",
+      "ticker": "MCO",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000F86GP6",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S5VP87",
+      "securityType2": "Common Stock",
+      "securityDescription": "MCO"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "67103H107": {
+   "cusip": "67103H107",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "67103H107",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000BGYWY6",
+      "name": "O'REILLY AUTOMOTIVE INC",
+      "ticker": "ORLY",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000BGYWY6",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S78TL6",
+      "securityType2": "Common Stock",
+      "securityDescription": "ORLY"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "71385M107": {
+   "cusip": "71385M107",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "71385M107",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG01QXPR7H6",
+      "name": "PERIMETER GROUP INC",
+      "ticker": "PRM",
+      "exchCode": "US",
+      "compositeFIGI": "BBG01QXPR7H6",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG01QXPR8M8",
+      "securityType2": "Common Stock",
+      "securityDescription": "PRM"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "776696106": {
+   "cusip": "776696106",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "776696106",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000F1ZSN5",
+      "name": "ROPER TECHNOLOGIES INC",
+      "ticker": "ROP",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000F1ZSN5",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001S9B362",
+      "securityType2": "Common Stock",
+      "securityDescription": "ROP"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "79466L302": {
+   "cusip": "79466L302",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "79466L302",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000BN2DC2",
+      "name": "SALESFORCE INC",
+      "ticker": "CRM",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000BN2DC2",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001SDLP09",
+      "securityType2": "Common Stock",
+      "securityDescription": "CRM"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "81762P102": {
+   "cusip": "81762P102",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "81762P102",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000M1R011",
+      "name": "SERVICENOW INC",
+      "ticker": "NOW",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000M1R011",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001T4JFC0",
+      "securityType2": "Common Stock",
+      "securityDescription": "NOW"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "92826C839": {
+   "cusip": "92826C839",
+   "job": {
+    "idType": "ID_CUSIP",
+    "idValue": "92826C839",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG000PSKYX7",
+      "name": "VISA INC-CLASS A SHARES",
+      "ticker": "V",
+      "exchCode": "US",
+      "compositeFIGI": "BBG000PSKYX7",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG001SRCFY3",
+      "securityType2": "Common Stock",
+      "securityDescription": "V"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  },
+  "H82027105": {
+   "cusip": "H82027105",
+   "job": {
+    "idType": "ID_CINS",
+    "idValue": "H82027105",
+    "exchCode": "US"
+   },
+   "response": {
+    "data": [
+     {
+      "figi": "BBG011PFK7Q9",
+      "name": "SOPHIA GENETICS SA",
+      "ticker": "SOPH",
+      "exchCode": "US",
+      "compositeFIGI": "BBG011PFK7Q9",
+      "securityType": "Common Stock",
+      "marketSector": "Equity",
+      "shareClassFIGI": "BBG011PFK8K3",
+      "securityType2": "Common Stock",
+      "securityDescription": "SOPH"
+     }
+    ]
+   },
+   "fetched_at": "2026-11-10T23:53:52+00:00",
+   "url": "https://api.openfigi.com/v3/mapping"
+  }
+ }
+}

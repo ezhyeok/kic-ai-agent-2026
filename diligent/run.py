@@ -1,21 +1,57 @@
 """실행기: 한 번의 실사 실행(run)을 돌리고 실행 기록·결과를 runs/<run_id>.json 으로 저장한다.
 
 예) uv run python -m diligent.run --source fixture --manager "Sample Value Partners" --thesis-file examples/sample_thesis.txt
+    담당자가 확정한 가정으로 다시 점검: --assumptions-file runs/<앞선 실행>.json (선정 논리 분해를 건너뛴다)
+    등록 펀드·ETF 한 개(펀드 모드): --mode fund --fund ARKK (선정 논리가 없으면 투자설명서의 투자목적·주요 투자전략 문구를 쓴다)
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import time
 import uuid
+from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from .agents import run_pipeline
+from .agents import mode_of, run_pipeline, skills_used
+from .fund_review import FundInvestigation
+from .fund_source import FundSource
+from .nport import NportInputError
+from .sec_client import SecAccessError
 from .sources import FixtureSource, SecSource
-from .tools import Investigation
+from .tools import Investigation, ToolInputError
+
+DEMO_RUNS = Path("demo_runs")  # 저장소에 포함하는 시연용 실행 결과. 지난 점검을 찾을 때 함께 본다
+FUND_FIXTURE_DIR = "tests/fixtures/dev_fund"  # 펀드 모드의 개발용 가상 펀드 데이터
+
+# 실행 기록 무결성: 이벤트마다 직전 해시와 이벤트의 정규화한 JSON을 이어 SHA-256 을 계산한다(해시 체인).
+INTEGRITY_ALGORITHM = "sha256-chain"
+GENESIS = "0" * 64
+CANONICAL = "json: sort_keys, ensure_ascii=False, separators=(',', ':'), 직렬화할 수 없는 값은 str"
+
+
+def canonical_event(ev: dict) -> str:
+    """해시에 넣는 이벤트 표현. 저장 파일을 다시 읽은 이벤트에서도 같은 값이 나오게, 저장할 때와 같은 규칙으로 먼저 정규화한다."""
+    normal = json.loads(json.dumps(ev, ensure_ascii=False, default=str))
+    return json.dumps(normal, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def chain(head: str, ev: dict) -> str:
+    return hashlib.sha256((head + canonical_event(ev)).encode("utf-8")).hexdigest()
+
+
+def verify_integrity(events: list[dict], integrity: dict | None) -> bool | None:
+    """저장된 실행 기록이 결과에 적힌 해시 체인과 맞는지. 무결성 기록이 없는 예전 실행은 None."""
+    if not integrity or integrity.get("algorithm") != INTEGRITY_ALGORITHM:
+        return None
+    head = integrity.get("genesis", GENESIS)
+    for ev in events:
+        head = chain(head, ev)
+    return head == integrity.get("head") and len(events) == integrity.get("events")
 
 
 class Recorder:
@@ -25,14 +61,20 @@ class Recorder:
         self.verbose = verbose
         self.listeners = []
         self.meta: dict = {}
+        self.head = GENESIS
 
     def emit(self, agent: str, kind: str, **data):
         ev = {"t": round(time.monotonic() - self.t0, 2), "agent": agent, "kind": kind, **data}
         self.events.append(ev)
+        self.head = chain(self.head, ev)
         for fn in self.listeners:
             fn(ev)
         if self.verbose:
             print(_line(ev), flush=True)
+
+    def integrity(self) -> dict:
+        return {"algorithm": INTEGRITY_ALGORITHM, "genesis": GENESIS, "events": len(self.events), "head": self.head,
+                "canonical": CANONICAL}
 
 
 def _line(ev: dict) -> str:
@@ -42,6 +84,8 @@ def _line(ev: dict) -> str:
         return f"\n{head} ===== {ev['title']} ====="
     if k == "text":
         return f"{head} 💬 {ev['text'][:300]}"
+    if k == "plan":
+        return f"{head} 🧭 {'계획 변경' if ev.get('change') else '계획'}: {ev['text'][:300]}"
     if k == "tool_call":
         return f"{head} 🔧 {ev['tool']}({json.dumps(ev['input'], ensure_ascii=False)[:160]})"
     if k == "tool_result":
@@ -60,15 +104,24 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "backend": backend_name,
         "source": {"name": inv.source.name, "synthetic": inv.source.synthetic},
         "input": {"manager": inv.manager_query, "thesis": inv.thesis,
-                  "as_of": str(inv.as_of) if inv.as_of else None, "mandate": inv.mandate},
+                  "as_of": str(inv.as_of) if inv.as_of else None, "mandate": inv.mandate,
+                  # 점검 모드(manager: 위탁운용사, fund: 등록 펀드 한 개), 펀드 모드의 대상 펀드와 약속 문구(선정 논리)의 출처
+                  "mode": mode_of(inv), "fund": fund_input(inv), "thesis_source": getattr(inv, "thesis_source", None),
+                  "manager_hint": getattr(inv, "manager_hint", None) or None},  # 자동완성에서 고른 법인 번호(있으면)
+        "assumptions_source": inv.assumptions_source,
         "assumptions": inv.assumptions,
+        "thesis_bias_flags": inv.thesis_bias_flags,
         "checks": inv.checks,
         "focus": inv.focus,
+        "plans": inv.plans,
         "signals": [{k: v for k, v in s.items() if k != "_key"} for s in inv.signals.values()],
         "assessment": inv.assessment,
         "verdicts": inv.verdicts,
         "brief": inv.brief,
         "grounding": inv.grounding,
+        "previous_review": inv.previous,
+        "playbook_consultations": inv.playbook_log,
+        "skills": skills_used(mode_of(inv)),
         "evidence": inv.store.all(),
     }
 
@@ -84,6 +137,8 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
         status, error = "failed", f"{type(e).__name__}: {e}"
         rec.emit("harness", "error", error=error)
     result = build_result(inv, run_id, backend.name, status, error)
+    result["model"] = getattr(backend, "model", None)  # 어떤 모델로 돌렸는지 기록(비교 실험의 '같은 모델' 근거)
+    result["integrity"] = rec.integrity()  # 저장하는 실행 기록 전체에 대한 해시 체인(마지막 해시와 이벤트 수)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{run_id}.json").write_text(
         json.dumps({"result": result, "events": rec.events}, ensure_ascii=False, indent=1, default=str),
@@ -91,28 +146,138 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
     return result
 
 
-def main():
+# ---------------------------------------------------------------- 담당자가 확정한 가정
+@dataclass
+class ConfirmedAssumptions:
+    assumptions: list
+    thesis_bias_flags: list = field(default_factory=list)
+    from_run: str | None = None  # 저장된 실행에서 가져왔으면 그 실행 번호
+    thesis: str | None = None  # 저장된 실행의 선정 논리(명령줄에 선정 논리가 없을 때 쓴다)
+
+
+def parse_confirmed(obj) -> ConfirmedAssumptions:
+    """확정 가정 입력: 가정 목록(submit_assumptions 양식), 또는 저장된 실행 결과(파일 전체나 그 result 부분)."""
+    if isinstance(obj, list):
+        return ConfirmedAssumptions(obj)
+    if isinstance(obj, dict):
+        r = obj["result"] if isinstance(obj.get("result"), dict) else obj
+        if isinstance(r.get("assumptions"), list):
+            return ConfirmedAssumptions(r["assumptions"], r.get("thesis_bias_flags") or [], r.get("run_id"),
+                                        (r.get("input") or {}).get("thesis"))
+    raise ToolInputError("확정된 가정은 가정 목록(JSON 배열)이거나, assumptions 가 든 저장된 실행 결과여야 합니다.")
+
+
+def load_confirmed(inv: Investigation, confirmed: ConfirmedAssumptions) -> None:
+    """확정 가정을 검증해 넣는다(submit_assumptions 와 같은 검증). 맞지 않으면 ToolInputError(한국어 사유)."""
+    inv.load_confirmed_assumptions(confirmed.assumptions, confirmed.thesis_bias_flags, confirmed.from_run)
+
+
+# ---------------------------------------------------------------- 펀드 모드(등록 펀드·ETF 한 개)
+def fund_input(inv: Investigation) -> dict | None:
+    """실행 결과 input.fund: 사용자가 넣은 값과 정해진 펀드(시리즈·클래스·등록 법인). 운용사 모드는 None."""
+    if mode_of(inv) != "fund":
+        return None
+    src = inv.source
+    s, c = src.fund, src.fund_class
+    out = {"query": getattr(inv, "fund_query", None) or src.fund_query, "label": src.fund_label() or None}
+    if s is not None:
+        out.update({"series_id": s.series_id, "name": s.name, "registrant_name": s.registrant_name,
+                    "registrant_cik": s.registrant_cik, "class_id": c.class_id if c else None,
+                    "ticker": (c.ticker if c else "") or next((x.ticker for x in s.classes if x.ticker), None)})
+    return out
+
+
+def build_fund_investigation(fund: str, thesis: str | None = None, *, source: str = "sec", fixture_dir: str | Path | None = None,
+                             as_of: date | None = None, mandate: dict | None = None,
+                             runs_dirs: tuple = ()) -> FundInvestigation:
+    """펀드 모드 조사(명령줄·서버가 함께 쓴다). thesis 가 없으면 펀드 투자설명서의 투자목적·주요 투자전략 문구를 쓰고 그 출처를
+    thesis_source 에 남긴다. 펀드를 찾을 수 없거나 약속 문구가 없으면 ToolInputError(한국어 사유)."""
+    fund = (fund or "").strip()
+    if not fund:
+        raise ToolInputError("펀드 모드에는 대상 펀드(티커 또는 시리즈 ID)가 필요합니다.")
+    src = FundSource.fixture(fixture_dir or FUND_FIXTURE_DIR, fund, as_of) if source == "fixture" else FundSource(fund, as_of=as_of)
+    try:
+        src.resolve()
+    except NportInputError as e:  # 이름만 주어진 경우: 시리즈는 조사 에이전트가 펀드 검색으로 정한다(약속 문구는 찾을 수 없다)
+        if not thesis:
+            raise ToolInputError(f"{e} 이름으로 점검하려면 약속 문구나 투자 논리를 함께 넣으세요.") from None
+    except SecAccessError as e:
+        raise ToolInputError(f"SEC 펀드 목록을 받지 못했습니다(일시적 접근 실패일 수 있음): {e}") from None
+    thesis_source: dict = {"kind": "user"}
+    if not thesis:
+        st = src.strategy()
+        if not st:
+            why = f"({'; '.join(src.notes)})" if src.notes else ""
+            raise ToolInputError(f"펀드의 투자목적·주요 투자전략 문구(투자설명서)를 찾지 못했습니다{why}. 약속 문구나 투자 논리를 직접 "
+                                 "넣으세요.")
+        thesis = st["text"]
+        thesis_source = {k: v for k, v in st.items() if k != "text"}
+    return FundInvestigation(source=src, manager_query=src.fund_label() or fund, thesis=thesis, as_of=as_of,
+                             mandate=mandate or {}, runs_dirs=runs_dirs, fund_query=fund, thesis_source=thesis_source)
+
+
+def main(argv: list[str] | None = None, backend=None) -> dict:
     ap = argparse.ArgumentParser(description="DiliGent 실사 실행")
     ap.add_argument("--source", choices=["sec", "fixture"], default="sec")
-    ap.add_argument("--fixture-dir", default="tests/fixtures/dev_manager")
-    ap.add_argument("--manager", required=True)
+    ap.add_argument("--fixture-dir", help="가상 데이터 폴더(기본: 운용사 모드 tests/fixtures/dev_manager, 펀드 모드 tests/fixtures/dev_fund)")
+    ap.add_argument("--mode", choices=["manager", "fund"], default="manager",
+                    help="manager: 위탁운용사(13F·Form ADV), fund: 등록 펀드·ETF 한 개(N-PORT·N-CEN)")
+    ap.add_argument("--fund", help="펀드 모드의 대상: 티커, 시리즈 ID(S…), 클래스 ID(C…). 선정 논리를 주지 않으면 투자설명서의 "
+                                   "투자목적·주요 투자전략 문구를 쓴다")
+    ap.add_argument("--manager", help="운용사 모드의 대상 운용사명(운용사 모드에서 필수)")
     ap.add_argument("--thesis")
     ap.add_argument("--thesis-file")
     ap.add_argument("--as-of", help="YYYY-MM-DD (과거 시점 분석)")
     ap.add_argument("--mandate", help='JSON, 예: {"max_position_weight":0.1,"allow_options":false}')
+    ap.add_argument("--assumptions-file",
+                    help="담당자가 확정한 가정: 가정 목록 JSON 또는 저장된 실행 결과 파일. 주면 선정 논리 분해를 건너뛴다")
     ap.add_argument("--out", default="runs")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
-    thesis = a.thesis or Path(a.thesis_file).read_text(encoding="utf-8")
-    source = FixtureSource(a.fixture_dir) if a.source == "fixture" else SecSource()
-    inv = Investigation(source=source, manager_query=a.manager, thesis=thesis,
-                        as_of=date.fromisoformat(a.as_of) if a.as_of else None,
-                        mandate=json.loads(a.mandate) if a.mandate else {})
-    from .llm import ClaudeCodeBackend
+    confirmed = None
+    if a.assumptions_file:
+        try:
+            confirmed = parse_confirmed(json.loads(Path(a.assumptions_file).read_text(encoding="utf-8")))
+        except (OSError, ValueError) as e:
+            ap.error(f"확정 가정 파일을 읽을 수 없습니다: {e}")
+        except ToolInputError as e:
+            ap.error(str(e))
+    thesis = a.thesis or (Path(a.thesis_file).read_text(encoding="utf-8") if a.thesis_file else None)
+    if not thesis and confirmed and confirmed.thesis:
+        thesis = confirmed.thesis
+    if a.mode == "fund":  # 등록 펀드 한 개: 선정 논리가 없으면 투자설명서의 약속 문구를 쓴다
+        try:
+            inv = build_fund_investigation(a.fund or "", thesis, source=a.source, fixture_dir=a.fixture_dir,
+                                           as_of=date.fromisoformat(a.as_of) if a.as_of else None,
+                                           mandate=json.loads(a.mandate) if a.mandate else {},
+                                           runs_dirs=(Path(a.out), DEMO_RUNS))
+        except ToolInputError as e:
+            ap.error(str(e))
+    else:
+        if not a.manager:
+            ap.error("운용사 모드에는 운용사명(--manager)이 필요합니다. 펀드·ETF는 --mode fund --fund <티커>로 점검합니다.")
+        if not thesis:
+            ap.error("선정 논리(--thesis 또는 --thesis-file)가 필요합니다.")
+        source = FixtureSource(a.fixture_dir or "tests/fixtures/dev_manager") if a.source == "fixture" else SecSource()
+        inv = Investigation(source=source, manager_query=a.manager, thesis=thesis,
+                            as_of=date.fromisoformat(a.as_of) if a.as_of else None,
+                            mandate=json.loads(a.mandate) if a.mandate else {},
+                            runs_dirs=(Path(a.out), DEMO_RUNS))
+    if confirmed is not None:
+        try:
+            load_confirmed(inv, confirmed)  # 모델을 부르기 전에 검증한다
+        except ToolInputError as e:
+            ap.error(str(e))
+    if backend is None:
+        from .llm import ClaudeCodeBackend
 
+        backend = ClaudeCodeBackend()
     rec = Recorder()
-    result = asyncio.run(execute(inv, ClaudeCodeBackend(), rec, Path(a.out)))
-    print(f"\nstatus={result['status']} run_id={result['run_id']} grounding={result['grounding']}")
+    result = asyncio.run(execute(inv, backend, rec, Path(a.out)))
+    g = result["grounding"] or {}
+    print(f"\nstatus={result['status']} run_id={result['run_id']} "
+          f"grounding={ {k: g.get(k) for k in ('numbers_checked', 'numbers_unmatched', 'pass')} }")
+    return result
 
 
 if __name__ == "__main__":

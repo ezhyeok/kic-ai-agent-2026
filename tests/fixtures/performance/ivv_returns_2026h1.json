@@ -1,0 +1,123 @@
+{
+ "source": "iShares Core S&P 500 ETF(S000004310) NPORT-P Item B.5, diligent.nport.fund_returns 결과에서 2026년 1·2분기만 남김",
+ "series": {
+  "series_id": "S000004310",
+  "name": "iShares Core S&P 500 ETF",
+  "registrant_name": "iSHARES TRUST"
+ },
+ "classes": [
+  {
+   "class_id": "C000012040",
+   "class_name": "iShares Core S&P 500 ETF",
+   "ticker": "IVV"
+  }
+ ],
+ "monthly": [
+  {
+   "month": "2026-01",
+   "month_end": "2026-01-31",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": 0.01443967,
+   "period_end": "2026-03-31",
+   "accession": "0002071691-26-012459",
+   "form": "NPORT-P",
+   "accepted_date": "2026-05-28",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126012459/primary_doc.xml"
+  },
+  {
+   "month": "2026-02",
+   "month_end": "2026-02-28",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": -0.00763376,
+   "period_end": "2026-03-31",
+   "accession": "0002071691-26-012459",
+   "form": "NPORT-P",
+   "accepted_date": "2026-05-28",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126012459/primary_doc.xml"
+  },
+  {
+   "month": "2026-03",
+   "month_end": "2026-03-31",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": -0.04977263,
+   "period_end": "2026-03-31",
+   "accession": "0002071691-26-012459",
+   "form": "NPORT-P",
+   "accepted_date": "2026-05-28",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126012459/primary_doc.xml"
+  },
+  {
+   "month": "2026-04",
+   "month_end": "2026-04-30",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": 0.10491626,
+   "period_end": "2026-06-30",
+   "accession": "0002071691-26-019760",
+   "form": "NPORT-P",
+   "accepted_date": "2026-08-25",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126019760/primary_doc.xml"
+  },
+  {
+   "month": "2026-05",
+   "month_end": "2026-05-31",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": 0.05263223,
+   "period_end": "2026-06-30",
+   "accession": "0002071691-26-019760",
+   "form": "NPORT-P",
+   "accepted_date": "2026-08-25",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126019760/primary_doc.xml"
+  },
+  {
+   "month": "2026-06",
+   "month_end": "2026-06-30",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": -0.00956209,
+   "period_end": "2026-06-30",
+   "accession": "0002071691-26-019760",
+   "form": "NPORT-P",
+   "accepted_date": "2026-08-25",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1100663/000207169126019760/primary_doc.xml"
+  }
+ ],
+ "quarterly": [
+  {
+   "quarter_end": "2026-03-31",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": -0.04341021,
+   "months": [
+    "2026-01",
+    "2026-02",
+    "2026-03"
+   ],
+   "accessions": [
+    "0002071691-26-012459"
+   ]
+  },
+  {
+   "quarter_end": "2026-06-30",
+   "class_id": "C000012040",
+   "ticker": "IVV",
+   "return": 0.15194908,
+   "months": [
+    "2026-04",
+    "2026-05",
+    "2026-06"
+   ],
+   "accessions": [
+    "0002071691-26-019760"
+   ]
+  }
+ ],
+ "notes": [
+  "월간 총수익률은 공시(Item B.5)에 백분율로 적힌 값을 소수로 바꾼 것이다(분배금 재투자 가정, 클래스별 보수 차감 후). 공시마다 적은 자릿수가 다르다(예전 공시는 소수 둘째 자리)"
+ ],
+ "fetched_at": "2026-11-10T23:42:11+00:00"
+}

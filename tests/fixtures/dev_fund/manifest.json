@@ -1,0 +1,41 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 데이터(펀드 모드). 실존 기업·운용사와 무관. firms/profiles 는 가상 투자자문사의 IAPD 기록.",
+ "generated_at": "2026-11-10T00:00:00+00:00",
+ "entities": [],
+ "filings": [],
+ "firms": [
+  {
+   "crd": 999501,
+   "name": "SAMPLE FUND ADVISERS LLC",
+   "sec_number": "801-99501",
+   "scope": "ACTIVE",
+   "has_disclosures": false
+  }
+ ],
+ "profiles": {
+  "999501": {
+   "crd": 999501,
+   "name": "SAMPLE FUND ADVISERS LLC",
+   "scope": "ACTIVE",
+   "sec_registered": true,
+   "registration": [
+    {
+     "secJurisdiction": "SEC",
+     "status": "Approved",
+     "effectiveDate": "3/2/2018"
+    }
+   ],
+   "adv_filing_date": "2026-03-30",
+   "latest_brochure_date": "2026-03-30",
+   "office": {
+    "city": "SAMPLE CITY",
+    "country": "United States"
+   },
+   "has_disclosures": false,
+   "source_url": "fixture://dev_fund/iapd",
+   "public_url": "fixture://dev_fund/iapd",
+   "fetched_at": "2026-11-10T00:00:00+00:00"
+  }
+ }
+}

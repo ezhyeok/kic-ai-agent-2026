@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ko" class="theme-orange">
+<head>
+<meta charset="utf-8">
+<title>DiliGent 예선 기획서 — 내용 층</title>
+<!--
+  이 파일은 내용 층이다. 머리글·바닥글·쪽 번호·KIC 로고·섹션 꼬리표는 공식 양식에서 만든 frame.pdf 에 있고,
+  scripts/deck/render.py 가 이 파일을 PDF 로 찍어 frame.pdf 위에 쪽마다 겹친다.
+  규칙: 숫자는 손으로 적지 않는다. <span data-b="경로"> 로 data.json 의 값을 가져온다(scripts/deck/collect_data.py).
+        좌표는 style="--x;--y;--w;--h" (인치). 색은 deck.css 의 변수만 쓴다.
+-->
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+
+<!-- ============================================================ 1 표지 -->
+<section class="slide cover" id="p1">
+  <div class="at wordmark" style="--x:.59;--y:1.92;--w:6">Dili<span class="ac">Gent</span></div>
+  <div class="at role" style="--x:.62;--y:2.84;--w:6">위탁운용사 정기 점검 에이전트</div>
+  <h1 class="at cover-h" style="--x:.62;--y:3.26;--w:6">그 운용사를 고른 이유,<br>아직 유효합니까?</h1>
+  <p class="at cover-desc" style="--x:.62;--y:4.56;--w:5.5">국부펀드가 자산을 맡긴 외부 운용사를 분기마다 다시 점검합니다. 선정 논리를 가정으로 쪼개 SEC 공시로 조사하고, 반대 측 에이전트의 반박을 통과한 결론만 근거와 함께 올립니다.</p>
+
+  <div class="at panel" style="--x:6.85;--y:.4;--w:6.05;--h:6.62"></div>
+  <div class="at p-tag" style="--x:7.25;--y:.8;--w:5.3">실제 실행 결과 · SEC 13F 실데이터 × 시연용 가상 선정 논리</div>
+  <div class="at p-title" style="--x:7.25;--y:1.1;--w:5.4">선정 사유는 “운용 규모가 안정적”.<br>13F 보유액은 <span data-b="run.drop.months"></span>개월 새 <span class="ac" data-b="run.drop.pct_label"></span>였습니다.</div>
+  <div class="at" data-chart="cover" style="--x:7.25;--y:2.1;--w:5.25;--h:3.4"></div>
+  <div class="at p-stats" style="--x:7.25;--y:5.62;--w:5.25">
+    <div><div class="k">가정 <span data-b="run.n_assumptions"></span>개 가운데</div><div class="v">훼손 <span data-b="run.status.BROKEN"></span> · 약화 <span data-b="run.status.WEAKENED"></span></div></div>
+    <div><div class="k">반대 측 검증</div><div class="v" data-b="run.verdicts_label"></div></div>
+    <div><div class="k">숫자 근거 대조 · 실행 시간</div><div class="v"><span data-b="run.grounding.label"></span> · <span data-b="run.duration_label"></span></div></div>
+  </div>
+  <p class="at p-src" style="--x:7.25;--y:6.2;--w:5.25">자료: SEC EDGAR Form 13F(<span data-b="run.manager"></span>) 분기말 주식 보유액, DiliGent 실행 <span data-b="run.date"></span>. 감소분의 <span data-b="run.drop.trade_share_label"></span>는 순매도, 나머지는 주가 효과. <span data-b="run.copy.cover_note" data-wrap></span>. 선정 논리는 시연용 가상이며 실제 기관의 선정 사유나 투자 의견이 아님.</p>
+</section>
+
+<!-- ============================================================ 2 Summary -->
+<section class="slide sum" id="p2">
+  <!-- 양식의 다섯 항목 이름을 같은 순서로 왼쪽 줄에 둔다 -->
+  <div class="at rail" style="--x:.62;--y:1.0">서비스명</div>
+  <div class="at svc" style="--x:1.92;--y:.93"><span class="wm">Dili<span class="ac">Gent</span></span><span class="ro">위탁운용사 정기 점검(사후관리) 에이전트</span></div>
+  <h1 class="at h1" style="--x:1.92;--y:1.36;--w:10.79">선정 논리를 쪼개고, 공시로 조사하고, 스스로 반박합니다</h1>
+
+  <div class="hr" style="--x:.62;--y:2.08;--w:5.75"></div>
+  <div class="at rail" style="--x:.62;--y:2.21">문제·사용자</div>
+  <div class="at" style="--x:1.92;--y:2.18;--w:4.45">
+    <div class="q">“이 운용사를 고른 이유, 이번 분기에도 유효한가?”</div>
+    <div class="body s12" style="margin-top:.06in">위탁운용 담당자의 분기 점검입니다. KIC가 외부 운용사에 맡긴 자산은 <b><span data-b="facts.kic.external_eok"></span>억 달러</b>, 약 <span data-b="facts.kic.foreign_share_pct"></span>%를 해외 운용사가 맡고 있습니다.</div>
+  </div>
+
+  <div class="hr" style="--x:.62;--y:3.24;--w:5.75"></div>
+  <div class="at rail" style="--x:.62;--y:3.37">Agent 제안</div>
+  <div class="at steps" style="--x:1.92;--y:3.34;--w:4.45">
+    <span class="no-circle">1</span><span class="nm">가정 분해</span><span class="ds">선정 사유 <span data-b="run.n_thesis"></span>개를 점검 가능한 가정 <span data-b="run.n_assumptions"></span>개로</span>
+    <span class="no-circle">2</span><span class="nm">조사·판정</span><span class="ds">공시를 조회해 건드린 가정을 판정</span>
+    <span class="no-circle">3</span><span class="nm">반대 측 검증</span><span class="ds">별도 컨텍스트의 에이전트가 반박</span>
+    <span class="no-circle">4</span><span class="nm">브리프</span><span class="ds">근거 대조 뒤 담당자가 승인·기각</span>
+  </div>
+
+  <div class="hr" style="--x:.62;--y:4.78;--w:5.75"></div>
+  <div class="at rail" style="--x:.62;--y:4.9">데이터·기술</div>
+  <div class="at body s12" style="--x:1.92;--y:4.88;--w:4.45;line-height:1.42">SEC EDGAR 13F · IAPD · Form ADV 공개 공시<br><span data-b="run.model_label"></span> · Claude Agent SDK · 도구 <span data-b="facts.code.n_tools"></span>종 · 근거 저장소</div>
+
+  <div class="at browser" data-shot="brief" data-caption="실제 화면 · SEC 실데이터 실행 결과(선정 논리는 시연용 가상)" data-want="브리프 화면 위쪽: 판정 머리, 반대 측 ‘하향’이 붙은 신호 카드, 담당자 승인·기각" style="--x:6.65;--y:2.08;--w:6.06;--h:3.2"></div>
+
+  <div class="at band" style="--x:.42;--y:5.42;--w:12.48;--h:1.48"></div>
+  <div class="at rail" style="--x:.62;--y:5.6;color:var(--on-dark-2)">기대효과</div>
+  <div class="at stat" style="--x:1.92;--y:5.58;--w:2.2"><div class="n"><span data-b="run.duration_label" data-fmt="unit"></span></div><div class="d">운용사 한 곳의 점검 브리프. 실측 범위 <span data-b="runs.range.duration_label"></span></div></div>
+  <div class="at stat" style="--x:4.2;--y:5.58;--w:2.3"><div class="n" data-b="run.grounding.label"></div><div class="d">브리프의 숫자가 모두 근거 저장소에 있는 값</div></div>
+  <div class="at stat" style="--x:6.68;--y:5.58;--w:2.45"><div class="n"><span data-b="run.ddq.n"></span><small>문항</small></div><div class="d">공시로 못 본 것은 운용사 추가 질의 초안으로</div></div>
+  <div class="at stat" style="--x:9.3;--y:5.58;--w:1.7"><div class="n"><span data-b="run.cost_label" data-fmt="unit"></span></div><div class="d">실행당 모델 비용(정가). 실측 <span data-b="runs.range.cost_label"></span></div></div>
+  <div class="at next" style="--x:11.08;--y:5.6;--w:1.66"><span class="k">확장</span>위탁운용사 전체 일괄 점검, 수탁 자료 연동</div>
+  <div class="at b-src" style="--x:1.92;--y:6.64;--w:10.7">실측: <span data-b="run.manager"></span>, SEC 13F <span data-b="run.period_old"></span> → <span data-b="run.period_new"></span>, 실행 한 번(<span data-b="run.date"></span>). 범위는 새 버전 실데이터 실행 <span data-b="runs.range.n"></span>건. 선정 논리는 시연용 가상. 위탁운용 수치는 <span data-b="facts.kic.external_asof"></span> 기준 보도(부록).</div>
+</section>
+
+<!-- ============================================================ 3 ① 문제 정의 -->
+<section class="slide" id="p3">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">어려운 것은 숫자 수집이 아니라,<br>고른 이유를 다시 의심하는 일입니다</h1>
+
+  <div class="at bignum" style="--x:.6;--y:2.42"><span data-b="facts.kic.external_eok"></span><small>억 달러</small></div>
+  <div class="at body s13" style="--x:.62;--y:3.36;--w:4.4">KIC가 외부 운용사에 맡긴 자산입니다. 약 <span data-b="facts.kic.foreign_share_pct"></span>%를 해외 운용사가 맡고 있습니다.</div>
+  <div class="hr" style="--x:.62;--y:4.02;--w:4.4"></div>
+  <div class="at who" style="--x:.62;--y:4.15;--w:4.4">
+    <span class="k">누가</span><span>위탁운용 담당자, 리스크 담당</span>
+    <span class="k">언제</span><span>분기 13F 공개 직후, 운용사 면담과 계약 갱신 전</span>
+    <span class="k">질문</span><span class="qq">이 운용사를 고른 이유가 이번 분기에도 유효한가?</span>
+  </div>
+
+  <div class="at" style="--x:5.54;--y:2.42;--w:7.17">
+    <div class="fig-title"><span class="no" data-fig="decomp"></span> 같은 ‘보유액 감소’도 속이 다릅니다</div>
+    <div class="fig-sub"><span data-b="run.manager"></span>의 13F 주식 보유액 분기 변화(억 달러)를 주가 효과와 매매 효과로 나눈 값</div>
+  </div>
+  <div class="at" data-chart="decomp" style="--x:5.54;--y:3.04;--w:7.17;--h:2.0"></div>
+
+  <div class="at tag" style="--x:.62;--y:5.16">공개 공시로 분기 점검을 할 때의 네 고비</div>
+  <div class="hr ink" style="--x:.62;--y:5.37;--w:12.09"></div>
+  <div class="at hurdle" style="--x:.62;--y:5.47;--w:2.82"><div class="hd"><span class="n"></span><span class="t">계좌 밖의 변화</span></div><div class="d">수탁 자료는 우리 계좌만 보여 줍니다. 운용사 전체의 변화는 흩어진 공개 공시에 있습니다.</div></div>
+  <div class="at hurdle hot" style="--x:3.71;--y:5.47;--w:2.82"><div class="hd"><span class="n"></span><span class="t">숫자 해석의 함정</span></div><div class="d">주가 하락과 순매도, 매수와 주식 분할을 가르지 않으면 결론이 뒤집힙니다.</div></div>
+  <div class="at hurdle" style="--x:6.8;--y:5.47;--w:2.82"><div class="hd"><span class="n"></span><span class="t">확증 편향</span></div><div class="d">한 번 고른 운용사에는 유리한 해석을 먼저 찾습니다. 반대 논리를 세우는 절차가 필요합니다.</div></div>
+  <div class="at hurdle" style="--x:9.89;--y:5.47;--w:2.82"><div class="hd"><span class="n"></span><span class="t">남지 않는 판단 근거</span></div><div class="d">어떤 자료에서 어떤 판단으로 결론이 났는지 남지 않으면 재검토와 감사가 어렵습니다.</div></div>
+
+  <p class="at src" style="--x:.62;--y:6.56;--w:12.09">자료: 위탁운용 자산과 국내 운용사 비중(<span data-b="facts.kic.domestic_share_pct"></span>%)은 <span data-b="facts.kic.external_asof"></span> 기준 보도(부록). 도표는 SEC 13F 기준 DiliGent 계산이며 선정 논리와 무관한 사실. <b>적용 범위</b> 13F 제출 의무가 있는 주식 위탁운용사의 미국 상장주식 보유분. 채권·대체·비미국 주식은 확장 과제.</p>
+</section>
+
+<!-- ============================================================ 4 ② 서비스 제안 및 차별성 1/2 -->
+<section class="slide" id="p4">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">신호의 무게는 숫자 크기가 아니라, 건드린 가정이 정합니다</h1>
+  <p class="at lede" style="--x:.62;--y:1.74;--w:12.09"><span data-b="run.copy.p4_lede" data-wrap></span></p>
+
+  <div class="at io" style="--x:.62;--y:2.2;--w:12.09;--h:.68">
+    <div class="row"><span class="lab">입력 · 담당자</span><span class="mgr" data-b="run.manager"></span><span class="sep"></span><span class="lab">위탁 가이드라인(가상)</span><span data-list="mandate"></span><span class="sep"></span><span class="lab">기준 시점(선택)</span><span>그날까지 SEC에 접수된 공시만 사용</span></div>
+    <div class="row"><span class="lab">선정 논리(시연용 가상)</span><span data-list="thesis"></span></div>
+  </div>
+
+  <div class="at atable" data-table="assumptions" style="--x:.62;--y:3.0;--w:12.09;--h:2.93"></div>
+
+  <div class="at out" style="--x:.62;--y:6.05;--w:12.09;--h:.3">
+    <span class="tag" style="margin-right:.04in">출력 · 브리프</span>
+    <span class="chip mist">가정별 상태 <span data-b="run.n_assumptions"></span>건</span>
+    <span class="chip mist">핵심 신호 <span data-b="run.n_signals"></span>건과 반대 측 판정</span>
+    <span class="chip mist">버린 신호 <span data-b="run.n_discarded"></span>건과 이유</span>
+    <span class="chip mist">운용사 추가 질의 <span data-b="run.ddq.n"></span>문항</span>
+    <span class="chip mist">실행 기록과 근거 <span data-b="run.evidence.n"></span>건</span>
+    <span class="arrow">→</span>
+    <span class="chip ink">담당자 승인 · 기각</span>
+  </div>
+
+  <p class="at src" style="--x:.62;--y:6.52;--w:12.09">실행 결과 그대로: <span data-b="run.manager"></span>, SEC 13F <span data-b="run.period_old"></span> → <span data-b="run.period_new"></span>, 반대 측 검증을 반영한 상태. 13F는 운용사 전체 합산이므로 위탁 계좌의 가이드라인 준수 여부는 수탁 자료로 확인. <b>제안값</b> 선정 논리에 수치가 없어 에이전트가 제안하고 담당자 확인을 요청한 기준. <b>기준 시점 열</b> 담당자가 확정한 같은 가정으로, 그날까지 SEC에 접수된 공시만 써서 다시 점검한 결과.</p>
+</section>
+
+<!-- ============================================================ 5 ② 서비스 제안 및 차별성 2/2 -->
+<section class="slide" id="p5">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">같은 자료면 결론은 비슷합니다. 차이는 준비·추적·반박입니다</h1>
+
+  <div class="at" data-ex="baseline3" style="--x:.62;--y:1.96;--w:12.09;--h:3.88"></div>
+
+  <div class="at note-strip" style="--x:.62;--y:5.92;--w:12.09;--h:.58">
+    <p><b>같은 자료를 모두 받은 단일 호출(나)은 권고와 회전율 추정치까지 DiliGent와 같았고, 더 싸고 빠릅니다.</b> DiliGent의 차이는 자료를 스스로 모으고, 숫자를 근거에 묶어 대조하고, 별도 반대 측이 판정을 다시 따지며, 분기마다 같은 구조로 남는다는 점입니다.</p>
+  </div>
+
+  <p class="at src" style="--x:.62;--y:6.58;--w:12.09">비교 조건: 같은 모델(<span data-b="run.model_label"></span>), 같은 출처(SEC), 각각 한 번 실행(<span data-b="run.manager"></span>). (나)는 DiliGent 실행 <span data-b="exhibits.baseline3.rich.from_run"></span>이 모은 근거와 같은 해석 규칙을 받음. 숫자 추적은 답변의 숫자를 붙여 준 자료와 코드로 대조한 결과. 비용은 정가 환산.</p>
+</section>
+
+<!-- ============================================================ 6 ③ Agent 역할 및 Workflow 1/2 -->
+<section class="slide" id="p6">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">관문은 코드가 지키고, 그 사이의 판단은 에이전트가 합니다</h1>
+
+  <div class="at tag" style="--x:.62;--y:2.3">입력</div>
+  <div class="at" style="--x:.62;--y:2.56;--w:1.02;display:flex;flex-direction:column;gap:.07in;align-items:flex-start">
+    <span class="chip mist">운용사명</span><span class="chip mist">선정 논리</span><span class="chip mist">가이드라인</span><span class="chip mist">기준 시점</span>
+  </div>
+
+  <div class="at acard" style="--x:1.77;--y:2.2;--w:2.2;--h:2.6">
+    <div class="nm"><span class="no-circle">1</span>가정 분해</div><div class="ro">Decomposer</div>
+    <div class="goal">선정 논리를 측정 가능한 가정으로</div>
+    <div class="k">스스로 정함</div><div class="v">가정 수, 지표와 기준. 담당자가 확정한 가정은 그대로 씀</div>
+    <div class="k">종료 조건</div><div class="v">가정 <span data-b="facts.code.max_assumptions"></span>개 이내, 검증 통과</div>
+  </div>
+  <div class="at acard" style="--x:4.32;--y:2.2;--w:2.2;--h:2.6">
+    <div class="nm"><span class="no-circle">2</span>조사·판정</div><div class="ro">Investigator · 조회와 판단을 반복</div>
+    <div class="goal">신호를 찾아 가정에 연결</div>
+    <div class="k">스스로 정함</div><div class="v">조사 계획과 범위, 놓친 신호 등록, 멈출 시점</div>
+    <div class="k">종료 조건</div><div class="v">모든 후보 신호 판정, 근거 ID 유효</div>
+  </div>
+  <div class="at acard red" style="--x:6.87;--y:2.2;--w:2.2;--h:2.6">
+    <div class="nm"><span class="no-circle">3</span>반대 측 검증</div><div class="ro">Red Team · 별도 컨텍스트</div>
+    <div class="goal">판정을 깨는 다른 설명 찾기</div>
+    <div class="k">스스로 정함</div><div class="v">가장 약한 주장, 추가 조회와 참고 자료</div>
+    <div class="k">종료 조건</div><div class="v">모든 신호에 유지·하향·기각·추가 조사</div>
+  </div>
+  <div class="at acard" style="--x:9.42;--y:2.2;--w:2.2;--h:2.6">
+    <div class="nm"><span class="no-circle">4</span>브리프</div><div class="ro">Investigator · ②와 같은 세션</div>
+    <div class="goal">반박을 반영한 최종 판단</div>
+    <div class="k">스스로 정함</div><div class="v">반박 수용 여부, 가정 상태, 추가 질의 문항</div>
+    <div class="k">종료 조건</div><div class="v">구조 검증과 수치 대조 통과</div>
+  </div>
+
+  <div class="at" style="--x:11.95;--y:3.35;--w:.76;text-align:center">
+    <span class="chip" style="border-color:var(--ink-900);color:var(--ink-900);height:.3in;border-radius:.15in;padding:0 .12in;font-size:11.5pt">담당자</span>
+    <div class="gate-l" style="margin-top:.07in">승인 · 기각<br>메모</div>
+  </div>
+
+  <!-- 연결선, 관문(마름모), 반려 고리, 같은 세션 표시 -->
+  <svg class="at" data-diagram="flow" style="--x:0;--y:0;--w:13.333;--h:7.5" viewBox="0 0 1280 720"></svg>
+
+  <div class="at store" style="--x:.62;--y:5.3;--w:12.09;--h:.6">
+    <span class="ttl">근거 저장소</span>
+    <p>모든 도구 결과는 근거 ID로 저장됩니다. 공시 원문에는 URL과 수집 시각이 붙고, 계산 결과에는 어느 원문에서 나왔는지가 기록됩니다. 에이전트는 이 ID로만 숫자를 인용하고, 반대 측은 대화와 판정 사유 없이 주장과 인용 근거만 받습니다.</p>
+  </div>
+
+  <div class="at kv" style="--x:.62;--y:6.02;--w:12.09">
+    <span class="k">반대 측 점검 <span data-b="facts.code.redteam_checks"></span>가지</span><span><span data-b="facts.redteam_checks_label" data-wrap></span>. 순매도를 자금 유출로, 운용사 전체를 위탁 계좌로 단정하지 않았는가</span>
+    <span class="k">안전장치</span><span>미제출 시 재요청 최대 <span data-b="facts.code.max_nudges"></span>회 · 단계별 턴 상한 <span data-b="facts.code.max_turns_label"></span> · 수치 불일치는 <span data-b="facts.code.max_brief_rejects"></span>회까지 반려하고, 그래도 남으면 ‘미확인 수치’로 표시해 담당자에게 · 최종 결정은 언제나 담당자</span>
+  </div>
+
+  <p class="at src" style="--x:.62;--y:6.68;--w:12.09">관문의 실제 기록: 저장된 실행 <span data-b="runs.n"></span>건에서 제출 반려 <span data-b="runs.gates.rejections"></span>회(수치 대조 <span data-b="runs.gates.grounding"></span>회, 형식·구조 <span data-b="runs.gates.structure"></span>회). 모두 에이전트가 고쳐 다시 제출해 통과. 개발용 가상 데이터 실행 <span data-b="runs.n_synthetic"></span>건 포함.</p>
+</section>
+
+<!-- ============================================================ 7 ③ Agent 역할 및 Workflow 2/2 -->
+<section class="slide" id="p7">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09"><span data-b="run.copy.p7_headline" data-wrap></span></h1>
+
+  <div class="at tag" style="--x:.62;--y:1.98"><span class="ink" data-fig="timeline"></span> 실제 실행 <span data-b="run.duration_s_label"></span>의 기록. 도구 호출 <span data-b="run.calls.total"></span>회(조회 <span data-b="run.calls.lookups"></span> · 제출 <span data-b="run.calls.submits"></span>)와 판단 지점 <span data-b="run.n_decisions"></span>곳</div>
+  <div class="at" data-chart="timeline" style="--x:.62;--y:2.24;--w:12.09;--h:1.34"></div>
+
+  <div class="at" style="--x:.62;--y:3.74;--w:6.97">
+    <div class="dec-h"><span></span><span>판단 지점</span><span>시각</span><span>실행 기록에 남은 에이전트의 말 · 한 일</span></div>
+    <div data-list="decisions"></div>
+  </div>
+
+  <div class="at" style="--x:7.99;--y:3.74;--w:4.72">
+    <div class="fig-title" style="font-size:13pt"><span class="no" data-fig="paths"></span> 같은 절차라도 실행마다 경로가 다릅니다</div>
+    <div class="legend" style="margin:.07in 0 .05in"><span><i class="D"></i>분해</span><span><i class="I"></i>조사</span><span><i class="R"></i>반대 측</span><span><i class="sub"></i>제출</span><span style="margin-left:auto">조회 수: 조사 + 반대 측</span></div>
+    <div class="hr ink" style="position:static;width:100%"></div>
+    <div data-list="paths"></div>
+  </div>
+  <div class="at card-mist" style="--x:7.99;--y:5.78;--w:4.72;--h:.66;padding:.07in .14in;display:flex;align-items:center">
+    <div style="font-size:10.5pt;line-height:1.36;color:var(--ink-700);text-wrap:pretty"><b>반려 → 재작성</b> 수치 대조가 브리프를 돌려보낸 것은 <span data-b="runs.gates.grounding"></span>번<span data-if="runs.gates.all_grounding_synthetic">, 모두 개발용 가상 데이터 실행</span><span data-if="runs.gates.grounding_real">(실데이터 실행 <span data-b="runs.gates.grounding_real"></span>번 포함)</span>이었습니다. 에이전트가 문장을 고쳐 다시 내 통과했습니다.</div>
+  </div>
+
+  <p class="at src" style="--x:.62;--y:6.56;--w:12.09">자료: 실행 기록(<span data-b="run.manager"></span>, <span data-b="run.date"></span> 실행). 시각은 실행 시작 기준. 식별 → 분기 확인 → 비교 → 가정 점검의 기본 순서는 지침으로 주어지고, 이번 사례의 법인 식별은 후보가 하나뿐이었음. <span data-figref="paths"></span>의 실행들 사이에는 코드 변경이 있어 순수한 재현성 비교는 아님. ‘가상’은 개발용 가상 데이터 실행.</p>
+</section>
+
+<!-- ============================================================ 8 ④ AI 기술·Tool/API 구성 -->
+<section class="slide" id="p8">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">숫자는 코드가 만들고, 에이전트는 근거 ID로만 말합니다</h1>
+
+  <div class="at defs" style="--x:.62;--y:2.0;--w:3.86">
+    <div><div class="k">모델</div><div class="v"><span data-b="run.model_label"></span>. 세 역할이 같은 모델을 쓰고 지시, 허용 도구, 컨텍스트를 분리합니다.</div></div>
+    <div><div class="k">Agent Framework</div><div class="v">Claude Agent SDK(Python). 역할 지시는 Agent Skills 형식 <span data-b="facts.code.n_skills"></span>개, 도구는 프로세스 안 MCP 서버, 단계·종료·재요청은 자체 하네스가 맡습니다.</div></div>
+    <div><div class="k">검색 구조 · Memory</div><div class="v">벡터 RAG 대신 도구 기반 정확 조회. 실행 안에서는 근거 저장소, 실행 사이에는 지난 점검의 가정 상태와 못 받은 답을 도구로 불러옵니다.</div></div>
+  </div>
+
+  <div class="at" style="--x:4.72;--y:1.98;--w:7.99">
+    <table class="t tools" data-table="tools"></table>
+  </div>
+
+  <div class="at tag" style="--x:.62;--y:4.98">환각을 막는 세 겹</div>
+  <div class="at" style="--x:.62;--y:5.2;--w:3.86">
+    <div class="hr ink" style="position:static;width:100%"></div>
+    <div class="layer"><div><div class="big" data-b="run.residual_label"></div><div class="t">코드가 계산</div></div><div class="d">보유액 변화 = 주가 효과 + 매매 효과. 분기 비교 <span data-b="run.scope.n_comparisons"></span>회 모두 일치</div></div>
+    <div class="layer"><div><div class="big">반려</div><div class="t">제출 검증</div></div><div class="d">없는 신호·가정·근거 ID를 인용하거나 판정을 빠뜨리면 반려</div></div>
+    <div class="layer"><div><div class="big ac" data-b="run.grounding.label"></div><div class="t">수치 대조</div></div><div class="d">브리프의 숫자가 <span data-b="run.grounding.scope_label" data-wrap></span> 값인지 코드로 대조</div></div>
+  </div>
+
+  <div class="at tag" style="--x:4.72;--y:4.98">수치 대조를 강화한 결과</div>
+  <div class="at" data-ex="injection" style="--x:4.72;--y:5.2;--w:3.86;--h:1.26"></div>
+
+  <div class="at tag" style="--x:8.85;--y:4.98">통제 대응 · FINOS AI Governance Framework <span data-b="exhibits.finos.n_done"></span>개 항목</div>
+  <div class="at" data-ex="finos" style="--x:8.85;--y:5.2;--w:3.86;--h:1.26"></div>
+
+  <p class="at src" style="--x:.62;--y:6.58;--w:12.09"><b>반대 측의 한계</b> 같은 모델이라 오류가 같이 움직일 수 있어 판정 사유를 빼고 주장과 근거만 넘김. 다른 모델로의 교체는 본선에서 비교. <b>통제 대응</b> <span data-b="exhibits.finos.attribution"></span>. <b>예외 처리</b> SEC 요청 간격 제한과 원문 캐시 · 도구 오류는 메시지로 돌려 다른 경로 시도 · 미제출 재요청 · 턴 상한. 실측은 <span data-b="run.manager"></span> 실행(<span data-b="run.date"></span>).</p>
+</section>
+
+<!-- ============================================================ 9 ⑤ 데이터 활용 계획 -->
+<section class="slide" id="p9">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">13F의 한계를 먼저 적고, 그 한계를 검증 절차에 넣었습니다</h1>
+
+  <div class="at flow" style="--x:.62;--y:1.98;--w:12.09">
+    <span class="chip"><b>출처</b>SEC EDGAR · IAPD · Form ADV · N-PORT</span><span class="arrow">→</span>
+    <span class="chip"><b>수집</b>원문 캐시, URL·수집 시각</span><span class="arrow">→</span>
+    <span class="chip"><b>전처리</b>단위 통일, 종목 합산, 옵션 분리, 분할 보정</span><span class="arrow">→</span>
+    <span class="chip"><b>계산</b>코드</span><span class="arrow">→</span>
+    <span class="chip ink">근거 저장소</span>
+  </div>
+
+  <div class="at" style="--x:.62;--y:2.42;--w:6.97">
+    <table class="t dtable">
+      <colgroup><col style="width:1.55in"><col style="width:2.0in"><col style="width:1.77in"><col></colgroup>
+      <tr><th>데이터</th><th>출처 · 수집</th><th>활용 목적</th><th>갱신 · 전처리</th></tr>
+      <tr><td class="k">13F 보유내역</td><td>SEC EDGAR Archives, Information Table XML</td><td>분기 보유 종목, 금액, 주식 수, 옵션</td><td>분기마다(분기말 후 <span data-b="facts.sec.f13_deadline_days"></span>일 안)</td></tr>
+      <tr><td class="k">공시 목록 · 접수 시각</td><td>data.sec.gov Submissions API, EDGAR 법인 검색</td><td>운용사 식별, 분기 선택, 정정·지연 제출</td><td>실행 때 수집. 접수 시각으로 미래 공시 차단</td></tr>
+      <tr><td class="k">IAPD · Form ADV Part 1</td><td>IAPD 조회와 PDF, SEC 월간 등록 투자자문사 자료</td><td>등록·징계 이력, 운용자산·계좌·인력, 소유 구조</td><td>제출 때마다. 월간 자료로 과거 시점 값</td></tr>
+      <tr><td class="k">N-PORT</td><td>SEC EDGAR. 분기 셋째 달분만 공개(분기 말 후 <span data-b="facts.sec.nport_public_lag_days"></span>일 안)</td><td>벤치마크 ETF 수익률, ETF·공모펀드 점검(본선)</td><td>분기 말 보유내역, 석 달의 월별 수익률·설정환매</td></tr>
+      <tr><td class="k">선정 논리 · 가이드라인</td><td>담당자 입력</td><td>가정과 한도 기준</td><td>실행마다</td></tr>
+    </table>
+  </div>
+
+  <div class="at dark limits" style="--x:7.79;--y:2.42;--w:4.92;--h:2.63">
+    <div class="ttl">13F와 IAPD가 보여 주지 않는 것 <span>→</span> DiliGent의 대응</div>
+    <div style="margin-top:.12in">
+      <div class="rw"><span class="l">보유(롱) 포지션만. 공매도, 옵션 매도, 현금, 채권은 없음</span><span class="ar">→</span><span class="r">반대 측 점검 항목, 추가 질의</span></div>
+      <div class="rw"><span class="l">운용사 전체 합산. 위탁 계좌 단위가 아님</span><span class="ar">→</span><span class="r">계좌 기준은 수탁 자료로 확인</span></div>
+      <div class="rw"><span class="l">순매도가 곧 자금 유출은 아님</span><span class="ar">→</span><span class="r">Form ADV 운용자산과 질의로 교차 확인</span></div>
+      <div class="rw"><span class="l">분기말 뒤 최대 <span data-b="facts.sec.f13_deadline_days"></span>일. 분기 중 매매는 안 보임</span><span class="ar">→</span><span class="r">기준 시점 표시, 회전율·수익률은 추정으로</span></div>
+      <div class="rw"><span class="l">정정·기밀 처리 포지션, IAPD는 현재 시점만</span><span class="ar">→</span><span class="r">정정 여부 표시, 과거는 월간 ADV 자료로</span></div>
+    </div>
+  </div>
+
+  <div class="at tag" style="--x:.62;--y:5.15"><span class="ink" data-fig="perf"></span> 보유 종목 기준 수익률(추정)과 기여<span data-if="exhibits.performance.window_label"> · <span data-b="exhibits.performance.window_label"></span></span></div>
+  <div class="hr ink" style="--x:.62;--y:5.36;--w:6.97"></div>
+  <div class="at" data-ex="performance" style="--x:.62;--y:5.44;--w:6.97;--h:1.1"></div>
+
+  <div class="at tag" style="--x:7.79;--y:5.15"><span class="ink" data-fig="adv"></span> 13F와 따로, Form ADV 운용자산으로 교차 확인</div>
+  <div class="hr ink" style="--x:7.79;--y:5.36;--w:4.92"></div>
+  <div class="at" data-ex="adv" style="--x:7.79;--y:5.44;--w:4.92;--h:.88"></div>
+
+  <p class="at src" style="--x:.62;--y:6.6;--w:12.09">이용 조건: SEC 공시는 공공 정보(접근 정책 준수, 원문·수집 시각 보관, 수집일 <span data-b="run.collected_on"></span>). <b data-figref="perf"></b> 두 분기 모두 보유한 주식의 가격 수익률을 이은 추정으로 매도·신규 종목, 분기 중 매매, 배당은 빠짐. 벤치마크는 배당을 포함한 N-PORT 공시 총수익이라 운용사 쪽이 배당만큼 불리. 업종 미분류는 SEC 업종을 못 찾은 비중(주로 해외 보통주). <b data-figref="adv"></b> Form ADV 운용자산(Item 5.F)은 기준일이 13F와 달라 방향만 비교.</p>
+</section>
+
+<!-- ============================================================ 10 ⑥ MVP 개발 계획 -->
+<section class="slide" id="p10">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">이미 실데이터로 동작합니다. 남은 일은 평가와 일괄 점검입니다</h1>
+
+  <div class="at browser" data-shot="live" data-caption="지금 동작하는 화면 · 실시간 실행 기록" data-want="실행 진행 중 화면: 단계 표시와 실시간 실행 기록 몇 줄" style="--x:.62;--y:1.98;--w:4.92;--h:2.02"></div>
+
+  <div class="at" style="--x:5.74;--y:1.98;--w:6.97">
+    <div class="tag" style="margin-bottom:.09in">지금 동작하는 범위</div>
+    <div class="checks">
+      <div><span class="ck">✓</span><span>네 단계 에이전트와 하네스, 도구 <b data-b="facts.code.n_tools"></b>종, 근거 저장소, 제출 검증, 수치 대조</span></div>
+      <div><span class="ck">✓</span><span>SEC EDGAR·IAPD·Form ADV 수집, 원문 캐시, 접수 시각 기준의 과거 시점 필터</span></div>
+      <div><span class="ck">✓</span><span>13F 분석: 주가·매매 효과 분해, 분할 추정 보정, 집중도, 회전율</span></div>
+      <div><span class="ck">✓</span><span>웹 화면: 브리프, 가정 점검, 실시간 실행 기록, 근거, 담당자 승인·기각</span></div>
+      <div><span class="ck">✓</span><span>단위 테스트 <b data-b="facts.code.n_tests"></b>개, 저장된 실행 <b data-b="runs.n"></b>건(실데이터 <span data-b="runs.n_real"></span> · 개발용 가상 데이터 <span data-b="runs.n_synthetic"></span>)</span></div>
+      <div data-if="runs.repeat.same"><span class="ck">✓</span><span>같은 입력의 실데이터 실행 <b data-b="runs.repeat.n"></b>건 모두 권고가 같았습니다(<span data-b="runs.repeat.recommendation_label"></span>)</span></div>
+    </div>
+  </div>
+
+  <div class="at" data-sched style="--x:.62;--y:4.14;--w:12.09"></div>
+
+  <div class="at" style="--x:.62;--y:5.36;--w:5.75">
+    <div class="tag" style="margin-bottom:.08in">데모 시나리오</div>
+    <div class="demo">
+      <span class="no-circle sm soft">1</span><span>선정 논리를 붙여 넣으면 실행 기록이 실시간으로 흐릅니다</span>
+      <span class="no-circle sm soft">2</span><span>브리프: 가정별 상태, 핵심 신호, 반대 측 판정</span>
+      <span class="no-circle sm soft">3</span><span>담당자 승인·기각과 메모, 추가 질의 내보내기</span>
+      <span class="no-circle sm soft">4</span><span>기준 시점을 과거로 돌려 ‘그때 알 수 있었던 것’ 비교</span>
+    </div>
+  </div>
+  <div class="at" style="--x:6.76;--y:5.36;--w:5.95">
+    <div class="tag" style="margin-bottom:.08in">리스크 → 대응</div>
+    <div class="risk">
+      <span class="l">SEC 접속 제한·지연</span><span class="ar">→</span><span>원문 캐시, 스냅샷 모드</span>
+      <span class="l">LLM 비용·지연</span><span class="ar">→</span><span>실측 <span data-b="runs.range.cost_label"></span>, <span data-b="runs.range.duration_label"></span>(<span data-b="runs.range.n"></span>건)</span>
+      <span class="l">환각·과잉 판정</span><span class="ar">→</span><span>세 겹 검증, 반대 측, 담당자 승인</span>
+      <span class="l">13F 한계로 인한 오판</span><span class="ar">→</span><span>측정 불가는 질의로, 계좌 기준은 수탁 자료로</span>
+    </div>
+  </div>
+
+  <p class="at src" style="--x:.62;--y:6.66;--w:12.09"><b>개발 환경 · 기술 스택</b> Python · Claude Agent SDK · FastAPI · pytest · 화면은 정적 배포, 분석은 자체 서버. 공개 실행은 API 키 인증으로 전환한 뒤 개방. 혼자 개발하므로 범위를 주식 위탁운용사의 미국 상장주식으로 고정하고 구간마다 완료 기준을 둠.</p>
+</section>
+
+<!-- ============================================================ 11 ⑦ 기대효과 및 확장성 -->
+<section class="slide" id="p11">
+  <h1 class="at h1" style="--x:.62;--y:1.16;--w:12.09">분기 점검을 ‘자료 수집’에서 ‘반박을 거친 판단 검토’로 바꿉니다</h1>
+
+  <div class="at band" style="--x:.42;--y:1.94;--w:12.48;--h:1.28"></div>
+  <div class="at stat" style="--x:.62;--y:2.05;--w:2.2"><div class="n"><span data-b="run.duration_label" data-fmt="unit"></span></div><div class="d">운용사 한 곳의 점검 브리프. 실측 범위 <span data-b="runs.range.duration_label"></span></div></div>
+  <div class="at stat" style="--x:2.98;--y:2.05;--w:2.1"><div class="n"><span data-b="run.cost_label" data-fmt="unit"></span></div><div class="d">실행당 모델 비용(정가). 실측 <span data-b="runs.range.cost_label"></span></div></div>
+  <div class="at stat" style="--x:5.2;--y:2.05;--w:2.3"><div class="n" data-b="run.grounding.label"></div><div class="d">브리프의 숫자가 모두 근거 저장소에 있는 값</div></div>
+  <div class="at stat" style="--x:7.68;--y:2.05;--w:2.3"><div class="n"><span data-b="run.ddq.n"></span><small>문항</small></div><div class="d">운용사 추가 질의(공시로 확인할 수 없는 항목 <span data-b="run.ddq.unverifiable"></span>, 신호 설명 요청 <span data-b="run.ddq.signal"></span>)</div></div>
+  <div class="at" data-chart="scale" style="--x:10.2;--y:2.05;--w:2.5;--h:1.1"></div>
+
+  <div class="at eff" style="--x:.62;--y:3.36;--w:3.85"><div class="k">시간·비용</div><div class="b">공시 수집, 분기 비교, 메모 초안을 몇 분 안에 끝냅니다.</div><div class="v">수작업 대비 절감 폭은 본선 평가에서 측정합니다. 추정치를 미리 쓰지 않습니다.</div></div>
+  <div class="at eff" style="--x:4.74;--y:3.36;--w:3.85"><div class="k">품질</div><div class="b"><span data-b="run.copy.quality" data-wrap></span></div><div class="v">저장된 실행 <span data-b="runs.n"></span>건의 반대 측 판정 <span data-b="runs.verdicts.total"></span>건 가운데 하향 <span data-b="runs.verdicts.DOWNGRADE"></span>건, 추가 조사 <span data-b="runs.verdicts.NEEDS_MORE"></span>건.</div></div>
+  <div class="at eff" style="--x:8.86;--y:3.36;--w:3.85"><div class="k">신뢰성·감사</div><div class="b">판정 항목마다 근거 ID가 붙고, ID를 따라가면 SEC 원문에 닿습니다.</div><div class="v">판단 과정과 담당자의 승인·기각이 실행 기록으로 남습니다.</div></div>
+
+  <div class="at tag" style="--x:.62;--y:4.44">여러 운용사에 같은 구조로 · 운용사 × 가정 상태</div>
+  <div class="at" data-ex="managers" style="--x:.62;--y:4.65;--w:7.2;--h:1.82"></div>
+
+  <div class="at tag" style="--x:8.1;--y:4.44">운영 적용과 확장 경로</div>
+  <div class="at" style="--x:8.1;--y:4.65;--w:4.61;display:grid;row-gap:.035in">
+    <div class="trk">운영 적용 · KIC</div>
+    <div class="stepx"><span class="no-circle sm">1</span><div class="d"><b>파일럿</b>담당 팀 분기 점검에 병행, 승인·기각으로 정밀도 측정</div></div>
+    <div class="stepx"><span class="no-circle sm">2</span><div class="d"><b>정례화</b>13F 공개 시점에 전체 일괄 실행, 변화가 큰 곳부터</div></div>
+    <div class="stepx"><span class="no-circle sm">3</span><div class="d"><b>연동</b>수탁 보유내역·사내 문서를 잇고 사내 모델로</div></div>
+    <div class="trk">확장 계획</div>
+    <div class="stepx"><span class="no-circle sm line">1</span><div class="d"><b>ETF·공모펀드</b>투자설명서의 목표·전략을 분기 공개 N-PORT로 점검<span data-if="exhibits.fund_mode_example">(동작 예 <span data-b="exhibits.fund_mode_example.fund"></span>)</span>. 금감원이 투자자에게 당부한 확인을 대신함</div></div>
+    <div class="stepx"><span class="no-circle sm line">2</span><div class="d"><b>다른 기관</b>연기금·공제회 등 위탁운용 기관으로</div></div>
+  </div>
+
+  <p class="at src" style="--x:.62;--y:6.58;--w:8.5">비용은 <span data-b="run.model_label"></span> 정가 환산. 외부 모델로 나가는 것은 선정 논리 문장과 공개 공시 수치뿐. 확장 근거: 국내 상장 ETF 순자산 <span data-b="facts.etf_market.krx_net_assets.value"></span>(<span data-b="facts.etf_market.krx_net_assets.asof"></span>, 한국거래소), 금융감독원 투자자 안내(<span data-b="facts.etf_market.fss_guidance.date"></span>). 출처는 부록.</p>
+  <div class="at closing" style="--x:9.2;--y:6.58;--w:3.51;text-align:right">고른 이유를, 분기마다 다시 묻습니다.</div>
+</section>
+
+<!-- ============================================================ 12 부록 -->
+<section class="slide" id="p12">
+  <div class="at" style="--x:.62;--y:1.3;--w:12.09">
+    <table class="t apx" data-table="appendix">
+    </table>
+  </div>
+</section>
+
+<script src="deck.js"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+{
+ "name": "six_managers",
+ "runs": {
+  "weitz": {
+   "id": "weitz",
+   "run_id": "20261111-083402-31ba9b",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 204.7,
+   "log": "runs/logs/six_managers/weitz.log",
+   "input": {
+    "manager": "Weitz Investment Management",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/weitz_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.1,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  },
+  "akre": {
+   "id": "akre",
+   "run_id": "20261111-083402-cb1f79",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 324.8,
+   "log": "runs/logs/six_managers/akre.log",
+   "input": {
+    "manager": "Akre Capital Management",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/akre_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.2,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  },
+  "polen": {
+   "id": "polen",
+   "run_id": "20261111-083402-80c727",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 342.6,
+   "log": "runs/logs/six_managers/polen.log",
+   "input": {
+    "manager": "Polen Capital Management",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/polen_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.12,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  },
+  "gardner-russo": {
+   "id": "gardner-russo",
+   "run_id": "20261111-083726-9e8266",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 283.4,
+   "log": "runs/logs/six_managers/gardner-russo.log",
+   "input": {
+    "manager": "Gardner Russo & Quinn",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/gardner_russo_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.15,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  },
+  "davis": {
+   "id": "davis",
+   "run_id": "20261111-083926-29f010",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 328.6,
+   "log": "runs/logs/six_managers/davis.log",
+   "input": {
+    "manager": "Davis Selected Advisers",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/davis_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.1,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  },
+  "dodge-cox": {
+   "id": "dodge-cox",
+   "run_id": "20261111-083944-74364b",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 343.9,
+   "log": "runs/logs/six_managers/dodge-cox.log",
+   "input": {
+    "manager": "Dodge & Cox",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/dodge_cox_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.05,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  }
+ }
+}

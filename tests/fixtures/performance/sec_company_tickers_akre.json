@@ -1,0 +1,97 @@
+{
+ "8": {
+  "cik_str": 1067983,
+  "ticker": "BRK-B",
+  "title": "BERKSHIRE HATHAWAY INC"
+ },
+ "13": {
+  "cik_str": 1403161,
+  "ticker": "V",
+  "title": "VISA INC."
+ },
+ "18": {
+  "cik_str": 1141391,
+  "ticker": "MA",
+  "title": "Mastercard Inc"
+ },
+ "85": {
+  "cik_str": 1108524,
+  "ticker": "CRM",
+  "title": "Salesforce, Inc."
+ },
+ "143": {
+  "cik_str": 1559720,
+  "ticker": "ABNB",
+  "title": "Airbnb, Inc."
+ },
+ "154": {
+  "cik_str": 1373715,
+  "ticker": "NOW",
+  "title": "ServiceNow, Inc."
+ },
+ "182": {
+  "cik_str": 1001085,
+  "ticker": "BN",
+  "title": "BROOKFIELD Corp /ON/"
+ },
+ "192": {
+  "cik_str": 1404912,
+  "ticker": "KKR",
+  "title": "KKR & Co. Inc."
+ },
+ "196": {
+  "cik_str": 1053507,
+  "ticker": "AMT",
+  "title": "AMERICAN TOWER CORP /MA/"
+ },
+ "198": {
+  "cik_str": 1059556,
+  "ticker": "MCO",
+  "title": "MOODYS CORP /DE/"
+ },
+ "239": {
+  "cik_str": 898173,
+  "ticker": "ORLY",
+  "title": "O REILLY AUTOMOTIVE INC"
+ },
+ "346": {
+  "cik_str": 882835,
+  "ticker": "ROP",
+  "title": "ROPER TECHNOLOGIES INC"
+ },
+ "485": {
+  "cik_str": 900075,
+  "ticker": "CPRT",
+  "title": "COPART INC"
+ },
+ "761": {
+  "cik_str": 814547,
+  "ticker": "FICO",
+  "title": "FAIR ISAAC CORP"
+ },
+ "849": {
+  "cik_str": 1057352,
+  "ticker": "CSGP",
+  "title": "COSTAR GROUP, INC."
+ },
+ "1446": {
+  "cik_str": 1880319,
+  "ticker": "PRM",
+  "title": "Perimeter Group Inc."
+ },
+ "1493": {
+  "cik_str": 1818201,
+  "ticker": "CCC",
+  "title": "CCC Intelligent Solutions Holdings Inc."
+ },
+ "2109": {
+  "cik_str": 1726978,
+  "ticker": "GSHD",
+  "title": "Goosehead Insurance, Inc."
+ },
+ "3058": {
+  "cik_str": 1840706,
+  "ticker": "SOPH",
+  "title": "SOPHiA GENETICS SA"
+ }
+}

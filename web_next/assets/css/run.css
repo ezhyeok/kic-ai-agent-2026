@@ -55,3 +55,29 @@
   .phase-steps { grid-template-columns: 1fr 1fr; }
   .run-title { font-size: var(--fs-24); }
 }
+
+/* 내려받기: 실행 머리 첫 줄 오른쪽의 메뉴(views/download.js). 떠 있는 메뉴에만 그림자를 쓴다. */
+.run-head-eyebrow .dl { margin-left: auto; }
+.dl { position: relative; flex: none; }
+.dl-trigger .dl-caret { width: 14px; height: 14px; margin-left: -3px; opacity: .55; transition: transform .15s var(--ease); }
+.dl-trigger .dl-caret.is-open { transform: rotate(180deg); }
+.dl-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 328px; max-width: calc(100vw - 32px); padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); animation: dl-in .14s var(--ease); }
+.dl-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); text-align: left; }
+.dl-item:hover, .dl-item:focus-visible { background: var(--n-50); }
+.dl-item:focus-visible { outline-offset: -2px; }
+.dl-item-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-md); background: var(--n-50); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-2); }
+.dl-item:hover .dl-item-icon, .dl-item:focus-visible .dl-item-icon { background: var(--surface); color: var(--text); }
+.dl-item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dl-item-text b { font-size: var(--fs-13); font-weight: 650; line-height: 1.35; }
+.dl-item-text span { font-size: var(--fs-12); line-height: 1.45; color: var(--text-3); }
+.dl-note { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--n-100); font-size: var(--fs-11); line-height: 1.5; color: var(--text-3); }
+@keyframes dl-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* 추가 질의 탭 바닥의 '점검 메모로 받기'(questions.js) */
+.qs-foot { flex-wrap: wrap; }
+.qs-foot > span { flex: 1 1 220px; min-width: 0; }
+.qs-foot-link { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: none;
+  color: var(--brand); font-size: var(--fs-12); font-weight: 600; white-space: nowrap; }
+.qs-foot-link:hover { background: var(--brand-soft); }
+.qs-foot-link:disabled { opacity: .55; cursor: progress; }

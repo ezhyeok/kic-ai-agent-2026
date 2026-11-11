@@ -11,15 +11,18 @@ import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, RE
 import { num, quarter, duration, dateOnly, metricValue, usdCents, isNum } from '../format.js';
 import { DEMO_THESIS } from '../wording.js';
 import { runPath } from '../routes.js';
+import { byReference } from './shell.js';
 
 const DEMO_REPLAY_SPEED = 20;                 // '조사 과정 다시 보기' 링크의 배속
 const IN_REPLAY = api.REPLAY_SPEED > 0;      // 지금 주소가 다시 보기 주소인지
 const models = new Map();   // 실행 번호 → 화면 모델. 소개 화면으로 돌아올 때 다시 받지 않는다.
 
-/** 소개 화면에 쓸 실행: 끝난 SEC 실데이터 실행 가운데 시연용으로 지정된 것, 없으면 목록의 첫 번째 */
+/** 소개 화면에 쓸 실행: 끝난 SEC 실데이터 실행 가운데 시연용으로 지정된 것, 없으면 가장 최근 점검.
+ *  '최근'은 기준일 순서다(과거 시점으로 다시 본 점검은 그 기준 시점으로 센다, shell.byReference). */
 export function pickShowcase(runs) {
   const ok = r => !r.synthetic && r.status === 'completed' && RECOMMENDATION[r.recommendation];
-  return (runs || []).find(r => r.demo && ok(r)) || (runs || []).find(ok) || null;
+  const ordered = (runs || []).slice().sort(byReference);
+  return ordered.find(r => r.demo && ok(r)) || ordered.find(ok) || null;
 }
 
 /** state: 'loading' | 'ready' | 'none' */

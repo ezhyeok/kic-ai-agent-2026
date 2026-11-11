@@ -108,6 +108,9 @@ export function metricValue(metricDef, v, { precise = false } = {}) {
     case 'pct_signed': return pct(v, { digits: precise ? 2 : 1, signed: true });
     case 'count': return `${num(v)}${metricDef.suffix || '개'}`;
     case 'days': return `${num(v)}일`;
+    case 'pp': return pp(v, precise ? 2 : 1);                                                       // 비율 차이: "+1.4%p"
+    case 'quarters': return isNum(v) ? `${num(v, Number.isInteger(v) ? 0 : precise ? 2 : 1)}분기` : DASH;   // "10.2분기"
+    case 'days_late': return !isNum(v) ? DASH : v > 0 ? `기한 대비 ${num(v)}일 지연` : v === 0 ? '기한 당일 제출' : `기한 ${num(-v)}일 전 제출`;
     case 'bool': return v ? '해당 있음' : '해당 없음';
     case 'yes': return v ? '등록됨' : '미등록';
     default: return isNum(v) ? num(v, Number.isInteger(v) ? 0 : 2) : DASH;
@@ -142,6 +145,10 @@ export function criterionText(c, { precise = false } = {}) {
     return want ? '있어야 함' : '없어야 함';
   }
   if (def?.unit === 'count' && lo === 0 && (op === '==' || op === '<=')) return '없어야 함';
+  if (def?.unit === 'days_late' && (op === '<=' || op === '==')) {                // 제출 지연일: 0 이하 = 기한 안에 제출
+    if (lo === 0) return op === '<=' ? '기한 내 제출' : '기한 당일 제출';
+    if (op === '<=' && lo > 0) return `기한 대비 ${num(lo)}일 이내`;
+  }
   if (op === '<=') return `${v(lo)} 이하`;
   if (op === '>=') return `${v(lo)} 이상`;
   if (op === '==') return `정확히 ${v(lo)}`;
@@ -241,4 +248,62 @@ export function issuerName(raw) {
   }
   if (mixed && shown.length === words.length) return shown.slice(0, n).join(' ').replace(/[,\s]+$/, '');
   return readableWords(words.slice(0, n)).replace(/[,\s]+$/, '');
+}
+
+/* ───────── 모델 이름·토큰 수, 실행 번호 ───────── */
+
+/** 토큰 수를 짧게: 1234 → "1,234", 123456 → "12.3만", 12345678 → "1,235만" */
+export function tokenCount(v) {
+  if (!isNum(v)) return DASH;
+  const a = Math.abs(v);
+  if (a >= 1e8) return `${nf1.format(v / 1e8)}억`;
+  if (a >= 1e6) return `${nf0.format(v / 1e4)}만`;
+  if (a >= 1e4) return `${nf1.format(v / 1e4)}만`;
+  return nf0.format(v);
+}
+
+/** 모델 식별자 → 읽는 이름: "claude-opus-5-5" → "Claude Opus 5.5", "gpt-5.1-codex" → "GPT-5.1-Codex". 모르면 '' */
+export function modelName(id) {
+  const s = String(id ?? '').trim();
+  if (!s) return '';
+  const cap = w => (w ? w[0].toUpperCase() + w.slice(1) : w);
+  let m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/i.exec(s);
+  if (m) return `Claude ${cap(m[1].toLowerCase())} ${m[2]}${m[3] ? '.' + m[3] : ''}`;
+  m = /^claude-(\d+)(?:-(\d{1,2}))?-([a-z]+)(?:-\d{8})?$/i.exec(s);
+  if (m) return `Claude ${cap(m[3].toLowerCase())} ${m[1]}${m[2] ? '.' + m[2] : ''}`;
+  m = /^gpt-?(.+)$/i.exec(s);
+  if (m) return `GPT-${m[1].split('-').map(p => (/^[a-z]+$/.test(p) ? cap(p) : p)).join('-')}`;
+  if (/^o\d/i.test(s)) return s.toLowerCase();
+  return s.split(/[-_\s]+/).filter(Boolean).map(p => (/^[a-z]+$/.test(p) ? cap(p) : p)).join(' ');
+}
+
+/** 실행 번호(20261111-081952-60866b) → 실행 시각 "2026-11-11 08:19". 모양이 다르면 '' */
+export function runIdTime(id) {
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(String(id ?? ''));
+  return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}` : '';
+}
+
+/* ───────── 보고 기준일(13F 달력 분기말, N-PORT 회계 분기말) ─────────
+   13F 는 늘 달력 분기말(3·6·9·12월말)이라 quarter() 로 충분하다. 등록 펀드(N-PORT)는 회계 분기말이 1·4·7·10월말일 수 있어,
+   달력 분기말이 아니면 "2026년 7월말"처럼 달로 적는다(“3분기”라고 쓰면 다른 기간으로 읽힌다). */
+const isCalendarQuarterEnd = p => { const m = /^\d{4}-(\d{2})/.exec(p || ''); return Boolean(m) && Number(m[1]) % 3 === 0; };
+/** "2026-06-30" → "2026년 2분기", "2026-07-31" → "2026년 7월말" */
+export function periodLabel(p) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(p || '');
+  if (!m) return p || DASH;
+  return isCalendarQuarterEnd(p) ? quarter(p) : `${m[1]}년 ${Number(m[2])}월말`;
+}
+/** 좁은 칸: "26.2Q", 달력 분기말이 아니면 "26.7월" */
+export function periodShort(p) {
+  const m = /^(\d{4})-(\d{2})/.exec(p || '');
+  if (!m) return p || DASH;
+  return isCalendarQuarterEnd(p) ? quarterShort(p) : `${m[1].slice(2)}.${Number(m[2])}월`;
+}
+/** 분기말 시점: "2025년 2분기말", 달력 분기말이 아니면 "2025년 7월말" */
+export const periodEnd = p => (!/^\d{4}-\d{2}/.test(p || '') ? DASH : isCalendarQuarterEnd(p) ? `${quarter(p)}말` : periodLabel(p));
+/** 두 기준일: "2026년 1분기 → 2분기", "2026년 4월말 → 7월말" (해가 다르면 둘 다 연도) */
+export function periodRange(a, b, sep = ' → ') {
+  if (!a || !b) return '';
+  const pa = periodLabel(a), pb = periodLabel(b);
+  return String(a).slice(0, 4) === String(b).slice(0, 4) ? `${pa}${sep}${pb.replace(/^\d{4}년\s*/, '')}` : `${pa}${sep}${pb}`;
 }

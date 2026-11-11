@@ -1,0 +1,454 @@
+{
+ "positions": [
+  {
+   "issuer": "FICTIONAL HOLDINGS 01 INC",
+   "title_class": "COM",
+   "cusip": "FX0001109",
+   "value_usd": 202636626,
+   "shares": 2081584.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 02 INC",
+   "title_class": "COM",
+   "cusip": "FX0002107",
+   "value_usd": 128964436,
+   "shares": 2094618.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 03 INC",
+   "title_class": "COM",
+   "cusip": "FX0003105",
+   "value_usd": 130200800,
+   "shares": 564901.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 04 INC",
+   "title_class": "COM",
+   "cusip": "FX0004103",
+   "value_usd": 88741326,
+   "shares": 377063.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 05 INC",
+   "title_class": "COM",
+   "cusip": "FX0005100",
+   "value_usd": 79358012,
+   "shares": 375558.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 06 INC",
+   "title_class": "COM",
+   "cusip": "FX0006108",
+   "value_usd": 87809713,
+   "shares": 674815.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 07 INC",
+   "title_class": "COM",
+   "cusip": "FX0007106",
+   "value_usd": 78913277,
+   "shares": 1193101.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 08 INC",
+   "title_class": "COM",
+   "cusip": "FX0008104",
+   "value_usd": 83651313,
+   "shares": 752585.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 09 INC",
+   "title_class": "COM",
+   "cusip": "FX0009102",
+   "value_usd": 76506206,
+   "shares": 999654.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 10 INC",
+   "title_class": "COM",
+   "cusip": "FX0010100",
+   "value_usd": 82922928,
+   "shares": 751282.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 11 INC",
+   "title_class": "COM",
+   "cusip": "FX0011108",
+   "value_usd": 29622182,
+   "shares": 166763.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 12 INC",
+   "title_class": "COM",
+   "cusip": "FX0012106",
+   "value_usd": 28640008,
+   "shares": 170104.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 13 INC",
+   "title_class": "COM",
+   "cusip": "FX0013104",
+   "value_usd": 25673907,
+   "shares": 101000.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 14 INC",
+   "title_class": "COM",
+   "cusip": "FX0014102",
+   "value_usd": 27729557,
+   "shares": 242958.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 15 INC",
+   "title_class": "COM",
+   "cusip": "FX0015109",
+   "value_usd": 28260772,
+   "shares": 154711.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 16 INC",
+   "title_class": "COM",
+   "cusip": "FX0016107",
+   "value_usd": 24887049,
+   "shares": 128354.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 17 INC",
+   "title_class": "COM",
+   "cusip": "FX0017105",
+   "value_usd": 26226380,
+   "shares": 116360.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 18 INC",
+   "title_class": "COM",
+   "cusip": "FX0018103",
+   "value_usd": 31906170,
+   "shares": 349547.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 19 INC",
+   "title_class": "COM",
+   "cusip": "FX0019101",
+   "value_usd": 29074168,
+   "shares": 161689.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 20 INC",
+   "title_class": "COM",
+   "cusip": "FX0020109",
+   "value_usd": 33540775,
+   "shares": 226234.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 21 INC",
+   "title_class": "COM",
+   "cusip": "FX0021107",
+   "value_usd": 24702266,
+   "shares": 337377.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 22 INC",
+   "title_class": "COM",
+   "cusip": "FX0022105",
+   "value_usd": 27490857,
+   "shares": 100692.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 23 INC",
+   "title_class": "COM",
+   "cusip": "FX0023103",
+   "value_usd": 25266594,
+   "shares": 370303.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 24 INC",
+   "title_class": "COM",
+   "cusip": "FX0024101",
+   "value_usd": 28573993,
+   "shares": 126520.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 25 INC",
+   "title_class": "COM",
+   "cusip": "FX0025108",
+   "value_usd": 29726893,
+   "shares": 747205.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 26 INC",
+   "title_class": "COM",
+   "cusip": "FX0026106",
+   "value_usd": 31671939,
+   "shares": 96320.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 27 INC",
+   "title_class": "COM",
+   "cusip": "FX0027104",
+   "value_usd": 25402335,
+   "shares": 102271.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 28 INC",
+   "title_class": "COM",
+   "cusip": "FX0028102",
+   "value_usd": 25934765,
+   "shares": 839862.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 29 INC",
+   "title_class": "COM",
+   "cusip": "FX0029100",
+   "value_usd": 31978107,
+   "shares": 400947.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 30 INC",
+   "title_class": "COM",
+   "cusip": "FX0030108",
+   "value_usd": 25032099,
+   "shares": 124818.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 31 INC",
+   "title_class": "COM",
+   "cusip": "FX0031106",
+   "value_usd": 33252622,
+   "shares": 101560.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 32 INC",
+   "title_class": "COM",
+   "cusip": "FX0032104",
+   "value_usd": 28223097,
+   "shares": 142069.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 33 INC",
+   "title_class": "COM",
+   "cusip": "FX0033102",
+   "value_usd": 26606645,
+   "shares": 187737.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 34 INC",
+   "title_class": "COM",
+   "cusip": "FX0034100",
+   "value_usd": 27731113,
+   "shares": 105786.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 35 INC",
+   "title_class": "COM",
+   "cusip": "FX0035107",
+   "value_usd": 30652263,
+   "shares": 643389.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 36 INC",
+   "title_class": "COM",
+   "cusip": "FX0036105",
+   "value_usd": 26099754,
+   "shares": 166569.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 37 INC",
+   "title_class": "COM",
+   "cusip": "FX0037103",
+   "value_usd": 29078264,
+   "shares": 190526.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 38 INC",
+   "title_class": "COM",
+   "cusip": "FX0038101",
+   "value_usd": 29519555,
+   "shares": 661917.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 39 INC",
+   "title_class": "COM",
+   "cusip": "FX0039109",
+   "value_usd": 27227448,
+   "shares": 121200.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 40 INC",
+   "title_class": "COM",
+   "cusip": "FX0040107",
+   "value_usd": 27271210,
+   "shares": 117672.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 41 INC",
+   "title_class": "COM",
+   "cusip": "FX0041105",
+   "value_usd": 28015572,
+   "shares": 1012089.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 42 INC",
+   "title_class": "COM",
+   "cusip": "FX0042103",
+   "value_usd": 29730758,
+   "shares": 299803.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 43 INC",
+   "title_class": "COM",
+   "cusip": "FX0043101",
+   "value_usd": 28210495,
+   "shares": 474164.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 44 INC",
+   "title_class": "COM",
+   "cusip": "FX0044109",
+   "value_usd": 26250696,
+   "shares": 354748.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL HOLDINGS 45 INC",
+   "title_class": "COM",
+   "cusip": "FX0045106",
+   "value_usd": 27079200,
+   "shares": 117221.0,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  }
+ ]
+}

@@ -12,19 +12,25 @@ import os
 import uuid
 from datetime import date, datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from .run import Recorder, execute
+from . import search as manager_search
+from .fund_source import FundSource
+from .run import Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed
+from .sec_client import SecAccessError
 from .sources import FixtureSource, SecSource
-from .tools import Investigation
+from .tools import Investigation, ToolInputError
 
 RUNS = Path(os.environ.get("DILIGENT_RUNS_DIR", "runs"))
 DEMO_RUNS = Path("demo_runs")  # 저장소에 포함하는 시연용 실행 결과(스냅샷)
-WEB = Path(__file__).resolve().parent.parent / "web"
+WEB = Path(os.environ.get("DILIGENT_WEB_DIR") or Path(__file__).resolve().parent.parent / "web").resolve()
 FIXTURE_DIR = os.environ.get("DILIGENT_FIXTURE_DIR", "tests/fixtures/dev_manager")
+FUND_FIXTURE_DIR = os.environ.get("DILIGENT_FUND_FIXTURE_DIR", "tests/fixtures/dev_fund")  # 펀드 모드의 가상 펀드 데이터
 
 app = FastAPI(title="DiliGent")
 ACTIVE: dict[str, Recorder] = {}
@@ -54,12 +60,15 @@ class OriginGate:
                 else:
                     await JSONResponse({"detail": "forbidden"}, status_code=403)(scope, receive, send)
                 return
-        if scope["type"] == "http" and scope.get("path", "").startswith("/api/"):
-            # API 응답은 앞단 프록시·CDN이 저장하지 못하게 한다(실행 목록·기록은 계속 바뀐다)
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        if path.startswith("/api/") or path.startswith("/assets/") or path == "/":
+            # API 응답은 앞단 프록시·CDN이 저장하지 못하게 하고, 화면 파일은 매번 최신인지 확인하게 한다
+            policy = b"no-store" if path.startswith("/api/") else b"no-cache"
+
             async def send_no_store(message):
                 if message["type"] == "http.response.start":
                     headers = [h for h in message.get("headers", []) if h[0].lower() != b"cache-control"]
-                    message = {**message, "headers": headers + [(b"cache-control", b"no-store")]}
+                    message = {**message, "headers": headers + [(b"cache-control", policy)]}
                 await send(message)
 
             await self.inner(scope, receive, send_no_store)
@@ -72,11 +81,18 @@ PUBLIC_STARTS: dict[str, int] = {}  # 날짜 → 공개용 포트로 시작된 �
 
 
 class RunRequest(BaseModel):
-    manager: str
-    thesis: str
+    manager: str = ""  # 운용사 모드에서 필수
+    thesis: str = ""  # 운용사 모드에서 필수. 펀드 모드에서 비우면 펀드 투자설명서의 투자목적·주요 투자전략 문구를 쓴다
+    mode: Literal["manager", "fund"] = "manager"  # manager: 위탁운용사(13F·Form ADV), fund: 등록 펀드·ETF 한 개(N-PORT·N-CEN)
+    fund: str | None = None  # 펀드 모드의 대상: 티커, 시리즈 ID(S…), 클래스 ID(C…)
     as_of: date | None = None
     mandate: dict = Field(default_factory=dict)
     source: str = "sec"  # sec | fixture
+    # 담당자가 확정한 가정(가정 목록, 또는 저장된 실행 결과). 주면 선정 논리 분해를 건너뛰고 이 가정으로 점검한다.
+    assumptions: list | dict | None = None
+    # 운용사 자동완성에서 후보를 골랐으면 그 법인 번호(같은 이름의 법인이 여럿일 때 식별을 고정한다)
+    manager_cik: int | None = Field(default=None, ge=1)
+    manager_crd: int | None = Field(default=None, ge=1)
 
 
 class Review(BaseModel):
@@ -96,23 +112,66 @@ def index():
     return FileResponse(WEB / "index.html")
 
 
+ASSUMPTION_STATUSES = ("HOLDS", "WEAKENED", "BROKEN", "UNVERIFIABLE")
+
+
+def _list_item(doc: dict, demo: bool) -> dict:
+    """실행 목록 한 줄. 예전에 저장된 실행에는 headline 등이 없을 수 있다(없으면 None)."""
+    r = doc["result"]
+    brief = r.get("brief") or {}
+    overall = brief.get("overall") or {}
+    statuses = [s.get("status") for s in brief.get("assumption_status") or []]
+    events = doc.get("events") or []
+    return {"run_id": r["run_id"], "created_at": r["created_at"], "status": r["status"],
+            "manager": r["input"]["manager"], "as_of": r["input"]["as_of"],
+            "mode": r["input"].get("mode") or "manager",  # 펀드 모드면 manager 자리에 펀드 이름(티커)이 있다
+            "synthetic": r["source"]["synthetic"], "demo": demo,
+            "recommendation": overall.get("recommendation"),
+            "headline": overall.get("headline"),
+            # 가정의 최종 상태별 개수(브리프가 없으면 None)
+            "counts": {k: statuses.count(k) for k in ASSUMPTION_STATUSES} if brief else None,
+            # 걸린 시간(초): 마지막 실행 기록의 시각
+            "duration_s": events[-1].get("t") if events else None}
+
+
 @app.get("/api/runs")
 def list_runs():
-    out = []
-    for d in (RUNS, DEMO_RUNS):
+    found: dict[bool, list[dict]] = {True: [], False: []}
+    demo_ids: set[str] = set()
+    # 시연용 실행을 먼저 읽는다. 같은 실행 번호가 runs/ 에도 있으면 시연용으로 한 번만 보여준다.
+    for d, demo in ((DEMO_RUNS, True), (RUNS, False)):
         for p in sorted(d.glob("*.json"), reverse=True) if d.exists() else []:
             try:
-                r = json.loads(p.read_text(encoding="utf-8"))["result"]
+                item = _list_item(json.loads(p.read_text(encoding="utf-8")), demo)
             except Exception:
                 continue
-            out.append({"run_id": r["run_id"], "created_at": r["created_at"], "status": r["status"],
-                        "manager": r["input"]["manager"], "as_of": r["input"]["as_of"],
-                        "synthetic": r["source"]["synthetic"], "demo": d == DEMO_RUNS,
-                        "recommendation": (r.get("brief") or {}).get("overall", {}).get("recommendation")})
+            if demo:
+                demo_ids.add(item["run_id"])
+            elif item["run_id"] in demo_ids:
+                continue
+            found[demo].append(item)
+    out = found[False] + found[True]
     for rid, rec in ACTIVE.items():
         out.insert(0, {"run_id": rid, "status": "running", "manager": rec.meta["manager"], "created_at": rec.meta["created_at"],
-                       "as_of": rec.meta["as_of"], "synthetic": rec.meta["synthetic"], "demo": False, "recommendation": None})
+                       "as_of": rec.meta["as_of"], "mode": rec.meta.get("mode", "manager"),
+                       "synthetic": rec.meta["synthetic"], "demo": False, "recommendation": None,
+                       "headline": None, "counts": None, "duration_s": rec.events[-1]["t"] if rec.events else None})
     return out
+
+
+# 근거 종류(type)가 없던 때 저장된 실행: 출처 구분과 제목으로 종류를 채워 화면이 한 가지 모양만 다루게 한다.
+_LEGACY_TITLE_TYPES = (("분해한 가정", "assumptions"), ("분기 목록", "quarter_list"), ("가정 수치 점검", "checks"),
+                       ("분기 추이", "trend"), ("종목 상세", "position"), ("분기 비교", "compare"))
+
+
+def _fill_legacy_fields(doc: dict) -> dict:
+    for e in (doc.get("result") or {}).get("evidence") or []:
+        if e.get("type"):
+            continue
+        by_kind = {"search": "manager_search", "adviser": "adviser", "filing": "filing"}.get(e.get("kind"))
+        e["type"] = by_kind or next((t for needle, t in _LEGACY_TITLE_TYPES if needle in (e.get("title") or "")), None)
+        e.setdefault("display", None)
+    return doc
 
 
 @app.get("/api/runs/{run_id}")
@@ -120,7 +179,7 @@ def get_run(run_id: str):
     if run_id in ACTIVE:
         rec = ACTIVE[run_id]
         return {"result": {"run_id": run_id, "status": "running", "input": rec.meta}, "events": rec.events}
-    return json.loads(_path(run_id).read_text(encoding="utf-8"))
+    return _fill_legacy_fields(json.loads(_path(run_id).read_text(encoding="utf-8")))
 
 
 @app.post("/api/runs")
@@ -131,6 +190,26 @@ async def start_run(req: RunRequest, request: Request):
     limit = int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1"))
     if len(ACTIVE) >= limit:
         raise HTTPException(429, "다른 실행이 진행 중입니다. 끝난 뒤 다시 시작해 주세요.")
+    if req.mode == "fund":  # 펀드를 찾고 약속 문구를 읽는 데 SEC 요청이 들어가므로 이벤트 루프 밖에서 한다
+        try:
+            inv = await asyncio.to_thread(build_fund_investigation, req.fund or "", req.thesis.strip() or None,
+                                          source=req.source, fixture_dir=FUND_FIXTURE_DIR, as_of=req.as_of,
+                                          mandate=req.mandate, runs_dirs=(RUNS, DEMO_RUNS))
+        except ToolInputError as e:
+            raise HTTPException(400, str(e)) from None
+        source = inv.source
+    else:
+        if not req.manager.strip() or not req.thesis.strip():
+            raise HTTPException(422, "운용사 모드에는 운용사명(manager)과 선정 논리(thesis)가 필요합니다.")
+        source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
+        inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate,
+                            runs_dirs=(RUNS, DEMO_RUNS),
+                            manager_hint={k: v for k, v in (("cik", req.manager_cik), ("crd", req.manager_crd)) if v})
+    if req.assumptions is not None:  # 확정 가정은 모델을 부르기 전에 submit_assumptions 와 같은 검증을 거친다
+        try:
+            load_confirmed(inv, parse_confirmed(req.assumptions))
+        except ToolInputError as e:
+            raise HTTPException(400, str(e)) from None
     # 공개 주소로 들어온 실행은 하루 횟수도 제한한다(누구나 누를 수 있는 버튼이 로그인 사용량을 다 쓰지 않게).
     public_port = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
     server = request.scope.get("server")
@@ -142,12 +221,11 @@ async def start_run(req: RunRequest, request: Request):
         PUBLIC_STARTS.clear()
         PUBLIC_STARTS[today] = count
 
-    source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
-    inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate)
-    run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+    run_id =datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     rec = Recorder(verbose=False)
-    rec.meta = {"manager": req.manager, "thesis": req.thesis, "as_of": str(req.as_of) if req.as_of else None,
-                "mandate": req.mandate, "synthetic": source.synthetic,
+    rec.meta = {"manager": inv.manager_query, "thesis": inv.thesis, "as_of": str(req.as_of) if req.as_of else None,
+                "mandate": req.mandate, "synthetic": source.synthetic, "mode": req.mode, "fund": fund_input(inv),
+                "thesis_source": getattr(inv, "thesis_source", None),
                 "created_at": datetime.now().astimezone().replace(microsecond=0).isoformat()}
     ACTIVE[run_id] = rec
 
@@ -192,3 +270,187 @@ def save_review(run_id: str, review: Review):
         {k: {**v, "at": datetime.now().astimezone().replace(microsecond=0).isoformat()} for k, v in review.decisions.items()})
     p.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"saved": len(review.decisions)}
+
+
+# 새 점검 화면: 운용사 찾기(자동완성), 최근 점검한 운용사, 선정 논리 작성 도우미의 '현재 특징'(diligent/search.py)
+@app.get("/api/managers/search")
+def managers_search(q: str = "", limit: str = "8"):
+    try:
+        return manager_search.search(q, limit)
+    except manager_search.SearchError as e:
+        raise HTTPException(e.status, e.message) from None
+
+
+@app.get("/api/managers/suggestions")
+def managers_suggestions():
+    return manager_search.suggestions(list_runs(), _path)
+
+
+@app.get("/api/managers/profile")
+def managers_profile(cik: str = "", crd: str = ""):
+    try:
+        out = manager_search.profile(cik, crd)
+    except manager_search.SearchError as e:
+        raise HTTPException(e.status, e.message) from None
+    return JSONResponse(out, status_code=202 if out["status"] == "pending" else 200)
+
+
+# 새 점검 화면의 펀드 모드: 펀드 찾기(티커·시리즈 ID·클래스 ID는 정확히, 이름은 낱말로). SEC 투자회사 시리즈·클래스 목록에서 찾은
+# 후보다(diligent/nport.py). 고른 후보의 series_id(또는 티커)를 POST /api/runs 의 fund 에 넣고 mode 를 "fund" 로 보낸다.
+_FUND_FINDERS: dict[str, FundSource] = {}
+
+
+@app.get("/api/funds/search")
+async def funds_search(q: str = "", limit: int = 8, source: str = "sec"):
+    q = q.strip()
+    if len(q) < 2:
+        return {"query": q, "candidates": []}
+    kind = "fixture" if source == "fixture" else "sec"
+
+    def find():
+        if kind not in _FUND_FINDERS:
+            _FUND_FINDERS[kind] = FundSource.fixture(FUND_FIXTURE_DIR) if kind == "fixture" else FundSource()
+        return _FUND_FINDERS[kind].search_fund_series(q)[:max(1, min(int(limit), 20))]
+
+    try:
+        hits = await asyncio.to_thread(find)
+    except SecAccessError as e:
+        raise HTTPException(503, f"SEC 펀드 목록을 받지 못했습니다(일시적 접근 실패일 수 있음): {e}") from None
+    return {"query": q, "synthetic": kind == "fixture", "source": "SEC 투자회사 시리즈·클래스 목록(이름·티커로 찾은 후보)",
+            "candidates": [{"series_id": s.series_id, "name": s.name, "registrant_name": s.registrant_name,
+                            "registrant_cik": s.registrant_cik, "tickers": [c.ticker for c in s.classes if c.ticker],
+                            "classes": [{"class_id": c.class_id, "name": c.name, "ticker": c.ticker} for c in s.classes]}
+                           for s in hits]}
+
+
+# 화면의 스크립트·스타일·글꼴(없으면 건너뜀). 모든 API 경로 뒤에 둔다.
+app.mount("/assets", StaticFiles(directory=WEB / "assets", check_dir=False), name="assets")
+
+
+# ---------------------------------------------------------------- 운용사 현황과 일괄 다시 점검
+# 운용사별 최근 점검·변화·13F 신선도는 diligent/portfolio.py, 대기열은 diligent/batch.py. (/assets 와 경로가 겹치지 않는다)
+from . import batch as _batch  # noqa: E402
+from . import portfolio as _portfolio  # noqa: E402
+
+_BATCH_QUEUES: dict[str, _batch.BatchQueue] = {}
+
+
+def _batch_queue() -> _batch.BatchQueue:
+    """실행 기록 폴더마다 대기열 하나(파일은 그 폴더의 _batch/queue.json). 다른 실행이 진행 중이면 시작하지 않는다."""
+    key = str(RUNS.resolve())
+    if key not in _BATCH_QUEUES:
+        _BATCH_QUEUES[key] = _batch.BatchQueue(
+            RUNS / "_batch" / "queue.json",
+            _batch.make_runner(active=ACTIVE, runs_dir=lambda: RUNS, demo_dir=lambda: DEMO_RUNS, fixture_dir=FIXTURE_DIR),
+            is_busy=lambda: len(ACTIVE) > 0 or len(ACTIVE) >= int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1")),
+            poll_s=float(os.environ.get("DILIGENT_BATCH_POLL_S", "2")))
+    return _BATCH_QUEUES[key]
+
+
+def _from_public_port(request: Request) -> bool:
+    port = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
+    srv = request.scope.get("server")
+    return bool(port and srv and srv[1] == port)
+
+
+def _batch_policy(request: Request) -> dict:
+    """이 요청으로 일괄 점검을 시작·취소할 수 있는지. 공개용 포트에서는 DILIGENT_ALLOW_PUBLIC_BATCH=1 일 때만."""
+    allowed = not _from_public_port(request) or os.environ.get("DILIGENT_ALLOW_PUBLIC_BATCH") == "1"
+    return {"allowed": allowed, "reason": None if allowed else _batch.PUBLIC_REFUSAL,
+            "assumptions": _batch.confirmed_supported()}
+
+
+def _batch_state(request: Request) -> dict:
+    jobs = _batch_queue().jobs()
+    waiting = None  # 대기 중인 점검이 다른 실행 때문에 시작을 기다리는 중이면 그 실행
+    if ACTIVE and any(j["status"] == "queued" for j in jobs) and not any(j["status"] == "running" for j in jobs):
+        rid, rec = next(iter(dict(ACTIVE).items()))
+        waiting = {"run_id": rid, "manager": getattr(rec, "meta", {}).get("manager")}
+    return {"jobs": [_batch.public_job(j) for j in jobs], "waiting_for": waiting, "batch": _batch_policy(request)}
+
+
+@app.get("/api/portfolio")
+def portfolio(request: Request):
+    """운용사별 한 줄(최근 점검, 지난 점검 대비 변화, 저장해 둔 13F 신선도). EDGAR 를 부르지 않는다."""
+    data = _portfolio.build_portfolio((RUNS, DEMO_RUNS), active=dict(ACTIVE))
+    data["batch"] = _batch_policy(request)
+    return data
+
+
+@app.get("/api/portfolio/freshness")
+async def portfolio_freshness(cik: int, synthetic: bool = False):
+    """한 운용사의 13F 신선도(EDGAR 최신 공시 목록, 한 시간 저장). 이 서버에서 점검한 운용사만 묻는다."""
+    row = await asyncio.to_thread(_portfolio.find_row, (RUNS, DEMO_RUNS), cik=cik, synthetic=synthetic)
+    if row is None:
+        raise HTTPException(404, "이 서버에서 점검한 운용사가 아닙니다.")
+    return await _portfolio.freshness(cik, synthetic, row["latest"]["period_new"], fixture_dir=FIXTURE_DIR)
+
+
+class BatchRequest(BaseModel):
+    managers: list[str] = Field(default_factory=list, max_length=200)  # 운용사 현황의 key
+
+
+@app.get("/api/portfolio/reviews")
+async def portfolio_reviews(request: Request):
+    await _resume_batch_queue()  # 대기 중인 점검이 남아 있는데 돌리는 작업이 없으면 이어서 돌린다
+    return _batch_state(request)
+
+
+@app.post("/api/portfolio/reviews")
+async def portfolio_reviews_start(req: BatchRequest, request: Request):
+    """고른 운용사마다 최근 점검의 입력(선정 논리·가이드라인·가정)으로 다시 점검을 대기열에 넣는다."""
+    policy = _batch_policy(request)
+    if not policy["allowed"]:
+        raise HTTPException(403, policy["reason"])
+    keys = list(dict.fromkeys(k for k in req.managers if k))
+    if not keys:
+        raise HTTPException(400, "다시 점검할 운용사를 하나 이상 고르십시오.")
+    rows = {r["key"]: r for r in await asyncio.to_thread(_portfolio.build_rows, (RUNS, DEMO_RUNS))}
+    seeds = [_batch.job_seed(rows[k]) for k in keys if k in rows]
+    missing = [{"key": k, "manager": None, "reason": "이 서버에서 점검한 운용사를 찾지 못했습니다."} for k in keys if k not in rows]
+    created, duplicates = _batch_queue().enqueue(seeds)
+    return {"created": [_batch.public_job(j) for j in created], "skipped": missing + duplicates, **_batch_state(request)}
+
+
+@app.delete("/api/portfolio/reviews")
+async def portfolio_reviews_cancel(request: Request, id: str | None = None):  # noqa: A002
+    """대기 중인 점검 취소(id 가 없으면 대기 중인 것 전부). 진행 중인 점검은 취소하지 않는다."""
+    policy = _batch_policy(request)
+    if not policy["allowed"]:
+        raise HTTPException(403, policy["reason"])
+    return {"cancelled": _batch_queue().cancel(id), **_batch_state(request)}
+
+
+async def _resume_batch_queue():
+    """서버가 다시 켜지면: 진행 중이던 점검은 '중단됨'(대기열을 만들 때), 대기 중인 점검은 이어서 돌린다."""
+    q = _batch_queue()
+    if any(j.get("status") == "queued" for j in q.jobs()):
+        q.ensure_worker()
+
+
+app.router.on_startup.append(_resume_batch_queue)
+
+
+# ---------------------------------------------------------------- 내려받기: 점검 메모(Word)와 표(Excel)
+def _export(run_id: str, kind: str):
+    """저장된 실행을 문서로 내보낸다(diligent/report.py). 진행 중이면 409, 없는 실행은 404.
+    파일 이름은 한국어(RFC 5987 filename*)와 ASCII 대체 이름을 함께 준다. 캐시 금지는 OriginGate 가 붙인다."""
+    from fastapi.responses import Response
+
+    from . import report
+
+    if run_id in ACTIVE:
+        raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 내려받을 수 있습니다.")
+    doc = json.loads(_path(run_id).read_text(encoding="utf-8"))
+    body, name, fallback, media = report.export(doc, kind)
+    return Response(body, media_type=media, headers={"Content-Disposition": report.content_disposition(name, fallback)})
+
+
+@app.get("/api/runs/{run_id}/export.docx")
+def export_docx(run_id: str):
+    return _export(run_id, "docx")
+
+
+@app.get("/api/runs/{run_id}/export.xlsx")
+def export_xlsx(run_id: str):
+    return _export(run_id, "xlsx")

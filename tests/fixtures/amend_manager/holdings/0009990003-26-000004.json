@@ -1,0 +1,38 @@
+{
+ "cover": {
+  "report_type": "13F HOLDINGS REPORT",
+  "is_amendment": true,
+  "amendment_no": 2,
+  "amendment_type": "NEW HOLDINGS",
+  "confidential_omitted": false,
+  "other_managers_count": 0,
+  "table_entry_total": 2,
+  "table_value_total": 700000,
+  "schema_version": "X0202",
+  "submission_type": "13F-HR/A",
+  "period": "2026-03-31",
+  "conf_denied_expired": true
+ },
+ "positions": [
+  {
+   "issuer": "FICTIONAL EPSILON INC",
+   "title_class": "COM",
+   "cusip": "FXE000106",
+   "value_usd": 400000,
+   "shares": 4000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL ALPHA INC",
+   "title_class": "COM",
+   "cusip": "FXA000100",
+   "value_usd": 300000,
+   "shares": 3000,
+   "share_type": "SH",
+   "put_call": "Call",
+   "discretion": "SOLE"
+  }
+ ]
+}

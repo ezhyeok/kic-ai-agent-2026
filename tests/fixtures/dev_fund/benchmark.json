@@ -1,0 +1,227 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 벤치마크 수익률(지수 ETF 의 N-PORT 공시를 흉내 낸 값).",
+ "basis": "가상 지수 ETF 의 N-PORT 공시 수익률(보수 차감 후 총수익)",
+ "series": {
+  "series_id": "S999000001",
+  "name": "가상 지수 ETF(개발용)",
+  "registrant_name": "가상 ETF 신탁"
+ },
+ "classes": [
+  {
+   "class_id": "C999000001",
+   "class_name": "가상 지수 ETF",
+   "ticker": "FXIDX"
+  }
+ ],
+ "monthly": [
+  {
+   "month": "2024-07",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.012,
+   "accession": "0009990009-24-000009",
+   "accepted_date": "2024-11-26",
+   "source_url": "fixture://dev_fund/benchmark/2024-09"
+  },
+  {
+   "month": "2024-08",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.023,
+   "accession": "0009990009-24-000009",
+   "accepted_date": "2024-11-26",
+   "source_url": "fixture://dev_fund/benchmark/2024-09"
+  },
+  {
+   "month": "2024-09",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.021,
+   "accession": "0009990009-24-000009",
+   "accepted_date": "2024-11-26",
+   "source_url": "fixture://dev_fund/benchmark/2024-09"
+  },
+  {
+   "month": "2024-10",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": -0.009,
+   "accession": "0009990009-25-000012",
+   "accepted_date": "2025-02-26",
+   "source_url": "fixture://dev_fund/benchmark/2024-12"
+  },
+  {
+   "month": "2024-11",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.058,
+   "accession": "0009990009-25-000012",
+   "accepted_date": "2025-02-26",
+   "source_url": "fixture://dev_fund/benchmark/2024-12"
+  },
+  {
+   "month": "2024-12",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": -0.024,
+   "accession": "0009990009-25-000012",
+   "accepted_date": "2025-02-26",
+   "source_url": "fixture://dev_fund/benchmark/2024-12"
+  },
+  {
+   "month": "2025-01",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.027,
+   "accession": "0009990009-25-000003",
+   "accepted_date": "2025-05-28",
+   "source_url": "fixture://dev_fund/benchmark/2025-03"
+  },
+  {
+   "month": "2025-02",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": -0.013,
+   "accession": "0009990009-25-000003",
+   "accepted_date": "2025-05-28",
+   "source_url": "fixture://dev_fund/benchmark/2025-03"
+  },
+  {
+   "month": "2025-03",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": -0.057,
+   "accession": "0009990009-25-000003",
+   "accepted_date": "2025-05-28",
+   "source_url": "fixture://dev_fund/benchmark/2025-03"
+  },
+  {
+   "month": "2025-04",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": -0.007,
+   "accession": "0009990009-25-000006",
+   "accepted_date": "2025-08-27",
+   "source_url": "fixture://dev_fund/benchmark/2025-06"
+  },
+  {
+   "month": "2025-05",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.062,
+   "accession": "0009990009-25-000006",
+   "accepted_date": "2025-08-27",
+   "source_url": "fixture://dev_fund/benchmark/2025-06"
+  },
+  {
+   "month": "2025-06",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.051,
+   "accession": "0009990009-25-000006",
+   "accepted_date": "2025-08-27",
+   "source_url": "fixture://dev_fund/benchmark/2025-06"
+  },
+  {
+   "month": "2025-07",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.022,
+   "accession": "0009990009-25-000009",
+   "accepted_date": "2025-11-25",
+   "source_url": "fixture://dev_fund/benchmark/2025-09"
+  },
+  {
+   "month": "2025-08",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.02,
+   "accession": "0009990009-25-000009",
+   "accepted_date": "2025-11-25",
+   "source_url": "fixture://dev_fund/benchmark/2025-09"
+  },
+  {
+   "month": "2025-09",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.036,
+   "accession": "0009990009-25-000009",
+   "accepted_date": "2025-11-25",
+   "source_url": "fixture://dev_fund/benchmark/2025-09"
+  },
+  {
+   "month": "2025-10",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.023,
+   "accession": "0009990009-26-000012",
+   "accepted_date": "2026-02-25",
+   "source_url": "fixture://dev_fund/benchmark/2025-12"
+  },
+  {
+   "month": "2025-11",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.002,
+   "accession": "0009990009-26-000012",
+   "accepted_date": "2026-02-25",
+   "source_url": "fixture://dev_fund/benchmark/2025-12"
+  },
+  {
+   "month": "2025-12",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.008,
+   "accession": "0009990009-26-000012",
+   "accepted_date": "2026-02-25",
+   "source_url": "fixture://dev_fund/benchmark/2025-12"
+  },
+  {
+   "month": "2026-01",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.014,
+   "accession": "0009990009-26-000003",
+   "accepted_date": "2026-05-27",
+   "source_url": "fixture://dev_fund/benchmark/2026-03"
+  },
+  {
+   "month": "2026-02",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.011,
+   "accession": "0009990009-26-000003",
+   "accepted_date": "2026-05-27",
+   "source_url": "fixture://dev_fund/benchmark/2026-03"
+  },
+  {
+   "month": "2026-03",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": -0.016,
+   "accession": "0009990009-26-000003",
+   "accepted_date": "2026-05-27",
+   "source_url": "fixture://dev_fund/benchmark/2026-03"
+  },
+  {
+   "month": "2026-04",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.031,
+   "accession": "0009990009-26-000006",
+   "accepted_date": "2026-08-26",
+   "source_url": "fixture://dev_fund/benchmark/2026-06"
+  },
+  {
+   "month": "2026-05",
+   "class_id": "C999000001",
+   "ticker": "FXIDX",
+   "return": 0.018,
+   "accession": "0009990009-26-000006",
+   "accepted_date": "2026-08-26",
+   "source_url": "fixture://dev_fund/benchmark/2026-06"
+  }
+ ],
+ "fetched_at": "2026-11-10T00:00:00+00:00"
+}

@@ -52,7 +52,7 @@ def test_api_responses_are_not_cacheable(monkeypatch):
     monkeypatch.delenv("DILIGENT_PUBLIC_PORT", raising=False)
     c = _client(monkeypatch)
     assert c.get("/api/runs").headers["cache-control"] == "no-store"
-    assert "no-store" not in c.get("/").headers.get("cache-control", "")
+    assert c.get("/").headers["cache-control"] == "no-cache"
 
 
 def test_public_port_run_starts_have_a_daily_cap(monkeypatch):

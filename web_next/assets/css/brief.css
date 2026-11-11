@@ -233,3 +233,102 @@
   .qs-tally { display: flex; margin: 4px 0 0; }
   .qs-meta > div:last-child { flex-wrap: wrap; }
 }
+
+/* ───────── 판단 흐름: 지난 점검 대비, 직접 찾은 신호, 추론 오류, 승인 전에 답해 볼 질문 ───────── */
+
+/* 지난 점검 대비(브리프 맨 위) */
+.bf-since { overflow: hidden; }
+.bf-since-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.bf-since-title { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-14); font-weight: 700; letter-spacing: -.01em; }
+.bf-since-title .icon { color: var(--text-2); }
+.bf-since-when { font-size: var(--fs-12); color: var(--text-3); }
+.bf-since-open { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-12); font-weight: 600; white-space: nowrap; }
+.bf-since-list { list-style: none; margin: 0; padding: 2px 18px 4px; }
+.bf-since-row { display: grid; grid-template-columns: 172px 236px minmax(0, 1fr); gap: 6px 16px; align-items: center; padding: 10px 0; }
+.bf-since-row + .bf-since-row { border-top: 1px solid var(--n-100); }
+.bf-since-k { min-width: 0; }
+.bf-since-name { font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
+.bf-since-k .ref-asm { max-width: 100%; height: 22px; margin: 0; padding: 0 8px; border-radius: 6px; font-size: var(--fs-12); overflow: hidden; text-overflow: ellipsis; }
+.bf-since-move { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bf-since-move > .icon { color: var(--n-400); }
+.bf-since-note { max-width: 46em; font-size: var(--fs-13); line-height: 1.6; color: var(--text-2); }
+.bf-since-row.is-none .bf-since-note { grid-column: 2 / -1; color: var(--text-3); }
+.bf-since + .bf-title { margin-top: var(--s-6); }
+.bf-first { margin: 0 0 var(--s-1); }
+.bf-first + .bf-title { margin-top: var(--s-4); }
+
+/* 조사 에이전트가 직접 찾은 신호 */
+.bf-own { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 6px; border-radius: var(--r-full); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); font-size: var(--fs-11); font-weight: 600; line-height: 1; color: var(--text-2); white-space: nowrap; cursor: help; }
+.bf-own .icon { color: var(--text-3); }
+.bf-kicker > .bf-own { margin-left: 8px; }
+.bf-kicker > .bf-own::before { content: none; }
+.bf-discard-head .bf-own { align-self: center; margin-left: 2px; }
+
+/* 반대 측이 짚은 조사 판단의 추론 오류 */
+.bf-flags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--accent-border) 60%, transparent); }
+.bf-flags ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.bf-flag { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px 0 7px; border-radius: var(--r-full); background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent-border); font-size: var(--fs-12); font-weight: 600; color: var(--accent-fg); cursor: help; }
+.bf-flag .icon { color: var(--accent-solid); }
+.bf-flags + .bf-checks { padding-top: 2px; border-top: 0; }
+
+/* 승인 전에 답해 볼 질문(카드 바닥, 승인·기각 위) */
+.bf-foot.has-ask { padding-top: 14px; }
+.bf-ask { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: center; padding-bottom: 12px; border-bottom: 1px dashed var(--border-strong); }
+.bf-ask-label { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-12); font-weight: 700; color: var(--text-3); }
+.bf-ask-q { margin-top: 3px; max-width: 52em; font-size: var(--fs-14); font-weight: 600; line-height: 1.55; letter-spacing: -.005em; color: var(--text); }
+.bf-ask-side { display: flex; align-items: center; gap: 10px; }
+.bf-ask-btn .mono { font-size: var(--fs-12); color: var(--info-fg); }
+.bf-ask-seen { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-12); font-weight: 600; color: var(--good-fg); white-space: nowrap; }
+.bf-ask-seen .icon { stroke-width: 2.25; }
+.bf-ask-nudge { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 8px 7px 12px; border-radius: var(--r-md); background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--info-border); font-size: var(--fs-13); line-height: 1.5; color: var(--info-fg); animation: bf-in .2s var(--ease) both; }
+.bf-ask-nudge > span:not(.bf-ask-nudge-act) { flex: 1 1 280px; }
+.bf-ask-nudge-act { display: inline-flex; gap: 2px; margin-left: auto; }
+.bf-ask-x { width: 30px; padding: 0; color: var(--info-fg); }
+.bf-next-must { font-weight: 600; color: var(--text-2); }
+@keyframes bf-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 960px) {
+  .bf-since-row { grid-template-columns: 150px minmax(0, 1fr); }
+  .bf-since-note { grid-column: 2; }
+  .bf-since-row.is-none .bf-since-note { grid-column: 2; }
+}
+@media (max-width: 640px) {
+  .bf-since-hd { padding: 12px 14px; }
+  .bf-since-list { padding: 2px 14px 4px; }
+  .bf-since-row { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .bf-since-note, .bf-since-row.is-none .bf-since-note { grid-column: auto; }
+  .bf-ask { grid-template-columns: minmax(0, 1fr); }
+  .bf-ask-side { flex-wrap: wrap; }
+}
+
+/* ───────── 추가 질의: 우선순위 묶음(필수·권장), 관련 신호, 마무리 질문 ───────── */
+.qs-group-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: var(--s-8) 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--border); letter-spacing: 0; }
+.qs-pri { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--r-full); background: var(--n-100); font-size: var(--fs-12); font-weight: 700; color: var(--text-2); }
+.qs-pri-must { background: var(--ink); color: var(--text-on-dark); }
+.qs-pri-should { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.qs-group-sub { font-size: var(--fs-12); font-weight: 500; color: var(--text-3); }
+.qs-group-n { margin-left: auto; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
+.qs-tally-must .dot { background: var(--ink); }
+.qs-tally-should .dot { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--n-400); }
+
+/* 관련 신호: 누르면 브리프의 그 신호 카드로 */
+.qs-sig { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 22px; padding: 0 8px 0 6px; border: 0; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--info-border); font-size: var(--fs-12); font-weight: 600; color: var(--info-fg); text-align: left; }
+.qs-sig:hover { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--brand); }
+.qs-sig .mono { flex: none; font-size: var(--fs-11); }
+.qs-sig-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text-2); }
+.qs-side .qs-side-label:not(:first-child) { margin-top: 6px; }
+
+/* 마무리 질문: 목록 끝의 열린 질문 */
+.qs-list-closing { margin-top: var(--s-6); }
+.qs-item.qs-closing { padding: var(--s-5) var(--s-5) var(--s-5) var(--s-4); border-bottom: 0; border-radius: var(--r-lg); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.qs-closing-label { display: inline-flex; align-items: center; margin-bottom: 2px; font-size: var(--fs-12); font-weight: 700; color: var(--text-3); }
+.qs-closing .qs-question { font-weight: 500; color: var(--n-800); }
+.qs-closing .qs-n { color: var(--n-300); }
+
+@media (max-width: 860px) {
+  .qs-group-hd { margin-top: var(--s-6); }
+  .qs-item.qs-closing { padding: var(--s-4) var(--s-4) var(--s-4) var(--s-3); }
+  .qs-side .qs-side-label:not(:first-child) { margin-top: 0; }
+  .qs-sig { max-width: 100%; }
+}
+.qs-tally-closing .dot { background: var(--n-200); }

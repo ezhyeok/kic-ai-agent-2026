@@ -1,0 +1,2462 @@
+{
+ "performance": {
+  "kind": "holdings_return_comparison",
+  "measure": "보유 종목 기준 분기 수익률(추정)",
+  "computed_at": "2026-11-11T00:40:40+00:00",
+  "computed_by": "scripts/deck/compute_performance.py (diligent.performance, LLM 없음)",
+  "code": {
+   "head": "66ac61d",
+   "uncommitted_changes_in_calc_modules": true
+  },
+  "data_mode": "cache_only",
+  "end": "2026-06-30",
+  "window_quarters": 4,
+  "long_quarters": 12,
+  "benchmark": {
+   "label": "iShares Core S&P 500 ETF(IVV)",
+   "basis": "iShares Core S&P 500 ETF의 N-PORT 공시 수익률(보수 차감 후 총수익)",
+   "series_id": "S000004310",
+   "ticker": "IVV",
+   "available": true,
+   "quarters": {
+    "2023-06": 0.087335,
+    "2023-09": -0.032672,
+    "2023-12": 0.116854,
+    "2024-03": 0.105473,
+    "2024-06": 0.042828,
+    "2024-09": 0.058778,
+    "2024-12": 0.024003,
+    "2025-03": -0.042799,
+    "2025-06": 0.109365,
+    "2025-09": 0.081179,
+    "2025-12": 0.026446,
+    "2026-03": -0.04341,
+    "2026-06": 0.151949
+   }
+  },
+  "managers": [
+   {
+    "id": "akre",
+    "short": "Akre",
+    "name": "Akre Capital Management",
+    "cik": 1112520,
+    "window": {
+     "period_start": "2025-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 4,
+     "cumulative_return": -0.221544,
+     "cumulative_benchmark_return": 0.222905,
+     "cumulative_excess_return": -0.444448,
+     "quarters_with_benchmark": 4,
+     "quarters_above_benchmark": 0,
+     "covered_weight_min": 0.997617,
+     "covered_weight_avg": 0.999352,
+     "top_contributors": [
+      {
+       "issuer": "AIRBNB INC",
+       "ticker": "ABNB",
+       "sector": "기타 서비스",
+       "contribution": 0.003238,
+       "quarters": 4
+      },
+      {
+       "issuer": "DANAHER CORPORATION",
+       "ticker": "DHR",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.002799,
+       "quarters": 2
+      },
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "ticker": "ORLY",
+       "sector": "도소매·음식점",
+       "contribution": 0.002712,
+       "quarters": 4
+      },
+      {
+       "issuer": "SOPHIA GENETICS SA",
+       "ticker": "SOPH",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.001184,
+       "quarters": 4
+      },
+      {
+       "issuer": "PERIMETER SOLUTIONS INC",
+       "ticker": "PRM",
+       "sector": "화학·금속 제조",
+       "contribution": 0.000459,
+       "quarters": 1
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "COSTAR GROUP INC",
+       "ticker": "CSGP",
+       "sector": "기타 서비스",
+       "contribution": -0.060978,
+       "quarters": 4
+      },
+      {
+       "issuer": "BROOKFIELD CORP",
+       "ticker": "BN",
+       "sector": "금융·보험·부동산",
+       "contribution": -0.04085,
+       "quarters": 4
+      },
+      {
+       "issuer": "KKR & CO L P DEL",
+       "ticker": "KKR",
+       "sector": "금융·보험·부동산",
+       "contribution": -0.036694,
+       "quarters": 4
+      },
+      {
+       "issuer": "ROPER TECHNOLOGIES INC",
+       "ticker": "ROP",
+       "sector": "기계·운송장비 제조",
+       "contribution": -0.030023,
+       "quarters": 4
+      },
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "ticker": "MA",
+       "sector": "기타 서비스",
+       "contribution": -0.015399,
+       "quarters": 4
+      }
+     ]
+    },
+    "long": {
+     "period_start": "2023-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 12,
+     "cumulative_return": 0.091774,
+     "cumulative_benchmark_return": 0.753506,
+     "cumulative_excess_return": -0.661732,
+     "quarters_with_benchmark": 12,
+     "quarters_above_benchmark": 3,
+     "covered_weight_min": 0.956627,
+     "covered_weight_avg": 0.994476,
+     "top_contributors": [
+      {
+       "issuer": "KKR & CO L P DEL",
+       "ticker": "KKR",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.067021,
+       "quarters": 12
+      },
+      {
+       "issuer": "MASTERCARD INCORPORATED",
+       "ticker": "MA",
+       "sector": "기타 서비스",
+       "contribution": 0.051083,
+       "quarters": 12
+      },
+      {
+       "issuer": "MOODYS CORP",
+       "ticker": "MCO",
+       "sector": "기타 서비스",
+       "contribution": 0.048919,
+       "quarters": 12
+      },
+      {
+       "issuer": "OREILLY AUTOMOTIVE INC",
+       "ticker": "ORLY",
+       "sector": "도소매·음식점",
+       "contribution": 0.03485,
+       "quarters": 12
+      },
+      {
+       "issuer": "VISA INC",
+       "ticker": "V",
+       "sector": "기타 서비스",
+       "contribution": 0.0325,
+       "quarters": 12
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "COSTAR GROUP INC",
+       "ticker": "CSGP",
+       "sector": "기타 서비스",
+       "contribution": -0.063693,
+       "quarters": 12
+      },
+      {
+       "issuer": "ROPER TECHNOLOGIES INC",
+       "ticker": "ROP",
+       "sector": "기계·운송장비 제조",
+       "contribution": -0.018081,
+       "quarters": 12
+      },
+      {
+       "issuer": "COPART INC",
+       "ticker": "CPRT",
+       "sector": "도소매·음식점",
+       "contribution": -0.014625,
+       "quarters": 4
+      },
+      {
+       "issuer": "CCC INTELLIGENT SOLUTIONS HL",
+       "ticker": "CCC",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.013896,
+       "quarters": 9
+      },
+      {
+       "issuer": "FAIR ISAAC CORP",
+       "ticker": "FICO",
+       "sector": "기타 서비스",
+       "contribution": -0.006635,
+       "quarters": 4
+      }
+     ]
+    },
+    "latest_quarter": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "covered_return": 0.000153,
+     "covered_weight": 1.0,
+     "benchmark_return": 0.151949
+    },
+    "unclassified_weight_max": 0.0,
+    "rows": [
+     {
+      "period": "2023-09-30",
+      "covered_return": -0.041886,
+      "covered_weight": 0.956627,
+      "benchmark_return": -0.032672,
+      "exited_weight": 0.043373,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.006156
+     },
+     {
+      "period": "2023-12-31",
+      "covered_return": 0.165156,
+      "covered_weight": 1.0,
+      "benchmark_return": 0.116854,
+      "exited_weight": 0.0,
+      "new_weight": 0.003856,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.007179
+     },
+     {
+      "period": "2024-03-31",
+      "covered_return": 0.075658,
+      "covered_weight": 1.0,
+      "benchmark_return": 0.105473,
+      "exited_weight": 0.0,
+      "new_weight": 0.018347,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.006497
+     },
+     {
+      "period": "2024-06-30",
+      "covered_return": -0.031389,
+      "covered_weight": 0.988452,
+      "benchmark_return": 0.042828,
+      "exited_weight": 0.011548,
+      "new_weight": 0.012485,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.00655
+     },
+     {
+      "period": "2024-09-30",
+      "covered_return": 0.125517,
+      "covered_weight": 0.991365,
+      "benchmark_return": 0.058778,
+      "exited_weight": 0.008635,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.004391
+     },
+     {
+      "period": "2024-12-31",
+      "covered_return": 0.010232,
+      "covered_weight": 1.0,
+      "benchmark_return": 0.024003,
+      "exited_weight": 0.0,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001546
+     },
+     {
+      "period": "2025-03-31",
+      "covered_return": 0.019208,
+      "covered_weight": 1.0,
+      "benchmark_return": -0.042799,
+      "exited_weight": 0.0,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000746
+     },
+     {
+      "period": "2025-06-30",
+      "covered_return": 0.040489,
+      "covered_weight": 0.99986,
+      "benchmark_return": 0.109365,
+      "exited_weight": 0.00014,
+      "new_weight": 0.007405,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.00014
+     },
+     {
+      "period": "2025-09-30",
+      "covered_return": 0.00436,
+      "covered_weight": 1.0,
+      "benchmark_return": 0.081179,
+      "exited_weight": 0.0,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.0
+     },
+     {
+      "period": "2025-12-31",
+      "covered_return": -0.063833,
+      "covered_weight": 0.999792,
+      "benchmark_return": 0.026446,
+      "exited_weight": 0.000208,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.0
+     },
+     {
+      "period": "2026-03-31",
+      "covered_return": -0.172201,
+      "covered_weight": 0.997617,
+      "benchmark_return": -0.04341,
+      "exited_weight": 0.002383,
+      "new_weight": 0.041645,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.0
+     },
+     {
+      "period": "2026-06-30",
+      "covered_return": 0.000153,
+      "covered_weight": 1.0,
+      "benchmark_return": 0.151949,
+      "exited_weight": 0.0,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.0
+     }
+    ],
+    "split_adjusted": [
+     {
+      "period": "2025-06-30",
+      "issuer": "OREILLY AUTOMOTIVE INC",
+      "ratio": 15
+     }
+    ],
+    "flagged": []
+   },
+   {
+    "id": "polen",
+    "short": "Polen",
+    "name": "Polen Capital Management",
+    "cik": 1034524,
+    "window": {
+     "period_start": "2025-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 4,
+     "cumulative_return": -0.105259,
+     "cumulative_benchmark_return": 0.222905,
+     "cumulative_excess_return": -0.328164,
+     "quarters_with_benchmark": 4,
+     "quarters_above_benchmark": 0,
+     "covered_weight_min": 0.993253,
+     "covered_weight_avg": 0.99619,
+     "top_contributors": [
+      {
+       "issuer": "ALPHABET INC",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.035281,
+       "quarters": 4
+      },
+      {
+       "issuer": "ELI LILLY & CO",
+       "ticker": "LLY",
+       "sector": "의약품·의료",
+       "contribution": 0.02499,
+       "quarters": 4
+      },
+      {
+       "issuer": "LAM RESEARCH CORP",
+       "ticker": "LRCX",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.016024,
+       "quarters": 1
+      },
+      {
+       "issuer": "BROADCOM INC",
+       "ticker": "AVGO",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.009573,
+       "quarters": 3
+      },
+      {
+       "issuer": "THERMO FISHER SCIENTIFIC INC",
+       "ticker": "TMO",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.005699,
+       "quarters": 2
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "ZOETIS INC",
+       "ticker": "ZTS",
+       "sector": "의약품·의료",
+       "contribution": -0.022839,
+       "quarters": 4
+      },
+      {
+       "issuer": "NETFLIX INC.",
+       "ticker": "NFLX",
+       "sector": "기타 서비스",
+       "contribution": -0.020814,
+       "quarters": 4
+      },
+      {
+       "issuer": "MICROSOFT CORP",
+       "ticker": "MSFT",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.020558,
+       "quarters": 4
+      },
+      {
+       "issuer": "COSTAR GROUP INC",
+       "ticker": "CSGP",
+       "sector": "기타 서비스",
+       "contribution": -0.018776,
+       "quarters": 4
+      },
+      {
+       "issuer": "SERVICENOW INC",
+       "ticker": "NOW",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.018385,
+       "quarters": 4
+      }
+     ]
+    },
+    "long": {
+     "period_start": "2023-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 12,
+     "cumulative_return": 0.523001,
+     "cumulative_benchmark_return": 0.753506,
+     "cumulative_excess_return": -0.230505,
+     "quarters_with_benchmark": 12,
+     "quarters_above_benchmark": 2,
+     "covered_weight_min": 0.993253,
+     "covered_weight_avg": 0.998011,
+     "top_contributors": [
+      {
+       "issuer": "ILLUMINA INC",
+       "ticker": "ILMN",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.29743,
+       "quarters": 2
+      },
+      {
+       "issuer": "AMAZON COM INC",
+       "ticker": "AMZN",
+       "sector": "도소매·음식점",
+       "contribution": 0.077773,
+       "quarters": 12
+      },
+      {
+       "issuer": "ALPHABET INC",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.061602,
+       "quarters": 12
+      },
+      {
+       "issuer": "NETFLIX INC.",
+       "ticker": "NFLX",
+       "sector": "기타 서비스",
+       "contribution": 0.02929,
+       "quarters": 12
+      },
+      {
+       "issuer": "SHOPIFY INC",
+       "ticker": "SHOP",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.027089,
+       "quarters": 12
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "ZOETIS INC",
+       "ticker": "ZTS",
+       "sector": "의약품·의료",
+       "contribution": -0.025624,
+       "quarters": 12
+      },
+      {
+       "issuer": "COSTAR GROUP INC",
+       "ticker": "CSGP",
+       "sector": "기타 서비스",
+       "contribution": -0.017192,
+       "quarters": 6
+      },
+      {
+       "issuer": "ADOBE INC",
+       "ticker": "ADBE",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.016931,
+       "quarters": 12
+      },
+      {
+       "issuer": "ACCENTURE PLC IRELAND",
+       "ticker": "ACN",
+       "sector": "기타 서비스",
+       "contribution": -0.014937,
+       "quarters": 12
+      },
+      {
+       "issuer": "ISHARES TR",
+       "ticker": "IWF",
+       "sector": "펀드·ETF",
+       "contribution": -0.008377,
+       "quarters": 12
+      }
+     ]
+    },
+    "latest_quarter": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "covered_return": 0.053463,
+     "covered_weight": 0.993253,
+     "benchmark_return": 0.151949
+    },
+    "unclassified_weight_max": 0.000267,
+    "rows": [
+     {
+      "period": "2023-09-30",
+      "covered_return": -0.033134,
+      "covered_weight": 0.999462,
+      "benchmark_return": -0.032672,
+      "exited_weight": 0.000538,
+      "new_weight": 0.030098,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001763
+     },
+     {
+      "period": "2023-12-31",
+      "covered_return": 0.45876,
+      "covered_weight": 0.999239,
+      "benchmark_return": 0.116854,
+      "exited_weight": 0.000761,
+      "new_weight": 0.005581,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.00157
+     },
+     {
+      "period": "2024-03-31",
+      "covered_return": 0.09346,
+      "covered_weight": 0.996038,
+      "benchmark_return": 0.105473,
+      "exited_weight": 0.002326,
+      "new_weight": 0.000152,
+      "split_unresolved_weight": 0.001636,
+      "unclassified_weight_old": 0.00111
+     },
+     {
+      "period": "2024-06-30",
+      "covered_return": 0.00137,
+      "covered_weight": 0.999738,
+      "benchmark_return": 0.042828,
+      "exited_weight": 0.000262,
+      "new_weight": 0.000665,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001198
+     },
+     {
+      "period": "2024-09-30",
+      "covered_return": 0.032879,
+      "covered_weight": 0.999281,
+      "benchmark_return": 0.058778,
+      "exited_weight": 0.000719,
+      "new_weight": 0.080495,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001229
+     },
+     {
+      "period": "2024-12-31",
+      "covered_return": 0.047714,
+      "covered_weight": 0.999359,
+      "benchmark_return": 0.024003,
+      "exited_weight": 0.000641,
+      "new_weight": 0.015754,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000866
+     },
+     {
+      "period": "2025-03-31",
+      "covered_return": -0.065422,
+      "covered_weight": 0.999259,
+      "benchmark_return": -0.042799,
+      "exited_weight": 0.000741,
+      "new_weight": 0.015901,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000548
+     },
+     {
+      "period": "2025-06-30",
+      "covered_return": 0.089801,
+      "covered_weight": 0.998992,
+      "benchmark_return": 0.109365,
+      "exited_weight": 0.001008,
+      "new_weight": 0.027092,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000177
+     },
+     {
+      "period": "2025-09-30",
+      "covered_return": 0.034689,
+      "covered_weight": 0.998159,
+      "benchmark_return": 0.081179,
+      "exited_weight": 0.001841,
+      "new_weight": 0.100615,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000123
+     },
+     {
+      "period": "2025-12-31",
+      "covered_return": -0.024668,
+      "covered_weight": 0.997699,
+      "benchmark_return": 0.026446,
+      "exited_weight": 0.002301,
+      "new_weight": 0.02225,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.0001
+     },
+     {
+      "period": "2026-03-31",
+      "covered_return": -0.158381,
+      "covered_weight": 0.995651,
+      "benchmark_return": -0.04341,
+      "exited_weight": 0.004349,
+      "new_weight": 0.048208,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 6.6e-05
+     },
+     {
+      "period": "2026-06-30",
+      "covered_return": 0.053463,
+      "covered_weight": 0.993253,
+      "benchmark_return": 0.151949,
+      "exited_weight": 0.006747,
+      "new_weight": 0.08059,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000267
+     }
+    ],
+    "split_adjusted": [
+     {
+      "period": "2024-03-31",
+      "issuer": "ISHARES TR",
+      "ratio": 12
+     },
+     {
+      "period": "2024-09-30",
+      "issuer": "TETRA TECH INC NEW",
+      "ratio": 5
+     },
+     {
+      "period": "2025-12-31",
+      "issuer": "SERVICENOW INC",
+      "ratio": 6
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "CARVANA CO",
+      "ratio": 5
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "MUELLER INDS INC",
+      "ratio": 2
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "VANGUARD INDEX FDS",
+      "ratio": 5
+     }
+    ],
+    "flagged": [
+     {
+      "period": "2023-12-31",
+      "issuer": "GOOSEHEAD INS INC",
+      "flag": "price_jump",
+      "return": 6.153285,
+      "weight_old": 0.000435
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "HDFC BANK LTD",
+      "flag": "price_jump",
+      "return": -0.844436,
+      "weight_old": 0.000735
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "HAMILTON LANE INC",
+      "flag": "price_jump",
+      "return": 6.864718,
+      "weight_old": 0.000273
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "HOULIHAN LOKEY INC",
+      "flag": "price_jump",
+      "return": 3.976361,
+      "weight_old": 0.000364
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "ILLUMINA INC",
+      "flag": "price_jump",
+      "return": 16.40302,
+      "weight_old": 0.01852
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "ISHARES TR",
+      "flag": "price_jump",
+      "return": 7.634086,
+      "weight_old": 0.000132
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "LAS VEGAS SANDS CORP",
+      "flag": "price_jump",
+      "return": 5.363319,
+      "weight_old": 0.000385
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "ELI LILLY & CO",
+      "flag": "price_jump",
+      "return": -0.746401,
+      "weight_old": 0.008817
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "HELEN OF TROY LTD",
+      "flag": "price_jump",
+      "return": 33.561084,
+      "weight_old": 6.8e-05
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "ICON PLC",
+      "flag": "price_jump",
+      "return": -0.98185,
+      "weight_old": 0.007925
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "GLOBANT S A",
+      "flag": "price_jump",
+      "return": -0.926985,
+      "weight_old": 0.001918
+     },
+     {
+      "period": "2023-12-31",
+      "issuer": "KAROOOOO LTD",
+      "flag": "price_jump",
+      "return": 438.931625,
+      "weight_old": 3.1e-05
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "GOOSEHEAD INS INC",
+      "flag": "price_jump",
+      "return": -0.875041,
+      "weight_old": 0.001954
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "HDFC BANK LTD",
+      "flag": "price_jump",
+      "return": 5.097083,
+      "weight_old": 0.000125
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "HAMILTON LANE INC",
+      "flag": "price_jump",
+      "return": -0.84147,
+      "weight_old": 0.001636
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "HOULIHAN LOKEY INC",
+      "flag": "price_jump",
+      "return": -0.759524,
+      "weight_old": 0.001636
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "ISHARES TR",
+      "flag": "price_jump",
+      "return": -0.861914,
+      "weight_old": 0.001954
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "ISHARES TR",
+      "flag": "price_jump",
+      "return": -0.992572,
+      "weight_old": 0.001636
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "LAS VEGAS SANDS CORP",
+      "flag": "price_jump",
+      "return": -0.82276,
+      "weight_old": 0.001636
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "ELI LILLY & CO",
+      "flag": "price_jump",
+      "return": 4.711245,
+      "weight_old": 0.001954
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "MARKETAXESS HLDGS INC",
+      "flag": "split_unresolved",
+      "return": null,
+      "weight_old": 0.001636
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "HELEN OF TROY LTD",
+      "flag": "price_jump",
+      "return": -0.971393,
+      "weight_old": 0.001954
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "ICON PLC",
+      "flag": "price_jump",
+      "return": 74.165999,
+      "weight_old": 0.000128
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "GLOBANT S A",
+      "flag": "price_jump",
+      "return": 12.976182,
+      "weight_old": 0.000125
+     },
+     {
+      "period": "2024-03-31",
+      "issuer": "KAROOOOO LTD",
+      "flag": "price_jump",
+      "return": -0.997139,
+      "weight_old": 0.001954
+     },
+     {
+      "period": "2025-09-30",
+      "issuer": "BLOOM ENERGY CORP",
+      "flag": "price_jump",
+      "return": 2.535534,
+      "weight_old": 5e-05
+     },
+     {
+      "period": "2025-12-31",
+      "issuer": "NETFLIX INC",
+      "flag": "price_jump",
+      "return": -0.921796,
+      "weight_old": 0.018639
+     },
+     {
+      "period": "2026-03-31",
+      "issuer": "AXT INC",
+      "flag": "price_jump",
+      "return": 2.485018,
+      "weight_old": 1.6e-05
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "CARPENTER TECHNOLOGY CORP",
+      "flag": "reverse_split_check",
+      "return": 0.564988,
+      "weight_old": 0.000339
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "ISHARES TR",
+      "flag": "price_jump",
+      "return": -0.708795,
+      "weight_old": 0.012001
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "SANDISK CORP",
+      "flag": "price_jump",
+      "return": 2.578762,
+      "weight_old": 2e-05
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "VISHAY PRECISION GROUP INC",
+      "flag": "price_jump",
+      "return": 2.452558,
+      "weight_old": 7.3e-05
+     }
+    ]
+   },
+   {
+    "id": "weitz",
+    "short": "Weitz",
+    "name": "Weitz Investment Management",
+    "cik": 883965,
+    "window": {
+     "period_start": "2025-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 4,
+     "cumulative_return": -0.021734,
+     "cumulative_benchmark_return": 0.222905,
+     "cumulative_excess_return": -0.244638,
+     "quarters_with_benchmark": 4,
+     "quarters_above_benchmark": 0,
+     "covered_weight_min": 0.972166,
+     "covered_weight_avg": 0.984046,
+     "top_contributors": [
+      {
+       "issuer": "ALPHABET CL C ORD",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.042254,
+       "quarters": 4
+      },
+      {
+       "issuer": "PERIMETER SOLUTIONS ORD",
+       "ticker": "PRM",
+       "sector": "화학·금속 제조",
+       "contribution": 0.014063,
+       "quarters": 4
+      },
+      {
+       "issuer": "ANALOG DEVICES ORD",
+       "ticker": "ADI",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.012073,
+       "quarters": 4
+      },
+      {
+       "issuer": "TEXAS INSTRUMENTS ORD",
+       "ticker": "TXN",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.010608,
+       "quarters": 4
+      },
+      {
+       "issuer": "IDEX ORD",
+       "ticker": "IEX",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.010145,
+       "quarters": 4
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "LIBERTY BROADBAND SRS C ORD",
+       "ticker": null,
+       "sector": "분류 불가",
+       "contribution": -0.024746,
+       "quarters": 4
+      },
+      {
+       "issuer": "COSTAR GROUP ORD",
+       "ticker": "CSGP",
+       "sector": "기타 서비스",
+       "contribution": -0.020877,
+       "quarters": 4
+      },
+      {
+       "issuer": "ACCENTURE CL A ORD",
+       "ticker": "ACN",
+       "sector": "기타 서비스",
+       "contribution": -0.017093,
+       "quarters": 4
+      },
+      {
+       "issuer": "EQUIFAX ORD",
+       "ticker": "EFX",
+       "sector": "기타 서비스",
+       "contribution": -0.012426,
+       "quarters": 4
+      },
+      {
+       "issuer": "META PLATFORMS CL A ORD",
+       "ticker": "META",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.010935,
+       "quarters": 4
+      }
+     ]
+    },
+    "long": {
+     "period_start": "2023-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 12,
+     "cumulative_return": 0.215162,
+     "cumulative_benchmark_return": 0.753506,
+     "cumulative_excess_return": -0.538344,
+     "quarters_with_benchmark": 12,
+     "quarters_above_benchmark": 3,
+     "covered_weight_min": 0.953162,
+     "covered_weight_avg": 0.976516,
+     "top_contributors": [
+      {
+       "issuer": "ALPHABET CL C ORD",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.067331,
+       "quarters": 12
+      },
+      {
+       "issuer": "META PLATFORMS CL A ORD",
+       "ticker": "META",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.032739,
+       "quarters": 12
+      },
+      {
+       "issuer": "BERKSHIRE HATHAWAY CL B ORD",
+       "ticker": "BRK/B",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.029564,
+       "quarters": 12
+      },
+      {
+       "issuer": "VISA CL A ORD",
+       "ticker": "V",
+       "sector": "기타 서비스",
+       "contribution": 0.020827,
+       "quarters": 12
+      },
+      {
+       "issuer": "AMAZON COM ORD",
+       "ticker": "AMZN",
+       "sector": "도소매·음식점",
+       "contribution": 0.018173,
+       "quarters": 12
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "COSTAR GROUP ORD",
+       "ticker": "CSGP",
+       "sector": "기타 서비스",
+       "contribution": -0.025036,
+       "quarters": 12
+      },
+      {
+       "issuer": "LIBERTY BROADBAND SRS C ORD",
+       "ticker": null,
+       "sector": "분류 불가",
+       "contribution": -0.019264,
+       "quarters": 12
+      },
+      {
+       "issuer": "ACCENTURE CL A ORD",
+       "ticker": "ACN",
+       "sector": "기타 서비스",
+       "contribution": -0.017434,
+       "quarters": 12
+      },
+      {
+       "issuer": "CARMAX INC",
+       "ticker": "KMX",
+       "sector": "도소매·음식점",
+       "contribution": -0.014379,
+       "quarters": 9
+      },
+      {
+       "issuer": "GLOBAL PAYMENTS ORD",
+       "ticker": "GPN",
+       "sector": "기타 서비스",
+       "contribution": -0.013057,
+       "quarters": 10
+      }
+     ]
+    },
+    "latest_quarter": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "covered_return": 0.071827,
+     "covered_weight": 0.978933,
+     "benchmark_return": 0.151949
+    },
+    "unclassified_weight_max": 0.04375,
+    "rows": [
+     {
+      "period": "2023-09-30",
+      "covered_return": -0.024287,
+      "covered_weight": 0.953162,
+      "benchmark_return": -0.032672,
+      "exited_weight": 0.046838,
+      "new_weight": 0.071928,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.156668
+     },
+     {
+      "period": "2023-12-31",
+      "covered_return": 0.085966,
+      "covered_weight": 0.985337,
+      "benchmark_return": 0.116854,
+      "exited_weight": 0.014663,
+      "new_weight": 0.044761,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.148326
+     },
+     {
+      "period": "2024-03-31",
+      "covered_return": 0.089741,
+      "covered_weight": 0.976425,
+      "benchmark_return": 0.105473,
+      "exited_weight": 0.023575,
+      "new_weight": 0.007012,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.125845
+     },
+     {
+      "period": "2024-06-30",
+      "covered_return": -0.028407,
+      "covered_weight": 0.964745,
+      "benchmark_return": 0.042828,
+      "exited_weight": 0.035255,
+      "new_weight": 0.046885,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.113373
+     },
+     {
+      "period": "2024-09-30",
+      "covered_return": 0.096985,
+      "covered_weight": 0.977513,
+      "benchmark_return": 0.058778,
+      "exited_weight": 0.022487,
+      "new_weight": 0.014714,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.06349
+     },
+     {
+      "period": "2024-12-31",
+      "covered_return": -0.007058,
+      "covered_weight": 0.959677,
+      "benchmark_return": 0.024003,
+      "exited_weight": 0.040323,
+      "new_weight": 0.013888,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.047466
+     },
+     {
+      "period": "2025-03-31",
+      "covered_return": -0.017044,
+      "covered_weight": 0.981961,
+      "benchmark_return": -0.042799,
+      "exited_weight": 0.018039,
+      "new_weight": 0.013453,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.034961
+     },
+     {
+      "period": "2025-06-30",
+      "covered_return": 0.034124,
+      "covered_weight": 0.98319,
+      "benchmark_return": 0.109365,
+      "exited_weight": 0.01681,
+      "new_weight": 0.000395,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.037271
+     },
+     {
+      "period": "2025-09-30",
+      "covered_return": 0.00699,
+      "covered_weight": 0.999605,
+      "benchmark_return": 0.081179,
+      "exited_weight": 0.000395,
+      "new_weight": 0.010369,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.04375
+     },
+     {
+      "period": "2025-12-31",
+      "covered_return": 0.005109,
+      "covered_weight": 0.972166,
+      "benchmark_return": 0.026446,
+      "exited_weight": 0.027834,
+      "new_weight": 0.00722,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.031496
+     },
+     {
+      "period": "2026-03-31",
+      "covered_return": -0.098233,
+      "covered_weight": 0.985483,
+      "benchmark_return": -0.04341,
+      "exited_weight": 0.014517,
+      "new_weight": 0.027374,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.022767
+     },
+     {
+      "period": "2026-06-30",
+      "covered_return": 0.071827,
+      "covered_weight": 0.978933,
+      "benchmark_return": 0.151949,
+      "exited_weight": 0.021067,
+      "new_weight": 0.015089,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.024782
+     }
+    ],
+    "split_adjusted": [],
+    "flagged": []
+   },
+   {
+    "id": "gardner-russo",
+    "short": "Gardner Russo",
+    "name": "Gardner Russo & Quinn",
+    "cik": 860643,
+    "window": {
+     "period_start": "2025-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 4,
+     "cumulative_return": 0.062113,
+     "cumulative_benchmark_return": 0.222905,
+     "cumulative_excess_return": -0.160791,
+     "quarters_with_benchmark": 4,
+     "quarters_above_benchmark": 1,
+     "covered_weight_min": 0.954305,
+     "covered_weight_avg": 0.987514,
+     "top_contributors": [
+      {
+       "issuer": "Alphabet Inc Cl C",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.085874,
+       "quarters": 4
+      },
+      {
+       "issuer": "Compagnie Financiere Richemont",
+       "ticker": "CFRHF",
+       "sector": "분류 불가",
+       "contribution": 0.018352,
+       "quarters": 4
+      },
+      {
+       "issuer": "Sunbelt Rentals Holdings Inc",
+       "ticker": "SUNB",
+       "sector": "기타 서비스",
+       "contribution": 0.00692,
+       "quarters": 1
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Cl A",
+       "ticker": "BRK/A",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.005864,
+       "quarters": 4
+      },
+      {
+       "issuer": "Heineken Holding NV",
+       "ticker": "HKHHF",
+       "sector": "분류 불가",
+       "contribution": 0.003058,
+       "quarters": 4
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "Netflix Inc",
+       "ticker": "NFLX",
+       "sector": "기타 서비스",
+       "contribution": -0.027205,
+       "quarters": 4
+      },
+      {
+       "issuer": "Uber Technologies Inc",
+       "ticker": "UBER",
+       "sector": "기타 서비스",
+       "contribution": -0.011073,
+       "quarters": 4
+      },
+      {
+       "issuer": "Mastercard Inc Cl A",
+       "ticker": "MA",
+       "sector": "기타 서비스",
+       "contribution": -0.008054,
+       "quarters": 4
+      },
+      {
+       "issuer": "Pernod Ricard",
+       "ticker": "PDRDF",
+       "sector": "분류 불가",
+       "contribution": -0.007464,
+       "quarters": 4
+      },
+      {
+       "issuer": "Doordash Inc Cl A",
+       "ticker": "DASH",
+       "sector": "기타 서비스",
+       "contribution": -0.005517,
+       "quarters": 4
+      }
+     ]
+    },
+    "long": {
+     "period_start": "2023-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 12,
+     "cumulative_return": 0.373417,
+     "cumulative_benchmark_return": 0.753506,
+     "cumulative_excess_return": -0.38009,
+     "quarters_with_benchmark": 12,
+     "quarters_above_benchmark": 2,
+     "covered_weight_min": 0.954305,
+     "covered_weight_avg": 0.995682,
+     "top_contributors": [
+      {
+       "issuer": "Alphabet Inc Cl C",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.1283,
+       "quarters": 12
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Cl A",
+       "ticker": "BRK/A",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.080424,
+       "quarters": 12
+      },
+      {
+       "issuer": "Philip Morris International In",
+       "ticker": "PM",
+       "sector": "식품·생활용품 제조",
+       "contribution": 0.048293,
+       "quarters": 12
+      },
+      {
+       "issuer": "Netflix Inc",
+       "ticker": "NFLX",
+       "sector": "기타 서비스",
+       "contribution": 0.044116,
+       "quarters": 12
+      },
+      {
+       "issuer": "Mastercard Inc Cl A",
+       "ticker": "MA",
+       "sector": "기타 서비스",
+       "contribution": 0.030182,
+       "quarters": 12
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "Pernod Ricard",
+       "ticker": "PDRDF",
+       "sector": "분류 불가",
+       "contribution": -0.044126,
+       "quarters": 12
+      },
+      {
+       "issuer": "Nestle SA Sponsored ADR",
+       "ticker": "NSRGY",
+       "sector": "분류 불가",
+       "contribution": -0.013971,
+       "quarters": 12
+      },
+      {
+       "issuer": "Brown-Forman Corp Cl A",
+       "ticker": "BF/A",
+       "sector": "식품·생활용품 제조",
+       "contribution": -0.012847,
+       "quarters": 12
+      },
+      {
+       "issuer": "Heineken Holding NV",
+       "ticker": "HKHHF",
+       "sector": "분류 불가",
+       "contribution": -0.00581,
+       "quarters": 12
+      },
+      {
+       "issuer": "Comcast Corp New Cl A",
+       "ticker": "CMCSA",
+       "sector": "운수·통신·전기가스",
+       "contribution": -0.004649,
+       "quarters": 12
+      }
+     ]
+    },
+    "latest_quarter": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "covered_return": 0.074985,
+     "covered_weight": 0.996075,
+     "benchmark_return": 0.151949
+    },
+    "unclassified_weight_max": 0.289363,
+    "rows": [
+     {
+      "period": "2023-09-30",
+      "covered_return": -0.063703,
+      "covered_weight": 0.999753,
+      "benchmark_return": -0.032672,
+      "exited_weight": 0.000247,
+      "new_weight": 1.3e-05,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.369568
+     },
+     {
+      "period": "2023-12-31",
+      "covered_return": 0.07882,
+      "covered_weight": 0.999981,
+      "benchmark_return": 0.116854,
+      "exited_weight": 1.9e-05,
+      "new_weight": 0.019333,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.322958
+     },
+     {
+      "period": "2024-03-31",
+      "covered_return": 0.082839,
+      "covered_weight": 0.999837,
+      "benchmark_return": 0.105473,
+      "exited_weight": 0.000163,
+      "new_weight": 4.3e-05,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.321288
+     },
+     {
+      "period": "2024-06-30",
+      "covered_return": -0.006233,
+      "covered_weight": 0.999315,
+      "benchmark_return": 0.042828,
+      "exited_weight": 0.000685,
+      "new_weight": 0.008254,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.309429
+     },
+     {
+      "period": "2024-09-30",
+      "covered_return": 0.057255,
+      "covered_weight": 0.999766,
+      "benchmark_return": 0.058778,
+      "exited_weight": 0.000234,
+      "new_weight": 4.5e-05,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.31024
+     },
+     {
+      "period": "2024-12-31",
+      "covered_return": -0.024872,
+      "covered_weight": 0.999599,
+      "benchmark_return": 0.024003,
+      "exited_weight": 0.000401,
+      "new_weight": 0.000202,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.303442
+     },
+     {
+      "period": "2025-03-31",
+      "covered_return": 0.075098,
+      "covered_weight": 0.999949,
+      "benchmark_return": -0.042799,
+      "exited_weight": 5.1e-05,
+      "new_weight": 0.002404,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.259889
+     },
+     {
+      "period": "2025-06-30",
+      "covered_return": 0.073324,
+      "covered_weight": 0.999923,
+      "benchmark_return": 0.109365,
+      "exited_weight": 7.7e-05,
+      "new_weight": 0.000191,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.279014
+     },
+     {
+      "period": "2025-09-30",
+      "covered_return": 0.029064,
+      "covered_weight": 0.999859,
+      "benchmark_return": 0.081179,
+      "exited_weight": 0.000141,
+      "new_weight": 0.000121,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.278766
+     },
+     {
+      "period": "2025-12-31",
+      "covered_return": 0.034539,
+      "covered_weight": 0.999819,
+      "benchmark_return": 0.026446,
+      "exited_weight": 0.000181,
+      "new_weight": 0.00051,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.272266
+     },
+     {
+      "period": "2026-03-31",
+      "covered_return": -0.071933,
+      "covered_weight": 0.954305,
+      "benchmark_return": -0.04341,
+      "exited_weight": 0.045695,
+      "new_weight": 0.072818,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.289363
+     },
+     {
+      "period": "2026-06-30",
+      "covered_return": 0.074985,
+      "covered_weight": 0.996075,
+      "benchmark_return": 0.151949,
+      "exited_weight": 0.003925,
+      "new_weight": 0.002775,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.264904
+     }
+    ],
+    "split_adjusted": [
+     {
+      "period": "2024-03-31",
+      "issuer": "Wal Mart Stores Inc",
+      "ratio": 3
+     },
+     {
+      "period": "2025-12-31",
+      "issuer": "Netflix Inc",
+      "ratio": 12
+     },
+     {
+      "period": "2026-03-31",
+      "issuer": "Konecranes",
+      "ratio": 3
+     }
+    ],
+    "flagged": []
+   },
+   {
+    "id": "davis",
+    "short": "Davis",
+    "name": "Davis Selected Advisers",
+    "cik": 1036325,
+    "window": {
+     "period_start": "2025-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 4,
+     "cumulative_return": 0.227165,
+     "cumulative_benchmark_return": 0.222905,
+     "cumulative_excess_return": 0.00426,
+     "quarters_with_benchmark": 4,
+     "quarters_above_benchmark": 2,
+     "covered_weight_min": 0.939959,
+     "covered_weight_avg": 0.981196,
+     "top_contributors": [
+      {
+       "issuer": "Applied Materials, Inc.",
+       "ticker": "AMAT",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.057833,
+       "quarters": 4
+      },
+      {
+       "issuer": "Alphabet Inc., Class A",
+       "ticker": "GOOGL",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.032549,
+       "quarters": 4
+      },
+      {
+       "issuer": "Viatris Inc.",
+       "ticker": "VTRS",
+       "sector": "의약품·의료",
+       "contribution": 0.024914,
+       "quarters": 4
+      },
+      {
+       "issuer": "CVS Health Corporation",
+       "ticker": "CVS",
+       "sector": "도소매·음식점",
+       "contribution": 0.019787,
+       "quarters": 4
+      },
+      {
+       "issuer": "U.S. Bancorp",
+       "ticker": "USB",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.01552,
+       "quarters": 4
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "Meta Platforms, Inc., Class A",
+       "ticker": "META",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.014684,
+       "quarters": 4
+      },
+      {
+       "issuer": "LyondellBasell Industries N.V.",
+       "ticker": "LYB",
+       "sector": "화학·금속 제조",
+       "contribution": -0.007171,
+       "quarters": 1
+      },
+      {
+       "issuer": "JBS N.V., Class A",
+       "ticker": "JBS",
+       "sector": "식품·생활용품 제조",
+       "contribution": -0.005476,
+       "quarters": 2
+      },
+      {
+       "issuer": "Pinterest, Inc., Class A",
+       "ticker": "PINS",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.005059,
+       "quarters": 3
+      },
+      {
+       "issuer": "Trip.com Group Ltd., ADR",
+       "ticker": "TCOM",
+       "sector": "기타 서비스",
+       "contribution": -0.004485,
+       "quarters": 4
+      }
+     ]
+    },
+    "long": {
+     "period_start": "2023-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 12,
+     "cumulative_return": 0.753453,
+     "cumulative_benchmark_return": 0.753506,
+     "cumulative_excess_return": -5.4e-05,
+     "quarters_with_benchmark": 12,
+     "quarters_above_benchmark": 6,
+     "covered_weight_min": 0.939959,
+     "covered_weight_avg": 0.992523,
+     "top_contributors": [
+      {
+       "issuer": "Applied Materials, Inc.",
+       "ticker": "AMAT",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.076712,
+       "quarters": 12
+      },
+      {
+       "issuer": "Meta Platforms, Inc., Class A",
+       "ticker": "META",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.072444,
+       "quarters": 12
+      },
+      {
+       "issuer": "Capital One Financial Corp.",
+       "ticker": "COF",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.057023,
+       "quarters": 12
+      },
+      {
+       "issuer": "Alphabet Inc., Class A",
+       "ticker": "GOOGL",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.045671,
+       "quarters": 12
+      },
+      {
+       "issuer": "Wells Fargo & Co.",
+       "ticker": "WFC",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.043651,
+       "quarters": 12
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "Humana Inc.",
+       "ticker": "HUM",
+       "sector": "금융·보험·부동산",
+       "contribution": -0.012938,
+       "quarters": 9
+      },
+      {
+       "issuer": "LyondellBasell Industries N.V.",
+       "ticker": "LYB",
+       "sector": "화학·금속 제조",
+       "contribution": -0.007171,
+       "quarters": 1
+      },
+      {
+       "issuer": "Intel Corp.",
+       "ticker": "INTC",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.005559,
+       "quarters": 7
+      },
+      {
+       "issuer": "JBS N.V., Class A",
+       "ticker": "JBS",
+       "sector": "식품·생활용품 제조",
+       "contribution": -0.005476,
+       "quarters": 2
+      },
+      {
+       "issuer": "Pinterest, Inc., Class A",
+       "ticker": "PINS",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": -0.005059,
+       "quarters": 3
+      }
+     ]
+    },
+    "latest_quarter": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "covered_return": 0.131857,
+     "covered_weight": 0.939959,
+     "benchmark_return": 0.151949
+    },
+    "unclassified_weight_max": 0.060484,
+    "rows": [
+     {
+      "period": "2023-09-30",
+      "covered_return": -0.016799,
+      "covered_weight": 0.999311,
+      "benchmark_return": -0.032672,
+      "exited_weight": 0.000689,
+      "new_weight": 0.026679,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.014009
+     },
+     {
+      "period": "2023-12-31",
+      "covered_return": 0.150449,
+      "covered_weight": 0.996906,
+      "benchmark_return": 0.116854,
+      "exited_weight": 0.003094,
+      "new_weight": 0.012893,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.013717
+     },
+     {
+      "period": "2024-03-31",
+      "covered_return": 0.133881,
+      "covered_weight": 0.99553,
+      "benchmark_return": 0.105473,
+      "exited_weight": 0.00447,
+      "new_weight": 0.0,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.011775
+     },
+     {
+      "period": "2024-06-30",
+      "covered_return": -0.014223,
+      "covered_weight": 0.997777,
+      "benchmark_return": 0.042828,
+      "exited_weight": 0.002223,
+      "new_weight": 0.031688,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.003587
+     },
+     {
+      "period": "2024-09-30",
+      "covered_return": 0.043778,
+      "covered_weight": 0.998785,
+      "benchmark_return": 0.058778,
+      "exited_weight": 0.001215,
+      "new_weight": 0.015063,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000384
+     },
+     {
+      "period": "2024-12-31",
+      "covered_return": 0.001505,
+      "covered_weight": 0.998713,
+      "benchmark_return": 0.024003,
+      "exited_weight": 0.001287,
+      "new_weight": 0.006544,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001353
+     },
+     {
+      "period": "2025-03-31",
+      "covered_return": -0.001436,
+      "covered_weight": 0.999784,
+      "benchmark_return": -0.042799,
+      "exited_weight": 0.000216,
+      "new_weight": 0.017306,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001144
+     },
+     {
+      "period": "2025-06-30",
+      "covered_return": 0.082675,
+      "covered_weight": 0.998691,
+      "benchmark_return": 0.109365,
+      "exited_weight": 0.001309,
+      "new_weight": 0.014871,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.001111
+     },
+     {
+      "period": "2025-09-30",
+      "covered_return": 0.048247,
+      "covered_weight": 0.990755,
+      "benchmark_return": 0.081179,
+      "exited_weight": 0.009245,
+      "new_weight": 0.016004,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.01365
+     },
+     {
+      "period": "2025-12-31",
+      "covered_return": 0.065567,
+      "covered_weight": 0.994408,
+      "benchmark_return": 0.026446,
+      "exited_weight": 0.005592,
+      "new_weight": 0.009706,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.025553
+     },
+     {
+      "period": "2026-03-31",
+      "covered_return": -0.02934,
+      "covered_weight": 0.999663,
+      "benchmark_return": -0.04341,
+      "exited_weight": 0.000337,
+      "new_weight": 0.021628,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.039133
+     },
+     {
+      "period": "2026-06-30",
+      "covered_return": 0.131857,
+      "covered_weight": 0.939959,
+      "benchmark_return": 0.151949,
+      "exited_weight": 0.060041,
+      "new_weight": 0.045187,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.060484
+     }
+    ],
+    "split_adjusted": [],
+    "flagged": [
+     {
+      "period": "2024-06-30",
+      "issuer": "Alexandria Real Estate Equities, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.001024
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "American Homes 4 Rent - Class A",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000506
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "American Tower Corp",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000738
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "AvalonBay Communities, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000688
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Boston Properties, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000567
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Brixmor Property Group, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000809
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Camden Property Trust",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000389
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Community Healthcare Trust, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000328
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Cousins Properties, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.00092
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Crown Castle, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000249
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Digital Realty Trust, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000823
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Douglas Emmett, Inc",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.0002
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Equinix, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000799
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Equity Residential",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000494
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Essex Property Trust, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000635
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Extra Space Storage, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000329
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Federal Realty Investment Trust",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000351
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Healthpeak Properties, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000269
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Highwoods Properties Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000236
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Hudson Pacific Properties Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000249
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Prologis, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.001323
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Public Storage, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000856
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Regency Centers Corporation",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000412
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Retail Opportunity Investments Corp.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000405
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Rexford Industrial Realty, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000591
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Simon Property Group, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000944
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Sun Communities, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000351
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Sunstone Hotel Investors, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.00051
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Terreno Realty Corp.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.00059
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "UDR, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000423
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Ventas, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000698
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "VICI Properties, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000246
+     },
+     {
+      "period": "2024-06-30",
+      "issuer": "Welltower, Inc.",
+      "flag": "price_jump",
+      "return": -1.0,
+      "weight_old": 0.000681
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "Taiwan Semiconductor Manufacturing, ADR",
+      "flag": "reverse_split_check",
+      "return": 0.413138,
+      "weight_old": 0.000112
+     }
+    ]
+   },
+   {
+    "id": "dodge-cox",
+    "short": "Dodge & Cox",
+    "name": "Dodge & Cox",
+    "cik": 200217,
+    "window": {
+     "period_start": "2025-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 4,
+     "cumulative_return": 0.079971,
+     "cumulative_benchmark_return": 0.222905,
+     "cumulative_excess_return": -0.142934,
+     "quarters_with_benchmark": 4,
+     "quarters_above_benchmark": 1,
+     "covered_weight_min": 0.992175,
+     "covered_weight_avg": 0.995442,
+     "top_contributors": [
+      {
+       "issuer": "Alphabet, Inc.",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.02427,
+       "quarters": 4
+      },
+      {
+       "issuer": "Johnson Controls International PLC",
+       "ticker": "JCI",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.013465,
+       "quarters": 4
+      },
+      {
+       "issuer": "CVS Health Corp.",
+       "ticker": "CVS",
+       "sector": "도소매·음식점",
+       "contribution": 0.010663,
+       "quarters": 4
+      },
+      {
+       "issuer": "RTX Corp.",
+       "ticker": "RTX",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.009785,
+       "quarters": 4
+      },
+      {
+       "issuer": "Humana, Inc.",
+       "ticker": "HUM",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.009709,
+       "quarters": 4
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "Fiserv, Inc.",
+       "ticker": "FISV",
+       "sector": "기타 서비스",
+       "contribution": -0.025036,
+       "quarters": 4
+      },
+      {
+       "issuer": "Charter Communications, Inc.",
+       "ticker": "CHTR",
+       "sector": "운수·통신·전기가스",
+       "contribution": -0.017946,
+       "quarters": 4
+      },
+      {
+       "issuer": "Fidelity National Information Services, Inc.",
+       "ticker": "FIS",
+       "sector": "기타 서비스",
+       "contribution": -0.010294,
+       "quarters": 4
+      },
+      {
+       "issuer": "Comcast Corp.",
+       "ticker": "CMCSA",
+       "sector": "운수·통신·전기가스",
+       "contribution": -0.006904,
+       "quarters": 4
+      },
+      {
+       "issuer": "Booking Holdings, Inc.",
+       "ticker": "BKNG",
+       "sector": "운수·통신·전기가스",
+       "contribution": -0.004939,
+       "quarters": 4
+      }
+     ]
+    },
+    "long": {
+     "period_start": "2023-06-30",
+     "period_end": "2026-06-30",
+     "n_quarters": 12,
+     "cumulative_return": 0.4203,
+     "cumulative_benchmark_return": 0.753506,
+     "cumulative_excess_return": -0.333207,
+     "quarters_with_benchmark": 12,
+     "quarters_above_benchmark": 4,
+     "covered_weight_min": 0.972117,
+     "covered_weight_avg": 0.9942,
+     "top_contributors": [
+      {
+       "issuer": "Alphabet, Inc.",
+       "ticker": "GOOG",
+       "sector": "전자·컴퓨터·소프트웨어",
+       "contribution": 0.04021,
+       "quarters": 12
+      },
+      {
+       "issuer": "Johnson Controls International PLC",
+       "ticker": "JCI",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.030274,
+       "quarters": 12
+      },
+      {
+       "issuer": "The Bank of New York Mellon Corp.",
+       "ticker": "BNY",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.023477,
+       "quarters": 12
+      },
+      {
+       "issuer": "RTX Corp.",
+       "ticker": "RTX",
+       "sector": "기계·운송장비 제조",
+       "contribution": 0.022869,
+       "quarters": 12
+      },
+      {
+       "issuer": "Wells Fargo & Co.",
+       "ticker": "WFC",
+       "sector": "금융·보험·부동산",
+       "contribution": 0.022354,
+       "quarters": 12
+      }
+     ],
+     "top_detractors": [
+      {
+       "issuer": "Fiserv, Inc.",
+       "ticker": "FISV",
+       "sector": "기타 서비스",
+       "contribution": -0.014145,
+       "quarters": 12
+      },
+      {
+       "issuer": "Charter Communications, Inc.",
+       "ticker": "CHTR",
+       "sector": "운수·통신·전기가스",
+       "contribution": -0.014026,
+       "quarters": 12
+      },
+      {
+       "issuer": "Comcast Corp.",
+       "ticker": "CMCSA",
+       "sector": "운수·통신·전기가스",
+       "contribution": -0.009317,
+       "quarters": 12
+      },
+      {
+       "issuer": "Avantor, Inc.",
+       "ticker": "AVTR",
+       "sector": "기계·운송장비 제조",
+       "contribution": -0.007022,
+       "quarters": 11
+      },
+      {
+       "issuer": "Occidental Petroleum Corp.",
+       "ticker": "OXY",
+       "sector": "광업·석유정제",
+       "contribution": -0.004899,
+       "quarters": 12
+      }
+     ]
+    },
+    "latest_quarter": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "covered_return": 0.041381,
+     "covered_weight": 0.992175,
+     "benchmark_return": 0.151949
+    },
+    "unclassified_weight_max": 0.000903,
+    "rows": [
+     {
+      "period": "2023-09-30",
+      "covered_return": 0.000724,
+      "covered_weight": 0.99998,
+      "benchmark_return": -0.032672,
+      "exited_weight": 2e-05,
+      "new_weight": 0.008379,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.05865
+     },
+     {
+      "period": "2023-12-31",
+      "covered_return": 0.087601,
+      "covered_weight": 0.972117,
+      "benchmark_return": 0.116854,
+      "exited_weight": 0.027883,
+      "new_weight": 0.014763,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.053518
+     },
+     {
+      "period": "2024-03-31",
+      "covered_return": 0.079793,
+      "covered_weight": 0.997576,
+      "benchmark_return": 0.105473,
+      "exited_weight": 0.002424,
+      "new_weight": 0.011566,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.025565
+     },
+     {
+      "period": "2024-06-30",
+      "covered_return": -0.010503,
+      "covered_weight": 0.997387,
+      "benchmark_return": 0.042828,
+      "exited_weight": 0.002613,
+      "new_weight": 0.011379,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.024444
+     },
+     {
+      "period": "2024-09-30",
+      "covered_return": 0.072067,
+      "covered_weight": 0.985754,
+      "benchmark_return": 0.058778,
+      "exited_weight": 0.014246,
+      "new_weight": 0.01589,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.025446
+     },
+     {
+      "period": "2024-12-31",
+      "covered_return": -0.016495,
+      "covered_weight": 0.999993,
+      "benchmark_return": 0.024003,
+      "exited_weight": 7e-06,
+      "new_weight": 0.004058,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.005561
+     },
+     {
+      "period": "2025-03-31",
+      "covered_return": 0.031946,
+      "covered_weight": 0.995847,
+      "benchmark_return": -0.042799,
+      "exited_weight": 0.004153,
+      "new_weight": 0.001509,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.003068
+     },
+     {
+      "period": "2025-06-30",
+      "covered_return": 0.039378,
+      "covered_weight": 0.999976,
+      "benchmark_return": 0.109365,
+      "exited_weight": 2.4e-05,
+      "new_weight": 0.015424,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000826
+     },
+     {
+      "period": "2025-09-30",
+      "covered_return": 0.038329,
+      "covered_weight": 0.995911,
+      "benchmark_return": 0.081179,
+      "exited_weight": 0.004089,
+      "new_weight": 0.006988,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000903
+     },
+     {
+      "period": "2025-12-31",
+      "covered_return": 0.019886,
+      "covered_weight": 0.996563,
+      "benchmark_return": 0.026446,
+      "exited_weight": 0.003437,
+      "new_weight": 0.019113,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.000126
+     },
+     {
+      "period": "2026-03-31",
+      "covered_return": -0.020701,
+      "covered_weight": 0.997117,
+      "benchmark_return": -0.04341,
+      "exited_weight": 0.002883,
+      "new_weight": 0.030399,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 0.00012
+     },
+     {
+      "period": "2026-06-30",
+      "covered_return": 0.041381,
+      "covered_weight": 0.992175,
+      "benchmark_return": 0.151949,
+      "exited_weight": 0.007825,
+      "new_weight": 0.00958,
+      "split_unresolved_weight": 0.0,
+      "unclassified_weight_old": 8.3e-05
+     }
+    ],
+    "split_adjusted": [
+     {
+      "period": "2024-03-31",
+      "issuer": "Walmart, Inc.",
+      "ratio": 3
+     },
+     {
+      "period": "2024-09-30",
+      "issuer": "Broadcom, Inc.",
+      "ratio": 10
+     },
+     {
+      "period": "2024-09-30",
+      "issuer": "Cintas Corp.",
+      "ratio": 4
+     },
+     {
+      "period": "2024-12-31",
+      "issuer": "Celanese Corp.",
+      "ratio": 2
+     },
+     {
+      "period": "2025-09-30",
+      "issuer": "HDFC Bank, Ltd.",
+      "ratio": 2
+     },
+     {
+      "period": "2026-06-30",
+      "issuer": "Booking Holdings, Inc.",
+      "ratio": 25
+     }
+    ],
+    "flagged": [
+     {
+      "period": "2026-06-30",
+      "issuer": "ACM Research, Inc.",
+      "flag": "price_jump",
+      "return": 2.224651,
+      "weight_old": 2.6e-05
+     }
+    ]
+   }
+  ],
+  "problems": [],
+  "notes": [
+   "보유 종목 기준 분기 수익률(추정)은 두 분기 13F에 모두 있는 주식만으로 계산한 가격 수익률이다(가격 = 13F 금액 ÷ 주식 수, 비중은 직전 분기 13F 주식 보유액 기준). 전량 매도·신규 편입 종목, 분기 중 매매, 배당, 보수, 현금, 13(f) 증권이 아닌 자산은 반영되지 않는다. 운용사 전체 기준이며 위탁 계좌의 실제 수익률이 아니다.",
+   "벤치마크와의 차이는 '배당을 뺀 가격 수익률 추정치'에서 'ETF 총수익률(분배금 재투자, 보수 차감 후)'을 뺀 값이다. 배당만큼 운용사 쪽이 낮게 나오는 편향이 있고, 13F 밖 자산·현금·운용 보수는 반영되지 않았다.",
+   "업종(SIC)은 조회일 현재 SEC 등록 정보다. 업종을 찾지 못한 비중은 unclassified_weight_max 로 적었다."
+  ]
+ }
+}

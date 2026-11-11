@@ -1,0 +1,636 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 업종 자료. 실존 기업·종목과 무관하며 SIC 코드는 돌려 가며 붙인 값이다. FX0071102·FX0072100·FX0073108 은 '분류 불가'를 보여 주려고 일부러 뺐다.",
+ "securities": {
+  "FX0001109": {
+   "ticker": "FXH01",
+   "name": "FICTIONAL HOLDINGS 01 INC",
+   "security_type": "Common Stock",
+   "cik": 9991001,
+   "company": "FICTIONAL HOLDINGS 01 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "FX0002107": {
+   "ticker": "FXH02",
+   "name": "FICTIONAL HOLDINGS 02 INC",
+   "security_type": "Common Stock",
+   "cik": 9991002,
+   "company": "FICTIONAL HOLDINGS 02 INC",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "FX0003105": {
+   "ticker": "FXH03",
+   "name": "FICTIONAL HOLDINGS 03 INC",
+   "security_type": "Common Stock",
+   "cik": 9991003,
+   "company": "FICTIONAL HOLDINGS 03 INC",
+   "sic": "2834",
+   "sic_description": "Pharmaceutical Preparations"
+  },
+  "FX0004103": {
+   "ticker": "FXH04",
+   "name": "FICTIONAL HOLDINGS 04 INC",
+   "security_type": "Common Stock",
+   "cik": 9991004,
+   "company": "FICTIONAL HOLDINGS 04 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "FX0005100": {
+   "ticker": "FXH05",
+   "name": "FICTIONAL HOLDINGS 05 INC",
+   "security_type": "Common Stock",
+   "cik": 9991005,
+   "company": "FICTIONAL HOLDINGS 05 INC",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "FX0006108": {
+   "ticker": "FXH06",
+   "name": "FICTIONAL HOLDINGS 06 INC",
+   "security_type": "Common Stock",
+   "cik": 9991006,
+   "company": "FICTIONAL HOLDINGS 06 INC",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "FX0007106": {
+   "ticker": "FXH07",
+   "name": "FICTIONAL HOLDINGS 07 INC",
+   "security_type": "Common Stock",
+   "cik": 9991007,
+   "company": "FICTIONAL HOLDINGS 07 INC",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "FX0008104": {
+   "ticker": "FXH08",
+   "name": "FICTIONAL HOLDINGS 08 INC",
+   "security_type": "Common Stock",
+   "cik": 9991008,
+   "company": "FICTIONAL HOLDINGS 08 INC",
+   "sic": "2080",
+   "sic_description": "Beverages"
+  },
+  "FX0009102": {
+   "ticker": "FXH09",
+   "name": "FICTIONAL HOLDINGS 09 INC",
+   "security_type": "Common Stock",
+   "cik": 9991009,
+   "company": "FICTIONAL HOLDINGS 09 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "FX0010100": {
+   "ticker": "FXH10",
+   "name": "FICTIONAL HOLDINGS 10 INC",
+   "security_type": "Common Stock",
+   "cik": 9991010,
+   "company": "FICTIONAL HOLDINGS 10 INC",
+   "sic": "7389",
+   "sic_description": "Services-Business Services, NEC"
+  },
+  "FX0011108": {
+   "ticker": "FXH11",
+   "name": "FICTIONAL HOLDINGS 11 INC",
+   "security_type": "Common Stock",
+   "cik": 9991011,
+   "company": "FICTIONAL HOLDINGS 11 INC",
+   "sic": "2821",
+   "sic_description": "Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+  },
+  "FX0012106": {
+   "ticker": "FXH12",
+   "name": "FICTIONAL HOLDINGS 12 INC",
+   "security_type": "Common Stock",
+   "cik": 9991012,
+   "company": "FICTIONAL HOLDINGS 12 INC",
+   "sic": "6331",
+   "sic_description": "Fire, Marine & Casualty Insurance"
+  },
+  "FX0013104": {
+   "ticker": "FXH13",
+   "name": "FICTIONAL HOLDINGS 13 INC",
+   "security_type": "Common Stock",
+   "cik": 9991013,
+   "company": "FICTIONAL HOLDINGS 13 INC",
+   "sic": "8062",
+   "sic_description": "Services-Hospitals"
+  },
+  "FX0014102": {
+   "ticker": "FXH14",
+   "name": "FICTIONAL HOLDINGS 14 INC",
+   "security_type": "Common Stock",
+   "cik": 9991014,
+   "company": "FICTIONAL HOLDINGS 14 INC",
+   "sic": "4813",
+   "sic_description": "Telephone Communications (No Radiotelephone)"
+  },
+  "FX0015109": {
+   "ticker": "FXH15",
+   "name": "FICTIONAL HOLDINGS 15 INC",
+   "security_type": "Common Stock",
+   "cik": 9991015,
+   "company": "FICTIONAL HOLDINGS 15 INC",
+   "sic": "1531",
+   "sic_description": "Operative Builders"
+  },
+  "FX0016107": {
+   "ticker": "FXH16",
+   "name": "FICTIONAL HOLDINGS 16 INC",
+   "security_type": "Common Stock",
+   "cik": 9991016,
+   "company": "FICTIONAL HOLDINGS 16 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "FX0017105": {
+   "ticker": "FXH17",
+   "name": "FICTIONAL HOLDINGS 17 INC",
+   "security_type": "Common Stock",
+   "cik": 9991017,
+   "company": "FICTIONAL HOLDINGS 17 INC",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "FX0018103": {
+   "ticker": "FXH18",
+   "name": "FICTIONAL HOLDINGS 18 INC",
+   "security_type": "Common Stock",
+   "cik": 9991018,
+   "company": "FICTIONAL HOLDINGS 18 INC",
+   "sic": "2834",
+   "sic_description": "Pharmaceutical Preparations"
+  },
+  "FX0019101": {
+   "ticker": "FXH19",
+   "name": "FICTIONAL HOLDINGS 19 INC",
+   "security_type": "Common Stock",
+   "cik": 9991019,
+   "company": "FICTIONAL HOLDINGS 19 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "FX0020109": {
+   "ticker": "FXH20",
+   "name": "FICTIONAL HOLDINGS 20 INC",
+   "security_type": "Common Stock",
+   "cik": 9991020,
+   "company": "FICTIONAL HOLDINGS 20 INC",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "FX0021107": {
+   "ticker": "FXH21",
+   "name": "FICTIONAL HOLDINGS 21 INC",
+   "security_type": "Common Stock",
+   "cik": 9991021,
+   "company": "FICTIONAL HOLDINGS 21 INC",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "FX0022105": {
+   "ticker": "FXH22",
+   "name": "FICTIONAL HOLDINGS 22 INC",
+   "security_type": "Common Stock",
+   "cik": 9991022,
+   "company": "FICTIONAL HOLDINGS 22 INC",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "FX0023103": {
+   "ticker": "FXH23",
+   "name": "FICTIONAL HOLDINGS 23 INC",
+   "security_type": "Common Stock",
+   "cik": 9991023,
+   "company": "FICTIONAL HOLDINGS 23 INC",
+   "sic": "2080",
+   "sic_description": "Beverages"
+  },
+  "FX0024101": {
+   "ticker": "FXH24",
+   "name": "FICTIONAL HOLDINGS 24 INC",
+   "security_type": "Common Stock",
+   "cik": 9991024,
+   "company": "FICTIONAL HOLDINGS 24 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "FX0025108": {
+   "ticker": "FXH25",
+   "name": "FICTIONAL HOLDINGS 25 INC",
+   "security_type": "Common Stock",
+   "cik": 9991025,
+   "company": "FICTIONAL HOLDINGS 25 INC",
+   "sic": "7389",
+   "sic_description": "Services-Business Services, NEC"
+  },
+  "FX0026106": {
+   "ticker": "FXH26",
+   "name": "FICTIONAL HOLDINGS 26 INC",
+   "security_type": "Common Stock",
+   "cik": 9991026,
+   "company": "FICTIONAL HOLDINGS 26 INC",
+   "sic": "2821",
+   "sic_description": "Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+  },
+  "FX0027104": {
+   "ticker": "FXH27",
+   "name": "FICTIONAL HOLDINGS 27 INC",
+   "security_type": "Common Stock",
+   "cik": 9991027,
+   "company": "FICTIONAL HOLDINGS 27 INC",
+   "sic": "6331",
+   "sic_description": "Fire, Marine & Casualty Insurance"
+  },
+  "FX0028102": {
+   "ticker": "FXH28",
+   "name": "FICTIONAL HOLDINGS 28 INC",
+   "security_type": "Common Stock",
+   "cik": 9991028,
+   "company": "FICTIONAL HOLDINGS 28 INC",
+   "sic": "8062",
+   "sic_description": "Services-Hospitals"
+  },
+  "FX0029100": {
+   "ticker": "FXH29",
+   "name": "FICTIONAL HOLDINGS 29 INC",
+   "security_type": "Common Stock",
+   "cik": 9991029,
+   "company": "FICTIONAL HOLDINGS 29 INC",
+   "sic": "4813",
+   "sic_description": "Telephone Communications (No Radiotelephone)"
+  },
+  "FX0030108": {
+   "ticker": "FXH30",
+   "name": "FICTIONAL HOLDINGS 30 INC",
+   "security_type": "Common Stock",
+   "cik": 9991030,
+   "company": "FICTIONAL HOLDINGS 30 INC",
+   "sic": "1531",
+   "sic_description": "Operative Builders"
+  },
+  "FX0031106": {
+   "ticker": "FXH31",
+   "name": "FICTIONAL HOLDINGS 31 INC",
+   "security_type": "Common Stock",
+   "cik": 9991031,
+   "company": "FICTIONAL HOLDINGS 31 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "FX0032104": {
+   "ticker": "FXH32",
+   "name": "FICTIONAL HOLDINGS 32 INC",
+   "security_type": "Common Stock",
+   "cik": 9991032,
+   "company": "FICTIONAL HOLDINGS 32 INC",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "FX0033102": {
+   "ticker": "FXH33",
+   "name": "FICTIONAL HOLDINGS 33 INC",
+   "security_type": "Common Stock",
+   "cik": 9991033,
+   "company": "FICTIONAL HOLDINGS 33 INC",
+   "sic": "2834",
+   "sic_description": "Pharmaceutical Preparations"
+  },
+  "FX0034100": {
+   "ticker": "FXH34",
+   "name": "FICTIONAL HOLDINGS 34 INC",
+   "security_type": "Common Stock",
+   "cik": 9991034,
+   "company": "FICTIONAL HOLDINGS 34 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "FX0035107": {
+   "ticker": "FXH35",
+   "name": "FICTIONAL HOLDINGS 35 INC",
+   "security_type": "Common Stock",
+   "cik": 9991035,
+   "company": "FICTIONAL HOLDINGS 35 INC",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "FX0036105": {
+   "ticker": "FXH36",
+   "name": "FICTIONAL HOLDINGS 36 INC",
+   "security_type": "Common Stock",
+   "cik": 9991036,
+   "company": "FICTIONAL HOLDINGS 36 INC",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "FX0037103": {
+   "ticker": "FXH37",
+   "name": "FICTIONAL HOLDINGS 37 INC",
+   "security_type": "Common Stock",
+   "cik": 9991037,
+   "company": "FICTIONAL HOLDINGS 37 INC",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "FX0038101": {
+   "ticker": "FXH38",
+   "name": "FICTIONAL HOLDINGS 38 INC",
+   "security_type": "Common Stock",
+   "cik": 9991038,
+   "company": "FICTIONAL HOLDINGS 38 INC",
+   "sic": "2080",
+   "sic_description": "Beverages"
+  },
+  "FX0039109": {
+   "ticker": "FXH39",
+   "name": "FICTIONAL HOLDINGS 39 INC",
+   "security_type": "Common Stock",
+   "cik": 9991039,
+   "company": "FICTIONAL HOLDINGS 39 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "FX0040107": {
+   "ticker": "FXH40",
+   "name": "FICTIONAL HOLDINGS 40 INC",
+   "security_type": "Common Stock",
+   "cik": 9991040,
+   "company": "FICTIONAL HOLDINGS 40 INC",
+   "sic": "7389",
+   "sic_description": "Services-Business Services, NEC"
+  },
+  "FX0041105": {
+   "ticker": "FXH41",
+   "name": "FICTIONAL HOLDINGS 41 INC",
+   "security_type": "Common Stock",
+   "cik": 9991041,
+   "company": "FICTIONAL HOLDINGS 41 INC",
+   "sic": "2821",
+   "sic_description": "Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+  },
+  "FX0042103": {
+   "ticker": "FXH42",
+   "name": "FICTIONAL HOLDINGS 42 INC",
+   "security_type": "Common Stock",
+   "cik": 9991042,
+   "company": "FICTIONAL HOLDINGS 42 INC",
+   "sic": "6331",
+   "sic_description": "Fire, Marine & Casualty Insurance"
+  },
+  "FX0043101": {
+   "ticker": "FXH43",
+   "name": "FICTIONAL HOLDINGS 43 INC",
+   "security_type": "Common Stock",
+   "cik": 9991043,
+   "company": "FICTIONAL HOLDINGS 43 INC",
+   "sic": "8062",
+   "sic_description": "Services-Hospitals"
+  },
+  "FX0044109": {
+   "ticker": "FXH44",
+   "name": "FICTIONAL HOLDINGS 44 INC",
+   "security_type": "Common Stock",
+   "cik": 9991044,
+   "company": "FICTIONAL HOLDINGS 44 INC",
+   "sic": "4813",
+   "sic_description": "Telephone Communications (No Radiotelephone)"
+  },
+  "FX0045106": {
+   "ticker": "FXH45",
+   "name": "FICTIONAL HOLDINGS 45 INC",
+   "security_type": "Common Stock",
+   "cik": 9991045,
+   "company": "FICTIONAL HOLDINGS 45 INC",
+   "sic": "1531",
+   "sic_description": "Operative Builders"
+  },
+  "FX0046104": {
+   "ticker": "FXH46",
+   "name": "FICTIONAL HOLDINGS 46 INC",
+   "security_type": "Common Stock",
+   "cik": 9991046,
+   "company": "FICTIONAL HOLDINGS 46 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "FX0046203": {
+   "ticker": "FXH46B",
+   "name": "FICTIONAL HOLDINGS 46 INC",
+   "security_type": "Common Stock",
+   "cik": 9991046,
+   "company": "FICTIONAL HOLDINGS 46 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "FX0048100": {
+   "ticker": "FXH48",
+   "name": "FICTIONAL HOLDINGS 48 INC",
+   "security_type": "Common Stock",
+   "cik": 9991048,
+   "company": "FICTIONAL HOLDINGS 48 INC",
+   "sic": "2834",
+   "sic_description": "Pharmaceutical Preparations"
+  },
+  "FX0049108": {
+   "ticker": "FXH49",
+   "name": "FICTIONAL HOLDINGS 49 INC",
+   "security_type": "Common Stock",
+   "cik": 9991049,
+   "company": "FICTIONAL HOLDINGS 49 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "FX0050106": {
+   "ticker": "FXH50",
+   "name": "FICTIONAL HOLDINGS 50 INC",
+   "security_type": "Common Stock",
+   "cik": 9991050,
+   "company": "FICTIONAL HOLDINGS 50 INC",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "FX0051104": {
+   "ticker": "FXH51",
+   "name": "FICTIONAL HOLDINGS 51 INC",
+   "security_type": "Common Stock",
+   "cik": 9991051,
+   "company": "FICTIONAL HOLDINGS 51 INC",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "FX0052102": {
+   "ticker": "FXH52",
+   "name": "FICTIONAL HOLDINGS 52 INC",
+   "security_type": "Common Stock",
+   "cik": 9991052,
+   "company": "FICTIONAL HOLDINGS 52 INC",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "FX0053100": {
+   "ticker": "FXH53",
+   "name": "FICTIONAL HOLDINGS 53 INC",
+   "security_type": "Common Stock",
+   "cik": 9991053,
+   "company": "FICTIONAL HOLDINGS 53 INC",
+   "sic": "2080",
+   "sic_description": "Beverages"
+  },
+  "FX0054108": {
+   "ticker": "FXH54",
+   "name": "FICTIONAL HOLDINGS 54 INC",
+   "security_type": "Common Stock",
+   "cik": 9991054,
+   "company": "FICTIONAL HOLDINGS 54 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "FX0055105": {
+   "ticker": "FXH55",
+   "name": "FICTIONAL HOLDINGS 55 INC",
+   "security_type": "Common Stock",
+   "cik": 9991055,
+   "company": "FICTIONAL HOLDINGS 55 INC",
+   "sic": "7389",
+   "sic_description": "Services-Business Services, NEC"
+  },
+  "FX0056103": {
+   "ticker": "FXH56",
+   "name": "FICTIONAL HOLDINGS 56 INC",
+   "security_type": "Common Stock",
+   "cik": 9991056,
+   "company": "FICTIONAL HOLDINGS 56 INC",
+   "sic": "2821",
+   "sic_description": "Plastic Materials, Synth Resins & Nonvulcan Elastomers"
+  },
+  "FX0057101": {
+   "ticker": "FXH57",
+   "name": "FICTIONAL HOLDINGS 57 INC",
+   "security_type": "Common Stock",
+   "cik": 9991057,
+   "company": "FICTIONAL HOLDINGS 57 INC",
+   "sic": "6331",
+   "sic_description": "Fire, Marine & Casualty Insurance"
+  },
+  "FX0058109": {
+   "ticker": "FXH58",
+   "name": "FICTIONAL HOLDINGS 58 INC",
+   "security_type": "Common Stock",
+   "cik": 9991058,
+   "company": "FICTIONAL HOLDINGS 58 INC",
+   "sic": "8062",
+   "sic_description": "Services-Hospitals"
+  },
+  "FX0059107": {
+   "ticker": "FXH59",
+   "name": "FICTIONAL HOLDINGS 59 INC",
+   "security_type": "Common Stock",
+   "cik": 9991059,
+   "company": "FICTIONAL HOLDINGS 59 INC",
+   "sic": "4813",
+   "sic_description": "Telephone Communications (No Radiotelephone)"
+  },
+  "FX0060105": {
+   "ticker": "FXH60",
+   "name": "FICTIONAL HOLDINGS 60 INC",
+   "security_type": "Common Stock",
+   "cik": 9991060,
+   "company": "FICTIONAL HOLDINGS 60 INC",
+   "sic": "1531",
+   "sic_description": "Operative Builders"
+  },
+  "FX0061103": {
+   "ticker": "FXH61",
+   "name": "FICTIONAL HOLDINGS 61 INC",
+   "security_type": "Common Stock",
+   "cik": 9991061,
+   "company": "FICTIONAL HOLDINGS 61 INC",
+   "sic": "7372",
+   "sic_description": "Services-Prepackaged Software"
+  },
+  "FX0062101": {
+   "ticker": "FXH62",
+   "name": "FICTIONAL HOLDINGS 62 INC",
+   "security_type": "Common Stock",
+   "cik": 9991062,
+   "company": "FICTIONAL HOLDINGS 62 INC",
+   "sic": "6021",
+   "sic_description": "National Commercial Banks"
+  },
+  "FX0063109": {
+   "ticker": "FXH63",
+   "name": "FICTIONAL HOLDINGS 63 INC",
+   "security_type": "Common Stock",
+   "cik": 9991063,
+   "company": "FICTIONAL HOLDINGS 63 INC",
+   "sic": "2834",
+   "sic_description": "Pharmaceutical Preparations"
+  },
+  "FX0064107": {
+   "ticker": "FXH64",
+   "name": "FICTIONAL HOLDINGS 64 INC",
+   "security_type": "Common Stock",
+   "cik": 9991064,
+   "company": "FICTIONAL HOLDINGS 64 INC",
+   "sic": "3674",
+   "sic_description": "Semiconductors & Related Devices"
+  },
+  "FX0065104": {
+   "ticker": "FXH65",
+   "name": "FICTIONAL HOLDINGS 65 INC",
+   "security_type": "Common Stock",
+   "cik": 9991065,
+   "company": "FICTIONAL HOLDINGS 65 INC",
+   "sic": "5331",
+   "sic_description": "Retail-Variety Stores"
+  },
+  "FX0066102": {
+   "ticker": "FXH66",
+   "name": "FICTIONAL HOLDINGS 66 INC",
+   "security_type": "Common Stock",
+   "cik": 9991066,
+   "company": "FICTIONAL HOLDINGS 66 INC",
+   "sic": "4911",
+   "sic_description": "Electric Services"
+  },
+  "FX0067100": {
+   "ticker": "FXH67",
+   "name": "FICTIONAL HOLDINGS 67 INC",
+   "security_type": "Common Stock",
+   "cik": 9991067,
+   "company": "FICTIONAL HOLDINGS 67 INC",
+   "sic": "1311",
+   "sic_description": "Crude Petroleum & Natural Gas"
+  },
+  "FX0068108": {
+   "ticker": "FXH68",
+   "name": "FICTIONAL HOLDINGS 68 INC",
+   "security_type": "Common Stock",
+   "cik": 9991068,
+   "company": "FICTIONAL HOLDINGS 68 INC",
+   "sic": "2080",
+   "sic_description": "Beverages"
+  },
+  "FX0069106": {
+   "ticker": "FXH69",
+   "name": "FICTIONAL HOLDINGS 69 INC",
+   "security_type": "Common Stock",
+   "cik": 9991069,
+   "company": "FICTIONAL HOLDINGS 69 INC",
+   "sic": "3711",
+   "sic_description": "Motor Vehicles & Passenger Car Bodies"
+  },
+  "FX0070104": {
+   "ticker": "FXH70",
+   "name": "FICTIONAL HOLDINGS 70 INC",
+   "security_type": "Common Stock",
+   "cik": 9991070,
+   "company": "FICTIONAL HOLDINGS 70 INC",
+   "sic": "7389",
+   "sic_description": "Services-Business Services, NEC"
+  }
+ }
+}

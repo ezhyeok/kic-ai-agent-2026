@@ -171,6 +171,19 @@ export const SIGNAL_METRIC = {
   OPTIONS_USAGE: 'option_rows', LATE_FILING: 'filing_lag_days', ADV_DISCLOSURES: 'adv_disclosures', NOT_SEC_REGISTERED: 'sec_registered',
 };
 
+/** 운용사 후보의 상태(서버 diligent/search.py). label 은 짧은 표시, line 은 후보 아래 한 줄 설명. 고를 수 있는지는 서버의 selectable. */
+export const MANAGER_STATUS = {
+  ready: { label: '13F 제출', tone: 'good' },
+  stale: { label: '최근 13F 없음', tone: 'warn', line: '최근 13F가 오래되어 지금의 운용과 다를 수 있습니다' },
+  unverified: { label: '13F 확인 못 함', tone: 'warn', line: '13F 제출 여부를 지금 확인하지 못했습니다. 점검을 시작하면 다시 확인합니다' },
+  pending: { label: '13F 확인 중', tone: 'neutral', line: '13F 제출 여부를 확인하고 있습니다' },
+  no_13f: { label: '13F 미제출', tone: 'neutral', line: '13F 미제출 — 공시로 점검할 보유내역이 없습니다' },
+  notice_only: { label: '13F 통지만 제출', tone: 'neutral', line: '13F 통지만 제출 — 보유내역은 다른 운용사가 보고합니다' },
+  no_edgar: { label: '13F 법인 없음', tone: 'neutral', line: 'EDGAR에서 13F 제출 법인을 찾지 못함 — 공시로 점검할 보유내역이 없습니다' },
+};
+/** IAPD 등록 구분 */
+export const REGISTRATION = { sec: 'SEC 등록 투자자문사', era: '보고 면제 자문사', state: '주 등록 자문사', inactive: '등록 종료' };
+
 export const OPTION_KIND = { call: '콜옵션', put: '풋옵션' };
 export const optionKind = v => OPTION_KIND[String(v || '').toLowerCase()] || '옵션';
 
@@ -190,3 +203,234 @@ export const FIELD_WORDS = {
 /** 0~1 크기를 말로 */
 export const magnitudeWord = v => v == null ? '' : v >= 0.7 ? '큼' : v >= 0.4 ? '중간' : v >= 0.2 ? '작음' : '아주 작음';
 export const confidenceWord = v => v == null ? '' : v >= 0.75 ? '높음' : v >= 0.5 ? '보통' : '낮음';
+
+/* ───────── 판단 흐름에 새로 생긴 값(조사 계획, 참고 자료, 직접 찾은 신호, 추론 오류 점검, 추가 질의 우선순위) ─────────
+   기존 표에 항목을 더한다. 예전 실행에는 이 값들이 없고, 화면은 없을 때 그 자리를 비운다. */
+
+Object.assign(TOOLS, {
+  form_adv: { label: 'Form ADV 정보 조회', verb: 'Form ADV를 확인하는 중' },
+  adv_brochure: { label: '운용 안내서 조회', verb: '운용 안내서(Form ADV 2부)를 읽는 중' },
+  fund_flows_search: { label: '공모펀드 찾기', verb: '운용하는 공모펀드를 찾는 중' },
+  fund_flows: { label: '펀드 자금 흐름 조회', verb: '펀드 자금 흐름을 확인하는 중' },
+  performance: { label: '펀드 성과 조회', verb: '펀드 성과를 확인하는 중' },
+  performance_trend: { label: '펀드 성과 추이 조회', verb: '펀드 성과 추이를 보는 중' },
+  consult_playbook: { label: '참고 자료 확인', verb: '참고 자료를 읽는 중' },
+  previous_review: { label: '지난 점검 불러오기', verb: '지난 점검을 불러오는 중' },
+  propose_signal: { label: '신호 직접 등록', verb: '찾은 사실을 신호로 등록하는 중' },
+});
+
+Object.assign(SIGNAL_CODES, {
+  AGENT_PROPOSED: '에이전트가 직접 찾은 신호',
+  AMENDMENT_APPLIED: '정정 공시 반영',
+  CONFIDENTIAL_OMITTED: '비공개 처리로 빠진 종목',
+  TOTALS_MISMATCH: '표지 합계와 보유내역 불일치',
+  COMBINATION_REPORT: '13F 결합 보고서',
+  OTHER_MANAGERS_INCLUDED: '다른 운용사 포함 보고',
+});
+
+/** 반대 측 판정: 버린 신호를 되살림 */
+Object.assign(REDTEAM, {
+  REINSTATE: { label: '버린 신호 되살림', short: '되살림', tone: 'bad', blurb: '조사 에이전트가 선정 논리와 무관하다고 버린 신호를 반대 측이 되살렸습니다.' },
+});
+/** 반대 측 점검 항목 ⑧·⑨ */
+Object.assign(REDTEAM_CHECKS, { '⑧': '조사 판단에 추론 오류가 있는가', '⑨': '버린 신호가 실제로는 가정을 건드리는가' });
+
+/** 조사 에이전트가 버린 신호에 대한 반대 측 판정(같은 코드값이라도 뜻이 다르다: UPHOLD = 버린 판단이 맞다) */
+export const DISCARD_VERDICT = {
+  UPHOLD: { label: '버린 판단이 맞음', tone: 'neutral', blurb: '반대 측도 이 신호가 선정 논리와 무관하다고 봤습니다.' },
+  REINSTATE: { label: '되살려야 함', tone: 'warn', blurb: '반대 측은 이 신호가 가정을 건드린다고 보고 되살리자고 했습니다.' },
+};
+
+/** 반대 측이 짚은 조사 판단의 추론 오류(diligent/skills/red-teaming-13f-signals 의 네 가지). 이름은 에이전트가 글에서 쓰는 말과 같다. */
+export const REASONING_FLAGS = {
+  NARRATIVE: { label: '이야기 맞추기', help: '여러 신호를 한 줄거리로 엮어 같은 방향으로 판정했거나, 같은 사실을 두 신호로 겹쳐 셌습니다.' },
+  OVERCONFIDENCE: { label: '과한 확신', help: '근거가 한 분기 수치나 대용 지표인데 확신과 영향 크기를 높게 매겼습니다.' },
+  ANCHORING: { label: '기준점 고정', help: '코드가 붙인 주의 수준, 제안된 기준 수치, 가장 최근 분기 하나에 판정이 끌려갔습니다.' },
+  PRO_FORMA: { label: '형식적 처리', help: '근거가 판정 내용과 맞지 않게 붙었거나, 13F의 한계가 수치를 바꿀 수 있는데 영향 크기와 확신에 반영하지 않았습니다.' },
+};
+
+/** 추가 질의 우선순위 */
+export const DDQ_PRIORITY = {
+  must: { label: '필수', tone: 'neutral', long: '꼭 물어야 할 질문' },
+  should: { label: '권장', tone: 'neutral', long: '물어 두면 좋은 질문' },
+};
+export const DDQ_PRIORITY_ORDER = ['must', 'should'];
+
+/** 에이전트가 밝힌 계획의 이름 */
+export const PLAN_LABEL = { decomposer: '분해 계획', investigator: '조사 계획', redteam: '검증 계획' };
+
+/* ───────── 가정 점검·근거 자료·숫자 대조에 새로 쓰는 말 ─────────
+   지표 이름·단위·뜻은 서버 diligent/analytics.py 의 METRIC_SPECS 를 따른다. 위 METRICS 의 같은 키는 여기 값으로 바뀐다.
+   unit 은 format.metricValue 의 표기 방식이다: pct, pct_signed, pp, count, days, days_late, quarters, bool, yes, none.
+   help 는 담당자가 읽는 설명이다(서버의 metric_definition 은 에이전트에게 주는 지시가 섞여 있어 화면에는 이것을 먼저 쓴다).
+   ref: true 는 참고 수치(가정의 측정 지표로는 쓰지 않는다). */
+Object.assign(METRICS, {
+  max_position_weight: { label: '단일 발행인 최대 비중', short: '최대 발행인 비중', unit: 'pct',
+    help: '13F 주식 보유액 가운데 가장 큰 발행인 한 곳의 비중입니다. 같은 발행인의 주식 종류(종목코드 앞 6자리가 같은 종목)는 합산합니다.' },
+  turnover_ttm: { label: '최근 4개 분기 회전율(보유내역 기반 추정)', short: '최근 4개 분기 회전율', unit: 'pct',
+    help: '최근 4개 분기의 매수 합계와 매도 합계 중 작은 쪽을 다섯 분기말 주식 보유액의 평균으로 나눈 값입니다. 분기말 보유내역으로 추정하므로 분기 중에 사고판 거래는 빠집니다.' },
+  equity_value_change_pct: { label: '주식 보유액 변화율', short: '보유액 변화율', unit: 'pct_signed', help: '13F 주식 보유액의 분기 변화율입니다(주가 효과 + 매매 효과).' },
+  holding_age_quarters: { label: '평균 보유 기간(보유액 가중)', short: '평균 보유 기간', unit: 'quarters',
+    help: '지금 보유한 발행인마다 연속해서 보유한 분기 수를 보유액으로 가중 평균한 값입니다. 최근 13개 분기말 안에서만 세므로 실제 보유 기간은 더 길 수 있습니다.' },
+  held_4q_share: { label: '1년 이상 보유 비중', unit: 'pct', help: '지금 13F 주식 보유액 가운데 4개 분기 전 분기말부터 빠짐없이 보유해 온 발행인의 비중입니다.' },
+  held_8q_share: { label: '2년 이상 보유 비중', unit: 'pct', help: '지금 13F 주식 보유액 가운데 8개 분기 전 분기말부터 빠짐없이 보유해 온 발행인의 비중입니다.' },
+  filing_days_late: { label: '13F 제출 지연일', short: '제출 지연일', unit: 'days_late',
+    help: '13F 원본 제출일과 제출 기한(분기말 후 45일, 그날이 주말·미국 연방 공휴일이면 다음 영업일)의 차이입니다. 0일 이하이면 기한 안에 낸 것입니다.' },
+  raum_change_pct: { label: '규제 기준 운용자산 1년 변화율', short: '운용자산 1년 변화율', unit: 'pct_signed',
+    help: 'Form ADV(Item 5.F)의 규제 기준 운용자산을 1년 전 시점에 공개돼 있던 값과 비교한 변화율입니다. 운용사 전체 기준이고 보통 1년에 한 번 갱신됩니다.' },
+  coverage_13f_ratio: { label: '13F 포착 비율', unit: 'pct',
+    help: '13F 주식 보유액을 Form ADV의 규제 기준 운용자산으로 나눈 값입니다. 13F가 운용사 전체 자산의 얼마를 보여 주는지 나타냅니다. 두 값의 기준일이 달라 100%를 넘을 수도 있습니다.' },
+  adv_sma_borrowings: { label: '별도 계좌 차입 거래', short: '별도 계좌 차입', unit: 'bool',
+    help: 'Form ADV(Item 5.K.(2))에서 별도 운용 계좌(펀드가 아닌 일임 계좌) 고객을 위해 차입 거래를 한다고 보고했는지입니다. 펀드 안의 차입은 이 답변에 들어가지 않습니다.' },
+  adv_sma_derivatives: { label: '별도 계좌 파생상품 거래', short: '별도 계좌 파생상품', unit: 'bool',
+    help: 'Form ADV(Item 5.K.(3))에서 별도 운용 계좌 고객을 위해 파생상품 거래를 한다고 보고했는지입니다. 펀드 안의 파생상품은 이 답변에 들어가지 않습니다.' },
+  // 보유 종목 기준 성과(서버 diligent/performance.py), 등록 펀드 자금 흐름(nport.py), 브로셔 핵심 인력(brochure.py)
+  holdings_return_q: { label: '보유 종목 기준 분기 수익률(추정)', short: '분기 수익률(추정)', unit: 'pct_signed',
+    help: '직전 분기와 이번 분기 13F에 모두 있는 주식의 한 분기 가격 수익률입니다(가격 = 13F 금액 ÷ 주식 수, 분할 보정, 직전 분기 보유액으로 가중). 전량 매도·신규 편입 종목, 분기 중 매매, 배당, 보수, 현금은 반영되지 않는 추정치이며 위탁 계좌의 실제 수익률이 아닙니다.' },
+  excess_return_q: { label: '벤치마크 대비 차이', unit: 'pct_signed',
+    help: '보유 종목 기준 분기 수익률(추정)에서 벤치마크 지수 ETF의 분기 총수익률(보수 차감 후, 분배금 재투자)을 뺀 값입니다. 배당을 뺀 가격 수익률을 총수익률과 견주므로 배당만큼 운용사 쪽이 낮게 나옵니다.' },
+  sector_drift_q: { label: '업종 비중 변화', unit: 'pct',
+    help: '한 분기 동안 13F 주식 보유액의 업종 구성이 바뀐 정도입니다(½ × 업종별 비중 변화의 절댓값 합, 0이면 그대로). 주가 변동과 매매가 함께 반영됩니다.' },
+  fund_net_flow_ratio: { label: '등록 펀드 순유출입 비율', short: '펀드 순유출입', unit: 'pct_signed',
+    help: '운용사가 운용하는 등록 펀드(뮤추얼 펀드·ETF) 한 개의 분기 순유출입(판매 + 분배금 재투자 − 환매)을 직전 분기말 순자산으로 나눈 값입니다(Form N-PORT). 그 펀드 한 개만의 값이며 일임 계좌·다른 펀드의 자금 흐름은 들어 있지 않습니다.' },
+  key_person_departures: { label: '핵심 인력 이탈(1년 전 브로셔 대비)', short: '핵심 인력 이탈', unit: 'count', suffix: '건',
+    help: 'Form ADV 2부 B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.' },
+  quarterly_turnover: { label: '분기 회전율', unit: 'pct', ref: true,
+    help: '참고 수치: 한 분기의 매수·매도 중 작은 쪽을 두 분기말 주식 보유액의 평균으로 나눈 값입니다(연환산하지 않은 한 분기 수치).' },
+  annualized_turnover: { label: '분기 회전율(연환산)', unit: 'pct', ref: true,
+    help: '참고 수치: 한 분기 회전율 × 4입니다. 연간 회전율이 아니며, 연간 기준은 최근 4개 분기 회전율로 잽니다.' },
+  filing_lag_days: { label: '13F 제출 소요일', unit: 'days', ref: true,
+    help: '참고 수치: 분기말부터 13F 원본 제출일까지의 날짜 수입니다. 늦었는지는 제출 지연일(기한 대비)로 판단합니다.' },
+});
+
+Object.assign(EVIDENCE_TYPES, {
+  adv: { label: 'Form ADV 등록 사항', source: 'SEC IAPD · Form ADV', tone: 'info' },
+  brochure: { label: '운용사 브로셔(Form ADV 2부)', source: 'SEC IAPD · 브로셔', tone: 'info' },
+  fund_search: { label: '등록 펀드 검색', source: 'SEC 투자회사 목록', tone: 'info' },
+  nport: { label: '등록 펀드 자금 흐름', source: 'SEC EDGAR · N-PORT', tone: 'info' },
+  performance: { label: '보유 종목 기준 수익률', source: '코드 계산', tone: 'neutral' },
+  performance_trend: { label: '수익률 추이', source: '코드 계산', tone: 'neutral' },
+});
+
+/** 가정을 깨는 관측을 무엇으로 확인하는지(가정의 falsifiable_by) */
+export const FALSIFIABLE_BY = {
+  public_data: { label: '공시로 판정', long: '공개 공시만으로 이 관측이 나타났는지 확인할 수 있습니다.', icon: 'database' },
+  manager_answer: { label: '운용사 답변으로 판정', long: '공개 공시에는 없는 사실이라 운용사의 답변을 받아야 확인할 수 있습니다.', icon: 'user' },
+};
+
+/** 선정 논리 편향 점검의 편향 이름(서버 tools.BIAS_LABELS 와 같다. 서버가 bias_label 을 주면 그것을 쓴다) */
+export const THESIS_BIASES = {
+  confirmation: '확증 편향', overconfidence: '과신', representativeness: '대표성 편향', anchoring: '기준점 편향',
+  availability: '가용성 편향', status_quo: '현상 유지 편향', illusion_of_control: '통제 착각', framing: '틀 효과',
+  hindsight: '사후 확신 편향', endowment: '보유 효과',
+};
+
+/** 브리프 숫자 대조(서버 grounding.check_brief_scoped 의 rule): 숫자를 근거와 어떻게 맞췄는지.
+ *  rounded 는 화면이 정한다(rule 이 direct 인데 근거 값을 반올림해 적은 경우). */
+export const GROUNDING_RULES = {
+  direct: '값 그대로', rounded: '반올림', threshold: '가정 기준값', mandate: '위탁 가이드라인 값', importance: '가정 중요도',
+  constant: '규정 값', brief_count: '브리프 항목 수', identifier: '식별 번호', difference: '두 값의 차이', change_rate: '변화율 계산',
+  share_of: '비중 계산', multiple: '배수 계산', sum: '합계', mean: '평균', rows_total: '분기 수',
+  count_rows: '조건에 맞는 분기 수', consecutive_rows: '연속 분기 수', period_span: '두 시점 사이 기간',
+};
+/** 근거와 맞지 않은 숫자의 사유(서버 unmatched[].reason) */
+export const GROUNDING_MISS = {
+  no_citation: '이 문장은 근거를 인용하지 않아 대조할 근거가 없습니다.',
+  wrong_field: '인용한 근거에 같은 숫자가 있지만, 문장이 말하는 지표·종목의 값이 아닙니다.',
+  uncited: '이 문장이 인용하지 않은 근거에만 있는 값입니다.',
+  absent: '근거 자료에서 이 숫자를 찾지 못했습니다.',
+};
+
+/** 근거 자료 안의 항목 이름(숫자 대조에서 위치를 말로 적을 때). 지표 이름은 METRICS 에서 먼저 찾는다. */
+export const EVIDENCE_FIELDS = {
+  value: '측정값', threshold: '기준값', threshold_high: '기준 상한', importance: '중요도',
+  equity_value_usd: '주식 보유액', equity_value_start_usd: '시작 시점 주식 보유액', equity_value_end_usd: '끝 시점 주식 보유액',
+  change_usd: '변화액', change_pct: '변화율', price_effect_usd: '주가 효과', trade_effect_usd: '매매 효과',
+  price_effect_share: '주가 효과의 몫', trade_effect_share: '매매 효과의 몫', net_selling_quarters: '순매도 분기 수', quarters: '분기 수',
+  weight: '비중', weight_old: '비중', weight_new: '비중', weight_change_pp: '비중 변화',
+  value_old_usd: '보유액', value_new_usd: '보유액', value_usd: '금액', shares: '주식 수', shares_old: '주식 수', shares_new: '주식 수',
+  underlying_value_usd: '기초자산 금액', shares_underlying: '기초자산 주식 수',
+  rows: '보유내역 행 수', total_reported_value_usd: '보고 금액 합계', other_managers_count: '함께 보고한 다른 운용사 수',
+  days_past_deadline: '제출 기한 대비 날짜', excluded_rows: '계산에서 뺀 행 수', rows_parsed: '읽은 행 수', table_entry_total: '표지의 행 수',
+  value_parsed_usd: '읽은 금액 합계', table_value_total_usd: '표지의 금액 합계',
+  new_positions_count: '신규 편입 종목 수', exited_positions_count: '전량 매도 종목 수', new_positions_total_weight: '신규 편입 종목 비중 합계',
+  raum_total_usd: '규제 기준 운용자산', raum_discretionary_usd: '재량 운용자산', raum_non_discretionary_usd: '비재량 운용자산', raum_usd: '규제 기준 운용자산',
+  accounts_total: '계좌 수', accounts_discretionary: '재량 계좌 수', employees: '직원 수', employees_investment: '투자 인력 수',
+  from_usd: '1년 전 값', to_usd: '최근 값', ratio: '비율', clients: '고객 수',
+  buys_usd: '매수 합계', sells_usd: '매도 합계', avg_equity_value_usd: '평균 주식 보유액', sum_of_quarterly_turnover: '분기 회전율의 합',
+  quarters_held: '연속 보유 분기 수', quarter_ends: '분기말 수', whole_window_share: '구간 내내 보유한 비중', new_this_quarter_share: '이번 분기 신규 편입 비중',
+  filings_13f: '13F 제출 건수', identity_residual_usd: '분해 잔차', matched_usd: '종목코드만 바뀌었을 수 있는 금액',
+  value_ex_identifier_changes: '종목코드 변경을 뺀 회전율', quarterly_turnover_ex_identifier_changes: '종목코드 변경을 뺀 분기 회전율',
+  // 보유 종목 기준 수익률·등록 펀드·브로셔
+  covered_return_pct: '보유 종목 기준 수익률(추정)', covered_weight: '포착 비중', contribution_total_pp: '기여도 합계', contribution_pp: '기여도',
+  contribution_sum_pp: '누적 기여도', return_pct: '수익률', excess_return_pct: '벤치마크 대비 차이', benchmark_return_pct: '벤치마크 수익률',
+  sector_drift_pct: '업종 비중 변화', sector_drift_window_pct: '구간 업종 비중 변화', cumulative_return_pct: '누적 수익률(추정)',
+  cumulative_benchmark_return_pct: '벤치마크 누적 수익률', cumulative_excess_return_pct: '벤치마크 대비 누적 차이', n_quarters: '분기 수',
+  n_quarters_with_benchmark: '벤치마크와 견준 분기 수', n_quarters_above_benchmark: '벤치마크를 웃돈 분기 수', covered_weight_min: '가장 낮은 포착 비중',
+  covered_weight_avg: '평균 포착 비중', positions_covered: '계산에 넣은 종목 수', n_issuers_covered: '계산에 넣은 발행인 수',
+  equity_value_old_usd: '직전 분기 주식 보유액', n_quarters_held: '보유 분기 수', weight_last: '마지막 분기 비중',
+  exited_positions: '전량 매도 종목 수', exited_weight: '전량 매도 종목 비중', new_positions: '신규 편입 종목 수', new_weight: '신규 편입 종목 비중',
+  net_assets_usd: '순자산', prior_net_assets_usd: '직전 분기말 순자산', sales_usd: '판매액', reinvestment_usd: '분배금 재투자', redemption_usd: '환매액',
+  net_flow_usd: '순유출입', net_flow_ex_reinvestment_usd: '재투자를 뺀 순유출입', ratio_base_usd: '비율의 분모 순자산',
+  key_person_departures: '1년 전보다 빠진 인물 수', strategy_similarity: '전략 문구 유사도', total_usd: '운용 규모', classes: '클래스 수',
+};
+
+/* ───────── Form ADV 의 코드값 ───────── */
+
+/** 고객 유형(Item 5.D 의 a~n) */
+export const ADV_CLIENT_TYPES = {
+  a: '개인(고액 자산가 제외)', b: '고액 자산가 개인', c: '은행·저축기관', d: '투자회사(등록 펀드)', e: '사업개발회사(BDC)',
+  f: '사모·집합 투자기구', g: '연금·이익분배 제도', h: '자선 단체', i: '주·지방 정부(공무원 연금 포함)', j: '다른 투자자문사',
+  k: '보험회사', l: '국부펀드·외국 공공기관', m: '법인·그 밖의 사업체', n: '그 밖의 고객',
+};
+/** 징계·형사·규제 이력 질문(Item 11)의 묶음 */
+export const ADV_ITEM11 = {
+  '': '아래 사건에 운용사나 감독 대상 인력이 관련되는지(첫 질문)',
+  A: '형사: 중범죄 유죄 판결·기소', B: '형사: 투자 관련 경범죄 등 유죄 판결·기소', C: 'SEC·CFTC의 규제 조치',
+  D: '다른 연방·주·외국 금융 규제 기관의 조치', E: '자율규제기관·상품거래소의 조치', F: '변호사·회계사·연방 계약자 자격의 취소·정지',
+  G: '진행 중인 규제 절차', H: '투자 관련 민사 소송(금지 명령·위반 판단·화해)',
+};
+/** 소유 지분 구간(Schedule A·B 의 소유 코드) */
+export const ADV_OWNERSHIP = {
+  NA: '5% 미만', A: '5% 이상 10% 미만', B: '10% 이상 25% 미만', C: '25% 이상 50% 미만', D: '50% 이상 75% 미만', E: '75% 이상',
+  F: '지분 외 지배',
+};
+/** 소유 코드 F 의 뜻(툴팁) */
+export const ADV_OWNERSHIP_F_HELP = '지분 비율이 아니라 무한책임사원·수탁자·선임된 관리자 같은 지위로 지배하는 경우입니다.';
+/** 소유자 구분 */
+export const ADV_ENTITY = { I: '개인', DE: '미국 법인', FE: '미국 외 법인' };
+/** Form ADV 제출 유형(영문 원문) → 말. 모르는 유형은 빈 문자열 */
+export function advFilingTypeWord(raw) {
+  const s = String(raw || '').toLowerCase();
+  if (!s) return '';
+  const scope = /all sections/.test(s) ? '(전체 항목)' : /selected|some sections/.test(s) ? '(일부 항목)' : '';
+  if (/other[\s-]*than[\s-]*annual/.test(s)) return `수시 정정${scope}`;
+  if (/annual/.test(s)) return `연차 갱신${scope}`;
+  if (/initial/.test(s)) return '최초 등록';
+  if (/withdraw/.test(s)) return '등록 철회';
+  return '';
+}
+
+/* ───────── 13F 공시 품질의 코드값 ───────── */
+
+/** 13F 표지의 보고 유형 */
+export const FILING_REPORT_TYPES = {
+  '13F HOLDINGS REPORT': '보유내역 보고서', '13F NOTICE': '통지(보유내역은 다른 운용사가 보고)',
+  '13F COMBINATION REPORT': '결합 보고서(일부는 다른 운용사가 보고)',
+};
+/** 정정 공시의 유형 */
+export const AMENDMENT_TYPES = { RESTATEMENT: '전체 재작성', 'NEW HOLDINGS': '추가 보유' };
+/** 분기 보유내역을 만들 때 각 공시가 맡은 역할 */
+export const COMPOSITION_ROLES = { base: '기준', added: '추가 반영', replaced: '대체됨', skipped: '반영 안 함' };
+
+/* ───────── 운용사 현황: 일괄 다시 점검 ───────── */
+
+/** 일괄 다시 점검 대기열의 상태 */
+export const BATCH_STATUS = {
+  queued: { label: '대기 중', tone: 'neutral' },
+  running: { label: '점검 중', tone: 'info' },
+  done: { label: '완료', tone: 'good' },
+  failed: { label: '실패', tone: 'bad' },
+  cancelled: { label: '취소됨', tone: 'neutral' },
+  interrupted: { label: '중단됨', tone: 'warn' },
+};

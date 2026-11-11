@@ -2,23 +2,57 @@
 //  - 수치 점검: 코드가 공시 수치를 기준과 비교한 결과(a.check)
 //  - 최종 판정: 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론(a.final)
 // 둘은 다를 수 있다(예: 최신 분기는 기준 안이지만 앞선 분기들이 기준을 넘었다). 다르면 그 사실을 한 줄로 짚어 준다.
+// 가정마다 '이 가정을 깨는 관측'(반증 조건)과 그것을 공시로 판정할 수 있는지 운용사 답변이 있어야 하는지를 함께 보여 준다.
+// 맨 위 선정 논리 원문에는 편향 점검에서 짚은 구절을 표시하고, 바로 아래에 그 이유와 담당자가 답해 볼 질문을 둔다.
 import { html, cx, useState, useEffect, useMemo } from '../lib.js';
-import { Chip, EvidenceRefs, Empty, Icon, Skeleton, Segmented } from '../ui.js';
+import { Chip, EvidenceRefs, Empty, Icon, Skeleton, Segmented, AgentTag } from '../ui.js';
 import { Rich, plain } from '../rich.js';
 import { SegmentBar, BarSeries, BulletBar, ChartKey } from '../charts.js';
-import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS } from '../labels.js';
+import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS, FALSIFIABLE_BY, THESIS_BIASES } from '../labels.js';
 import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, quarter, quarterShort, isNum, DASH } from '../format.js';
 
 /* ───────── 표기 도우미 ───────── */
 
-const TREND_KEYS = ['n_equity_positions', 'top10_weight', 'max_position_weight', 'annualized_turnover', 'net_flow_ratio', 'option_rows'];
+const TREND_KEYS = ['n_equity_positions', 'top10_weight', 'max_position_weight', 'turnover_ttm', 'annualized_turnover', 'quarterly_turnover',
+  'net_flow_ratio', 'equity_value_change_pct', 'option_rows'];
 const TREND_WINDOW = 8;                       // 좁은 칸에서도 분기 이름이 읽히는 막대 수(2년)
 const IAPD_METRICS = new Set(['adv_disclosures', 'sec_registered']);
-const BULLET_UNITS = new Set(['pct', 'pct_signed', 'count', 'days']);
-const WORD_UNITS = new Set(['bool', 'yes']);    // 값이 숫자가 아니라 말(해당 없음, 등록됨)인 지표
+const ADV_METRICS = new Set(['raum_change_pct', 'coverage_13f_ratio', 'adv_sma_borrowings', 'adv_sma_derivatives']);
+const AGE_METRICS = new Set(['holding_age_quarters', 'held_4q_share', 'held_8q_share']);
+const PERF_METRICS = new Set(['holdings_return_q', 'sector_drift_q', 'excess_return_q']);
+const BULLET_UNITS = new Set(['pct', 'pct_signed', 'pp', 'count', 'days', 'quarters']);
+const WORD_UNITS = new Set(['bool', 'yes', 'days_late']);    // 값이 숫자가 아니라 말(해당 없음, 등록됨, 기한 1일 전 제출)인 지표
 
 /** 지표 값 표기(모르는 지표는 숫자만) */
 const fmt = (a, v, precise = false) => metricValue(a.metricDef, v, { precise });
+
+/** 지표 이름을 본이름과 덧붙인 말로 나눈다: "최근 4개 분기 회전율(보유내역 기반 추정)" → ["최근 4개 분기 회전율", "보유내역 기반 추정"] */
+function splitName(name) {
+  const m = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(String(name || ''));
+  return m ? [m[1], m[2]] : [String(name || ''), ''];
+}
+
+/** 서버의 지표 정의는 에이전트에게 주는 지시가 섞여 있다. 설명이 따로 없을 때만, 지시 문장을 빼고 쓴다. */
+function definitionText(raw) {
+  const kept = plain(raw).split(/(?<=[.다])\s+/)
+    .filter(s => s && !/operator|threshold|[=＝]\s*[01]\b|가정은|가정에 쓴다|지표로 잰다|둔다\.?$/.test(s));
+  return kept.join(' ').trim();
+}
+
+/** 측정값이 어디서 왔는지(수치 점검 칸의 작은 출처 표시) */
+function sourceOf(m, a) {
+  const q = m.focus?.period_new ? quarter(m.focus.period_new) : '';
+  if (IAPD_METRICS.has(a.metric)) return 'SEC IAPD 등록 정보';
+  if (ADV_METRICS.has(a.metric)) return 'Form ADV';
+  if (!q) return '';
+  if (a.metric === 'turnover_ttm') return `${q}까지 4개 분기`;
+  if (AGE_METRICS.has(a.metric)) return `${q} 보유 기준`;
+  if (a.metric === 'filing_days_late') return `${q} 13F 제출`;
+  if (PERF_METRICS.has(a.metric)) return `${q} 13F 기준 추정`;
+  if (a.metric === 'fund_net_flow_ratio') return `${q} N-PORT`;
+  if (a.metric === 'key_person_departures') return '운용사 브로셔';
+  return `${q} 공시`;
+}
 
 /** 이 가정의 지표를 여러 분기에 걸쳐 본 값(모델의 분기 추이: 최대 종목 비중은 분기 비교 자료들에서 모아 채워져 있다). */
 function trendSeries(m, a) {
@@ -70,25 +104,122 @@ const SORTS = {
   id: { label: '번호', fn: (x, y) => idNum(x) - idNum(y) },
 };
 
+/* ───────── 선정 논리 편향 점검 ───────── */
+
+/** 화면 안의 한 자리를 보이게 하고 잠깐 짚어 준다 */
+function flash(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  el.classList.remove('is-flash');
+  void el.offsetWidth;
+  el.classList.add('is-flash');
+  setTimeout(() => el.classList.remove('is-flash'), 1900);
+}
+
+/** 인용 구절이 원문 어디에 있는지. 서버는 원문 그대로를 주지만, 실행 중(제출 원문)에는 줄바꿈·공백이 다를 수 있다. */
+function findQuote(text, quote) {
+  const q = String(quote || '').trim().replace(/^["'“”‘’「」『』]+|["'“”‘’「」『』]+$/g, '');
+  if (q.length < 2) return null;
+  const at = text.indexOf(q);
+  if (at >= 0) return [at, at + q.length];
+  const esc = q.split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  const m = new RegExp(esc).exec(text);
+  return m ? [m.index, m.index + m[0].length] : null;
+}
+
+/** 표시할 구절 목록: [{ start, end, ns: [편향 번호…] }] 겹치면 하나로 합친다 */
+function biasMarks(text, flags) {
+  const found = flags.map((f, i) => { const r = findQuote(text, f.quote); return r && { start: r[0], end: r[1], ns: [i + 1] }; })
+    .filter(Boolean).sort((a, b) => a.start - b.start);
+  const out = [];
+  for (const r of found) {
+    const prev = out.at(-1);
+    if (prev && r.start < prev.end) { prev.end = Math.max(prev.end, r.end); prev.ns.push(...r.ns); }
+    else out.push({ ...r });
+  }
+  return out;
+}
+
+const biasName = f => f.bias_label || THESIS_BIASES[f.bias] || '편향 표현';
+
+/** 원문에 짚은 구절을 표시한 선정 논리 */
+function ThesisText({ text, marks, flags, onMark }) {
+  if (!marks.length) return text;
+  const nodes = [];
+  let at = 0;
+  marks.forEach(r => {
+    if (r.start > at) nodes.push(text.slice(at, r.start));
+    const names = r.ns.map(n => biasName(flags[n - 1])).join(', ');
+    nodes.push(html`<mark class="asm-bias-mark" id=${'bias-mark-' + r.ns[0]} title=${`${names} · 눌러서 이유 보기`}
+      role="button" tabindex="0" onClick=${() => onMark(r.ns[0])}
+      onKeyDown=${e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onMark(r.ns[0]); } }}>${text.slice(r.start, r.end)}${r.ns.map(n => html`<span class="asm-bias-n num" aria-hidden="true">${n}</span>`)}</mark>`);
+    at = r.end;
+  });
+  if (at < text.length) nodes.push(text.slice(at));
+  return nodes;
+}
+
+/** 담당자가 쓴 선정 논리의 편향 점검: 짚은 표현마다 편향 이름, 인용, 이유, 담당자가 답해 볼 질문 */
+function BiasCheck({ flags, marks, onQuote }) {
+  const located = new Set(marks.flatMap(r => r.ns));
+  return html`
+    <section class="asm-bias" aria-label="선정 논리 편향 점검">
+      <div class="asm-bias-hd">
+        <h3 class="asm-source-title"><${Icon} name="scanCheck" />선정 논리 편향 점검
+          ${flags.length > 0 && html`<span class="asm-source-sub num">${flags.length}건</span>`}</h3>
+        <${AgentTag} agent="decomposer" class="asm-bias-by" />
+      </div>
+      ${flags.length ? html`
+        <p class="asm-bias-lead">판단을 한쪽으로 기울게 할 수 있는 표현을 짚었습니다. 표시한 구절을 다시 읽고 질문에 답해 보십시오.</p>
+        <ol class=${cx('asm-bias-list', flags.length > 1 && 'is-multi')}>${flags.map((f, i) => html`
+          <li class="asm-bias-item" id=${'bias-' + (i + 1)} key=${i}>
+            <div class="asm-bias-top">
+              <span class="asm-bias-badge num" aria-hidden="true">${i + 1}</span>
+              <${Chip} tone="warn" class="asm-bias-chip">${biasName(f)}</${Chip}>
+            </div>
+            ${located.has(i + 1)
+              ? html`<button type="button" class="asm-bias-quote" title="원문에서 이 구절 보기" onClick=${() => onQuote(i + 1)}>
+                  <${Icon} name="quote" size=${14} /><span>${String(f.quote).trim()}</span></button>`
+              : html`<p class="asm-bias-quote is-static"><${Icon} name="quote" size=${14} /><span>${String(f.quote).trim()}</span></p>`}
+            ${f.why && html`<p class="asm-bias-why">${plain(f.why)}</p>`}
+            ${f.question && html`<div class="asm-bias-q"><span class="asm-bias-q-cap">담당자가 답해 볼 질문</span><p>${plain(f.question)}</p></div>`}
+          </li>`)}</ol>`
+      : html`<p class="asm-bias-none"><${Icon} name="check" size=${14} />눈에 띄는 편향 표현이 없습니다.</p>`}
+    </section>`;
+}
+
 /* ───────── 담당자가 입력한 선정 논리 ───────── */
+
+/** 실행 번호(20261111-081952-…) → "2026-11-11 08:19" */
+const runTime = id => { const x = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(String(id || '')); return x ? `${x[1]}-${x[2]}-${x[3]} ${x[4]}:${x[5]}` : ''; };
 
 function Source({ m, ctx }) {
   const [open, setOpen] = useState(false);
   const thesis = String(m.thesis || '').trim();
+  const flags = Array.isArray(m.thesisBiasFlags) ? m.thesisBiasFlags : null;     // null = 편향 점검을 하지 않은 예전 실행
+  const marks = useMemo(() => (flags && thesis ? biasMarks(thesis, flags) : []), [thesis, flags]);
   const long = thesis.split('\n').length > 10 || thesis.length > 700;
   const items = mandateItems(m.mandate);
   const n = m.assumptions.length;
   const listId = m.evidenceList.find(e => e.type === 'assumptions')?.id;
+  const src = m.assumptionsSource;
+  const confirmed = src?.kind === 'confirmed';
+  const fromRun = confirmed && src.fromRun && src.fromRun !== m.id ? src.fromRun : null;
+  // 원문 속 구절 → 아래 편향 항목, 편향 항목의 인용 → 원문 속 구절(접혀 있으면 펼친 뒤)
+  const toItem = k => flash('bias-' + k);
+  const toMark = k => { if (long && !open) { setOpen(true); setTimeout(() => flash('bias-mark-' + k), 60); } else flash('bias-mark-' + k); };
   return html`
-    <section class="asm-source card" aria-label="담당자가 입력한 선정 논리">
+    <section class=${cx('asm-source card', flags && 'has-bias')} aria-label="담당자가 입력한 선정 논리">
       <div class="asm-source-main">
         <h2 class="asm-source-title"><${Icon} name="user" />담당자가 입력한 선정 논리</h2>
         ${thesis
-          ? html`<p class=${cx('asm-thesis', long && !open && 'is-clamped')}>${thesis}</p>`
+          ? html`<p class=${cx('asm-thesis', long && !open && 'is-clamped')}><${ThesisText} text=${thesis} marks=${marks} flags=${flags || []} onMark=${toItem} /></p>`
           : html`<p class="asm-thesis faint">입력된 선정 논리가 없습니다.</p>`}
         ${long && html`<button type="button" class="asm-more" aria-expanded=${open} onClick=${() => setOpen(o => !o)}>
           ${open ? '접기' : '전체 보기'}<${Icon} name="chevronDown" class=${open ? 'is-up' : ''} /></button>`}
       </div>
+      ${flags && thesis && html`<div class="asm-source-bias"><${BiasCheck} flags=${flags} marks=${marks} onQuote=${toMark} /></div>`}
       <div class="asm-source-side">
         <h3 class="asm-source-title"><${Icon} name="shield" />위탁 가이드라인<span class="asm-source-sub">계좌 기준</span></h3>
         ${items.length
@@ -96,7 +227,10 @@ function Source({ m, ctx }) {
           : html`<p class="asm-source-note">입력된 위탁 가이드라인이 없습니다.</p>`}
         ${items.length > 0 && html`<p class="asm-source-note">13F는 운용사 전체 계좌를 합친 자료여서 운용사 전체 수준만 보여 줍니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.</p>`}
         <p class="asm-source-note">${n > 0
-          ? html`이 내용을 가정 <b class="num">${n}개</b>로 나눴습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}`
+          ? confirmed
+            ? html`앞선 점검에서 담당자가 확정한 가정 <b class="num">${n}개</b>를 그대로 점검했습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}
+                ${fromRun && html`<a class="asm-source-link" href=${`#/runs/${fromRun}/assumptions`}>${runTime(fromRun) ? `${runTime(fromRun)} 점검의 가정` : '확정한 점검 보기'}<${Icon} name="arrowRight" size=${12} /></a>`}`
+            : html`이 내용을 가정 <b class="num">${n}개</b>로 나눴습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}`
           : m.running ? '이 내용을 점검할 수 있는 가정으로 나누는 중입니다.' : '이 실행에는 나눈 가정이 없습니다.'}</p>
       </div>
     </section>`;
@@ -151,6 +285,19 @@ const QuestionsLink = ({ n, a, ctx, strong }) => html`
   <button type="button" class=${cx('asm-link', strong && 'is-strong')} onClick=${() => ctx.setTab('questions', n > 0 ? 'q-' + a.id : undefined)}>
     <${Icon} name="help" size=${14} />${n > 0 ? html`관련 추가 질의 <span class="num">${n}건</span>` : '추가 질의 보기'}<${Icon} name="arrowRight" size=${14} /></button>`;
 
+/** 이 가정을 깨는 관측(반증 조건)과, 그것을 무엇으로 판정하는지 */
+function Falsifier({ a }) {
+  const text = plain(a.falsifier || '').trim();
+  if (!text) return null;
+  const by = FALSIFIABLE_BY[a.falsifiable_by];
+  return html`
+    <div class="asm-fals">
+      <div class="asm-fals-cap"><${Icon} name="eye" size=${13} />이 가정을 깨는 관측</div>
+      <p class="asm-fals-text">${text}</p>
+      ${by && html`<span class=${'asm-fals-by is-' + a.falsifiable_by} title=${by.long}><${Icon} name=${by.icon} size=${12} />${by.label}</span>`}
+    </div>`;
+}
+
 /** 분기 추이를 막대에 맞게: 기준을 벗어난 분기는 붉게 */
 function trendView(a, t) {
   let breaches = 0, known = 0;
@@ -195,27 +342,33 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
   const hasValue = Boolean(c) && c.value != null && c.status !== 'NOT_MEASURABLE';
   const pending = !c && m.running;
   const text = measureTexts(a, c?.value);             // 측정값과 기준을 같은 자릿수로(20.01% 대 20.00% 이하)
-  const crit = text.criterion;
+  // 서버가 화면용 문구를 주면 그것을 쓴다(측정값·기준·지표 이름). 예전 실행은 화면에서 만든다.
+  const valueText = hasValue && c.value_text && c.value_text !== '측정 불가' ? c.value_text : text.value;
+  const crit = c?.criterion_text || text.criterion;
+  const [name, qual] = splitName(c?.metric_label || (a.metricDef ? a.metricLabel : '측정 지표'));
+  const help = a.metricDef?.help || definitionText(c?.metric_definition);
   const tone = c?.status === 'FAIL' ? 'bad' : c?.status === 'PASS' ? 'good' : 'neutral';
   const canBullet = BULLET_UNITS.has(a.metricDef?.unit) && ['<=', '>=', 'between'].includes(a.operator)
     && isNum(a.threshold) && (a.operator !== 'between' || isNum(a.threshold_high));
   const series = trendSeries(m, a);
   const trend = series ? trendView(a, series) : null;
   const expectTrend = pending && TREND_KEYS.includes(a.metric);
-  const from = IAPD_METRICS.has(a.metric) ? 'SEC IAPD 등록 정보' : m.focus?.period_new ? `${quarter(m.focus.period_new)} 공시` : '';
-  const refs = [hasValue && checksId, series?.evidenceId].filter(Boolean);
+  const from = sourceOf(m, a);
+  // 계산 근거: 이 지표를 잰 자료(분기 비교, Form ADV, 보유 기간…)가 있으면 그것을, 없으면(예전 실행) 수치 점검 자료를
+  const direct = hasValue ? (Array.isArray(c.evidence_ids) && c.evidence_ids.length ? c.evidence_ids : [checksId]) : [];
+  const refs = [...new Set([...direct, series?.evidenceId].filter(Boolean))];
   return html`
     <div class="asm-measure">
       <${ZoneHead} title="수치 점검" by="코드 계산">
         ${def ? html`<${Chip} def=${def} dot />` : html`<${Chip} tone="neutral" outline>${pending ? '계산 전' : '기록 없음'}</${Chip}>`}
       <//>
       <div class="asm-metric">
-        <span class="asm-metric-name" title=${a.metricDef?.label}>${a.metricDef ? a.metricLabel : '측정 지표'}</span>
-        ${a.metricDef?.help && html`<span class="asm-help" tabindex="0" role="img" aria-label=${a.metricDef.help} title=${a.metricDef.help}><${Icon} name="info" size=${13} /></span>`}
+        <span class="asm-metric-name" title=${qual ? `${name}(${qual})` : name}>${name}${qual && html`<span class="asm-metric-q">${qual}</span>`}</span>
+        ${help && html`<span class="asm-help" tabindex="0" role="img" aria-label=${help} title=${help}><${Icon} name="info" size=${13} /></span>`}
         ${hasValue && from && html`<span class="asm-metric-src">${from}</span>`}
       </div>
       <div class="asm-value-row">
-        ${hasValue ? html`<span class=${cx('asm-value num', WORD_UNITS.has(a.metricDef?.unit) && 'is-word')}>${text.value}</span>`
+        ${hasValue ? html`<span class=${cx('asm-value num', WORD_UNITS.has(a.metricDef?.unit) && 'is-word')}>${valueText}</span>`
           : pending ? html`<span class="asm-value-wait"><${Skeleton} w=${104} h=${28} /></span>`
           : html`<span class="asm-value is-empty">${DASH}</span>`}
         ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span></span>`}
@@ -242,6 +395,8 @@ function FinalZone({ a, m, ctx, richCtx, questions }) {
   const f = a.final;
   const def = f ? ASSUMPTION_STATUS[f.status] : null;
   const note = insight(a);
+  // 예전 실행의 글에는 '(null)' 같은 프로그램 값이 섞여 있다(새 실행은 쓰지 않는다)
+  const summary = String(f?.summary || '').replace(/\s*\((?:null|none|undefined|nan)\)/gi, '');
   return html`
     <div class="asm-final">
       <${ZoneHead} title="최종 판정" by="에이전트 조사 · 반대 측 검증">
@@ -249,9 +404,9 @@ function FinalZone({ a, m, ctx, richCtx, questions }) {
       <//>
       ${note && html`<p class="asm-insight"><${Icon} name="split" size=${14} /><span>${note}</span></p>`}
       ${f ? html`
-          ${f.summary && html`<${Rich} text=${f.summary} ctx=${richCtx} class="asm-summary" />`}
+          ${summary && html`<${Rich} text=${summary} ctx=${richCtx} class="asm-summary" />`}
           <div class="asm-zone-ft">
-            <${EvidenceRefs} ids=${f.evidence_ids} text=${f.summary} ctx=${ctx} />
+            <${EvidenceRefs} ids=${f.evidence_ids} text=${summary} ctx=${ctx} />
             ${a.measurable && questions > 0 && html`<${QuestionsLink} n=${questions} a=${a} ctx=${ctx} />`}
           </div>`
         : m.running ? html`
@@ -274,6 +429,7 @@ function Row({ a, m, ctx, richCtx, checksId }) {
         <div class="asm-zone-hd"><span class="asm-no">${a.id}</span><${Importance} n=${a.importance} /></div>
         ${useStatement ? html`<h3 class="asm-title is-long">${statement}</h3>`
           : html`<h3 class="asm-title">${a.label}</h3>${statement && html`<p class="asm-statement">${statement}</p>`}`}
+        <${Falsifier} a=${a} />
       </div>
       <${MeasureZone} a=${a} m=${m} ctx=${ctx} checksId=${checksId} questions=${questions} />
       <${FinalZone} a=${a} m=${m} ctx=${ctx} richCtx=${richCtx} questions=${questions} />

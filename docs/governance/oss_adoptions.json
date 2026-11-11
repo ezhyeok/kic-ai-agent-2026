@@ -1,0 +1,142 @@
+{
+ "note": "DiliGent가 참고하거나 쓴 공개 자료. 스킬은 생각만 우리말로 다시 썼고 원문 문장은 옮기지 않았다(각 스킬 폴더의 NOTICE.md). 디자인 토큰은 값만 가져왔다.",
+ "agent_material": [
+  {
+   "name": "agent_skills (socratic-tutor)",
+   "owner": "Jane Street",
+   "license": "MIT",
+   "url": "https://github.com/janestreet/agent_skills",
+   "used_for": "스킬 형식(SKILL.md), 신호마다 담당자가 승인 전에 답할 질문"
+  },
+  {
+   "name": "gs-quant skills",
+   "owner": "Goldman Sachs",
+   "license": "Apache-2.0",
+   "url": "https://github.com/goldmansachs/gs-quant",
+   "used_for": "패키지 안에 스킬을 두는 구성(형식 참고)"
+  },
+  {
+   "name": "dataquery-sdk skill",
+   "owner": "J.P. Morgan",
+   "license": "Apache-2.0",
+   "url": "https://github.com/jpmorganchase/dataquery-sdk",
+   "used_for": "도구가 돌려준 식별자만 쓰기, 빈 결과는 빈 결과로 보고"
+  },
+  {
+   "name": "advisor-center-agent-skills",
+   "owner": "BlackRock",
+   "license": "Apache-2.0 (NOTICE: 상표 미사용·관계 암시 금지)",
+   "url": "https://github.com/blackrock/advisor-center-agent-skills",
+   "used_for": "이름이 같은 대상을 짐작으로 고르지 않기, 접속 실패를 발견 사항으로 보지 않기"
+  },
+  {
+   "name": "skills (bias-detection)",
+   "owner": "CFA Institute Research and Policy Center",
+   "license": "Apache-2.0",
+   "url": "https://github.com/CFA-Institute-RPC/skills",
+   "used_for": "선정 논리 편향 점검, 반대 측의 추론 실패 유형 점검"
+  },
+  {
+   "name": "financial-services",
+   "owner": "Anthropic",
+   "license": "Apache-2.0",
+   "url": "https://github.com/anthropics/financial-services",
+   "used_for": "가정마다 반증 조건, 중립적인 추가 질의와 마지막 열린 질문"
+  },
+  {
+   "name": "edgartools (13F sharp edges)",
+   "owner": "Dwight Gunning",
+   "license": "MIT",
+   "url": "https://github.com/dgunning/edgartools",
+   "used_for": "13F 정정 공시 유형, 표지 합계 대조"
+  },
+  {
+   "name": "example-scripts (report-research)",
+   "owner": "Numerai",
+   "license": "MIT",
+   "url": "https://github.com/numerai/example-scripts",
+   "used_for": "조사를 멈춘 이유 남기기"
+  },
+  {
+   "name": "AI Governance Framework v3",
+   "owner": "FINOS",
+   "license": "CC BY 4.0",
+   "url": "https://github.com/finos/ai-governance-framework",
+   "used_for": "통제 대응표(항목 이름 인용)"
+  }
+ ],
+ "design": [
+  {
+   "name": "Salt Design System",
+   "owner": "J.P. Morgan",
+   "license": "Apache-2.0",
+   "url": "https://github.com/jpmorganchase/salt-ds",
+   "used_for": "색 단계·상태색 규칙·글자 크기·표 밀도"
+  },
+  {
+   "name": "Coinbase Design System",
+   "owner": "Coinbase",
+   "license": "Apache-2.0",
+   "url": "https://github.com/coinbase/cds",
+   "used_for": "회색·보라 색 단계, 간격, 모서리"
+  },
+  {
+   "name": "Nova styles",
+   "owner": "Visa",
+   "license": "Apache-2.0",
+   "url": "https://www.npmjs.com/package/@visa/nova-styles",
+   "used_for": "그림자 값"
+  },
+  {
+   "name": "Pretendard",
+   "owner": "Kil Hyung-jin",
+   "license": "SIL OFL 1.1",
+   "url": "https://github.com/orioncactus/pretendard",
+   "used_for": "글꼴"
+  }
+ ],
+ "software": [
+  {
+   "name": "Claude Agent SDK",
+   "license": "Anthropic 상용 약관",
+   "used_for": "에이전트 실행(현재 백엔드)"
+  },
+  {
+   "name": "FastAPI / Pydantic / Uvicorn / httpx / lxml",
+   "license": "MIT / MIT / BSD-3 / BSD-3 / BSD-3",
+   "used_for": "서버·수집"
+  },
+  {
+   "name": "pypdf",
+   "license": "BSD-3",
+   "used_for": "Form ADV PDF 읽기"
+  },
+  {
+   "name": "Preact / htm",
+   "license": "MIT / Apache-2.0",
+   "used_for": "화면"
+  },
+  {
+   "name": "Playwright",
+   "license": "Apache-2.0",
+   "used_for": "화면 점검·캡처"
+  },
+  {
+   "name": "python-pptx",
+   "license": "MIT",
+   "used_for": "기획서 양식 채우기"
+  }
+ ],
+ "data": [
+  {
+   "name": "SEC EDGAR (13F, 제출 목록, N-PORT)",
+   "license": "미국 정부 공공 정보, EDGAR 공정 접근 정책 준수",
+   "used_for": "보유내역·공시 이력·펀드 수익률/설정환매"
+  },
+  {
+   "name": "SEC IAPD / Form ADV (월별 공식 자료 포함)",
+   "license": "미국 정부 공공 정보",
+   "used_for": "등록·징계 공시·규제 기준 운용자산"
+  }
+ ]
+}

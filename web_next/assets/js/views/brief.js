@@ -6,7 +6,9 @@ import { Chip, EvidenceRefs, AssumptionTag, Icon, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { BulletBar, BarSeries, Sparkline, SplitBar, ChartKey } from '../charts.js';
 import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionKind, magnitudeWord, confidenceWord } from '../labels.js';
-import { num, pct, usd, usdExact, quarter, quarterShort, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
+import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
+import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
+import { runPath } from '../routes.js';
 
 /* ── 신호 → 수치 ───────────────────────────────────────────────────────────────────── */
 
@@ -179,13 +181,14 @@ function Figure({ f, compact }) {
     </div>`;
 }
 
-/** 반대 측 검증: 결과, 따져 본 반박, 한 줄 사유. 보라색이 반대 측의 색이다. */
+/** 반대 측 검증: 결과, 짚은 추론 오류, 따져 본 반박, 한 줄 사유. 보라색이 반대 측의 색이다. */
 function RedTeam({ s, richCtx }) {
   const code = REDTEAM[s.redteam] ? s.redteam : s.verdict?.verdict;
   const outcome = REDTEAM[code] || null;
   const checks = (s.verdict?.checks_performed || []).filter(c => REDTEAM_CHECKS[c]);
+  const flags = [...new Set(s.verdict?.reasoning_flags || [])].filter(f => REASONING_FLAGS[f]);
   const word = magnitudeWord(s.judgment?.magnitude);
-  if (!outcome && !s.redteamNote && !checks.length) return null;
+  if (!outcome && !s.redteamNote && !checks.length && !flags.length) return null;
   return html`
     <section class=${'bf-red tone-' + AGENTS.redteam.tone} aria-label="반대 측 검증">
       <header class="bf-red-head">
@@ -199,11 +202,58 @@ function RedTeam({ s, richCtx }) {
         </span>`}
       </header>
       ${s.redteamNote && html`<${Rich} text=${s.redteamNote} ctx=${richCtx} class="bf-red-note" />`}
+      ${flags.length > 0 && html`<div class="bf-flags">
+        <span class="bf-checks-label">조사 판단에서 짚은 추론 오류</span>
+        <ul>${flags.map(f => html`<li key=${f}><span class="bf-flag" tabindex="0" title=${REASONING_FLAGS[f].help} aria-label=${`${REASONING_FLAGS[f].label}: ${REASONING_FLAGS[f].help}`}>
+          <${Icon} name="alert" size=${12} />${REASONING_FLAGS[f].label}</span></li>`)}</ul>
+      </div>`}
       ${checks.length > 0 && html`<div class="bf-checks">
         <span class="bf-checks-label">따져 본 반박 ${checks.length}가지</span>
         <ul>${checks.map(c => html`<li title="반대 측이 이 가능성을 따져 봤습니다"><${Icon} name="check" size=${12} />${REDTEAM_CHECKS[c]}</li>`)}</ul>
       </div>`}
     </section>`;
+}
+
+/* ── 승인 전에 답해 볼 질문: 담당자가 그 근거를 열어 봤는지 이 브라우저에 기억한다(승인을 막지는 않는다) ── */
+const OPENED_KEY = 'diligent:review-opened:';
+const openedMem = new Map();            // 실행 번호 → 근거를 열어 본 신호 번호들
+const nudgedOnce = new Set();           // 근거를 보지 않고 승인했을 때의 안내는 신호마다 한 번만
+function openedSet(runId) {
+  if (!openedMem.has(runId)) {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(OPENED_KEY + runId) || '[]'); } catch { saved = []; }
+    openedMem.set(runId, new Set(Array.isArray(saved) ? saved.filter(x => typeof x === 'string') : []));
+  }
+  return openedMem.get(runId);
+}
+function markOpened(runId, sid) {
+  const set = openedSet(runId);
+  if (set.has(sid)) return;
+  set.add(sid);
+  try { localStorage.setItem(OPENED_KEY + runId, JSON.stringify([...set])); } catch { /* 저장할 수 없으면 이 화면에서만 기억한다 */ }
+}
+
+function ReviewAsk({ q, evId, seen, nudge, onOpen, onDismiss, richCtx }) {
+  return html`
+    <div class=${cx('bf-ask', seen && 'is-seen')}>
+      <div class="bf-ask-main">
+        <span class="bf-ask-label"><${Icon} name="help" size=${13} />승인 전에 답해 볼 질문</span>
+        <p class="bf-ask-q">${inline(plain(q), richCtx)}</p>
+      </div>
+      ${evId && html`<div class="bf-ask-side">
+        <button type="button" class="btn btn-sm bf-ask-btn" onClick=${onOpen} title=${`질문의 답이 있는 근거 ${evId}를 엽니다`}>
+          <${Icon} name="doc" size=${14} />근거 <span class="mono">${evId}</span> 열기</button>
+        ${seen && html`<span class="bf-ask-seen" title="이 브라우저에서 이 근거를 열어 봤습니다"><${Icon} name="check" size=${13} />열어 봄</span>`}
+      </div>`}
+      ${nudge && html`<div class="bf-ask-nudge" role="status">
+        <${Icon} name="info" size=${14} />
+        <span>근거 ${evId}를 열어 보지 않고 승인했습니다. 승인은 그대로 두니, 질문의 답을 한 번 확인해 보시기 바랍니다.</span>
+        <span class="bf-ask-nudge-act">
+          <button type="button" class="btn btn-sm" onClick=${onOpen}>근거 열기</button>
+          <button type="button" class="btn btn-ghost btn-sm bf-ask-x" onClick=${onDismiss} aria-label="안내 닫기" title="닫기"><${Icon} name="x" size=${14} /></button>
+        </span>
+      </div>`}
+    </div>`;
 }
 
 /** 접어 둔 전문: 조사 에이전트의 판정 사유와 반대 측 반박 전문 */
@@ -229,10 +279,13 @@ function FullReasoning({ s, ctx, richCtx }) {
     </details>`;
 }
 
-/** 담당자 검토: 승인·기각(다시 누르면 취소)과 메모 */
-function ReviewControls({ s, ctx }) {
+/** 담당자 검토: 승인·기각(다시 누르면 취소)과 메모. onApprove 는 승인으로 바꿀 때 한 번 불린다. */
+function ReviewControls({ s, ctx, onApprove }) {
   const r = ctx.review?.[s.id] || {};
-  const pick = d => ctx.setDecision(s.id, { decision: r.decision === d ? null : d });
+  const pick = d => {
+    if (d === 'approve' && r.decision !== 'approve' && onApprove) onApprove();
+    ctx.setDecision(s.id, { decision: r.decision === d ? null : d });
+  };
   return html`
     <div class="bf-review" role="group" aria-label="담당자 검토">
       <div class="bf-toggle">
@@ -247,20 +300,42 @@ function ReviewControls({ s, ctx }) {
     </div>`;
 }
 
+/** 조사 에이전트가 직접 찾아 등록한 신호인지(코드의 후보 신호 선별에 없던 신호) */
+const isProposed = (s, m) => s?.raw?.origin === 'agent' || s?.raw?.code === 'AGENT_PROPOSED' || (m.proposedSignalIds || []).includes(s?.id);
+const OwnBadge = () => html`<span class="bf-own" tabindex="0"
+  title="코드의 후보 신호 선별에 잡히지 않아 조사 에이전트가 근거를 붙여 직접 등록한 신호입니다. 제목과 사실의 숫자는 인용한 근거와 코드로 대조했습니다.">
+  <${Icon} name="sparkle" size=${12} />에이전트가 직접 찾은 신호</span>`;
+
 function SignalCard({ s, rank, m, ctx }) {
-  const richCtx = { onEvidence: ctx.openEvidence, assumptionById: m.assumptionById };
   const dir = DIRECTION[s.direction];
+  const proposed = isProposed(s, m);
   const kind = s.kind;
   const asms = (s.assumptionIds || []).map(id => m.assumptionById[id]).filter(Boolean);
   const figs = buildFigures(s, m);
   const firmWide = s.raw?.code === 'MANDATE_BREACH' || Boolean(s.raw?.facts?.rule);   // 가이드라인 한도와 견준 신호
   const decision = ctx.review?.[s.id]?.decision;
+  // 승인 전에 답해 볼 질문과 그 답이 있는 근거. 카드 안 어디서든 그 근거를 열면 '열어 봄'으로 기억한다.
+  const top = (m.brief?.top_signals || []).find(x => x && x.signal_id === s.id) || {};
+  const ask = String(top.review_question || '').trim();
+  const askEv = /^E\d+$/.test(String(top.review_evidence_id || '')) ? top.review_evidence_id : null;
+  const [seen, setSeen] = useState(() => openedSet(m.id).has(s.id));
+  const [nudge, setNudge] = useState(false);
+  const openEv = id => {
+    if (askEv && id === askEv) { markOpened(m.id, s.id); setSeen(true); setNudge(false); }
+    ctx.openEvidence(id);
+  };
+  const onApprove = () => {
+    const key = `${m.id}|${s.id}`;
+    if (ask && askEv && !seen && !nudgedOnce.has(key)) { nudgedOnce.add(key); setNudge(true); }
+  };
+  const cardCtx = { ...ctx, openEvidence: openEv };
+  const richCtx = { onEvidence: openEv, assumptionById: m.assumptionById };
   return html`
     <li class=${cx('bf-sig card', decision === 'reject' && 'is-rejected', decision === 'approve' && 'is-approved')} id=${'sig-' + s.id}>
       <header class="bf-sig-head">
         <span class="bf-rank num" aria-label=${`${rank}순위`}>${rank}</span>
         <div class="bf-sig-title">
-          <div class="bf-kicker">${/^S\d+$/.test(s.id) && html`<span class="mono" title="신호 번호">${s.id}</span>`}${kind && html`<span>${kind}</span>`}</div>
+          <div class="bf-kicker">${/^S\d+$/.test(s.id) && html`<span class="mono" title="신호 번호">${s.id}</span>`}${proposed ? html`<${OwnBadge} />` : kind && html`<span>${kind}</span>`}</div>
           <h3 class="bf-headline">${inline(plain(s.headline || kind || '신호'), richCtx)}</h3>
           <div class="bf-tags">
             ${dir && html`<${Chip} def=${dir} dot />`}
@@ -276,7 +351,7 @@ function SignalCard({ s, rank, m, ctx }) {
             <${Rich} text=${s.why} ctx=${richCtx} />
           </section>`}
           <${RedTeam} s=${s} richCtx=${richCtx} />
-          <${FullReasoning} s=${s} ctx=${ctx} richCtx=${richCtx} />
+          <${FullReasoning} s=${s} ctx=${cardCtx} richCtx=${richCtx} />
         </div>
         ${figs.length > 0 && html`<aside class="bf-figs" aria-label="코드가 계산한 수치">
           <div class="bf-figs-cap"><span><${Icon} name="shieldCheck" size=${13} />코드가 계산한 수치</span>
@@ -286,9 +361,10 @@ function SignalCard({ s, rank, m, ctx }) {
         </aside>`}
       </div>
 
-      <footer class="bf-foot">
-        <${EvidenceRefs} ids=${s.evidenceIds} ctx=${ctx} label="근거 자료" />
-        <${ReviewControls} s=${s} ctx=${ctx} />
+      <footer class=${cx('bf-foot', ask && 'has-ask')}>
+        ${ask && html`<${ReviewAsk} q=${ask} evId=${askEv} seen=${seen} nudge=${nudge} onOpen=${() => openEv(askEv)} onDismiss=${() => setNudge(false)} richCtx=${richCtx} />`}
+        <${EvidenceRefs} ids=${s.evidenceIds} ctx=${cardCtx} label="근거 자료" />
+        <${ReviewControls} s=${s} ctx=${ctx} onApprove=${onApprove} />
       </footer>
     </li>`;
 }
@@ -310,15 +386,17 @@ function Discarded({ m, ctx }) {
       <ul class="bf-discard-list">
         ${m.discarded.map(d => {
           const jd = DIRECTION[d.judgment?.label];
-          const rt = REDTEAM[d.verdict?.verdict] || REDTEAM.NOT_REVIEWED;
+          // 버린 신호에서 반대 측의 '유지'는 '버린 판단이 맞다'는 뜻이다(신호를 유지한다는 뜻이 아니다)
+          const rt = DISCARD_VERDICT[d.verdict?.verdict] || REDTEAM[d.verdict?.verdict] || REDTEAM.NOT_REVIEWED;
           return html`<li class="bf-discard-item" key=${d.id} id=${'sig-' + d.id}>
             <div class="bf-discard-head">
               ${/^S\d+$/.test(d.id) && html`<span class="mono bf-discard-id" title="신호 번호">${d.id}</span>`}
-              <span class="bf-discard-name">${d.headline}</span>
+              <span class="bf-discard-name">${plain(d.headline)}</span>
+              ${isProposed(d, m) && html`<${OwnBadge} />`}
             </div>
             <div class="bf-discard-chips">
               ${jd && html`<span class="bf-pair"><span class=${'bf-pair-label tone-' + AGENTS.investigator.tone}>조사 판정</span><${Chip} def=${jd} /></span>`}
-              <span class="bf-pair"><span class=${'bf-pair-label tone-' + AGENTS.redteam.tone}>반대 측</span><${Chip} def=${rt} /></span>
+              <span class="bf-pair"><span class=${'bf-pair-label tone-' + AGENTS.redteam.tone}>반대 측</span><${Chip} def=${rt} title=${rt.blurb || undefined} /></span>
             </div>
             ${d.reason && html`<div class="bf-discard-reason"><span class="bf-label">버린 이유</span><${Rich} text=${d.reason} ctx=${richCtx} /></div>`}
           </li>`;
@@ -354,6 +432,49 @@ function ReviewBar({ m, ctx }) {
       </div>
       <button type="button" class="btn btn-primary" onClick=${save} disabled=${saving || !dirty} aria-busy=${saving ? 'true' : undefined}>
         ${saving ? '저장하는 중' : !dirty && savedAt ? html`<${Icon} name="check" />저장됨` : '검토 저장'}</button>
+    </section>`;
+}
+
+/** 지난 점검 대비: 권고와, 상태가 바뀐 가정(전 → 지금, 바뀐 까닭). 지난 점검이 없으면 조용한 한 줄.
+ *  지난 점검 기록 자체가 없는 예전 실행에는 그리지 않는다(첫 점검인지 알 수 없다). */
+function SinceLast({ m, ctx }) {
+  const pr = m.previousReview;
+  if (!pr) return null;
+  if (!pr.found) {
+    return html`<p class="bf-quiet bf-first"><${Icon} name="history" size=${14} />첫 점검입니다. 다음 점검부터 지난 점검과 달라진 점을 여기에 함께 보여 줍니다.</p>`;
+  }
+  const richCtx = { onEvidence: ctx.openEvidence, assumptionById: m.assumptionById };
+  const changes = m.changesSinceLast || [];
+  const was = RECOMMENDATION[pr.recommendation], now = RECOMMENDATION[m.recommendation];
+  // 과거 시점으로 다시 본 점검이면 그 기준 시점이 점검한 날보다 뜻이 있다
+  const when = [pr.asOf ? `${pr.asOf} 기준 점검` : pr.reviewedOn && `${pr.reviewedOn} 점검`, quarterRange(pr.periodOld, pr.periodNew)].filter(Boolean).join(' · ');
+  const status = (code, past) => (ASSUMPTION_STATUS[code] ? html`<${Chip} def=${ASSUMPTION_STATUS[code]} dot outline=${past} />` : html`<span class="faint">기록 없음</span>`);
+  return html`
+    <section class="bf-since card" aria-label="지난 점검 대비">
+      <header class="bf-since-hd">
+        <span class="bf-since-title"><${Icon} name="history" size=${15} />지난 점검 대비</span>
+        ${when && html`<span class="bf-since-when num">${when}</span>`}
+        ${pr.runId && html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`}
+      </header>
+      <ul class="bf-since-list">
+        ${was && now && html`<li class="bf-since-row">
+          <span class="bf-since-k"><span class="bf-since-name">권고</span></span>
+          <span class="bf-since-move"><${Chip} def=${was} outline /><${Icon} name="arrowRight" size=${13} /><${Chip} def=${now} /></span>
+          <span class="bf-since-note">${was === now ? '지난 점검과 같습니다.' : '권고가 바뀌었습니다.'}</span>
+        </li>`}
+        ${changes.map(c => {
+          const a = m.assumptionById[c.assumption_id];
+          return html`<li class="bf-since-row" key=${c.assumption_id}>
+            <span class="bf-since-k">${a ? html`<${AssumptionTag} a=${a} onOpen=${() => ctx.setTab('assumptions', 'asm-' + a.id)} />` : html`<span class="bf-since-name">가정</span>`}</span>
+            <span class="bf-since-move">${status(c.previous, true)}<${Icon} name="arrowRight" size=${13} />${status(c.current, false)}</span>
+            <span class="bf-since-note">${c.note ? inline(plain(c.note), richCtx) : ''}</span>
+          </li>`;
+        })}
+        ${!changes.length && html`<li class="bf-since-row is-none">
+          <span class="bf-since-k"><span class="bf-since-name">가정</span></span>
+          <span class="bf-since-note">상태가 바뀐 가정은 없습니다.</span>
+        </li>`}
+      </ul>
     </section>`;
 }
 
@@ -405,6 +526,7 @@ export function Brief({ m, ctx }) {
   const total = m.topSignals.length;
   return html`
     <div class="bf">
+      <${SinceLast} m=${m} ctx=${ctx} />
       <h2 class="section-title bf-title">
         <span>선정 논리와 어긋나는 신호</span>${total > 0 && html`<span class="count num">${total}</span>`}
         ${total > 0 && html`<span class="bf-title-note">반대 측 검증을 거쳐 남은 신호 · 영향이 큰 순서</span>`}
@@ -431,7 +553,7 @@ export function Brief({ m, ctx }) {
         <button type="button" class="bf-next card" onClick=${() => ctx.setTab('questions')}>
           <span class="bf-next-icon"><${Icon} name="help" size=${18} /></span>
           <span class="bf-next-text">
-            <b>추가 질의 ${m.ddq.length}건</b>
+            <b>추가 질의 ${m.ddq.length}건${m.ddq.some(q => q?.priority === 'must') ? html`<span class="bf-next-must"> · 필수 ${m.ddq.filter(q => q?.priority === 'must').length}건</span>` : ''}</b>
             <span>공시로 확인할 수 없는 것은 운용사 면담에서 물을 추가 질의로 정리했습니다.</span>
           </span>
           <span class="bf-next-go">추가 질의 보기<${Icon} name="arrowRight" /></span>

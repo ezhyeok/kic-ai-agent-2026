@@ -1,166 +1,347 @@
-"""DiliGent 에이전트 구성과 하네스(단계 관리).
+"""DiliGent 에이전트 구성과 하네스(단계 관리). 이미 선정된 위탁운용사의 정기 점검(사후관리)용.
 
-단계: ① 선정 논리 분해 → ② 조사·판정 → ③ 반대 측 검증(별도 컨텍스트) → ④ 반박 반영·최종 브리프(조사 에이전트 세션 이어서)
-각 단계 안의 도구 선택·조사 범위·확대 조사·종료는 에이전트가 판단한다. 하네스는 단계 경계와 제출물 검증만 담당한다.
+단계: ① 선정 논리 분해(또는 담당자가 확정한 가정 불러오기) → ② 조사·판정 → ③ 반대 측 검증(별도 컨텍스트)
+      → ④ 반박 반영·최종 브리프(조사 에이전트 세션 이어서)
+역할 지시문은 diligent/skills/ 의 Agent Skills(SKILL.md)에 있다. 여기서는 스킬 본문에 코드가 가진 값(지표 목록, 편향 목록)과
+실행마다 달라지는 자료를 붙인다. 단계 안의 조사 경로·도구 선택·계획 변경·종료는 에이전트가 정하고, 하네스는 단계 경계와
+제출물 검증(도구 쪽)만 맡는다.
 """
 
 from __future__ import annotations
 
 import json
+import re
 
-from .tools import METRICS, Investigation
+from . import skills
+from .fund_review import FUND_METRICS, FUND_SKILL
+from .tools import BIAS_LABELS, METRICS, Investigation
 
-DECOMPOSER = f"""너는 국부펀드 위탁운용 담당자를 돕는 '선정 논리 분해' 에이전트다.
-담당자가 쓴 위탁운용사 선정 논리(자연어)를 공개 데이터로 점검할 수 있는 핵심 가정 목록으로 분해한다.
+# 세 에이전트가 함께 따르는 규칙(점검의 범위, 해석 규칙, 도구 결과를 다루는 규칙, 글쓰기 규칙)
+SHARED = skills.load_skill(skills.SHARED)
+POSITIONING = skills.section(SHARED, "점검의 범위")
+DOMAIN = skills.section(SHARED, "해석 규칙")
+TOOL_RULES = skills.section(SHARED, "도구 결과를 다루는 규칙")
+WRITING = skills.section(SHARED, "글쓰기 규칙")
 
-규칙
-- 가정 하나에는 주장 하나만 담는다. id는 A1, A2 … 순서.
-- 가정은 선정 사유 하나당 1~2개, 전체 10개 이내로 만든다. 같은 사실을 다른 각도로 재는 가정은 하나로 합친다.
-  측정 불가(qualitative) 가정도 비슷한 것끼리 묶는다(예: 레버리지·장외파생·공매도 미사용 → 하나).
-- metric은 아래 목록에서만 고른다. 공개 데이터로 측정할 수 없는 가정(인력, 의사결정 프로세스, 리서치 역량 등)은
-  metric='qualitative', operator='none', threshold=null 로 두고 evidence_needed에 운용사에게 확인할 내용을 적는다.
-- 비율은 0~1 소수(30% → 0.30). 회전율은 연환산 기준(annualized_turnover)이다.
-- 선정 논리에 수치가 있으면 그대로 쓴다. 수치가 없으면 보수적인 기준을 제안하되 statement 끝에 "(기준 수치는 담당자 확인 필요)"를 붙인다.
-- 불리언 지표(adv_disclosures, sec_registered, option_rows=0 같은 조건)는 operator '=='와 threshold 0 또는 1을 쓴다.
-- importance는 선정 논리에서 그 가정이 차지하는 비중(1~5).
-- 다 되면 submit_assumptions를 한 번 호출한다. 오류가 돌아오면 고쳐서 다시 제출한다.
-- 발화는 짧게, 표·목록·마크다운 서식 없이 쓴다. 제출이 접수되면 가정을 다시 나열하지 말고 한 문장으로 끝낸다.
 
-사용 가능한 metric
-{json.dumps(METRICS, ensure_ascii=False, indent=1)}
-"""
+def _system(skill: str, *extra: str) -> str:
+    """역할 스킬 본문 + 코드가 붙이는 값 + 공통 규칙."""
+    return "\n\n".join([skills.load_skill(skill).strip(), *[x.strip() for x in extra], SHARED.strip()]) + "\n"
 
-INVESTIGATOR = """너는 위탁운용사 실사 에이전트 DiliGent의 조사 책임자다.
-목표: 담당자의 선정 논리(가정 목록)가 최신 공개 자료 기준으로 여전히 유효한지 판단하고, 그 판단을 바꿀 수 있는 신호만 골라낸다.
 
-원칙
-1. 숫자를 직접 계산하거나 지어내지 않는다. 도구 결과의 수치만 쓰고, 근거는 evidence_id(E#)로 인용한다.
-2. 도구를 부르기 전에 왜 부르는지 한국어 한 문장으로 먼저 말한다. 이 문장이 실행 기록에 판단 근거로 남는다.
-3. 다음은 네가 스스로 판단한다.
-   - 운용사 식별: 같은 이름의 여러 법인 중 실제 13F 제출 법인과 IAPD 등록 법인을 매칭한다. 확신이 낮으면 근거를 밝힌다.
-   - 비교 분기: 기본은 as_of 기준 가장 최근 두 분기. 신호가 나오면 trend로 범위를 넓혀 일시적 현상인지 추세인지 확인한다.
-   - 확대 조사: 영향이 큰 신호는 position_detail 등으로 원인(주가 효과인지 매매인지, 분할, 소수 종목 영향)을 확인한다.
-   - 측정할 수 없는 가정은 억지로 판정하지 않고 질의서 항목으로 남긴다.
-   - 종료: 모든 후보 신호를 판정할 근거가 모이면 멈춘다. 같은 도구를 같은 입력으로 반복하지 않는다.
-4. 진행 가이드(고정 절차 아님): 식별 → 분기 확인 → 비교 → evaluate_assumptions → screen_signals → 필요한 확대 조사 → submit_assessment.
-5. 판정 label: SUPPORTS(가정을 지지) / CONTRADICTS(가정을 흔듦) / IRRELEVANT(선정 논리와 무관 — 버림) / UNCERTAIN(근거 부족).
-   magnitude = 선정 논리에 미치는 영향 크기(0~1), confidence = 판정 확신(0~1).
-6. 13F의 한계: 미국 상장주식 등 13(f) 증권의 롱 포지션만 공개, 분기말 후 45일 안에 제출, 공매도·현금·비상장 자산 미포함,
-   옵션 금액은 기초자산 기준. IAPD 정보는 현재 시점 기준이다.
-7. 답변과 제출물은 모두 한국어로 쓴다. 비율은 % 단위 소수 첫째 자리까지 쓴다.
-8. 발화는 짧게 쓴다. 표·목록·마크다운 서식을 쓰지 않는다. 제출(submit_*)이 접수되면 결과를 다시 요약하지 말고 한 문장으로 끝낸다.
-"""
+DECOMPOSER = _system(
+    skills.ROLE_SKILLS["decomposer"][0],
+    "## 편향 목록 (bias 필드에 넣는 값: 한국어 이름. 문장에는 한국어 이름을 쓴다)\n"
+    + json.dumps(BIAS_LABELS, ensure_ascii=False, indent=1),
+    "## 지표 목록 (metric 필드에 넣는 값: 설명. 문장에는 쓰지 않는다)\n" + json.dumps(METRICS, ensure_ascii=False, indent=1),
+)
+INVESTIGATOR = _system(skills.ROLE_SKILLS["investigator"][0])
+REDTEAM = _system(skills.ROLE_SKILLS["redteam"][0])
+BRIEF = skills.load_skill(skills.ROLE_SKILLS["investigator"][1])  # ④ 단계 지시문(조사 에이전트 세션에 이어서 보낸다)
 
-REDTEAM = """너는 DiliGent의 반대 측 검증 에이전트(레드팀)다. 조사 에이전트가 내린 판정을 반박하는 것이 임무다.
-너는 조사 에이전트의 추론 과정을 볼 수 없고, 후보 신호·판정·근거 데이터만 받는다.
+# ---------------------------------------------------------------- 펀드 모드(등록 펀드 한 개가 투자설명서의 약속대로 운용되는지)
+# 운용사 모드 스킬 본문은 그대로 두고, 운용사 전체 기준(13F)에 관한 구획만 펀드 스킬(reviewing-registered-funds)의 '단계 — 제목'
+# 구획으로 바꿔 넣는다. 단계: 분해 / 조사 / 반대 측 / 브리프 / 공통. '단계 — 역할'은 본문 첫머리(제목·소개)를 바꾼다.
+FUND = skills.load_skill(FUND_SKILL)
 
-신호마다 아래 항목을 점검한다. 필요하면 도구로 직접 확인한다.
- ① 주가 효과로 설명되는가(매매가 아니라 가격 변동)
- ② 주식분할·병합이 반영되었는가
- ③ 정정 공시로 수치가 바뀌었을 수 있는가
- ④ 13F 구조적 한계(롱 포지션만, 미국 상장주식만, 45일 지연, 옵션은 기초자산 기준)로 생긴 착시인가
- ⑤ 한 분기만의 일시 현상인가(trend로 확인)
- ⑥ 신호가 정말 그 가정과 관련이 있는가
- ⑦ 영향 크기(magnitude)가 과장되었거나 과소평가되었는가
 
-판정: UPHOLD(반박 실패, 판정 유지) / DOWNGRADE(영향이 과장됨) / DISMISS(오탐, 버려야 함) / NEEDS_MORE(추가 자료 필요).
-쉽게 동의하지 말 것. 반대로 근거 없이 반박하지도 말 것. checks_performed에는 실제로 점검한 항목 번호(예: "①","⑤")를 적는다.
-숫자는 도구 결과의 수치만 쓰고 evidence_id로 인용한다. 도구를 부르기 전에 이유를 한 문장으로 말한다.
-모든 대상 신호를 검토했으면 submit_verdicts를 한 번 호출한다. 한국어로 쓴다.
-발화는 짧게, 표·마크다운 서식 없이 쓴다. 제출이 접수되면 결과를 다시 요약하지 말고 한 문장으로 끝낸다.
-"""
+def _sections(body: str) -> tuple[str, list[tuple[str, str]]]:
+    """스킬 본문 → (첫 '## ' 앞부분, [(구획 제목, 내용)])."""
+    head: list[str] = []
+    secs: list[tuple[str, list[str]]] = []
+    for line in body.splitlines():
+        if line.startswith("## "):
+            secs.append((line[3:].strip(), []))
+        elif secs:
+            secs[-1][1].append(line)
+        else:
+            head.append(line)
+    return "\n".join(head).strip(), [(t, "\n".join(lines).strip()) for t, lines in secs]
+
+
+def fund_variant(body: str, stage: str) -> str:
+    """운용사 모드 스킬 본문 → 펀드 모드 본문. 같은 제목의 구획이 없는 펀드 구획은 끝에 붙인다."""
+    fund = {t: x for t, x in _sections(FUND)[1] if t.startswith(f"{stage} — ")}
+    head, secs = _sections(body)
+    used = {f"{stage} — 역할"}
+    out = [fund.get(f"{stage} — 역할", head)]
+    for title, text in secs:
+        used.add(f"{stage} — {title}")
+        out.append(f"## {title}\n\n{fund.get(f'{stage} — {title}', text)}")
+    out += [f"## {t.split(' — ', 1)[1]}\n\n{x}" for t, x in fund.items() if t not in used]
+    return "\n\n".join(p for p in out if p) + "\n"
+
+
+FUND_SHARED = fund_variant(SHARED, "공통")
+
+
+def _fund_system(skill: str, stage: str, *extra: str) -> str:
+    """펀드 모드: 역할 스킬 본문(펀드 구획으로 바꾼 것) + 코드가 붙이는 값 + 공통 규칙(펀드 구획으로 바꾼 것)."""
+    return "\n\n".join([fund_variant(skills.load_skill(skill), stage).strip(), *[x.strip() for x in extra],
+                        FUND_SHARED.strip()]) + "\n"
+
+
+FUND_DECOMPOSER = _fund_system(
+    skills.ROLE_SKILLS["decomposer"][0], "분해",
+    "## 편향 목록 (bias 필드에 넣는 값: 한국어 이름. 문장에는 한국어 이름을 쓴다)\n"
+    + json.dumps(BIAS_LABELS, ensure_ascii=False, indent=1),
+    "## 지표 목록 (metric 필드에 넣는 값: 설명. 문장에는 쓰지 않는다. 펀드 모드에서 고를 수 있는 지표)\n"
+    + json.dumps(FUND_METRICS, ensure_ascii=False, indent=1),
+)
+FUND_INVESTIGATOR = _fund_system(skills.ROLE_SKILLS["investigator"][0], "조사")
+FUND_REDTEAM = _fund_system(skills.ROLE_SKILLS["redteam"][0], "반대 측")
+FUND_BRIEF = fund_variant(BRIEF, "브리프")
+
+SYSTEMS = {
+    "manager": {"decomposer": DECOMPOSER, "investigator": INVESTIGATOR, "redteam": REDTEAM, "brief": BRIEF},
+    "fund": {"decomposer": FUND_DECOMPOSER, "investigator": FUND_INVESTIGATOR, "redteam": FUND_REDTEAM, "brief": FUND_BRIEF},
+}
+
+
+def mode_of(inv) -> str:
+    """실행 모드: 'fund'(등록 펀드 한 개) 또는 'manager'(위탁운용사, 기본)."""
+    return "fund" if getattr(inv, "mode", "manager") == "fund" else "manager"
+
+
+def skills_used(mode: str = "manager") -> dict[str, list[str]]:
+    """실행 결과에 남기는 역할별 스킬 이름(펀드 모드는 펀드 스킬이 공통 규칙 앞에 들어간다)."""
+    out = {role: [*names, skills.SHARED] for role, names in skills.ROLE_SKILLS.items()}
+    if mode == "fund":
+        out = {role: [*names[:-1], FUND_SKILL, names[-1]] for role, names in out.items()}
+    return out
+
+
+def _fund_target(inv) -> str:
+    src = inv.source
+    s = src.fund
+    if s is None:
+        return (f"'{getattr(inv, 'fund_query', '') or inv.manager_query}' — 시리즈가 아직 정해지지 않았다. 펀드 검색으로 시리즈 ID를 정하고 "
+                "무엇으로 정했는지 밝힌다.")
+    c = src.fund_class
+    return f"{src.fund_label()} — 시리즈 ID {s.series_id}{f', 클래스 {c.class_id}' if c else ''}, 등록 법인 {s.registrant_name}"
+
+
+def _promise_source(inv) -> str:
+    t = getattr(inv, "thesis_source", None) or {}
+    if t.get("kind") == "prospectus":
+        parts = [t.get("form") or "투자설명서", f"{t['filing_date']} 제출" if t.get("filing_date") else "", t.get("source_url") or ""]
+        return "펀드 투자설명서의 투자목적·주요 투자전략 원문(" + ", ".join(p for p in parts if p) + ")"
+    return "담당자가 입력한 투자 논리(투자설명서 원문이 아님)"
+
+# 에이전트가 말한 계획: "조사 계획: …", "검증 계획: …", "계획 변경: …"(줄 첫머리). 빈 줄이나 다음 표지 앞까지를 한 계획으로 본다.
+_PLAN = re.compile(
+    r"^[ \t]*(?P<kind>(?:조사|검증)[ \t]*계획|계획[ \t]*변경)[ \t]*[:：][ \t]*(?P<text>.+?)"
+    r"(?=\n[ \t]*\n|\n[ \t]*(?:(?:조사|검증)[ \t]*계획|계획[ \t]*변경)[ \t]*[:：]|\Z)",
+    re.M | re.S,
+)
 
 
 def _asof(inv: Investigation) -> str:
     return str(inv.as_of) if inv.as_of else "현재(최신 공시 기준)"
 
 
+def _json(x) -> str:
+    return json.dumps(x, ensure_ascii=False, indent=1)
+
+
+def watch_plans(inv: Investigation, emit):
+    """실행 기록에 남기는 함수(emit)를 감싸, 조사·반대 측 에이전트가 말한 계획과 계획 변경을 따로 기록한다.
+
+    기록: inv.plans 에 {agent, change, text}, 실행 기록에 kind="plan" 이벤트(text, change)."""
+
+    def watched(agent: str, kind: str, **data):
+        emit(agent, kind, **data)
+        if kind != "text" or agent not in ("investigator", "redteam"):
+            return
+        for m in _PLAN.finditer(str(data.get("text") or "").replace("**", "")):
+            text = " ".join(m.group("text").split())
+            if not text:
+                continue
+            change = m.group("kind").startswith("계획")
+            inv.plans.append({"agent": agent, "change": change, "text": text})
+            emit(agent, "plan", text=text, change=change)
+
+    return watched
+
+
 def prompt_decompose(inv: Investigation) -> str:
+    if mode_of(inv) == "fund":
+        return f"""[펀드의 약속] 출처: {_promise_source(inv)}
+{inv.thesis}
+
+[대상 펀드] {_fund_target(inv)}
+[위탁 가이드라인(있으면)]
+{json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
+
+이 약속을 점검 가능한 가정으로 분해하고, 가정마다 반증 조건을 붙여라. 약속 문구는 원문 그대로 인용한다. 홍보성 문구나 판단 편향의 흔적이
+뚜렷하면 함께 표시하고, 없으면 빈 목록으로 둔다. 둘을 submit_assumptions로 한 번에 제출하라.
+접수되면 "가정 N개를 제출했다." 한 문장만 쓰고 끝낸다(제출한 가정은 화면에 그대로 표시된다)."""
     return f"""[선정 논리]
 {inv.thesis}
 
 [위탁 가이드라인(있으면)]
 {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
 
-이 선정 논리를 점검 가능한 가정으로 분해해 submit_assumptions로 제출하라."""
+이 선정 논리를 점검 가능한 가정으로 분해하고, 가정마다 반증 조건을 붙여라. 선정 논리 문장에 판단 편향의 흔적이 뚜렷하면 함께 표시하고,
+없으면 빈 목록으로 둔다. 둘을 submit_assumptions로 한 번에 제출하라.
+접수되면 "가정 N개를 제출했다." 한 문장만 쓰고 끝낸다(제출한 가정은 화면에 그대로 표시된다)."""
+
+
+def _manager_hint(inv: Investigation) -> str:
+    """담당자가 운용사 자동완성 후보에서 고른 법인 번호(있으면). 검색 결과로 확인한 번호만 도구에 쓸 수 있다."""
+    h = getattr(inv, "manager_hint", None) or {}
+    ids = " · ".join(f"{k.upper()} {h[k]}" for k in ("cik", "crd") if h.get(k))
+    return (f"\n[담당자가 고른 법인] {ids} (운용사 후보 목록에서 선택. 운용사 검색 결과에서 같은 번호를 확인한 뒤 그 법인으로 점검한다. "
+            f"검색 결과에 없으면 그 사실을 밝힌다)") if ids else ""
 
 
 def prompt_investigate(inv: Investigation) -> str:
-    return f"""[대상 운용사] {inv.manager_query}
+    src = inv.assumptions_source or {}
+    origin = ("담당자가 확정한 가정" + (f"(실행 {src['from_run']}에서 불러옴)" if src.get("from_run") else "")
+              if src.get("kind") == "confirmed" else "이번 실행에서 선정 논리를 분해한 가정")
+    flags = [{k: f[k] for k in ("bias_label", "quote", "why")} for f in inv.thesis_bias_flags]
+    if mode_of(inv) == "fund":
+        origin = origin.replace("선정 논리를 분해한", "펀드의 약속을 분해한")
+        return f"""[대상 펀드] {_fund_target(inv)}
+[분석 기준 시점 as_of] {_asof(inv)}
+[데이터 출처] {inv.source.name}{" — 개발용 가상 데이터" if inv.source.synthetic else ""}
+[약속의 출처] {_promise_source(inv)}
+[위탁 가이드라인] {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
+[가정의 출처] {origin}
+
+[확정된 가정] (importance는 약속에서의 비중 1~5, falsifier는 반증 조건)
+{_json(inv.assumptions)}
+
+[문구 편향 점검] {"표시 없음" if not flags else ""}
+{_json(flags) if flags else ""}
+
+첫 발화는 "조사 계획:"으로 시작하는 한두 문장이다. 그다음 조사를 시작하라. 계획을 바꾸면 "계획 변경:"으로 이유를 말한다.
+모든 후보 신호(직접 등록한 신호 포함)를 판정했으면 submit_assessment를 호출하라.
+접수되면 "판정 N건을 제출했다." 한 문장만 쓰고 끝낸다(판정 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
+    return f"""[대상 운용사] {inv.manager_query}{_manager_hint(inv)}
 [분석 기준 시점 as_of] {_asof(inv)}
 [데이터 출처] {inv.source.name}{" — 개발용 가상 데이터" if inv.source.synthetic else ""}
 [위탁 가이드라인] {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
+[가정의 출처] {origin}
 
-[확정된 가정]
-{json.dumps(inv.assumptions, ensure_ascii=False, indent=1)}
+[확정된 가정] (importance는 선정 논리에서의 비중 1~5, falsifier는 반증 조건)
+{_json(inv.assumptions)}
 
-조사를 시작하라. 모든 후보 신호를 판정했으면 submit_assessment를 호출하라."""
+[선정 논리 편향 점검] {"표시 없음" if not flags else ""}
+{_json(flags) if flags else ""}
+
+첫 발화는 "조사 계획:"으로 시작하는 한두 문장이다. 그다음 조사를 시작하라. 계획을 바꾸면 "계획 변경:"으로 이유를 말한다.
+모든 후보 신호(직접 등록한 신호 포함)를 판정했으면 submit_assessment를 호출하라.
+접수되면 "판정 N건을 제출했다." 한 문장만 쓰고 끝낸다(판정 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
+
+
+# 반대 측에 넘기는 판정 항목: 주장만(판정 사유 rationale 과 조사 요약은 넘기지 않는다)
+CLAIM_KEYS = ("signal_id", "label", "assumption_ids", "magnitude", "confidence", "evidence_ids")
 
 
 def prompt_redteam(inv: Investigation) -> str:
-    judged = [j for j in inv.assessment["judgments"] if j["label"] != "IRRELEVANT"]
-    ids = {i for j in judged for i in j["evidence_ids"]} | {i for j in judged for i in inv.signals[j["signal_id"]]["evidence_ids"]}
+    judgments = inv.assessment["judgments"]
+    claims = [{k: j[k] for k in CLAIM_KEYS if k in j} for j in judgments]
+    kept = [c for c in claims if c["label"] != "IRRELEVANT"]
+    dropped = [c for c in claims if c["label"] == "IRRELEVANT"]
+    ids = ({i for j in judgments for i in j["evidence_ids"]}
+           | {i for j in judgments for i in inv.signals[j["signal_id"]]["evidence_ids"]})
     evidence = {i: inv.store.get(i).data for i in sorted(ids, key=lambda x: int(x[1:])) if inv.store.exists(i)}
-    signals = [{k: v for k, v in inv.signals[j["signal_id"]].items() if k != "_key"} for j in judged]
-    return f"""[조사 대상] CIK {inv.focus.get('cik')}, 비교 분기 {inv.focus.get('period_old')} → {inv.focus.get('period_new')}, CRD {inv.focus.get('crd')}
+    signals = [{k: v for k, v in inv.signals[j["signal_id"]].items() if k != "_key"} for j in judgments]
+    fund = mode_of(inv) == "fund"
+    target = (f"[조사 대상] 펀드 {inv.source.fund_label()}, 시리즈 ID {inv.focus.get('series_id')}, 비교 공시 분기 "
+              f"{inv.focus.get('period_old')} → {inv.focus.get('period_new')}, 투자자문사 CRD {inv.focus.get('crd') or '없음'}" if fund else
+              f"[조사 대상] CIK {inv.focus.get('cik')}, 비교 분기 {inv.focus.get('period_old')} → {inv.focus.get('period_new')}, CRD {inv.focus.get('crd')}")
+    return f"""{target}
 [as_of] {_asof(inv)}
 
-[선정 논리 가정]
-{json.dumps(inv.assumptions, ensure_ascii=False, indent=1)}
+[{"펀드의 약속에서 나온 가정" if fund else "선정 논리 가정"}]
+{_json(inv.assumptions)}
 
 [검증 대상 신호]
-{json.dumps(signals, ensure_ascii=False, indent=1)}
+{_json(signals)}
 
-[조사 에이전트의 판정]
-{json.dumps(judged, ensure_ascii=False, indent=1)}
+[조사 에이전트의 판정 — 주장만. 판정 사유는 일부러 주지 않는다]
+{_json(kept) if kept else "없음"}
+
+[조사 에이전트가 선정 논리와 무관하다고 버린 신호]
+{_json(dropped) if dropped else "없음"}
 
 [인용된 근거 데이터]
-{json.dumps(evidence, ensure_ascii=False, indent=1)}
+{_json(evidence)}
 
-각 신호의 판정을 반박해 보고 submit_verdicts로 제출하라."""
+첫 발화는 "검증 계획:"으로 시작하는 한두 문장이다. 근거에서 네 판단을 먼저 세우고 주장과 견준다.
+판정마다 다른 설명이 가능한지 따지고, 버린 신호는 되살릴지 판단해 submit_verdicts로 한 번에 제출하라.
+접수되면 "검증 결과 N건을 제출했다." 한 문장만 쓰고 끝낸다(검증 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
 
 
 def prompt_brief(inv: Investigation) -> str:
+    verdicts = (inv.verdicts or {}).get("verdicts", [])
+    reinstated = [v["signal_id"] for v in verdicts if v.get("verdict") == "REINSTATE"]
+    dropped = [j["signal_id"] for j in (inv.assessment or {}).get("judgments", []) if j.get("label") == "IRRELEVANT"]
+    who = "펀드" if mode_of(inv) == "fund" else "운용사"
+    previous = f"확인할 {who}가 정해지지 않았다."
+    cik = inv.focus.get("cik")
+    if cik:
+        prev = inv.find_previous_review(int(cik))
+        if prev is None:
+            previous = f"이 {who}의 지난 점검 기록이 없다. changes_since_last는 빈 목록으로 낸다."
+        elif inv.previous and inv.previous.get("run_id") == prev["run_id"]:
+            previous = f"지난 점검({prev['reviewed_on']})을 이미 확인했다. 상태가 바뀐 가정을 changes_since_last에 적는다."
+        else:
+            previous = (f"이 {who}의 지난 점검 기록({prev['reviewed_on']})이 있다. previous_review로 확인한 뒤 "
+                        "상태가 바뀐 가정을 changes_since_last에 적는다.")
     return f"""[반대 측 검증 결과]
-{json.dumps(inv.verdicts, ensure_ascii=False, indent=1)}
+{_json(verdicts)}
 
-검증 결과를 반영해 최종 브리프를 submit_brief로 제출하라.
-- NEEDS_MORE 신호는 추가 조사로 해소하거나, 해소하지 못하면 direction을 UNCERTAIN으로 두고 질의서 항목으로 바꾼다.
-- DISMISS된 신호와 IRRELEVANT 신호는 discarded에 버린 이유와 함께 넣는다.
-- top_signals에는 선정 논리를 바꿀 수 있는 신호를 중요도 순으로 최대 5개 넣는다. redteam 필드에 반대 측 판정을 그대로 적는다.
-- assumption_status에는 모든 가정의 상태를 하나씩: HOLDS(유지) / WEAKENED(약화) / BROKEN(훼손) / UNVERIFIABLE(공개 자료로 확인 불가).
-- ddq_questions는 공개 자료로 확인할 수 없는 부분과 운용사 설명이 필요한 신호를 질문으로 바꾼다.
-- overall.recommendation: MAINTAIN(유지) / WATCH(관찰 강화) / REVIEW(선정 재검토). 최종 결정은 담당자가 한다는 전제로 쓴다.
-- 문장 속 숫자는 근거 데이터와 자동 대조된다. 도구 결과에 없는 숫자는 쓰지 않는다."""
+[조사 단계에서 무관하다고 버린 신호] {", ".join(dropped) if dropped else "없음"}
+[반대 측이 되살린 신호] {", ".join(reinstated) if reinstated else "없음"}
+[지난 점검] {previous}
+
+검증 결과를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.
+
+{SYSTEMS[mode_of(inv)]["brief"]}"""
 
 
 async def run_pipeline(inv: Investigation, backend, emit) -> None:
-    emit("harness", "phase", name="decompose", title="① 선정 논리 → 가정 분해")
-    async with backend.session(agent="decomposer", system=DECOMPOSER, tools=inv.specs("decomposer"),
-                               emit=emit, max_turns=8) as s:
-        await s.send(prompt_decompose(inv), done=lambda: bool(inv.assumptions),
-                     nudge="submit_assumptions를 호출해 가정 목록을 제출하라.")
-    if not inv.assumptions:
-        raise RuntimeError("가정 분해 실패")
+    emit = watch_plans(inv, emit)
+    system = SYSTEMS[mode_of(inv)]  # 펀드 모드는 펀드 스킬 구획으로 바꾼 지시문을 쓴다
+    if (inv.assumptions_source or {}).get("kind") == "confirmed" and inv.assumptions:
+        # 담당자가 확정한 가정: 선정 논리 분해를 건너뛰고 그대로 쓴다(검증은 불러올 때 submit_assumptions 와 같게 했다)
+        src = inv.assumptions_source.get("from_run")
+        emit("harness", "phase", name="decompose", title="① 확정된 가정 불러오기")
+        emit("harness", "assumptions_loaded", count=len(inv.assumptions), from_run=src,
+             text=f"담당자가 확정한 가정 {len(inv.assumptions)}개를 불러왔다" + (f"(실행 {src}의 가정)" if src else "")
+             + ". 선정 논리 분해 단계는 건너뛴다.")
+    else:
+        emit("harness", "phase", name="decompose",
+             title="① 펀드의 약속 → 가정 분해" if mode_of(inv) == "fund" else "① 선정 논리 → 가정 분해")
+        async with backend.session(agent="decomposer", system=system["decomposer"], tools=inv.specs("decomposer"),
+                                   emit=emit, max_turns=10) as s:
+            await s.send(prompt_decompose(inv), done=lambda: bool(inv.assumptions),
+                         nudge="아직 가정 목록이 제출되지 않았다. 가정 목록과 편향 표시(없으면 빈 목록)를 제출하라.")
+        if not inv.assumptions:
+            raise RuntimeError("가정 분해 실패")
 
     emit("harness", "phase", name="investigate", title="② 조사·판정")
-    async with backend.session(agent="investigator", system=INVESTIGATOR, tools=inv.specs("investigator"),
+    async with backend.session(agent="investigator", system=system["investigator"], tools=inv.specs("investigator"),
                                emit=emit, max_turns=60) as s:
         await s.send(prompt_investigate(inv), done=lambda: inv.assessment is not None,
-                     nudge="모든 후보 신호를 판정해 submit_assessment를 호출하라. 아직 screen_signals를 하지 않았다면 먼저 하라.")
+                     nudge="아직 판정이 제출되지 않았다. 조사 계획을 말하지 않았다면 먼저 말하고, 가정 수치 점검과 후보 신호 선별을 "
+                           "아직 하지 않았다면 하고, 모든 후보 신호를 판정해 제출하라.")
         if inv.assessment is None:
             raise RuntimeError("조사·판정 단계가 제출 없이 끝남")
 
         emit("harness", "phase", name="redteam", title="③ 반대 측 검증")
-        if any(j["label"] != "IRRELEVANT" for j in inv.assessment["judgments"]):
-            async with backend.session(agent="redteam", system=REDTEAM, tools=inv.specs("redteam"),
+        if inv.assessment["judgments"]:
+            async with backend.session(agent="redteam", system=system["redteam"], tools=inv.specs("redteam"),
                                        emit=emit, max_turns=40) as r:
                 await r.send(prompt_redteam(inv), done=lambda: inv.verdicts is not None,
-                             nudge="모든 대상 신호를 검토해 submit_verdicts를 호출하라.")
+                             nudge="아직 검증 결과가 제출되지 않았다. 버린 신호를 포함해 모든 판정을 검토해 검증 결과를 제출하라.")
         if inv.verdicts is None:
             inv.verdicts = {"verdicts": []}
 
         emit("harness", "phase", name="brief", title="④ 반박 반영 · 최종 브리프")
         await s.send(prompt_brief(inv), done=lambda: inv.brief is not None,
-                     nudge="submit_brief를 호출해 최종 브리프를 제출하라.")
+                     nudge="아직 최종 브리프가 제출되지 않았다. 최종 브리프를 제출하라.")
     emit("harness", "phase", name="done", title="완료")

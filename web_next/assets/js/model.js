@@ -46,8 +46,12 @@ export function signalTitle(raw, assumptionById = {}) {
       return `${MANDATE_RULES[f.rule]?.label || '가이드라인 조항'} · 운용사 전체 기준`;
     case 'POSITION_COUNT_SHIFT':
       return isNum(f.n_old) && isNum(f.n_new) ? `${kind}: ${num(f.n_old)}개 → ${num(f.n_new)}개` : kind;
-    case 'AMENDED_FILING': case 'LATE_FILING':
+    case 'AMENDED_FILING': case 'LATE_FILING': case 'AMENDMENT_APPLIED':
       return f.period ? `${quarter(f.period)} ${kind}` : kind;
+    case 'CONFIDENTIAL_OMITTED': case 'TOTALS_MISMATCH': case 'COMBINATION_REPORT': case 'OTHER_MANAGERS_INCLUDED':
+      return periodsText(f.periods) ? `${kind}: ${periodsText(f.periods)}` : kind;
+    case 'AGENT_PROPOSED':                                     // 에이전트가 직접 등록한 신호: 코드가 숫자를 근거와 대조한 제목을 그대로 쓴다
+      return String(raw.title || '').trim() || kind;
     default:
       if (kind) return issuer ? `${kind}: ${issuer}` : kind;
       return '후보 신호';
@@ -105,6 +109,10 @@ export function buildActivity(events) {
       push({ kind: 'nudge', t: e.t, agent: e.agent, text: e.text });
     } else if (e.kind === 'error') {
       push({ kind: 'error', t: e.t, agent: e.agent, text: e.error });
+    } else if (e.kind === 'plan') {                              // 에이전트가 밝힌 조사·검증 계획(change: 계획을 바꿈)
+      push({ kind: 'plan', t: e.t, agent: e.agent, text: e.text, change: Boolean(e.change) });
+    } else if (e.kind === 'assumptions_loaded') {                // 담당자가 확정한 가정을 불러와 분해 단계를 건너뜀
+      push({ kind: 'loaded', t: e.t, agent: e.agent, count: e.count, fromRun: e.from_run || null, text: e.text });
     } else if (e.kind === 'usage') {
       if (cur) (cur.usage ||= []).push(e);
     }
@@ -117,6 +125,8 @@ export function buildActivity(events) {
 /** 모델 비용 합계. 새 실행은 요청마다 늘어난 금액을 기록한다(cost_basis: 'delta').
  *  예전 실행은 세션 누적값을 기록했으므로, 에이전트별로 가장 큰 값 하나만 더한다(그대로 더하면 이중 합산). */
 function runCost(usage) {
+  // 금액이 없는 기록(구독 크레딧으로 돈 실행 등)이 하나라도 있으면 합계를 알 수 없다. 0으로 치지 않는다.
+  if (usage.some(u => !isNum(u.cost_usd_list_price))) return null;
   if (usage.some(u => u.cost_basis === 'delta')) return usage.reduce((s, u) => s + (u.cost_usd_list_price || 0), 0);
   const byAgent = {};
   for (const u of usage) byAgent[u.agent] = Math.max(byAgent[u.agent] || 0, u.cost_usd_list_price || 0);
@@ -136,6 +146,7 @@ export function buildStats(events, activity = buildActivity(events)) {
     lookups: lookups.length,
     lookupsByAgent: lookups.reduce((m, x) => (m[x.agent] = (m[x.agent] || 0) + 1, m), {}),
     rejections: tools.filter(x => x.status === 'rejected').length,
+    ...usageTotals(usage),            // tokens { input, output }, subscription (아래 덧붙인 구역)
   };
 }
 
@@ -266,5 +277,121 @@ export function buildModel(doc) {
     activity,
     stats: buildStats(doc?.events, activity),
     review: doc?.review || {},
+    ...runExtras(r, activity, brief),   // 계획·확정된 가정·참고 자료·지난 점검·기록 무결성·모델 (아래 덧붙인 구역)
+    ...traceExtras(r, activity),        // 선정 논리 편향 점검, 숫자 대조 내역 (맨 아래 덧붙인 구역)
   };
+}
+
+/* ───────── 판단 흐름의 새 항목 ─────────
+   계획(plans), 확정된 가정(assumptions_source), 참고 자료(playbook_consultations), 지난 점검(previous_review)과 그 대비 변화
+   (brief.changes_since_last), 직접 등록한 신호, 기록 무결성(integrity), 모델(model·backend), 사용량(토큰).
+   모두 선택 항목이다. 예전 실행에는 없고(null·빈 목록), 실행 중에는 지금까지 온 실행 기록에서 되살린다. */
+import { modelName } from './format.js';
+
+/** 분기 목록 → "2026년 1·2분기" (해가 다르면 "2025년 4분기, 2026년 1분기"). 없으면 '' */
+function periodsText(periods) {
+  const byYear = new Map();
+  for (const p of list(periods).map(String).filter(p => /^\d{4}-\d{2}-\d{2}/.test(p)).sort()) {
+    const y = p.slice(0, 4), q = Math.ceil(Number(p.slice(5, 7)) / 3);
+    if (!byYear.has(y)) byYear.set(y, []);
+    if (!byYear.get(y).includes(q)) byYear.get(y).push(q);
+  }
+  return [...byYear].map(([y, qs]) => `${y}년 ${qs.join('·')}분기`).join(', ');
+}
+
+/** 사용량 합계. 구독 크레딧으로 돈 실행(cost_basis: 'subscription')은 금액 대신 토큰 수를 보여 준다.
+ *  Claude 기록의 입력 토큰은 캐시 읽기·쓰기를 따로 적으므로 더하고, 구독 실행은 입력 토큰에 캐시분이 들어 있다고 본다. */
+function usageTotals(usage) {
+  const subscription = usage.some(u => u?.cost_basis === 'subscription');
+  let input = 0, output = 0, seen = false;
+  for (const u of usage) {
+    const ins = subscription ? [u?.input_tokens] : [u?.input_tokens, u?.cache_read_input_tokens, u?.cache_creation_input_tokens];
+    for (const v of ins) if (isNum(v)) { input += v; seen = true; }
+    if (isNum(u?.output_tokens)) { output += u.output_tokens; seen = true; }
+  }
+  return { tokens: seen ? { input, output } : null, subscription };
+}
+
+function runExtras(r, activity, brief) {
+  const items = list(activity).flatMap(p => list(p?.items));
+  const okCalls = tool => items.filter(x => x.kind === 'tool' && x.tool === tool && x.status === 'ok');
+
+  // 계획: 끝난 실행은 저장된 목록, 실행 중에는 기록. 화면의 기록 위치(시각)를 함께 둔다.
+  const planItems = items.filter(x => x.kind === 'plan' && x.text);
+  const plans = list(r.plans).length
+    ? list(r.plans).filter(p => p && p.text).map(p => {
+        const at = planItems.find(x => x.agent === p.agent && String(x.text).trim() === String(p.text).trim());
+        return { agent: p.agent || null, change: Boolean(p.change), text: String(p.text), t: at ? at.t : null };
+      })
+    : planItems.map(x => ({ agent: x.agent || null, change: Boolean(x.change), text: String(x.text), t: x.t }));
+
+  // 가정의 출처: 이번에 나눈 가정(decomposed) / 담당자가 확정한 가정(confirmed)
+  const loaded = items.find(x => x.kind === 'loaded');
+  const src = r.assumptions_source && typeof r.assumptions_source === 'object' ? r.assumptions_source : null;
+  const count = isNum(loaded?.count) ? loaded.count : null;
+  const assumptionsSource = src?.kind ? { kind: src.kind, fromRun: src.from_run || loaded?.fromRun || null, count }
+    : loaded ? { kind: 'confirmed', fromRun: loaded.fromRun || null, count } : null;
+
+  // 참고 자료(플레이북)를 읽은 기록
+  const playbooks = Array.isArray(r.playbook_consultations)
+    ? r.playbook_consultations.filter(p => p && (p.title || p.topic)).map(p => ({ agent: p.role || p.agent || null, topic: String(p.topic || ''), title: String(p.title || '') }))
+    : okCalls('consult_playbook').map(x => ({ agent: x.agent || null, topic: String(x.input?.topic || x.output?.topic || ''), title: String(x.output?.title || '') }));
+
+  // 지난 점검: null(기록 없음, 예전 실행) | { found: false } | { found: true, ... }
+  let pr = r.previous_review;
+  if (pr === undefined) pr = okCalls('previous_review').at(-1)?.output;
+  const previousReview = !pr || typeof pr !== 'object' ? null
+    : pr.found ? { found: true, runId: pr.run_id || null, reviewedOn: pr.reviewed_on || null, asOf: pr.as_of || null,
+                   periodOld: pr.period_old || null, periodNew: pr.period_new || null, recommendation: pr.recommendation || null }
+    : { found: false };
+
+  // 조사 에이전트가 직접 등록한 신호
+  const proposed = new Set([
+    ...list(r.signals).filter(s => s && (s.origin === 'agent' || s.code === 'AGENT_PROPOSED')).map(s => s.id),
+    ...okCalls('propose_signal').map(x => x.output?.signal_id),
+  ].filter(Boolean));
+
+  const ig = r.integrity && typeof r.integrity === 'object' ? r.integrity : null;
+  return {
+    plans, assumptionsSource, playbooks, previousReview,
+    changesSinceLast: list(brief?.changes_since_last).filter(c => c && c.assumption_id),
+    proposedSignalIds: [...proposed],
+    integrity: ig && typeof ig.head === 'string' && ig.head
+      ? { algorithm: String(ig.algorithm || ''), events: isNum(ig.events) ? ig.events : null, head: ig.head } : null,
+    llm: { model: r.model || null, backend: r.backend || null, name: modelName(r.model) },
+  };
+}
+
+/* ───────── 선정 논리 편향 점검과 숫자 대조 내역 ─────────
+   thesisBiasFlags: 담당자가 쓴 선정 논리에서 짚은 편향 표현 [{ bias, bias_label, quote, why, question }].
+     null 이면 이 점검을 하지 않은 예전 실행이고, 빈 목록이면 점검했지만 짚을 표현이 없었다는 뜻이다.
+     실행 중에는 가정 제출(submit_assumptions)에 실린 것을 쓴다.
+   grounding: 위의 요약 수치에 숫자별 대조 내역을 더한다. scope 가 'cited-evidence' 면 문장이 인용한 근거 안에서만 대조한 것이다.
+     matches [{ field, text, value, unit, span, evidence_id, path, rule }], misses [{ field, text, value, unit, span, reason, hint }]
+     예전 실행에는 matches 가 없다(요약 수치만 있다). */
+Object.assign(TOOL_EVIDENCE_TYPE, {                         // 실행 중 되살린 근거의 종류(서버 tools.py 가 근거에 붙이는 type 과 같다)
+  form_adv: 'adv', adv_brochure: 'brochure', fund_flows_search: 'fund_search', fund_flows: 'nport',
+  performance: 'performance', performance_trend: 'performance_trend',
+});
+
+function traceExtras(r, activity) {
+  const flagsOf = v => list(v).filter(f => f && typeof f === 'object' && String(f.quote || '').trim());
+  let flags = Array.isArray(r.thesis_bias_flags) ? flagsOf(r.thesis_bias_flags) : null;
+  if (!flags && r.status === 'running') {
+    const sub = list(activity).flatMap(p => list(p?.items))
+      .filter(x => x.kind === 'tool' && x.tool === 'submit_assumptions' && x.status === 'ok').at(-1);
+    if (sub && Array.isArray(sub.input?.thesis_bias_flags)) flags = flagsOf(sub.input.thesis_bias_flags);
+  }
+  const g = r.grounding && typeof r.grounding === 'object' ? r.grounding : null;
+  const out = { thesisBiasFlags: flags };
+  if (g) {
+    out.grounding = {
+      checked: g.numbers_checked, unmatched: g.numbers_unmatched, pass: g.pass,
+      matched: (g.numbers_checked ?? 0) - (g.numbers_unmatched ?? 0),
+      scope: typeof g.scope === 'string' ? g.scope : null,
+      matches: Array.isArray(g.matches) ? g.matches.filter(x => x && typeof x === 'object') : null,
+      misses: list(g.unmatched).filter(x => x && typeof x === 'object'),
+    };
+  }
+  return out;
 }

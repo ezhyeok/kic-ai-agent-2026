@@ -11,6 +11,8 @@ import { Assumptions } from './assumptions.js';
 import { Activity } from './activity.js';
 import { EvidenceList } from './evidence.js';
 import { Questions } from './questions.js';
+import { DownloadMenu } from './download.js';
+import { GroundingStat } from './grounding.js';   // '브리프 숫자, 근거와 일치' 타일 + 숫자별 대조 서랍
 
 const TAB_DEFS = [
   { key: 'brief', label: '브리프', icon: 'flag', count: m => m.topSignals.length || null },
@@ -69,14 +71,13 @@ function Verdict({ m, ctx }) {
           <${SegmentBar} segments=${segs} />
         </div>
         <${Stat} value=${m.topSignals.length} label="선정 논리와 어긋나는 신호" class="verdict-kpi" />
-        <${Stat} value=${g ? `${num(g.matched)}/${num(g.checked)}` : '—'} label="브리프 숫자, 근거와 일치"
-          sub=${g ? (g.pass ? html`<span class="tone-good" style="color:var(--tone-fg)"><${Icon} name="shieldCheck" size=${13} /> 코드 대조 통과</span>` : '불일치 있음') : null} class="verdict-kpi" />
+        <${GroundingStat} m=${m} ctx=${ctx} />
         <${Stat} value=${m.ddq.length} label="운용사에 물을 추가 질의" class="verdict-kpi" />
       </div>
     </section>`;
 }
 
-function RunHeader({ m }) {
+function RunHeader({ m, ctx }) {
   const st = RUN_STATUS[m.status] || RUN_STATUS.incomplete;
   const s = m.stats;
   return html`
@@ -85,6 +86,7 @@ function RunHeader({ m }) {
         <span class="eyebrow">위탁운용사 정기 점검</span>
         ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || 'SEC EDGAR / IAPD'} 공개 공시</${Chip}>`}
         ${m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
+        <${DownloadMenu} m=${m} ctx=${ctx} />
       </div>
       <h1 class="run-title">${m.manager || '이름 없는 점검'}</h1>
       <dl class="run-meta">
@@ -94,6 +96,9 @@ function RunHeader({ m }) {
         ${m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
           : s.durationSec != null && html`<div><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`}
         ${!m.running && s.lookups > 0 && html`<div><dt>에이전트 조회</dt><dd class="num">${s.lookups}회</dd></div>`}
+        ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${m.assumptionsSource.fromRun
+          ? html`<a href=${'#/runs/' + m.assumptionsSource.fromRun} title="가정을 확정한 점검 열기">확정된 가정으로 점검<${Icon} name="arrowUpRight" size=${12} /></a>`
+          : '확정된 가정으로 점검'}</dd></div>`}
       </dl>
     </header>`;
 }
@@ -119,7 +124,7 @@ export function RunView({ m, tab, error, ctx }) {
     : html`<${Brief} m=${m} ctx=${ctx} />`;
   return html`
     <div class="page page-run">
-      <${RunHeader} m=${m} />
+      <${RunHeader} m=${m} ctx=${ctx} />
       ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
       ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
       ${m.running ? html`<section class="card run-progress"><${PhaseSteps} m=${m} />

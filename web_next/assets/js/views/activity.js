@@ -4,12 +4,14 @@ import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Empty, Segmented } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import {
-  AGENTS, AGENT_ORDER, PHASES, TOOLS, RECOMMENDATION, DIRECTION, REDTEAM, agentDef, agentName, signalKind,
+  AGENTS, AGENT_ORDER, PHASES, TOOLS, RECOMMENDATION, DIRECTION, REDTEAM, agentDef, agentName, signalKind, PLAN_LABEL,
 } from '../labels.js';
-import { num, pct, usd, usdCents, quarter, duration, issuerName, isNum, DASH } from '../format.js';
+import { num, pct, usd, usdCents, quarter, duration, issuerName, isNum, DASH, tokenCount, runIdTime, dateTime } from '../format.js';
 import { signalTitle } from '../model.js';
 import { errorText, nudgeText, parseGrounding, failureText } from '../wording.js';
+import { runPath } from '../routes.js';
 import { evidenceSummary } from './evidence.js';
+import { copyText } from './questions.js';
 
 /* ───────────────────────── 기본 도우미 ───────────────────────── */
 
@@ -155,14 +157,106 @@ const LOOKUPS = {
       return [fact('후보 신호', `${num(sig.length)}건`), ...shown.map(([k, v]) => fact(k, num(v.n))), rest && fact('그 밖', `${num(rest)}건`)];
     },
   },
+  form_adv: {
+    icon: 'building',
+    detail: it => (it.input?.period ? `${quarter(it.input.period)} 기준` : it.output?.adv_filing_date ? `${it.output.adv_filing_date} 제출분` : ''),
+    facts(o) {
+      const out = [
+        isNum(o.raum_total_usd) && fact('규제 기준 운용자산', usd(o.raum_total_usd)),
+        isNum(o.raum_change?.change_pct) && fact('1년 변화', pct(o.raum_change.change_pct, { signed: true })),
+        isNum(o.accounts_total) && fact('계좌', `${num(o.accounts_total)}개`),
+        isNum(o.coverage_13f?.ratio) && fact('13F 포착 비율', pct(o.coverage_13f.ratio)),
+      ];
+      if (o.sma_borrowings === true) out.push(fact('별도 계좌 차입', '있음', 'bad'));
+      else if (o.sma_borrowings === false) out.push('별도 계좌 차입 없음');
+      if (o.sma_derivatives === true) out.push(fact('별도 계좌 파생상품', '있음', 'bad'));
+      if (o.item11_any_yes === true) out.push(fact('징계 이력 질문', '해당 있음', 'bad'));
+      return out;
+    },
+  },
+  consult_playbook: {
+    icon: 'book',
+    who: true,                                        // 누가 읽었는지 카드에 밝힌다
+    detail: it => String(it.output?.title || '').trim(),
+    facts(o) { const when = playbookWhen(o.text); return when ? [`읽는 경우: ${when}`] : []; },
+  },
+  previous_review: {
+    icon: 'history',
+    detail: it => (!it.output?.found ? '' : it.output.as_of ? `${it.output.as_of} 기준 점검` : it.output.reviewed_on ? `${it.output.reviewed_on} 점검` : ''),
+    facts(o) {
+      if (!o.found) return ['지난 점검 기록이 없어 첫 점검으로 진행합니다'];
+      const rec = RECOMMENDATION[o.recommendation];
+      const open = Array.isArray(o.open_questions) ? o.open_questions.length : 0;
+      return [
+        rec && fact('권고', rec.label, rec.tone),
+        periodPair(o) && `${periodPair(o)} 비교`,
+        Array.isArray(o.assumptions) && o.assumptions.length > 0 && fact('가정', `${num(o.assumptions.length)}개`),
+        open > 0 && fact('답을 받지 못한 추가 질의', `${num(open)}개`),
+      ];
+    },
+    href: it => (it.output?.found && it.output.run_id ? runPath(it.output.run_id) : null),
+    hrefLabel: '지난 점검 열기',
+  },
+  propose_signal: {
+    icon: 'sparkle',
+    detail: it => (/^S\d+$/.test(it.output?.signal_id || '') ? it.output.signal_id : ''),
+    facts(o, it, m) {
+      const asms = (it.input?.assumption_ids || []).map(id => m.assumptionById?.[id]?.label).filter(Boolean);
+      return [plain(String(it.input?.title || '').trim()), asms.length > 0 && fact('관련 가정', asms.join(', '))];
+    },
+    go: (it, m, ctx) => {
+      const sid = it.output?.signal_id;
+      if (!sid || !m.brief || !(m.topSignals.some(s => s.id === sid) || m.discarded.some(d => d.id === sid))) return null;
+      return () => ctx.setTab('brief', 'sig-' + sid);
+    },
+    goLabel: '브리프에서 보기',
+  },
+};
+// 데이터 쪽에서 새로 붙는 조회 도구(운용 안내서, 공모펀드 자금 흐름·성과). 결과 모양이 정해지기 전이라 아는 항목만 골라 읽는다.
+for (const tool of ['adv_brochure', 'fund_flows_search', 'fund_flows', 'performance', 'performance_trend']) {
+  LOOKUPS[tool] = { icon: tool === 'adv_brochure' ? 'doc' : tool.startsWith('performance') ? 'chart' : 'activity', generic: true };
+}
+
+/** 참고 자료 첫머리의 '읽을 때:' 문장. 영문 표기가 든 괄호는 뺀다. */
+function playbookWhen(text) {
+  const m = /읽을\s*때\s*[:：]\s*([^\n]+)/.exec(String(text || ''));
+  if (!m) return '';
+  const s = m[1].replace(/\s*\([^()]*[A-Za-z][^()]*\)/g, '').replace(/[.。]\s*$/, '').trim();
+  return /[A-Za-z]{3,}/.test(s.replace(/\b(?:13F|Form ADV|SEC|IAPD|CIK|CRD)\b/g, '')) ? '' : s;
+}
+
+/* 결과 모양을 모르는 조회의 요약: 아는 이름의 값만 골라 말로 바꾼다(원자료 키·JSON은 보이지 않는다) */
+const GENERIC_NAME = ['fund_name', 'series_name', 'name', 'title'];
+const GENERIC_LISTS = [['funds', '펀드', '개'], ['series', '펀드', '개'], ['results', '결과', '건'], ['matches', '결과', '건'],
+  ['rows', '기간', '개'], ['periods', '기간', '개'], ['months', '개월', ''], ['sections', '항목', '개']];
+const GENERIC_MONEY = [['net_assets_usd', '순자산'], ['total_net_assets_usd', '순자산'], ['net_flow_usd', '순유입', true], ['net_flows_usd', '순유입', true],
+  ['sales_usd', '판매'], ['redemptions_usd', '환매'], ['raum_total_usd', '규제 기준 운용자산'], ['aum_usd', '운용자산']];
+const GENERIC_PCT = [['return_1y', '1년 수익률'], ['annual_return', '연 수익률'], ['total_return', '수익률'], ['return_pct', '수익률'],
+  ['excess_return', '초과 수익률'], ['relative_return', '비교 지수 대비'], ['benchmark_return', '비교 지수 수익률'],
+  ['net_flow_ratio', '순유입 비율'], ['flow_ratio', '순유입 비율'], ['change_pct', '변화율']];
+const GENERIC_DATE = [['brochure_date', '안내서 기준일'], ['latest_brochure_date', '안내서 기준일'], ['filing_date', '제출일'], ['as_of_date', '기준일'], ['report_date', '기준일']];
+function genericFacts(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return [];
+  const out = [];
+  for (const [k, label, unit] of GENERIC_LISTS) if (Array.isArray(o[k])) { out.push(fact(label, `${num(o[k].length)}${unit}`)); break; }
+  for (const [k, label, signed] of GENERIC_MONEY) if (isNum(o[k])) out.push(fact(label, usd(o[k], { signed })));
+  for (const [k, label] of GENERIC_PCT) if (isNum(o[k])) out.push(fact(label, pct(o[k], { signed: true })));
+  for (const [k, label] of GENERIC_DATE) if (typeof o[k] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(o[k])) { out.push(fact(label, o[k].slice(0, 10))); break; }
+  if (!out.length && o.found === false) out.push('찾은 자료가 없습니다');
+  return out.slice(0, 4);
+}
+const genericDetail = it => {
+  const o = it.output || {}, i = it.input || {};
+  const name = GENERIC_NAME.map(k => o[k]).find(v => typeof v === 'string' && v.trim()) || [i.name, i.query, i.fund].find(v => typeof v === 'string' && v.trim());
+  return name ? issuerName(name) : '';
 };
 
-/** 도구 한 번의 호출을 사람이 읽는 제목·요약으로 */
-function describeLookup(it, m) {
-  const def = LOOKUPS[it.tool] || {};
+/** 도구 한 번의 호출을 사람이 읽는 제목·요약으로. 모르는 도구도 이름은 '자료 조회'로, 요약은 근거 화면의 것을 빌려 쓴다. */
+function describeLookup(it, m, ctx) {
+  const def = LOOKUPS[it.tool] || { generic: true };
   let facts = [];
   if (it.status === 'ok') {
-    facts = (safe(() => def.facts?.(it.output || {}, it, m)) || []).filter(valid);
+    facts = (safe(() => (def.generic ? genericFacts(it.output) : def.facts?.(it.output || {}, it, m))) || []).filter(valid);
     if (!facts.length && it.evidenceId) {                      // 모르는 도구는 근거 화면의 요약을 빌려 쓴다
       facts = (safe(() => evidenceSummary(m.evidence[it.evidenceId], m)) || []).filter(x => typeof x === 'string' && x).slice(0, 4);
     }
@@ -170,8 +264,11 @@ function describeLookup(it, m) {
   return {
     icon: def.icon || 'database',
     label: TOOLS[it.tool]?.label || '자료 조회',
-    detail: safe(() => def.detail?.(it)) || '',
+    detail: safe(() => (def.generic ? genericDetail(it) : def.detail?.(it))) || '',
     facts,
+    who: Boolean(def.who),
+    href: it.status === 'ok' ? safe(() => def.href?.(it)) || null : null, hrefLabel: def.hrefLabel,
+    go: it.status === 'ok' && ctx ? safe(() => def.go?.(it, m, ctx)) || null : null, goLabel: def.goLabel,
   };
 }
 
@@ -202,11 +299,21 @@ const SUBMITS = {
     };
   },
   submit_verdicts(it) {
-    const c = countBy(it.input?.verdicts || [], 'verdict');
+    const all = (it.input?.verdicts || []).filter(v => v && typeof v === 'object');
+    // 조사 에이전트가 버린 신호의 재검토(⑨): 같은 '유지'라도 '버린 판단이 맞다'는 뜻이라 따로 센다
+    const second = all.filter(v => (v.checks_performed || []).includes('⑨'));
+    const c = countBy(all.filter(v => !second.includes(v)), 'verdict');
+    const kept = second.filter(v => v.verdict !== 'REINSTATE').length, back = second.filter(v => v.verdict === 'REINSTATE').length;
+    const flags = all.reduce((n, v) => n + (Array.isArray(v.reasoning_flags) ? v.reasoning_flags.length : 0), 0);
     return {
       title: '반대 측 판정 제출',
       pass: '인용 근거 검증 통과', passTitle: '검토 대상 신호를 모두 다뤘는지, 인용한 근거가 실제로 있는지 코드로 확인했습니다',
-      facts: Object.keys(REDTEAM).filter(k => c[k]).map(k => fact(REDTEAM[k].short, num(c[k]), REDTEAM[k].tone)),
+      facts: [
+        ...Object.keys(REDTEAM).filter(k => c[k]).map(k => fact(REDTEAM[k].short, num(c[k]), REDTEAM[k].tone)),
+        kept > 0 && fact('버린 판단 확인', num(kept), 'neutral'),
+        back > 0 && fact('버린 신호 되살림', num(back), 'bad'),
+        flags > 0 && fact('추론 오류 지적', `${num(flags)}건`, 'accent'),
+      ],
     };
   },
   submit_brief(it) {
@@ -234,13 +341,39 @@ function describeSubmit(it) {
 
 /* ───────────────────────── 화면용 구조 ───────────────────────── */
 
-/** 모델의 단계별 활동에 화면 전용 정보(재제출 순서, 단계별 집계, 신호 목록)를 덧붙인다 */
+const PLAN_PREFIX = /(?:^|\n)[ \t]*(?:조사|검증|분해)?[ \t]*계획(?:[ \t]*변경)?[ \t]*[:：][ \t]*$/;
+
+/** 에이전트는 계획을 말로 밝히고("조사 계획: …"), 같은 내용이 계획 기록으로도 온다. 계획은 계획 항목으로만 보이게 하고,
+ *  발화에는 계획 밖의 말만 남긴다(남는 말이 없으면 발화를 뺀다). 계획 항목은 그 발화 자리로 올린다. */
+function foldPlans(items) {
+  const out = items.slice();
+  for (let j = 0; j < out.length; j += 1) {
+    const p = out[j];
+    if (p.kind !== 'plan' || !p.text) continue;
+    for (let i = j - 1; i >= 0 && j - i <= 3; i -= 1) {
+      const s = out[i];
+      if (s.kind !== 'say' || s.agent !== p.agent || (isNum(s.t) && isNum(p.t) && Math.abs(s.t - p.t) > 2)) continue;
+      const text = String(s.text || ''), plan = String(p.text).trim();
+      const at = plan ? text.indexOf(plan) : -1;
+      if (at < 0) continue;
+      const before = text.slice(0, at).replace(PLAN_PREFIX, '').trim();
+      const rest = [before, text.slice(at + plan.length).replace(/^[\s.。]+/, '')].filter(x => x.trim()).join('\n\n').trim();
+      out.splice(j, 1);
+      if (rest) { out.splice(i, 0, p); out[i + 1] = { ...s, text: rest }; }
+      else { out.splice(i, 1, p); j -= 1; }
+      break;
+    }
+  }
+  return out;
+}
+
+/** 모델의 단계별 활동에 화면 전용 정보(재제출 순서, 단계별 집계, 신호 목록, 계획의 앞뒤)를 덧붙인다 */
 function prepare(activity) {
-  const phases = [], signals = {}, submits = {};
+  const phases = [], signals = {}, submits = {}, plans = [], lastPlan = {};
   let ended = false;
   (activity || []).forEach((p, pi) => {
     if (p.name === 'done') { ended = true; return; }
-    const items = (p.items || []).map((it, ii) => {
+    const items = foldPlans((p.items || []).map((it, ii) => {
       const x = { ...it, key: `${pi}-${ii}`, submit: it.kind === 'tool' && isSubmit(it.tool) };
       if (x.submit) {
         const list = (submits[`${it.agent}|${it.tool}`] ||= []);
@@ -249,19 +382,26 @@ function prepare(activity) {
       }
       if (it.kind === 'tool' && it.tool === 'screen_signals') (it.output?.signals || []).forEach(s => { signals[s.id] = s; });
       return x;
+    }));
+    items.filter(x => x.kind === 'plan').forEach(x => {          // 계획 변경에는 바꾸기 전 계획을 붙인다
+      x.anchor = 'act-plan-' + x.key;
+      x.prev = x.change ? lastPlan[x.agent] || null : null;
+      lastPlan[x.agent] = x;
+      plans.push(x);
     });
+    const loaded = items.some(x => x.kind === 'loaded');           // 확정된 가정을 불러온 단계(분해를 건너뜀)
     const tools = items.filter(x => x.kind === 'tool');
     phases.push({
-      ...p, key: String(pi), items,
-      label: p.label || PHASES[p.name]?.label || '준비',
-      desc: PHASES[p.name]?.desc || '',
-      agent: items.find(x => AGENTS[x.agent] && x.agent !== 'harness')?.agent || PHASE_AGENT[p.name] || null,
+      ...p, key: String(pi), items, loaded,
+      label: loaded ? '확정된 가정 불러오기' : p.label || PHASES[p.name]?.label || '준비',
+      desc: loaded ? '담당자가 확정한 가정으로 시작' : PHASES[p.name]?.desc || '',
+      agent: loaded ? null : items.find(x => AGENTS[x.agent] && x.agent !== 'harness')?.agent || PHASE_AGENT[p.name] || null,
       lookups: tools.filter(x => !x.submit).length,
       rejections: tools.filter(x => x.status === 'rejected').length,
     });
   });
   Object.values(submits).forEach(list => list.forEach((x, i) => { x.next = list[i + 1] || null; }));
-  return { phases, signals, ended };
+  return { phases, signals, ended, plans };
 }
 
 /* ───────────────────────── 부품 ───────────────────────── */
@@ -298,11 +438,13 @@ function SayItem({ it, open, onToggle, richCtx }) {
 /** 자료 조회 한 번 */
 function LookupItem({ it, m, ctx, richCtx, live }) {
   const a = agentDef(it.agent);
-  const d = describeLookup(it, m);
+  const d = describeLookup(it, m, ctx);
   const running = it.status === 'running', failed = it.status === 'rejected';
   const silent = it.status === 'unanswered' || (running && !live);        // 결과가 기록되지 않은 호출
   const took = isNum(it.ms) && it.ms >= 1000 ? `${(it.ms / 1000).toFixed(1)}초` : null;
   const clickable = it.status === 'ok' && it.evidenceId;
+  const go = !clickable && d.go;                                          // 근거 대신 다른 화면으로 건너가는 조회(직접 등록한 신호 → 브리프)
+  const who = d.who && AGENTS[it.agent] && it.agent !== 'harness';
   const inner = html`
     <span class="act-card-main">
       <span class="act-card-title"><b>${d.label}</b>${d.detail && html`<span class="act-card-detail">${d.detail}</span>`}</span>
@@ -311,10 +453,13 @@ function LookupItem({ it, m, ctx, richCtx, live }) {
         : failed ? html`<span class="act-error">${inline(errorText(it.error), richCtx)}</span>`
         : d.facts.length ? html`<${Facts} facts=${d.facts} />` : html`<span class="act-facts">조회를 마쳤습니다</span>`}
     </span>
-    ${(took || failed || clickable) && html`<span class="act-card-side">
+    ${(took || failed || clickable || who || d.href || go) && html`<span class="act-card-side">
+      ${who && html`<span class=${'act-who-tag tone-' + a.tone} title=${`${agentName(it.agent)}가 읽었습니다`}><span class="dot"></span>${a.label}</span>`}
       ${took && html`<span class="act-ms" title="조회에 걸린 시간">${took}</span>`}
       ${failed && html`<span class="chip tone-bad">조회 실패</span>`}
       ${clickable && html`<${EvidenceMark} id=${it.evidenceId} />`}
+      ${d.href && html`<a class="act-open" href=${d.href}>${d.hrefLabel || '열기'}<${Icon} name="arrowUpRight" size=${13} /></a>`}
+      ${go && html`<span class="act-open">${d.goLabel || '보기'}<${Icon} name="arrowRight" size=${13} /></span>`}
     </span>`}`;
   return html`
     <li class=${cx('act-row act-tool', 'tone-' + a.tone, failed && 'is-failed', running && live && 'is-running')}>
@@ -324,7 +469,85 @@ function LookupItem({ it, m, ctx, richCtx, live }) {
       <div class="act-body">
         ${clickable
           ? html`<button type="button" class="act-card is-link" title=${`근거 자료 ${it.evidenceId} 열기`} onClick=${() => ctx.openEvidence(it.evidenceId)}>${inner}</button>`
+          : go ? html`<button type="button" class="act-card is-link" title=${d.goLabel} onClick=${go}>${inner}</button>`
           : html`<div class="act-card">${inner}</div>`}
+      </div>
+    </li>`;
+}
+
+/** 계획 글의 가정 번호를 다듬는다. "종목 수(A1)"처럼 가정 이름의 앞부분 뒤에 붙은 번호는 그 말과 합쳐 가정 이름 표식 하나로,
+ *  그 밖의 괄호 속 가정 번호는 괄호 없이 표식으로 둔다(표식은 inline 이 그린다). 모르는 번호는 그대로 둔다. */
+function tidyPlan(text, byId = {}) {
+  const src = String(text || '');
+  const re = /\s*\(\s*(A\d{1,3}(?:\s*[,·]\s*A\d{1,3})*)\s*\)/g;
+  let out = '', last = 0, g;
+  while ((g = re.exec(src))) {
+    const before = out + src.slice(last, g.index);
+    const ids = g[1].split(/\s*[,·]\s*/);
+    last = g.index + g[0].length;
+    if (!ids.every(id => byId[id])) { out = before + g[0]; continue; }
+    if (ids.length > 1) { out = `${before} ${ids.join(', ')}`; continue; }
+    const label = String(byId[ids[0]].label || '').replace(/…$/, '');
+    let cut = 0;
+    for (let k = Math.min(label.length, before.length); k >= 2; k -= 1) {
+      const head = label.slice(0, k);
+      if ((k === label.length || label[k] === ' ') && before.endsWith(head)
+        && (before.length === k || /[\s(「'"‘“·,]/.test(before[before.length - k - 1]))) { cut = k; break; }
+    }
+    out = cut ? before.slice(0, -cut) + ids[0] : `${before} ${ids[0]}`;
+  }
+  return out + src.slice(last);
+}
+
+/** 에이전트가 밝힌 계획. 계획을 바꿨으면 바꾸기 전 계획을 접어 둔다. */
+function PlanItem({ it, richCtx }) {
+  const a = agentDef(it.agent);
+  const name = PLAN_LABEL[it.agent] || '계획';
+  const byId = richCtx.assumptionById || {};
+  return html`
+    <li class=${cx('act-row act-plan', 'tone-' + a.tone, it.change && 'is-change')} id=${it.anchor}>
+      <span class="act-time" title=${clockTitle(it.t)}>${clock(it.t)}</span>
+      <span class="act-node act-node-icon act-plan-node" title=${agentName(it.agent)}><${Icon} name=${it.change ? 'refresh' : 'route'} /></span>
+      <div class="act-body">
+        <div class="act-plan-card">
+          <div class="act-plan-hd">
+            <b>${it.change ? '계획 변경' : name}</b>
+            <span class="act-plan-who">${agentName(it.agent)}</span>
+          </div>
+          <${Rich} text=${tidyPlan(it.text, byId)} ctx=${richCtx} class="act-plan-text" />
+          ${it.change && it.prev && html`<details class="act-plan-prev">
+            <summary><${Icon} name="chevronRight" size=${12} />바꾸기 전 ${name}</summary>
+            <${Rich} text=${tidyPlan(it.prev.text, byId)} ctx=${richCtx} />
+          </details>`}
+        </div>
+      </div>
+    </li>`;
+}
+
+/** 실행 번호 → "11-11 08:19 점검"(목록에 있으면 그 실행의 시각) */
+function runLabel(id, runs) {
+  const r = (runs || []).find(x => x.run_id === id);
+  const when = r?.created_at ? dateTime(r.created_at) : runIdTime(id);
+  return when ? `${when.slice(5)} 점검` : '앞선 점검';
+}
+
+/** 담당자가 확정한 가정을 불러옴(선정 논리 분해를 건너뜀) */
+function LoadedItem({ it, m, ctx }) {
+  const n = isNum(it.count) ? it.count : m.assumptions.length;
+  return html`
+    <li class="act-row act-tool act-mile act-loaded tone-neutral">
+      <span class="act-time" title=${clockTitle(it.t)}>${clock(it.t)}</span>
+      <span class="act-node act-node-icon" title="담당자가 확정한 가정"><${Icon} name="user" /></span>
+      <div class="act-body">
+        <div class="act-card">
+          <span class="act-card-main">
+            <span class="act-card-title"><b>${n ? `확정된 가정 ${num(n)}개 불러옴` : '확정된 가정 불러옴'}</b></span>
+            <span class="act-facts">담당자가 확정한 가정으로 점검합니다. 선정 논리를 다시 나누는 단계는 건너뜁니다.</span>
+          </span>
+          ${it.fromRun && html`<span class="act-card-side">
+            <a class="act-open" href=${runPath(it.fromRun)} title="가정을 확정한 점검 열기">${runLabel(it.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>
+          </span>`}
+        </div>
       </div>
     </li>`;
 }
@@ -421,13 +644,113 @@ function Summary({ m, phases }) {
   const rejNote = s.rejections
     ? [rejSubmit && `제출 ${num(rejSubmit)}건`, rejLookup && `조회 ${num(rejLookup)}건`].filter(Boolean).join(' · ')
     : (!m.running && tools.some(x => x.submit) ? '모든 제출이 한 번에 통과' : '');
+  const llm = m.llm || {};
+  // 금액을 알면 정가 환산 비용, 모르면(구독 크레딧으로 돈 실행) 토큰 수. 0달러나 빈 칸으로 보이지 않게 한다.
+  const usage = isNum(s.costUsd) ? html`<div><dt>모델 비용</dt><dd>약 ${usdCents(s.costUsd)}<small>정가 환산</small></dd></div>`
+    : s.tokens ? html`<div><dt>모델 사용량(토큰)</dt><dd><span><span class="nowrap">입력 ${tokenCount(s.tokens.input)}</span> · <span class="nowrap">출력 ${tokenCount(s.tokens.output)}</span></span><small>${s.subscription ? '구독 크레딧' : '금액 기록 없음'}</small></dd></div>`
+    : s.subscription ? html`<div><dt>모델 사용량</dt><dd>구독 크레딧</dd></div>` : null;
   return html`
     <dl class="act-summary">
       <div><dt>${m.running ? '지금까지 걸린 시간' : '걸린 시간'}</dt><dd>${duration(s.durationSec)}</dd></div>
       <div><dt>에이전트가 스스로 고른 조회</dt><dd>${num(s.lookups)}회${byAgent && html`<small>${byAgent}</small>`}</dd></div>
       <div><dt>검증기가 돌려보낸 요청</dt><dd>${num(s.rejections)}건${rejNote && html`<small>${rejNote}</small>`}</dd></div>
-      ${isNum(s.costUsd) && html`<div><dt>모델 비용</dt><dd>약 ${usdCents(s.costUsd)}<small>정가 환산</small></dd></div>`}
+      ${llm.name && html`<div><dt>모델</dt><dd>${llm.name}</dd></div>`}
+      ${usage}
     </dl>`;
+}
+
+/** 참고 자료를 주제별로 묶는다: [{ title, agents[] }] */
+function groupPlaybooks(list) {
+  const map = new Map();
+  for (const p of list || []) {
+    const key = p.topic || p.title;
+    if (!key || !p.title) continue;
+    if (!map.has(key)) map.set(key, { title: p.title, agents: [] });
+    if (p.agent && !map.get(key).agents.includes(p.agent)) map.get(key).agents.push(p.agent);
+  }
+  return [...map.values()];
+}
+
+/** 조사 과정 맨 위: 에이전트가 세운 계획(바꿨으면 그 횟수와 마지막 변경), 확정된 가정, 읽은 참고 자료, 직접 찾은 신호 */
+function PlanSummary({ m, ctx, plans, onJump, richCtx }) {
+  const rows = AGENT_ORDER.map(agent => {
+    const mine = plans.filter(p => p.agent === agent);
+    return { agent, first: mine.find(p => !p.change) || mine[0], changes: mine.filter(p => p.change) };
+  }).filter(r => r.first);
+  const books = groupPlaybooks(m.playbooks);
+  const titles = new Map();                                        // 직접 등록한 신호의 제목(실행 기록에서)
+  for (const it of m.activity.flatMap(p => p.items)) {
+    if (it.kind === 'tool' && it.tool === 'propose_signal' && it.status === 'ok' && it.output?.signal_id) titles.set(it.output.signal_id, String(it.input?.title || ''));
+  }
+  const proposed = (m.proposedSignalIds || []).map(id => ({ id, title: titles.get(id) || m.topSignals.find(s => s.id === id)?.raw?.title || m.discarded.find(d => d.id === id)?.raw?.title || '' }));
+  const src = m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource : null;
+  if (!rows.length && !books.length && !proposed.length && !src) return null;
+  const inBrief = id => Boolean(m.brief) && (m.topSignals.some(s => s.id === id) || m.discarded.some(d => d.id === id));
+  const n = src && (isNum(src.count) ? src.count : m.assumptions.length);
+  return html`
+    <section class="act-plans card" aria-label="에이전트가 세운 계획">
+      ${rows.length > 0 && html`
+        <header class="act-plans-hd">
+          <span class="act-plans-title"><${Icon} name="route" size=${15} />에이전트가 세운 계획</span>
+          <span class="act-plans-sub">조사 전에 무엇을 먼저 왜 확인할지 밝히고, 순서를 바꾸면 이유를 남깁니다.</span>
+        </header>
+        <ol class="act-plans-list">${rows.map(r => html`
+          <li class=${'act-plans-row tone-' + agentDef(r.agent).tone} key=${r.agent}>
+            <span class="act-plans-who"><span class="dot"></span>${PLAN_LABEL[r.agent] || '계획'}</span>
+            <div class="act-plans-body">
+              <p class="act-plans-text">${inline(plain(tidyPlan(r.first.text, m.assumptionById)), richCtx)}</p>
+              ${r.changes.length > 0 && html`<p class="act-plans-change"><${Icon} name="refresh" size=${12} />
+                <span><b>계획 변경${r.changes.length > 1 ? ` ${num(r.changes.length)}회` : ''}</b> ${inline(plain(tidyPlan(r.changes.at(-1).text, m.assumptionById)), richCtx)}</span></p>`}
+            </div>
+            ${r.first.anchor && html`<button type="button" class="act-plans-at" title="조사 과정에서 이 계획 보기" onClick=${() => onJump(r.first)}>
+              ${clock(r.first.t)}<${Icon} name="chevronDown" size=${12} /></button>`}
+          </li>`)}
+        </ol>`}
+      ${(src || books.length > 0 || proposed.length > 0) && html`
+        <dl class=${cx('act-plans-ft', !rows.length && 'is-alone')}>
+          ${src && html`<div>
+            <dt><${Icon} name="user" size=${13} /><span>가정</span></dt>
+            <dd>담당자가 확정한 가정${n ? ` ${num(n)}개` : ''}로 시작했습니다.
+              ${src.fromRun && html`<a class="act-open" href=${runPath(src.fromRun)}>${runLabel(src.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>`}</dd>
+          </div>`}
+          ${books.length > 0 && html`<div>
+            <dt><${Icon} name="book" size=${13} /><span>참고 자료 <span class="num">${num(books.length)}</span>건</span></dt>
+            <dd><ul class="act-plans-items">${books.map(b => html`<li key=${b.title}>${b.title}
+              ${b.agents.length > 0 && html`<span class="act-plans-by">${b.agents.map(a => html`<span class=${'act-plans-agent tone-' + agentDef(a).tone}><span class="dot"></span>${agentDef(a).label}</span>`)}</span>`}</li>`)}</ul></dd>
+          </div>`}
+          ${proposed.length > 0 && html`<div>
+            <dt><${Icon} name="sparkle" size=${13} /><span>직접 찾은 신호 <span class="num">${num(proposed.length)}</span>건</span></dt>
+            <dd><ul class="act-plans-items">${proposed.map(p => html`<li key=${p.id}>
+              ${inBrief(p.id) ? html`<button type="button" class="act-plans-sig" title="브리프에서 이 신호 보기" onClick=${() => ctx.setTab('brief', 'sig-' + p.id)}>${p.id}</button>`
+                : html`<span class="act-plans-sig is-static">${p.id}</span>`}${p.title ? plain(p.title) : '조사 에이전트가 등록한 신호'}</li>`)}</ul>
+              <span class="act-plans-note">코드의 후보 신호 선별에 잡히지 않은 사실을 조사 에이전트가 근거와 함께 등록했습니다.</span></dd>
+          </div>`}
+        </dl>`}
+    </section>`;
+}
+
+/** 기록 무결성: 실행 기록의 이벤트를 앞 이벤트와 이어 해시로 묶은 결과 */
+function Integrity({ ig, ctx }) {
+  const [copied, setCopied] = useState(false);
+  if (!ig?.head) return null;
+  const sha = /sha-?256/i.test(ig.algorithm || '');
+  const onCopy = async () => {
+    const ok = await copyText(ig.head);
+    if (ok) { setCopied(true); setTimeout(() => setCopied(false), 2000); ctx.notify('기록 해시를 복사했습니다', 'good'); }
+    else ctx.notify('복사하지 못했습니다', 'bad');
+  };
+  return html`
+    <footer class="act-integrity" aria-label="기록 무결성">
+      <div class="act-integrity-row">
+        <span class="act-integrity-k"><${Icon} name="link" size=${13} />기록 무결성</span>
+        ${isNum(ig.events) && html`<span>이벤트 <span class="num">${num(ig.events)}</span>건</span>`}
+        <span class="act-integrity-hash"><span class="faint">마지막 해시</span>
+          <code class="mono" title=${ig.head}>${ig.head.slice(0, 10)}…${ig.head.slice(-6)}</code>
+          <button type="button" class="act-copy" onClick=${onCopy} aria-label="기록 해시 전체 복사" title="해시 전체 복사"><${Icon} name=${copied ? 'check' : 'copy'} size=${13} /></button>
+        </span>
+      </div>
+      <p class="act-integrity-note">실행 기록의 이벤트마다 앞 이벤트의 해시를 이어 ${sha ? 'SHA-256으로 ' : ''}묶어 두었기 때문에, 나중에 한 줄이라도 고치면 드러납니다.</p>
+    </footer>`;
 }
 
 /** 실행 중: 새 기록을 따라 내려간다. 사용자가 위로 올리면 멈추고, 맨 아래로 오면 다시 따라간다. */
@@ -469,7 +792,7 @@ export function Activity({ m, ctx }) {
   const [kind, setKind] = useState('all');
   const [closed, setClosed] = useState(() => new Set());      // 접은 단계
   const [opened, setOpened] = useState(() => new Set());      // 펼친 긴 발화
-  const { phases, signals, ended } = useMemo(() => prepare(m.activity), [m.activity]);
+  const { phases, signals, ended, plans } = useMemo(() => prepare(m.activity), [m.activity]);
   const richCtx = useMemo(() => ({ onEvidence: ctx.openEvidence, assumptionById: m.assumptionById }), [ctx.openEvidence, m.assumptionById]);
   const live = Boolean(m.running);
 
@@ -502,15 +825,31 @@ export function Activity({ m, ctx }) {
 
   const renderItem = it => (it.kind === 'say'
     ? html`<${SayItem} key=${it.key} it=${it} open=${opened.has(it.key)} onToggle=${() => toggle(setOpened, it.key)} richCtx=${richCtx} />`
+    : it.kind === 'plan' ? html`<${PlanItem} key=${it.key} it=${it} richCtx=${richCtx} />`
+    : it.kind === 'loaded' ? html`<${LoadedItem} key=${it.key} it=${it} m=${m} ctx=${ctx} />`
     : it.kind === 'tool'
       ? (it.submit
         ? html`<${SubmitItem} key=${it.key} it=${it} m=${m} ctx=${ctx} richCtx=${richCtx} live=${live} signals=${signals} />`
         : html`<${LookupItem} key=${it.key} it=${it} m=${m} ctx=${ctx} richCtx=${richCtx} live=${live} />`)
       : html`<${NoticeItem} key=${it.key} it=${it} richCtx=${richCtx} />`);
 
+  // 맨 위 계획 요약에서 그 계획이 놓인 자리로: 필터와 접힘을 풀고 화면 가운데로 올려 잠깐 짚어 준다
+  const jumpToPlan = p => {
+    if (!p?.anchor) return;
+    setAgent('all'); setKind('all'); setClosed(new Set());
+    setTimeout(() => {
+      const el = document.getElementById(p.anchor);
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+      setTimeout(() => el.classList.remove('is-flash'), 1900);
+    }, 60);
+  };
+
   return html`
     <div class=${cx('act', live && 'is-live')}>
       <${Summary} m=${m} phases=${phases} />
+      <${PlanSummary} m=${m} ctx=${ctx} plans=${plans.length ? plans : (m.plans || [])} onJump=${jumpToPlan} richCtx=${richCtx} />
 
       <div class="act-toolbar">
         <${Segmented} label="에이전트로 걸러 보기" value=${agent} options=${AGENT_OPTIONS} onChange=${setAgent} />
@@ -574,5 +913,6 @@ export function Activity({ m, ctx }) {
 
       ${live && !following && html`<div class="act-follow"><button type="button" class="btn btn-primary btn-sm" onClick=${jump}>
         <${Icon} name="chevronDown" />최신으로 이동</button></div>`}
+      ${!live && html`<${Integrity} ig=${m.integrity} ctx=${ctx} />`}
     </div>`;
 }

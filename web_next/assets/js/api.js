@@ -44,6 +44,18 @@ export const startRun = payload => fetch('/api/runs', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
 }).then(json);
 
+/** 운용사 찾기(새 점검 화면의 자동완성): SEC EDGAR 법인 + IAPD 자문사 후보. signal 로 지난 요청을 끊는다.
+ *  응답: { query, candidates[], pending(확인 중인 후보가 있으면 true, 잠시 뒤 다시 물으면 채워짐), sources, notice } */
+export const searchManagers = (q, { signal } = {}) =>
+  fetch(`/api/managers/search?q=${encodeURIComponent(q)}`, { signal }).then(json);
+
+/** 이 서버에서 점검을 마친 운용사(운용사마다 최신 점검의 권고). 응답: { suggestions[] } */
+export const managerSuggestions = () => fetch('/api/managers/suggestions').then(json);
+
+/** 공시로 계산한 운용사의 현재 특징. 처음에는 계산 중일 수 있다: { status: 'pending', progress: { done, total } } */
+export const managerProfile = (cik, crd, { signal } = {}) =>
+  fetch(`/api/managers/profile?cik=${encodeURIComponent(cik)}${crd ? `&crd=${encodeURIComponent(crd)}` : ''}`, { signal }).then(json);
+
 /** 담당자 검토 저장. decisions: { 신호 번호: { decision: 'approve' | 'reject', memo } | { memo } }.
  *  결정이 없는 항목에 decision: null 을 실어 보내지 않는다(무엇을 보낼지는 app.js 가 정한다). */
 export function saveReview(id, decisions) {
@@ -75,3 +87,19 @@ export function followRun(id, { onEvent, onEnd, onError }) {
   es.onerror = () => { onError && onError(); };
   return () => es.close();
 }
+
+/* ───────── 운용사 현황(#/portfolio)과 일괄 다시 점검 ───────── */
+
+/** 운용사별 최근 점검 한 줄. 13F 신선도는 서버가 저장해 둔 값만 실린다(없으면 null → getFreshness 로 따로 묻는다). */
+export const getPortfolio = () => fetch('/api/portfolio').then(json);
+/** 한 운용사의 13F 신선도(EDGAR 최신 공시 목록과 지난 점검 분기 비교, 다음 제출 기한) */
+export const getFreshness = (cik, synthetic) =>
+  fetch(`/api/portfolio/freshness?cik=${encodeURIComponent(cik)}${synthetic ? '&synthetic=true' : ''}`).then(json);
+/** 일괄 다시 점검 대기열: { jobs, waiting_for, batch: { allowed, reason, assumptions } } */
+export const listBatch = () => fetch('/api/portfolio/reviews').then(json);
+/** 고른 운용사(운용사 현황의 key 목록)를 최근 점검의 입력으로 다시 점검하도록 대기열에 넣는다 */
+export const startBatch = managers => fetch('/api/portfolio/reviews', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ managers }),
+}).then(json);
+/** 대기 중인 점검 취소(id 가 없으면 대기 중인 것 전부) */
+export const cancelBatch = id => fetch(`/api/portfolio/reviews${id ? `?id=${encodeURIComponent(id)}` : ''}`, { method: 'DELETE' }).then(json);

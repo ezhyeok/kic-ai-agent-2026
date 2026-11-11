@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -21,7 +22,9 @@ from claude_agent_sdk import (
     ResultMessage,
     TextBlock,
     ThinkingBlock,
+    ToolResultBlock,
     ToolUseBlock,
+    UserMessage,
     create_sdk_mcp_server,
     tool,
 )
@@ -37,10 +40,39 @@ for _k in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CL
     os.environ.pop(_k, None)
 
 
+# 도구 함수가 직접 돌려준 오류의 머리말(이 경우 실행 기록은 도구 래퍼가 이미 남겼다)
+_OWN_ERRORS = ("입력 오류:", "도구 실행 실패:")
+_MISSING = re.compile(r"'([^']+)' is a required property")
+_UNEXPECTED = re.compile(r"Additional properties are not allowed \((.+?) (?:was|were) unexpected\)")
+
+
+def schema_rejection(content) -> str | None:
+    """도구 입력이 스키마 검증에서 걸려 도구 함수까지 오지 못한 경우의 반려 사유(그 밖에는 None).
+
+    이런 호출은 도구 래퍼를 거치지 않으므로 여기서 잡지 않으면 실행 기록에 '결과 없는 도구 호출'로 남는다.
+    """
+    if isinstance(content, list):
+        content = " ".join(str(x.get("text", "")) for x in content if isinstance(x, dict))
+    text = str(content or "").strip()
+    if not text or text.startswith(_OWN_ERRORS):
+        return None
+    detail = text.removeprefix("Input validation error:").strip()
+    missing, unexpected = _MISSING.search(detail), _UNEXPECTED.search(detail)
+    if missing:
+        detail = f"필수 항목이 빠졌습니다({missing.group(1)})"
+    elif unexpected:
+        detail = f"정해진 양식에 없는 항목이 들어 있습니다({unexpected.group(1).replace(chr(39), '')})"
+    else:  # 그 밖의 형식 오류(값의 종류가 다름 등)는 원문을 덧붙인다
+        detail = f"입력 형식이 정해진 양식과 맞지 않습니다({detail})"
+    return f"입력 형식 오류로 접수되지 않았습니다: {detail}"
+
+
 class AgentSession:
     def __init__(self, client: ClaudeSDKClient, agent: str, emit: Emit):
         self.client, self.agent, self.emit = client, agent, emit
         self.usage: list[dict] = []
+        self._calls: dict[str, str] = {}  # 도구 호출 ID → 도구 이름
+        self._cost_seen = 0.0  # SDK가 알려 주는 비용은 세션 누적값이다. 요청마다 늘어난 만큼만 기록한다.
 
     async def send(self, prompt: str, *, done: Callable[[], bool] | None = None, nudge: str = "", max_nudges: int = 2):
         await self.client.query(prompt)
@@ -61,11 +93,22 @@ class AgentSession:
                     elif isinstance(b, ThinkingBlock) and b.thinking.strip():
                         self.emit(self.agent, "thinking", text=b.thinking.strip())
                     elif isinstance(b, ToolUseBlock):
-                        self.emit(self.agent, "tool_call", tool=b.name.removeprefix(PREFIX), input=b.input)
+                        self._calls[b.id] = b.name.removeprefix(PREFIX)
+                        self.emit(self.agent, "tool_call", tool=self._calls[b.id], input=b.input)
+            elif isinstance(m, UserMessage) and isinstance(m.content, list):
+                for b in m.content:
+                    if isinstance(b, ToolResultBlock) and b.is_error and b.tool_use_id in self._calls:
+                        error = schema_rejection(b.content)
+                        if error:
+                            self.emit(self.agent, "tool_result", tool=self._calls[b.tool_use_id], ok=False, ms=0, error=error)
             elif isinstance(m, ResultMessage):
                 u = m.usage or {}
+                total = m.total_cost_usd or 0.0
+                delta, self._cost_seen = max(0.0, total - self._cost_seen), max(total, self._cost_seen)
                 rec = {
-                    "turns": m.num_turns, "duration_ms": m.duration_ms, "cost_usd_list_price": m.total_cost_usd,
+                    "turns": m.num_turns, "duration_ms": m.duration_ms,
+                    "cost_usd_list_price": round(delta, 6), "session_cost_usd_list_price": round(total, 6),
+                    "cost_basis": "delta",
                     "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
                     "cache_read_input_tokens": u.get("cache_read_input_tokens"),
                     "cache_creation_input_tokens": u.get("cache_creation_input_tokens"),

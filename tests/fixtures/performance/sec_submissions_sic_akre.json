@@ -1,0 +1,119 @@
+{
+ "source": "data.sec.gov submissions 의 name·sic·sicDescription 만 남김",
+ "companies": {
+  "1067983": {
+   "cik": 1067983,
+   "name": "BERKSHIRE HATHAWAY INC",
+   "sic": "6331",
+   "sicDescription": "Fire, Marine & Casualty Insurance"
+  },
+  "1403161": {
+   "cik": 1403161,
+   "name": "VISA INC.",
+   "sic": "7389",
+   "sicDescription": "Services-Business Services, NEC"
+  },
+  "1141391": {
+   "cik": 1141391,
+   "name": "Mastercard Inc",
+   "sic": "7389",
+   "sicDescription": "Services-Business Services, NEC"
+  },
+  "1108524": {
+   "cik": 1108524,
+   "name": "Salesforce, Inc.",
+   "sic": "7372",
+   "sicDescription": "Services-Prepackaged Software"
+  },
+  "1559720": {
+   "cik": 1559720,
+   "name": "Airbnb, Inc.",
+   "sic": "7340",
+   "sicDescription": "Services-To Dwellings & Other Buildings"
+  },
+  "1373715": {
+   "cik": 1373715,
+   "name": "ServiceNow, Inc.",
+   "sic": "7372",
+   "sicDescription": "Services-Prepackaged Software"
+  },
+  "1001085": {
+   "cik": 1001085,
+   "name": "BROOKFIELD Corp /ON/",
+   "sic": "6512",
+   "sicDescription": "Opeators of  Nonresidential Buildings"
+  },
+  "1404912": {
+   "cik": 1404912,
+   "name": "KKR & Co. Inc.",
+   "sic": "6282",
+   "sicDescription": "Investment Advice"
+  },
+  "1053507": {
+   "cik": 1053507,
+   "name": "AMERICAN TOWER CORP /MA/",
+   "sic": "6798",
+   "sicDescription": "Real Estate Investment Trusts"
+  },
+  "1059556": {
+   "cik": 1059556,
+   "name": "MOODYS CORP /DE/",
+   "sic": "7320",
+   "sicDescription": "Services-Consumer Credit Reporting, Collection Agencies"
+  },
+  "898173": {
+   "cik": 898173,
+   "name": "O REILLY AUTOMOTIVE INC",
+   "sic": "5531",
+   "sicDescription": "Retail-Auto & Home Supply Stores"
+  },
+  "882835": {
+   "cik": 882835,
+   "name": "ROPER TECHNOLOGIES INC",
+   "sic": "3823",
+   "sicDescription": "Industrial Instruments For Measurement, Display, and Control"
+  },
+  "900075": {
+   "cik": 900075,
+   "name": "COPART INC",
+   "sic": "5500",
+   "sicDescription": "Retail-Auto Dealers & Gasoline Stations"
+  },
+  "814547": {
+   "cik": 814547,
+   "name": "FAIR ISAAC CORP",
+   "sic": "7389",
+   "sicDescription": "Services-Business Services, NEC"
+  },
+  "1057352": {
+   "cik": 1057352,
+   "name": "COSTAR GROUP, INC.",
+   "sic": "7389",
+   "sicDescription": "Services-Business Services, NEC"
+  },
+  "1880319": {
+   "cik": 1880319,
+   "name": "Perimeter Group Inc.",
+   "sic": "2800",
+   "sicDescription": "Chemicals & Allied Products"
+  },
+  "1818201": {
+   "cik": 1818201,
+   "name": "CCC Intelligent Solutions Holdings Inc.",
+   "sic": "7372",
+   "sicDescription": "Services-Prepackaged Software"
+  },
+  "1726978": {
+   "cik": 1726978,
+   "name": "Goosehead Insurance, Inc.",
+   "sic": "6411",
+   "sicDescription": "Insurance Agents, Brokers & Service"
+  },
+  "1840706": {
+   "cik": 1840706,
+   "name": "SOPHiA GENETICS SA",
+   "sic": "7374",
+   "sicDescription": "Services-Computer Processing & Data Preparation"
+  }
+ }
+}

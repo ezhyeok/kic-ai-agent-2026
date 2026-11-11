@@ -1,0 +1,34 @@
+{
+ "positions": [
+  {
+   "issuer": "FICTIONAL ALPHA INC",
+   "title_class": "COM",
+   "cusip": "FXA000100",
+   "value_usd": 1000000,
+   "shares": 10000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL BETA INC",
+   "title_class": "COM",
+   "cusip": "FXB000109",
+   "value_usd": 2000000,
+   "shares": 20000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  },
+  {
+   "issuer": "FICTIONAL GAMMA INC",
+   "title_class": "COM",
+   "cusip": "FXC000108",
+   "value_usd": 500000,
+   "shares": 5000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  }
+ ]
+}

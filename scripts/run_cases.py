@@ -26,7 +26,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUN_DIRS = [ROOT / "runs", ROOT / "demo_runs"]
+# archive: 대체된 옛 실행, eval: 반복 실험처럼 화면 목록에 올리지 않는 실행(둘 다 지난 점검 조회에서 빠진다)
+RUN_DIRS = [ROOT / "runs", ROOT / "demo_runs", ROOT / "runs" / "archive", ROOT / "runs" / "eval"]
 
 
 def _load_cases(path: Path) -> dict:
@@ -50,6 +51,8 @@ def _case_args(defaults: dict, case: dict) -> tuple[dict, list[str]]:
         args += ["--assumptions-file", c["assumptions_file"]]
     if c.get("source") == "fixture" and c.get("fixture_dir"):
         args += ["--fixture-dir", c["fixture_dir"]]
+    if c.get("out"):  # 실행 결과 폴더(지난 점검도 이 폴더와 demo_runs 에서만 찾는다)
+        args += ["--out", c["out"]]
     return c, args
 
 
@@ -68,9 +71,11 @@ def _run_one(name: str, case: dict, args: list[str]) -> dict:
             "seconds": round(time.monotonic() - t0, 1), "log": str(log.relative_to(ROOT))}
 
 
-def cmd_run(spec_path: Path, jobs: int, only: list[str] | None) -> None:
+def cmd_run(spec_path: Path, jobs: int, only: list[str] | None, out_dir: str | None = None) -> None:
     spec = _load_cases(spec_path)
     name, defaults = spec["name"], spec.get("defaults", {})
+    if out_dir:
+        defaults = {**defaults, "out": out_dir}
     out = ROOT / "docs" / "eval" / f"{name}.runs.json"
     done = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"name": name, "runs": {}}
     todo = [c for c in spec["cases"] if (not only or c["id"] in only)]
@@ -203,11 +208,12 @@ def main():
     a.add_argument("spec")
     a.add_argument("--jobs", type=int, default=1)
     a.add_argument("--only", nargs="*")
+    a.add_argument("--out", help="실행 결과 폴더(기본 runs). 옛 실행과 섞이지 않게 다시 돌릴 때 쓴다")
     b = sub.add_parser("summarize")
     b.add_argument("spec")
     ns = ap.parse_args()
     if ns.cmd == "run":
-        cmd_run(Path(ns.spec), ns.jobs, ns.only)
+        cmd_run(Path(ns.spec), ns.jobs, ns.only, ns.out)
     else:
         cmd_summarize(Path(ns.spec))
 

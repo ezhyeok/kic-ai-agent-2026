@@ -1,0 +1,63 @@
+{
+ "name": "six_managers",
+ "description": "같은 에이전트로 규모와 스타일이 다른 운용사 여섯 곳을 점검(최신 공시). 선정 논리는 각 운용사의 공개된 운용 방식을 바탕으로 쓴 가상의 것이며 실제 기관의 선정 사유나 투자 의견이 아니다.",
+ "defaults": {
+  "source": "sec"
+ },
+ "cases": [
+  {
+   "id": "akre",
+   "manager": "Akre Capital Management",
+   "thesis_file": "examples/akre_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.2,
+    "allow_options": false
+   }
+  },
+  {
+   "id": "polen",
+   "manager": "Polen Capital Management",
+   "thesis_file": "examples/polen_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   }
+  },
+  {
+   "id": "weitz",
+   "manager": "Weitz Investment Management",
+   "thesis_file": "examples/weitz_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   }
+  },
+  {
+   "id": "gardner-russo",
+   "manager": "Gardner Russo & Quinn",
+   "thesis_file": "examples/gardner_russo_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   }
+  },
+  {
+   "id": "davis",
+   "manager": "Davis Selected Advisers",
+   "thesis_file": "examples/davis_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   }
+  },
+  {
+   "id": "dodge-cox",
+   "manager": "Dodge & Cox",
+   "thesis_file": "examples/dodge_cox_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   }
+  }
+ ]
+}

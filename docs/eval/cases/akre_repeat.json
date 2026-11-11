@@ -1,0 +1,39 @@
+{
+ "name": "akre_repeat",
+ "description": "Akre Capital Management: 같은 입력(가상의 선정 논리, 같은 위탁 가이드라인, 최신 공시)으로 여섯 번 반복해 권고가 같은지 본다. 실행마다 별도 폴더에 저장해 서로를 지난 점검으로 보지 않는다(모두 첫 점검). 선정 논리는 실제 기관의 선정 사유가 아니다.",
+ "defaults": {
+  "source": "sec",
+  "manager": "Akre Capital Management",
+  "thesis_file": "examples/akre_thesis_hypothetical.txt",
+  "mandate": {
+   "max_position_weight": 0.2,
+   "allow_options": false
+  }
+ },
+ "cases": [
+  {
+   "id": "r1",
+   "out": "runs/v2_repeat/r1"
+  },
+  {
+   "id": "r2",
+   "out": "runs/v2_repeat/r2"
+  },
+  {
+   "id": "r3",
+   "out": "runs/v2_repeat/r3"
+  },
+  {
+   "id": "r4",
+   "out": "runs/v2_repeat/r4"
+  },
+  {
+   "id": "r5",
+   "out": "runs/v2_repeat/r5"
+  },
+  {
+   "id": "r6",
+   "out": "runs/v2_repeat/r6"
+  }
+ ]
+}

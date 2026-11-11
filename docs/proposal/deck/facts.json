@@ -1,0 +1,265 @@
+{
+  "_note": "손으로 관리하는 사실과 문구. scripts/deck/collect_data.py 가 data.json 의 facts 로 옮긴다. 실행 기록에서 계산할 수 있는 숫자는 여기에 적지 않는다. 문구 안의 {경로} 는 data.json 의 값으로 바뀐다.",
+
+  "headline_run": [
+    "demo_runs/20261111-081952-60866b.json",
+    "runs/20261111-081952-60866b.json",
+    "demo_runs/20261111-022019-79cb52.json",
+    "demo_runs/20261110-111535-5208ab.json"
+  ],
+
+  "_runs_note": "range_*: 시간·비용 범위를 내는 새 버전 실데이터 실행(주 실행은 자동 포함). repeat_sources: 같은 입력 반복 실행의 권고 비교.",
+  "range_runs": ["20261111-082617-78ec07"],
+  "range_case_files": ["docs/eval/six_managers.runs.json", "docs/eval/akre_point_in_time.runs.json"],
+  "repeat_sources": [
+    {"case_file": "docs/eval/akre_repeat_dev.runs.json"},
+    {"run": "20261111-081952-60866b"},
+    {"case_file": "docs/eval/six_managers.runs.json", "case": "akre"}
+  ],
+
+  "exhibit_files": {
+    "baseline_plain": "docs/eval/baseline_akre_plain.json",
+    "baseline_rich": "docs/eval/baseline_akre_rich.json",
+    "finos": "docs/governance/finos_mapping.json",
+    "oss": "docs/governance/oss_adoptions.json"
+  },
+
+  "rec_short": {"MAINTAIN": "유지", "WATCH": "관찰", "REVIEW": "심층"},
+
+  "finos_short": {
+    "MI-13": "출처 추적", "MI-21": "판단 기록", "MI-18": "최소 권한", "MI-22": "에이전트 분리",
+    "MI-11": "담당자 피드백", "MI-5": "수용 시험", "MI-10": "모델 고정", "MI-25": "스킬 무결성",
+    "MI-4": "관측", "MI-24": "행동 승인 관문"
+  },
+
+  "baseline3_rows": [
+    {"label": "권고", "plain": "{exhibits.baseline3.plain.recommendation}", "rich": "{exhibits.baseline3.rich.recommendation}", "ours": "{run.recommendation_label}"},
+    {"label": "회전율", "plain": "분기 {exhibits.baseline3.plain.q_turnover}%로 ‘{exhibits.baseline3.plain.status.2}’(매도 쏠림 지적)", "rich": "최근 4개 분기 {exhibits.baseline3.rich.turnover_ttm}%로 ‘{exhibits.baseline3.rich.status.2}’", "ours": "최근 4개 분기 {run.by_metric.turnover_ttm.value_text}로 ‘{run.by_metric.turnover_ttm.status_ko}’"},
+    {"label": "운용 규모", "plain": "13F −{exhibits.baseline3.plain.f13_change}%로 ‘{exhibits.baseline3.plain.status.3}’", "rich": "Form ADV −{exhibits.baseline3.rich.raum_change}%로 ‘{exhibits.baseline3.rich.status.3}’", "ours": "Form ADV {run.by_metric.raum_change_pct.value_text}로 ‘{run.by_metric.raum_change_pct.status_ko}’. 13F 감소는 따로 등록, 반대 측이 낮춤"},
+    {"label": "옵션 · 차입", "plain": "콜옵션으로 ‘{exhibits.baseline3.plain.status.4}’. 차입은 확인 불가", "rich": "콜옵션·별도 계좌 차입으로 ‘{exhibits.baseline3.rich.status.4}’", "ours": "옵션과 별도 계좌 차입을 각각 판정: ‘{run.by_metric.option_rows.status_ko}’ · ‘{run.by_metric.adv_sma_borrowings.status_ko}’"},
+    {"label": "숫자 추적", "plain": "대조 수단 없음", "rich": "숫자 {exhibits.baseline3.rich.numbers_checked}개 중 {exhibits.baseline3.rich.numbers_unmatched}개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님", "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). 반려 {run.grounding.rejections}회 뒤 고쳐 냄"},
+    {"label": "반대 측 검증", "plain": "없음", "rich": "없음", "ours": "별도 컨텍스트에서 {run.verdicts.total}건 재검토({run.verdicts_label}). 버린 신호 {run.discarded.n}건도 다시 확인"},
+    {"label": "분기 간 비교", "plain": "자유 서술 브리프", "rich": "자유 서술 브리프", "ours": "같은 가정·상태·질의 구조. 지난 점검 대비 바뀐 가정 {run.n_changes}건 표시"},
+    {"label": "비용 · 시간", "plain": "{exhibits.baseline3.plain.cost_label} · {exhibits.baseline3.plain.duration_label}", "rich": "{exhibits.baseline3.rich.cost_label} · {exhibits.baseline3.rich.duration_label}", "ours": "{run.cost_label} · {run.duration_label}. 새 버전 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"}
+  ],
+
+  "kic": {
+    "aum_eok": "2,320",
+    "aum_asof": "2025년 말",
+    "aum_source": "아시아경제 2026-02-23 보도",
+    "external_eok": "745.8",
+    "external_asof": "2025년 8월",
+    "domestic_share_pct": 1.6,
+    "external_source": "조세금융신문 2025-10-27 보도(국회 제출 자료 인용)"
+  },
+
+  "sec": {
+    "f13_deadline_days": 45,
+    "edgar_max_requests_per_s": 10,
+    "unit_change_date": "2023-01-03",
+    "nport_public_lag_days": 60
+  },
+
+  "etf_market": {
+    "_note": "검증된 자료(scratchpad/research/etf_market_stats.md 3·4절). 숫자는 출처와 기준 시점과 함께만 쓴다.",
+    "krx_net_assets": {"value": "426.9조원", "count": "1,183종목", "asof": "2026년 10월 말", "source": "한국거래소 「KRX ETF·ETN Monthly」 2026년 11월호(제185호)",
+   "source_short": "한국거래소 「KRX ETF·ETN Monthly」 제185호"},
+    "krx_retail_net_buy": {"value": "35.2조원", "asof": "2025년", "source": "한국거래소 「KRX ETF·ETN Monthly」"},
+    "ksd_us_stocks": {"value": "1,800억 달러", "asof": "2026-10-30", "top50_etf": "19개(461억 달러)", "source": "한국예탁결제원 SEIBro 외화증권 보관금액·종목별 보관내역(TOP50), 2026.11.11 조회"},
+    "fss_guidance": {"quote": "ETF의 구성종목이 투자설명서에 기재된 운용전략에 부합하는지", "date": "2025.9.9", "source": "금융감독원 보도자료 「ETF에 대한 정보를 제대로 잘 알고 투자하는 것이 중요합니다」(2025.9.9)",
+   "source_short": "금융감독원 보도자료(2025.9.9)"}
+  },
+
+  "contest": {
+    "finals_due": "12/22"
+  },
+
+  "scale_example_n": 50,
+
+  "managers_case_file": "docs/eval/six_managers.runs.json",
+  "pit_case_file": "docs/eval/akre_point_in_time.runs.json",
+
+  "perf_managers_note": "9쪽 도표 4(scripts/deck/compute_performance.py)의 운용사. 순서는 docs/eval/cases/six_managers.json, CIK 는 각 실행 기록의 focus.cik 로 확인",
+  "perf_managers": [
+    {"id": "akre", "short": "Akre", "name": "Akre Capital Management", "cik": 1112520},
+    {"id": "polen", "short": "Polen", "name": "Polen Capital Management", "cik": 1034524},
+    {"id": "weitz", "short": "Weitz", "name": "Weitz Investment Management", "cik": 883965},
+    {"id": "gardner-russo", "short": "Gardner Russo", "name": "Gardner Russo & Quinn", "cik": 860643},
+    {"id": "davis", "short": "Davis", "name": "Davis Selected Advisers", "cik": 1036325},
+    {"id": "dodge-cox", "short": "Dodge & Cox", "name": "Dodge & Cox", "cik": 200217}
+  ],
+
+  "recommendation_labels": {
+    "MAINTAIN": "유지",
+    "WATCH": "관찰대상 편입 검토",
+    "REVIEW": "심층 점검 상정"
+  },
+
+  "manager_short": {
+    "Akre Capital Management": "Akre",
+    "Polen Capital Management": "Polen",
+    "Weitz Investment Management": "Weitz",
+    "Gardner Russo & Quinn": "Gardner Russo",
+    "Davis Selected Advisers": "Davis",
+    "Dodge & Cox": "Dodge & Cox",
+    "Sample Value Partners": "가상 운용사"
+  },
+
+  "issuer_names": {
+    "MASTERCARD INCORPORATED": "Mastercard",
+    "SALESFORCE INC": "Salesforce",
+    "COSTAR GROUP INC": "CoStar",
+    "BROOKFIELD CORP": "Brookfield",
+    "KKR & CO L P DEL": "KKR",
+    "AIRBNB INC": "Airbnb",
+    "DANAHER CORPORATION": "Danaher",
+    "OREILLY AUTOMOTIVE INC": "O’Reilly"
+  },
+  "benchmark_short": "S&P 500 ETF",
+
+  "thesis_short": {
+    "Akre Capital Management": [
+      "15~25개 종목 집중",
+      "연 회전율 20% 이하",
+      "운용 규모 안정",
+      "옵션·레버리지 미사용",
+      "깨끗한 규제 이력",
+      "핵심 운용역 연속성"
+    ]
+  },
+
+  "assumption_labels": {
+    "_note": "실행 기록에 짧은 이름(label)이 없는 정성 가정에만 쓴다. 키는 실행 번호.",
+    "20261110-111535-5208ab": {
+      "A6": "레버리지·공매도 미사용",
+      "A9": "운용 철학·핵심 운용역 연속성"
+    }
+  },
+
+  "assumption_thesis_item": {
+    "_note": "가정이 선정 사유 몇 번에서 나왔는지. G 는 위탁 가이드라인. 키는 실행 번호.",
+    "20261110-111535-5208ab": {
+      "A1": "1", "A2": "G", "A3": "2", "A4": "3", "A5": "4", "A6": "4", "A7": "5", "A8": "5", "A9": "6"
+    },
+    "20261111-022019-79cb52": {
+      "A1": "1", "A2": "G", "A3": "2", "A4": "3", "A5": "4", "A6": "4", "A7": "5", "A8": "5", "A9": "6", "A10": "6"
+    },
+    "20261111-081952-60866b": {
+      "A1": "1", "A2": "G", "A3": "2", "A4": "2", "A5": "3", "A6": "4", "A7": "4", "A8": "4", "A9": "5", "A10": "6"
+    }
+  },
+
+  "run_copy": {
+    "_note": "그 실행에서만 맞는 문장. 키는 실행 번호. 주 실행을 바꾸면 그 실행의 기록을 읽고 새로 쓴다(없으면 PLACEHOLDER).",
+    "20261111-081952-60866b": {
+      "p4_lede": "13F 보유액이 크게 줄었다는 신호보다, 옵션 {run.by_metric.option_rows.value_text}과 별도 계좌 차입 ‘{run.by_metric.adv_sma_borrowings.value_text}’이 선정 논리를 더 크게 흔들었습니다.",
+      "p4_hot_metrics": ["option_rows", "adv_sma_borrowings"],
+      "p7_headline": "계획부터 놓친 신호 등록까지, 판단은 에이전트가 했습니다",
+      "quality": "반대 측이 13F 보유액 감소 신호를 Form ADV 운용자산({run.by_metric.raum_change_pct.value_text})과 대조해 영향을 ‘작음’으로 낮췄습니다.",
+      "cover_note": "Form ADV 운용자산은 직전 제출 대비 {run.by_metric.raum_change_pct.value_text}로 기준 안이어서, 반대 측이 13F 감소 신호의 영향을 낮춤"
+    },
+    "20261111-022019-79cb52": {
+      "quality": "반대 측이 ‘보유액 절반 감소’에 섞인 주가 효과를 짚었고, 브리프는 이를 나눠 고쳐 썼습니다.",
+      "reflect_extra": "장기 감소 서술은 주가·매매 효과로 나눠 고쳐 씀"
+    },
+    "20261110-111535-5208ab": {
+      "quality": "조사 단계의 ‘위반’ 판정을 반대 측이 ‘한도 근접’으로 낮췄습니다."
+    }
+  },
+
+  "redteam_check_names": ["주가 효과", "분할", "정정 공시", "13F 한계", "일시 현상", "가정 관련성", "크기 과장", "추론 오류", "버린 신호 재검토"],
+
+  "tool_families": [
+    {"name": "운용사 식별 · 공시 목록", "tools": ["search_manager", "list_quarters"], "io": "운용사명 → EDGAR·IAPD 법인, 분기별 13F와 정정·지연 제출", "when": "조사 시작, 비교 분기 선택"},
+    {"name": "13F 분석", "tools": ["compare_quarters", "position_detail", "trend"], "io": "분기·종목 → 주가·매매 효과, 집중도, 회전율, 여러 분기 추이", "when": "핵심 비교, 확대 조사, 추세 판단"},
+    {"name": "보유 종목 기준 성과", "tools": ["performance", "performance_trend"], "io": "두 분기 → 연속 보유분 수익률(추정)·기여·섹터, 벤치마크 ETF 대비", "when": "성과 설명이 필요할 때"},
+    {"name": "등록 · Form ADV", "tools": ["adviser_profile", "form_adv", "adv_brochure"], "io": "등록 번호 → 등록·징계 이력, 운용자산·계좌·인력, 차입·파생, 설명서", "when": "운용 규모·인력·규제 이력"},
+    {"name": "펀드(N-PORT)", "tools": ["fund_flows_search", "fund_flows"], "io": "펀드명 → 시리즈, 분기 공개분의 월별 수익률·설정환매", "when": "벤치마크, 펀드 모드"},
+    {"name": "가정 · 신호", "tools": ["evaluate_assumptions", "screen_signals"], "io": "가정 → 측정값·기준 충족 여부, 비교 결과 → 후보 신호", "when": "가정 점검, 신호 후보"},
+    {"name": "에이전트 도구", "tools": ["consult_playbook", "previous_review", "propose_signal"], "io": "참고 자료 읽기, 지난 점검 불러오기, 놓친 신호 직접 등록", "when": "해석이 갈릴 때, 지난 점검 대조"}
+  ],
+
+  "tool_copy": {
+    "search_manager": {"io": "운용사명 → EDGAR·IAPD 후보 법인", "when": "조사 시작"},
+    "list_quarters": {"io": "법인 번호 → 분기별 13F, 정정·지연 제출 여부", "when": "비교 분기 선택"},
+    "compare_quarters": {"io": "두 분기 → 주가·매매 효과, 집중도, 회전율", "when": "핵심 비교"},
+    "position_detail": {"io": "종목 → 주식 수·가격·비중 변화, 분할 보정", "when": "신호 확대 조사"},
+    "trend": {"io": "분기 수 → 보유액·순매매·회전율·옵션 추이", "when": "일시 현상인지 추세인지"},
+    "adviser_profile": {"io": "등록 번호 → SEC 등록, ADV 제출일, 징계 이력 공시", "when": "규제 이력"},
+    "form_adv": {"io": "등록 번호 → 운용자산·계좌·인력, 파생·차입, 지배 구조", "when": "운용 규모·인력 확인"},
+    "consult_playbook": {"io": "주제 → 해석 기준(플레이북)", "when": "해석이 갈릴 때"},
+    "previous_review": {"io": "법인 번호 → 지난 점검의 가정 상태, 못 받은 답", "when": "지난 점검과 비교"},
+    "propose_signal": {"io": "사실·근거 ID → 새 신호(숫자는 근거와 대조)", "when": "선별에 안 잡힌 신호"},
+    "evaluate_assumptions": {"io": "가정 → 측정값과 기준 충족 여부", "when": "가정 점검"},
+    "screen_signals": {"io": "비교 결과 → 후보 신호(중복 병합)", "when": "신호 후보"},
+    "submit_assumptions": {"io": "가정 목록 → 형식·지표 검증 결과", "when": "① 종료"},
+    "submit_assessment": {"io": "신호별 판정 → 누락·근거 ID 검증 결과", "when": "② 종료"},
+    "submit_verdicts": {"io": "반박 판정 → 누락 검증 결과", "when": "③ 종료"},
+    "submit_brief": {"io": "브리프 → 구조 검증과 수치 대조 결과", "when": "④ 종료"}
+  },
+
+  "schedule": [
+    {
+      "dates": "~12/2",
+      "name": "공개 시연 안정화",
+      "todo": "API 키 인증 전환, 스냅샷 데이터 모드",
+      "done": "API 키로 전체 실행 통과"
+    },
+    {
+      "dates": "12/3~9",
+      "name": "평가",
+      "todo": "운용사 10곳 이상을 과거 시점으로 실행, 운용사명을 가린 실행",
+      "done": "적중·수치 일치 보고서"
+    },
+    {
+      "dates": "12/10~16",
+      "name": "일괄 점검 · 펀드 모드",
+      "todo": "운용사 동시 점검. ETF는 목표·전략을 N-PORT 보유내역으로 점검",
+      "done": "10곳 일괄 실행, ETF 1종"
+    },
+    {
+      "dates": "12/17~22",
+      "name": "시연 완성",
+      "todo": "시연 시나리오와 영상, 발표 자료",
+      "done": "시연 3회 연속 무중단"
+    }
+  ],
+
+  "oss_label": "에이전트 설계<br>참고 자료",
+  "oss_note": "스킬은 위 자료의 생각만 우리말로 다시 썼고 원문 문장은 옮기지 않음(스킬 폴더마다 NOTICE.md). FINOS는 항목 이름만 인용. 위 기관들과 관계없으며 검토·보증을 받지 않음",
+  "design_note": "색 단계·간격·글자 크기·그림자 값만 참고. 코드 복제 없음",
+
+  "appendix": [
+    ["데이터",
+     "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률) · SEC IAPD와 Form ADV Part 1, SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
+     "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집일 {run.collected_on}"],
+    ["AI 모델·API",
+     "Anthropic {run.model_label}({run.model}): 에이전트 실행 모델. Claude Agent SDK(Python)로 도구 연결",
+     "Anthropic 이용 약관(SDK 포함). 예선 시연은 서버의 Claude Code 로그인으로 구동, 공개 시연은 API 키로 전환한 뒤 개방"],
+    ["오픈소스",
+     "FastAPI, Pydantic, python-pptx (MIT) · Uvicorn, httpx, lxml, pypdf (BSD-3) · Playwright (Apache-2.0)",
+     "각 라이선스 고지 준수, 외부 코드 복제 없음. 기획서 PDF 변환에 LibreOffice(MPL-2.0)"],
+    ["@oss"],
+    ["이미지·도표",
+     "기획서의 화면은 모두 본 MVP의 실행 결과. 도표는 실행 기록과 SEC 공시 자료로 직접 작성",
+     "외부 이미지 없음"],
+    ["시연 사례",
+     "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳 사례는 SEC 공개 공시 실데이터에 시연용 가상의 선정 논리와 가이드라인을 적용한 결과. 단일 LLM 호출 비교는 같은 모델, 같은 출처로 각 {baseline.n_runs}회 실행",
+     "실제 기관의 선정 사유나 투자 의견이 아님. 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
+    ["참고자료",
+     "KIC 운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 자산 {facts.kic.external_eok}억 달러, 국내 운용사 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source}",
+     "언론 보도 인용. 두 수치의 기준 시점이 다름. 해외 운용사 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산"],
+    ["ETF 확장 근거",
+     "국내 상장 ETF 순자산 {facts.etf_market.krx_net_assets.value}({facts.etf_market.krx_net_assets.count}, {facts.etf_market.krx_net_assets.asof}): {facts.etf_market.krx_net_assets.source_short} · 투자자 안내 “{facts.etf_market.fss_guidance.quote}” 확인: {facts.etf_market.fss_guidance.source_short}",
+     "스타일 이탈 점검 자체는 새로운 방법이 아님(펀드 평가 회사들이 오래 해 온 일)"],
+    ["기존·신규 구분",
+     "기존 공개 서비스를 기반으로 하지 않음. 에이전트, 도구, 분석, 화면은 대회 기간에 새로 개발",
+     "모델, SDK, 공개 API는 기존 서비스 활용"],
+    ["생성형 AI 활용",
+     "Claude Code(Claude Opus 5.5, Claude Fable 5.2): 코드 작성·리뷰·테스트, 설계 문서, 기획서 초안·디자인, 화면 캡처",
+     "주제 선정, 최종 판단, 검수는 참가자"],
+    ["민감정보",
+     "API 키와 개인정보 미포함. SEC 연락처는 환경변수로만 관리하고 저장소와 기획서에 넣지 않음",
+     "—"]
+  ]
+}

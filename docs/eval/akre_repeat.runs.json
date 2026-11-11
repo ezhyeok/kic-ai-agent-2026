@@ -1,0 +1,43 @@
+{
+ "name": "akre_repeat",
+ "runs": {
+  "r1": {
+   "id": "r1",
+   "run_id": "20261111-093517-f9095a",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 253.8,
+   "log": "runs/logs/akre_repeat/r1.log",
+   "input": {
+    "manager": "Akre Capital Management",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/akre_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.2,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  },
+  "r2": {
+   "id": "r2",
+   "run_id": "20261111-093517-6c5272",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 306.4,
+   "log": "runs/logs/akre_repeat/r2.log",
+   "input": {
+    "manager": "Akre Capital Management",
+    "as_of": null,
+    "source": "sec",
+    "thesis_file": "examples/akre_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.2,
+     "allow_options": false
+    },
+    "assumptions_file": null
+   }
+  }
+ }
+}

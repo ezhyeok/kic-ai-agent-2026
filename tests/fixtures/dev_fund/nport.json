@@ -1,0 +1,2410 @@
+{
+ "synthetic": true,
+ "note": "개발·테스트 전용 가상 등록 펀드(N-PORT·N-CEN·투자설명서) 값. 실존 펀드·운용사와 무관. nport.RecordsNport 형식에 펀드 모드가 쓰는 ncen(시리즈별 투자자문사)과 보유 종목의 fair_value_level·restricted 를 더했다.",
+ "series": [
+  {
+   "series_id": "S000999501",
+   "name": "Sample Innovation ETF",
+   "registrant_cik": 9990501,
+   "registrant_name": "SAMPLE ETF TRUST",
+   "file_number": "811-99501",
+   "classes": [
+    {
+     "class_id": "C000999501",
+     "name": "Sample Innovation ETF",
+     "ticker": "SINV"
+    }
+   ]
+  },
+  {
+   "series_id": "S000999502",
+   "name": "Sample Innovation Growth Fund",
+   "registrant_cik": 9990502,
+   "registrant_name": "SAMPLE FUNDS TRUST",
+   "file_number": "811-99502",
+   "classes": [
+    {
+     "class_id": "C000999511",
+     "name": "Class A",
+     "ticker": "SGRAX"
+    },
+    {
+     "class_id": "C000999512",
+     "name": "Institutional Class",
+     "ticker": "SGRIX"
+    }
+   ]
+  }
+ ],
+ "filings": [
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-25-000001",
+   "filing_date": "2025-02-26",
+   "accepted": "2025-02-26T16:05:00-05:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-25-000002",
+   "filing_date": "2025-05-28",
+   "accepted": "2025-05-28T16:05:00-04:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-25-000003",
+   "filing_date": "2025-08-27",
+   "accepted": "2025-08-27T16:05:00-04:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-25-000004",
+   "filing_date": "2025-12-03",
+   "accepted": "2025-12-03T16:05:00-05:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-26-000005",
+   "filing_date": "2026-02-25",
+   "accepted": "2026-02-25T16:05:00-05:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-26-000006",
+   "filing_date": "2026-05-27",
+   "accepted": "2026-05-27T16:05:00-04:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P",
+   "accession": "0009990501-26-000007",
+   "filing_date": "2026-08-26",
+   "accepted": "2026-08-26T16:05:00-04:00"
+  },
+  {
+   "series_id": "S000999501",
+   "cik": 9990501,
+   "form": "NPORT-P/A",
+   "accession": "0009990501-26-000020",
+   "filing_date": "2026-07-15",
+   "accepted": "2026-07-15T17:30:00-04:00"
+  },
+  {
+   "series_id": "S000999502",
+   "cik": 9990502,
+   "form": "NPORT-P",
+   "accession": "0009990502-25-000001",
+   "filing_date": "2025-08-27",
+   "accepted": "2025-08-27T16:10:00-04:00"
+  },
+  {
+   "series_id": "S000999502",
+   "cik": 9990502,
+   "form": "NPORT-P",
+   "accession": "0009990502-25-000002",
+   "filing_date": "2025-11-25",
+   "accepted": "2025-11-25T16:10:00-04:00"
+  },
+  {
+   "series_id": "S000999502",
+   "cik": 9990502,
+   "form": "NPORT-P",
+   "accession": "0009990502-26-000003",
+   "filing_date": "2026-02-25",
+   "accepted": "2026-02-25T16:10:00-04:00"
+  },
+  {
+   "series_id": "S000999502",
+   "cik": 9990502,
+   "form": "NPORT-P",
+   "accession": "0009990502-26-000004",
+   "filing_date": "2026-05-27",
+   "accepted": "2026-05-27T16:10:00-04:00"
+  },
+  {
+   "series_id": "S000999502",
+   "cik": 9990502,
+   "form": "NPORT-P",
+   "accession": "0009990502-26-000005",
+   "filing_date": "2026-08-26",
+   "accepted": "2026-08-26T16:10:00-04:00"
+  }
+ ],
+ "reports": {
+  "0009990501-25-000001": {
+   "period_end": "2024-12-31",
+   "fiscal_year_end": "2025-06-30",
+   "net_assets_usd": 1000000000,
+   "total_assets_usd": 1004000000.0,
+   "total_liabilities_usd": 4000000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     30000000.0,
+     0,
+     20000000.0
+    ],
+    [
+     25000000.0,
+     0,
+     22000000.0
+    ],
+    [
+     28000000.0,
+     0,
+     26000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     0.031,
+     -0.012,
+     0.024
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 114599142.0,
+     "balance": 2338758,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 11.459914,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 108459942.0,
+     "balance": 1902806,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.845994,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 102320655.36,
+     "balance": 1567412,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.232066,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 96181462.08,
+     "balance": 1368352,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.618146,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 90042231.24,
+     "balance": 1142958,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.004223,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 83902925.4,
+     "balance": 1007238,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.390293,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 77763736.0,
+     "balance": 845258,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.776374,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 71624508.12,
+     "balance": 709294,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.162451,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 65485183.5,
+     "balance": 624025,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.548518,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 59346002.18,
+     "balance": 519986,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.9346,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 11 INC",
+     "title": "FICTIONAL INNOVATION 11 INC COM",
+     "cusip": "9F11AB109",
+     "value_usd": 53206708.8,
+     "balance": 452438,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.320671,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 12 INC",
+     "title": "FICTIONAL INNOVATION 12 INC COM",
+     "cusip": "9F12AB107",
+     "value_usd": 47067470.0,
+     "balance": 370610,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.706747,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 20000000.0,
+     "balance": 20000000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-25-000002": {
+   "period_end": "2025-03-31",
+   "fiscal_year_end": "2025-06-30",
+   "net_assets_usd": 960000000,
+   "total_assets_usd": 963840000.0,
+   "total_liabilities_usd": 3840000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     20000000.0,
+     0,
+     35000000.0
+    ],
+    [
+     18000000.0,
+     0,
+     30000000.0
+    ],
+    [
+     15000000.0,
+     0,
+     25000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     -0.028,
+     -0.041,
+     0.006
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 110015185.14,
+     "balance": 2388519,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 11.459915,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 104121531.78,
+     "balance": 1943291,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.845993,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 98227849.2,
+     "balance": 1600845,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.232068,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 92334146.4,
+     "balance": 1397520,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.61814,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 86440490.3,
+     "balance": 1167326,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.004218,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 80546818.5,
+     "balance": 1028695,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.390294,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 74653168.16,
+     "balance": 863242,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.776372,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 68759478.48,
+     "balance": 724394,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.162446,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 62865836.64,
+     "balance": 637326,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.548525,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 56972116.8,
+     "balance": 531060,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.934596,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 11 INC",
+     "title": "FICTIONAL INNOVATION 11 INC COM",
+     "cusip": "9F11AB109",
+     "value_usd": 51078433.74,
+     "balance": 462081,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.32067,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 12 INC",
+     "title": "FICTIONAL INNOVATION 12 INC COM",
+     "cusip": "9F12AB107",
+     "value_usd": 45184852.48,
+     "balance": 378496,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.706755,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 19200000.0,
+     "balance": 19200000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-25-000003": {
+   "period_end": "2025-06-30",
+   "fiscal_year_end": "2025-06-30",
+   "net_assets_usd": 1060000000,
+   "total_assets_usd": 1064240000.0,
+   "total_liabilities_usd": 4240000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     40000000.0,
+     0,
+     22000000.0
+    ],
+    [
+     45000000.0,
+     0,
+     25000000.0
+    ],
+    [
+     38000000.0,
+     0,
+     30000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     0.034,
+     0.041,
+     0.022
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 121475082.19,
+     "balance": 2406877,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 11.459913,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 114967507.17,
+     "balance": 1958227,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.845991,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 108459935.48,
+     "balance": 1613027,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.232069,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 101952304.4,
+     "balance": 1408181,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.618142,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 95444738.58,
+     "balance": 1176297,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.004221,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 88937105.4,
+     "balance": 1036563,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.390293,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 82429544.52,
+     "balance": 869877,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.776372,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 75921891.48,
+     "balance": 729948,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.162443,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 69414317.1,
+     "balance": 642190,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.54852,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 62906764.95,
+     "balance": 535149,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.9346,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 11 INC",
+     "title": "FICTIONAL INNOVATION 11 INC COM",
+     "cusip": "9F11AB109",
+     "value_usd": 56399097.04,
+     "balance": 465608,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.32067,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 13 INC",
+     "title": "FICTIONAL INNOVATION 13 INC COM",
+     "cusip": "9F13AB105",
+     "value_usd": 49891587.32,
+     "balance": 354394,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.706754,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 21200000.0,
+     "balance": 21200000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-25-000004": {
+   "period_end": "2025-09-30",
+   "fiscal_year_end": "2026-06-30",
+   "net_assets_usd": 1130000000,
+   "total_assets_usd": 1134520000.0,
+   "total_liabilities_usd": 4520000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     35000000.0,
+     0,
+     30000000.0
+    ],
+    [
+     33000000.0,
+     0,
+     31000000.0
+    ],
+    [
+     30000000.0,
+     0,
+     29000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     0.018,
+     0.009,
+     0.026
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 122821922.16,
+     "balance": 2320898,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.869197,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 116242209.0,
+     "balance": 1888275,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.286921,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 109662468.0,
+     "balance": 1555496,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.704643,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 103082667.69,
+     "balance": 1357959,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.12236,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 96502925.88,
+     "balance": 1134261,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.540082,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 89923206.36,
+     "balance": 999591,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.957806,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 83343466.08,
+     "balance": 838803,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.375528,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 76763735.02,
+     "balance": 703867,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.793251,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 70183981.56,
+     "balance": 619234,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.210972,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 63604255.42,
+     "balance": 516017,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.628695,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 11 INC",
+     "title": "FICTIONAL INNOVATION 11 INC COM",
+     "cusip": "9F11AB109",
+     "value_usd": 57024441.76,
+     "balance": 448976,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.046411,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 13 INC",
+     "title": "FICTIONAL INNOVATION 13 INC COM",
+     "cusip": "9F13AB105",
+     "value_usd": 50444684.23,
+     "balance": 341743,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.464131,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 22600000.0,
+     "balance": 22600000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "United States Treasury Bill",
+     "title": "UST BILL 0% 12/18/2025",
+     "cusip": "912797QA8",
+     "value_usd": 56500000.0,
+     "balance": 56613000,
+     "units": "PA",
+     "asset_category": "DBT",
+     "pct_of_net_assets": 5.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "2",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-26-000005": {
+   "period_end": "2025-12-31",
+   "fiscal_year_end": "2026-06-30",
+   "net_assets_usd": 1080000000,
+   "total_assets_usd": 1084320000.0,
+   "total_liabilities_usd": 4320000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     25000000.0,
+     0,
+     40000000.0
+    ],
+    [
+     410000000.0,
+     0,
+     395000000.0
+    ],
+    [
+     30000000.0,
+     0,
+     45000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     -0.022,
+     -0.034,
+     0.015
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 123767066.5,
+     "balance": 2500850,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 11.459914,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 117136700.31,
+     "balance": 2034683,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.845991,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 110506327.88,
+     "balance": 1676116,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.232067,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 103875975.52,
+     "balance": 1463248,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.618146,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 97245600.23,
+     "balance": 1222139,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.004222,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 90615161.05,
+     "balance": 1077085,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.390293,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 83984812.8,
+     "balance": 903840,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.776372,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 77354417.49,
+     "balance": 758451,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.162446,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 70724053.29,
+     "balance": 667271,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.548523,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 64093693.37,
+     "balance": 556031,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.934601,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 13 INC",
+     "title": "FICTIONAL INNOVATION 13 INC COM",
+     "cusip": "9F13AB105",
+     "value_usd": 57463312.5,
+     "balance": 416250,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.320677,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 14 INC",
+     "title": "FICTIONAL INNOVATION 14 INC COM",
+     "cusip": "9F14AB103",
+     "value_usd": 50832957.57,
+     "balance": 360543,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.706755,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 21600000.0,
+     "balance": 21600000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-26-000006": {
+   "period_end": "2026-03-31",
+   "fiscal_year_end": "2026-06-30",
+   "net_assets_usd": 1010000000,
+   "total_assets_usd": 1014040000.0,
+   "total_liabilities_usd": 4040000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     20000000.0,
+     0,
+     45000000.0
+    ],
+    [
+     18000000.0,
+     0,
+     40000000.0
+    ],
+    [
+     22000000.0,
+     0,
+     38000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     -0.031,
+     -0.019,
+     -0.012
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 115745131.95,
+     "balance": 2486469,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 11.459914,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 109544529.45,
+     "balance": 2022983,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.845993,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 103343863.98,
+     "balance": 1666299,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.232066,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 97143263.28,
+     "balance": 1454676,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.618145,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 90942649.24,
+     "balance": 1215161,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.004223,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 84742004.04,
+     "balance": 1070786,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.390297,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 78541310.8,
+     "balance": 898642,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.776367,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 72340717.07,
+     "balance": 754099,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.162447,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 66140128.02,
+     "balance": 663458,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.548528,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 59939454.9,
+     "balance": 552845,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.934599,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 13 INC",
+     "title": "FICTIONAL INNOVATION 13 INC COM",
+     "cusip": "9F13AB105",
+     "value_usd": 53738812.05,
+     "balance": 413853,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.320674,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 14 INC",
+     "title": "FICTIONAL INNOVATION 14 INC COM",
+     "cusip": "9F14AB103",
+     "value_usd": 47538165.41,
+     "balance": 358481,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.706749,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 20200000.0,
+     "balance": 20200000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-26-000007": {
+   "period_end": "2026-06-30",
+   "fiscal_year_end": "2026-06-30",
+   "net_assets_usd": 860000000,
+   "total_assets_usd": 863440000.0,
+   "total_liabilities_usd": 3440000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     15000000.0,
+     0,
+     60000000.0
+    ],
+    [
+     12000000.0,
+     0,
+     55000000.0
+    ],
+    [
+     10000000.0,
+     0,
+     50000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     -0.015,
+     0.008,
+     -0.024
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 77218568.84,
+     "balance": 1712923,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.978903,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 73081852.32,
+     "balance": 1393628,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.49789,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 68945156.28,
+     "balance": 1147938,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.016879,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 64808458.47,
+     "balance": 1002141,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.535867,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 60671703.36,
+     "balance": 837082,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.054849,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 56535028.8,
+     "balance": 737670,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.573841,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 52398338.72,
+     "balance": 619073,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.09283,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 48261642.9,
+     "balance": 519501,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.611819,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 44124862.02,
+     "balance": 457063,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.130798,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 13 INC",
+     "title": "FICTIONAL INNOVATION 13 INC COM",
+     "cusip": "9F13AB105",
+     "value_usd": 39988248.5,
+     "balance": 317998,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.649796,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 14 INC",
+     "title": "FICTIONAL INNOVATION 14 INC COM",
+     "cusip": "9F14AB103",
+     "value_usd": 35851525.08,
+     "balance": 279174,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.168782,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 15 INC",
+     "title": "FICTIONAL INNOVATION 15 INC COM",
+     "cusip": "9F15AB100",
+     "value_usd": 31714724.88,
+     "balance": 230619,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 3.687759,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 17200000.0,
+     "balance": 17200000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL PRIVATE ROBOTICS CORP SERIES B",
+     "title": "SERIES B PREFERRED",
+     "cusip": "",
+     "other_id": "PRIVATE-ROBO-B",
+     "value_usd": 25800000.0,
+     "balance": 120000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 3.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "3",
+     "restricted": true
+    },
+    {
+     "name": "Fictional Government Repo",
+     "title": "TRI-PARTY REPO 4.2% 07/01/2026",
+     "cusip": "",
+     "other_id": "REPO-0701",
+     "value_usd": 146200000.0,
+     "balance": 146200000.0,
+     "units": "PA",
+     "asset_category": "RA",
+     "pct_of_net_assets": 17.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "2",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 01 INC CALL 7/17/26 60",
+     "title": "CALL OPTION",
+     "cusip": "",
+     "other_id": "OPT-C-01",
+     "value_usd": -210000.0,
+     "balance": 1500,
+     "units": "NC",
+     "asset_category": "DE",
+     "pct_of_net_assets": -0.02,
+     "payoff_profile": "Short",
+     "country": "US",
+     "put_call": "Call",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL NASDAQ INDEX PUT 9/18/26 18000",
+     "title": "PUT OPTION",
+     "cusip": "",
+     "other_id": "OPT-P-02",
+     "value_usd": 340000.0,
+     "balance": 200,
+     "units": "NC",
+     "asset_category": "DE",
+     "pct_of_net_assets": 0.04,
+     "payoff_profile": "Long",
+     "country": "US",
+     "put_call": "Put",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990501-26-000020": {
+   "period_end": "2026-03-31",
+   "fiscal_year_end": "2026-06-30",
+   "net_assets_usd": 1010000000,
+   "total_assets_usd": 1014040000.0,
+   "total_liabilities_usd": 4040000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999501"
+   ],
+   "flows": [
+    [
+     20000000.0,
+     0,
+     45000000.0
+    ],
+    [
+     18000000.0,
+     0,
+     40000000.0
+    ],
+    [
+     22000000.0,
+     0,
+     38000000.0
+    ]
+   ],
+   "returns": {
+    "C000999501": [
+     -0.031,
+     -0.019,
+     -0.012
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 116902597.7,
+     "balance": 2511334,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 11.574515,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 109544529.45,
+     "balance": 2022983,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.845993,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 103343863.98,
+     "balance": 1666299,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 10.232066,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 04 INC",
+     "title": "FICTIONAL INNOVATION 04 INC COM",
+     "cusip": "9F04AB104",
+     "value_usd": 97143263.28,
+     "balance": 1454676,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.618145,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 05 INC",
+     "title": "FICTIONAL INNOVATION 05 INC COM",
+     "cusip": "9F05AB101",
+     "value_usd": 90942649.24,
+     "balance": 1215161,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 9.004223,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 06 INC",
+     "title": "FICTIONAL INNOVATION 06 INC COM",
+     "cusip": "9F06AB109",
+     "value_usd": 84742004.04,
+     "balance": 1070786,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 8.390297,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 07 INC",
+     "title": "FICTIONAL INNOVATION 07 INC COM",
+     "cusip": "9F07AB107",
+     "value_usd": 78541310.8,
+     "balance": 898642,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.776367,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 08 INC",
+     "title": "FICTIONAL INNOVATION 08 INC COM",
+     "cusip": "9F08AB105",
+     "value_usd": 72340717.07,
+     "balance": 754099,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 7.162447,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 09 INC",
+     "title": "FICTIONAL INNOVATION 09 INC COM",
+     "cusip": "9F09AB103",
+     "value_usd": 66140128.02,
+     "balance": 663458,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 6.548528,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 10 INC",
+     "title": "FICTIONAL INNOVATION 10 INC COM",
+     "cusip": "9F10AB101",
+     "value_usd": 59939454.9,
+     "balance": 552845,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.934599,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 13 INC",
+     "title": "FICTIONAL INNOVATION 13 INC COM",
+     "cusip": "9F13AB105",
+     "value_usd": 53738812.05,
+     "balance": 413853,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 5.320674,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "FICTIONAL INNOVATION 14 INC",
+     "title": "FICTIONAL INNOVATION 14 INC COM",
+     "cusip": "9F14AB103",
+     "value_usd": 47538165.41,
+     "balance": 358481,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 4.706749,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    },
+    {
+     "name": "Fictional Treasury Money Market Fund",
+     "title": "FICTIONAL TRSY MMF INSTL",
+     "cusip": "",
+     "other_id": "FUND-MMF-001",
+     "value_usd": 20200000.0,
+     "balance": 20200000.0,
+     "units": "NS",
+     "asset_category": "STIV",
+     "pct_of_net_assets": 2.0,
+     "payoff_profile": "Long",
+     "country": "US",
+     "fair_value_level": "1",
+     "restricted": false
+    }
+   ]
+  },
+  "0009990502-25-000001": {
+   "period_end": "2025-06-30",
+   "fiscal_year_end": "2025-12-31",
+   "net_assets_usd": 300000000.0,
+   "total_assets_usd": 300600000.0,
+   "total_liabilities_usd": 600000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999511",
+    "C000999512"
+   ],
+   "flows": [
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ]
+   ],
+   "returns": {
+    "C000999511": [
+     0.0331,
+     0.0401,
+     0.0211
+    ],
+    "C000999512": [
+     0.0336,
+     0.0406,
+     0.0216
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 90000000.0,
+     "balance": 1800000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 90000000.0,
+     "balance": 1578947,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 90000000.0,
+     "balance": 1406250,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    }
+   ]
+  },
+  "0009990502-25-000002": {
+   "period_end": "2025-09-30",
+   "fiscal_year_end": "2025-12-31",
+   "net_assets_usd": 310000000.0,
+   "total_assets_usd": 310620000.0,
+   "total_liabilities_usd": 620000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999511",
+    "C000999512"
+   ],
+   "flows": [
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ]
+   ],
+   "returns": {
+    "C000999511": [
+     0.0171,
+     0.0081,
+     0.0251
+    ],
+    "C000999512": [
+     0.0176,
+     0.0086,
+     0.0256
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 93000000.0,
+     "balance": 1860000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 93000000.0,
+     "balance": 1631579,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 93000000.0,
+     "balance": 1453125,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    }
+   ]
+  },
+  "0009990502-26-000003": {
+   "period_end": "2025-12-31",
+   "fiscal_year_end": "2025-12-31",
+   "net_assets_usd": 305000000.0,
+   "total_assets_usd": 305610000.0,
+   "total_liabilities_usd": 610000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999511",
+    "C000999512"
+   ],
+   "flows": [
+    [
+     4000000.0,
+     500000.0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     500000.0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     500000.0,
+     5000000.0
+    ]
+   ],
+   "returns": {
+    "C000999511": [
+     -0.0229,
+     -0.0349,
+     0.0141
+    ],
+    "C000999512": [
+     -0.0224,
+     -0.0344,
+     0.0146
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 91500000.0,
+     "balance": 1830000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 91500000.0,
+     "balance": 1605263,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 91500000.0,
+     "balance": 1429688,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    }
+   ]
+  },
+  "0009990502-26-000004": {
+   "period_end": "2026-03-31",
+   "fiscal_year_end": "2026-12-31",
+   "net_assets_usd": 298000000.0,
+   "total_assets_usd": 298596000.0,
+   "total_liabilities_usd": 596000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999511",
+    "C000999512"
+   ],
+   "flows": [
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ]
+   ],
+   "returns": {
+    "C000999511": [
+     -0.0319,
+     -0.0199,
+     -0.0129
+    ],
+    "C000999512": [
+     -0.0314,
+     -0.0194,
+     -0.0124
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 89400000.0,
+     "balance": 1788000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 89400000.0,
+     "balance": 1568421,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 89400000.0,
+     "balance": 1396875,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    }
+   ]
+  },
+  "0009990502-26-000005": {
+   "period_end": "2026-06-30",
+   "fiscal_year_end": "2026-12-31",
+   "net_assets_usd": 290000000.0,
+   "total_assets_usd": 290580000.0,
+   "total_liabilities_usd": 580000.0,
+   "is_final": false,
+   "class_ids": [
+    "C000999511",
+    "C000999512"
+   ],
+   "flows": [
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ],
+    [
+     4000000.0,
+     0,
+     5000000.0
+    ]
+   ],
+   "returns": {
+    "C000999511": [
+     -0.0159,
+     0.0071,
+     -0.0249
+    ],
+    "C000999512": [
+     -0.0154,
+     0.0076,
+     -0.0244
+    ]
+   },
+   "holdings": [
+    {
+     "name": "FICTIONAL INNOVATION 01 INC",
+     "title": "FICTIONAL INNOVATION 01 INC COM",
+     "cusip": "9F01AB100",
+     "value_usd": 87000000.0,
+     "balance": 1740000,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 02 INC",
+     "title": "FICTIONAL INNOVATION 02 INC COM",
+     "cusip": "9F02AB108",
+     "value_usd": 87000000.0,
+     "balance": 1526316,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    },
+    {
+     "name": "FICTIONAL INNOVATION 03 INC",
+     "title": "FICTIONAL INNOVATION 03 INC COM",
+     "cusip": "9F03AB106",
+     "value_usd": 87000000.0,
+     "balance": 1359375,
+     "units": "NS",
+     "asset_category": "EC",
+     "pct_of_net_assets": 30.0,
+     "payoff_profile": "Long",
+     "country": "US"
+    }
+   ]
+  }
+ },
+ "strategies": {
+  "S000999501": {
+   "form": "497K",
+   "accession": "0009990501-25-000400",
+   "filing_date": "2025-10-28",
+   "accepted": "2025-10-28T16:00:00-04:00",
+   "investment_objective": "The Fund seeks long-term growth of capital.",
+   "principal_strategies": "Under normal circumstances, the Fund invests at least 80% of its net assets in equity securities of U.S. companies that the Adviser believes are leaders in technological innovation. The Fund typically holds 10 to 20 companies. The Fund does not use derivatives. The Adviser believes these transformative companies will deliver best-in-class growth.",
+   "portfolio_managers": "Jamie Q. Sample, Chief Investment Officer of the Adviser, has managed the Fund since 2020.",
+   "portfolio_turnover_pct": 32.0
+  }
+ },
+ "ncen": {
+  "S000999501": [
+   {
+    "accession": "0009990501-25-000300",
+    "filing_date": "2025-09-10",
+    "accepted": "2025-09-10T16:00:00-04:00",
+    "fund_types": [
+     "Exchange-Traded Fund"
+    ],
+    "advisers": [
+     {
+      "name": "Sample Fund Advisers LLC",
+      "crd": 999501,
+      "sec_file_no": "801-99501",
+      "role": "adviser"
+     }
+    ]
+   }
+  ]
+ }
+}

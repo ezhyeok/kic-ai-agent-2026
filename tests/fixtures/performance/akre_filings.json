@@ -1,0 +1,29 @@
+{
+ "source": "SEC EDGAR 13F-HR(Akre Capital Management LLC, CIK 1112520) 원문. 2026-11-11 수집",
+ "quarters": {
+  "2026-03-31": {
+   "filing": {
+    "cik": 1112520,
+    "form": "13F-HR",
+    "accession": "0001112520-26-000009",
+    "filing_date": "2026-05-14",
+    "period": "2026-03-31",
+    "accepted": "2026-05-14T20:52:33.000Z"
+   },
+   "infotable": "akre_2026-03-31_infotable.xml",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252026000009/infotable.xml"
+  },
+  "2026-06-30": {
+   "filing": {
+    "cik": 1112520,
+    "form": "13F-HR",
+    "accession": "0001112520-26-000014",
+    "filing_date": "2026-08-14",
+    "period": "2026-06-30",
+    "accepted": "2026-08-14T20:21:27.000Z"
+   },
+   "infotable": "akre_2026-06-30_infotable.xml",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1112520/000111252026000014/infotable.xml"
+  }
+ }
+}

@@ -1,0 +1,4078 @@
+{
+ "result": {
+  "run_id": "20261110-095440-b85908",
+  "created_at": "2026-11-10T01:00:04+00:00",
+  "status": "completed",
+  "error": null,
+  "backend": "claude-code (Claude Agent SDK)",
+  "source": {
+   "name": "가상 데이터(개발용)",
+   "synthetic": true
+  },
+  "input": {
+   "manager": "Sample Value Partners",
+   "thesis": "샘플 밸류 파트너스는 미국 대형 가치주 위탁운용사로 선정되었다. 선정 사유는 다음과 같다.\n(1) 40~60개 종목에 집중 투자하는 확신형 포트폴리오\n(2) 연 회전율 30% 이하의 장기 보유 철학\n(3) 운용 규모가 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮음\n(4) 레버리지나 파생상품을 쓰지 않는 단순한 롱온리 운용\n(5) 규제·법률 이슈가 없는 깨끗한 이력\n(6) 창업자 겸 CIO가 직접 운용하는 안정적인 운용 인력\n",
+   "as_of": null,
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   }
+  },
+  "assumptions": [
+   {
+    "id": "A1",
+    "statement": "포트폴리오는 40~60개 종목으로 구성된다.",
+    "metric": "n_equity_positions",
+    "operator": "between",
+    "threshold": 40,
+    "threshold_high": 60,
+    "importance": 5,
+    "evidence_needed": "최근 분기 및 과거 분기 13F의 옵션 제외 보유 주식 종목 수"
+   },
+   {
+    "id": "A2",
+    "statement": "단일 종목 최대 비중은 위탁 가이드라인 한도인 10% 이하이다.",
+    "metric": "max_position_weight",
+    "operator": "<=",
+    "threshold": 0.1,
+    "threshold_high": null,
+    "importance": 3,
+    "evidence_needed": "최근 분기 및 과거 분기 13F의 종목별 평가액 기준 최대 비중"
+   },
+   {
+    "id": "A3",
+    "statement": "연환산 회전율은 30% 이하이다.",
+    "metric": "annualized_turnover",
+    "operator": "<=",
+    "threshold": 0.3,
+    "threshold_high": null,
+    "importance": 5,
+    "evidence_needed": "연속된 분기 13F의 보유 수량 변화로 추정한 분기 회전율×4"
+   },
+   {
+    "id": "A4",
+    "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5% 이상으로, 자금 유출에 따른 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+    "metric": "net_flow_ratio",
+    "operator": ">=",
+    "threshold": -0.05,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "연속된 분기 13F의 가격 효과를 제외한 순매매 금액 ÷ 직전 분기 주식 보유액"
+   },
+   {
+    "id": "A5",
+    "statement": "13F 주식 보유액의 분기 변화율이 ±20% 이내로 운용 규모가 안정적이다. (기준 수치는 담당자 확인 필요)",
+    "metric": "equity_value_change_pct",
+    "operator": "between",
+    "threshold": -0.2,
+    "threshold_high": 0.2,
+    "importance": 3,
+    "evidence_needed": "최근 분기 및 과거 분기 13F의 주식 보유액 변화율"
+   },
+   {
+    "id": "A6",
+    "statement": "위탁 가이드라인과 롱온리 운용 주장대로 상장 옵션(Put/Call) 포지션을 보유하지 않는다.",
+    "metric": "option_rows",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "최근 분기 및 과거 분기 13F의 Put/Call 표시 포지션 수"
+   },
+   {
+    "id": "A7",
+    "statement": "레버리지, 장외파생상품, 공매도를 사용하지 않는다.",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "13F로 확인되지 않는 항목이므로 운용사에 차입·레버리지 한도와 실적, 스왑·선물 등 장외·비13F 파생상품 사용 내역, 공매도 내역, 프라임브로커 계약 현황, 운용 약관상 제한을 질의"
+   },
+   {
+    "id": "A8",
+    "statement": "IAPD에 징계·분쟁 공시가 없다.",
+    "metric": "adv_disclosures",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "IAPD 및 Form ADV의 징계·분쟁 공시 항목"
+   },
+   {
+    "id": "A9",
+    "statement": "13F를 법정 기한인 분기말 후 45일 이내에 제출한다.",
+    "metric": "filing_lag_days",
+    "operator": "<=",
+    "threshold": 45,
+    "threshold_high": null,
+    "importance": 2,
+    "evidence_needed": "SEC EDGAR의 13F 제출일과 해당 분기말 간 경과일"
+   },
+   {
+    "id": "A10",
+    "statement": "창업자 겸 CIO가 직접 운용하며 운용 인력이 안정적이다.",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "importance": 4,
+    "evidence_needed": "운용사에 창업자 겸 CIO의 실제 종목 의사결정 권한과 관여도, 핵심 운용역의 재직 기간 및 최근 5년 이직 내역, 핵심인력 유고 시 승계 계획과 key person 조항을 질의"
+   }
+  ],
+  "checks": [
+   {
+    "assumption_id": "A1",
+    "metric": "n_equity_positions",
+    "operator": "between",
+    "threshold": 40,
+    "threshold_high": 60,
+    "value": 71.0,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A2",
+    "metric": "max_position_weight",
+    "operator": "<=",
+    "threshold": 0.1,
+    "threshold_high": null,
+    "value": 0.0504,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A3",
+    "metric": "annualized_turnover",
+    "operator": "<=",
+    "threshold": 0.3,
+    "threshold_high": null,
+    "value": 0.7422,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A4",
+    "metric": "net_flow_ratio",
+    "operator": ">=",
+    "threshold": -0.05,
+    "threshold_high": null,
+    "value": -0.1587,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A5",
+    "metric": "equity_value_change_pct",
+    "operator": "between",
+    "threshold": -0.2,
+    "threshold_high": 0.2,
+    "value": -0.1414,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A6",
+    "metric": "option_rows",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "value": 1.0,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A7",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE"
+   },
+   {
+    "assumption_id": "A8",
+    "metric": "adv_disclosures",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "value": 0.0,
+    "status": "PASS"
+   },
+   {
+    "assumption_id": "A9",
+    "metric": "filing_lag_days",
+    "operator": "<=",
+    "threshold": 45,
+    "threshold_high": null,
+    "value": 51.0,
+    "status": "FAIL"
+   },
+   {
+    "assumption_id": "A10",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE"
+   }
+  ],
+  "focus": {
+   "cik": 9990001,
+   "period_old": "2026-03-31",
+   "period_new": "2026-06-30",
+   "crd": 999001
+  },
+  "signals": [
+   {
+    "id": "S1",
+    "code": "POSITION_COUNT_SHIFT",
+    "title": "보유 종목 수 급변",
+    "severity_hint": "high",
+    "facts": {
+     "n_old": 45,
+     "n_new": 71,
+     "breached_assumptions": [
+      "A1"
+     ]
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S2",
+    "code": "LARGE_NEW_POSITION",
+    "title": "대형 신규 편입: FICTIONAL HOLDINGS 48 INC",
+    "severity_hint": "low",
+    "facts": {
+     "cusip": "FX00048A8",
+     "weight_new": 0.0491
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S3",
+    "code": "MANDATE_BREACH",
+    "title": "위탁 가이드라인 위반 소지: allow_options",
+    "severity_hint": "high",
+    "facts": {
+     "rule": "allow_options",
+     "limit": false,
+     "actual": 1,
+     "breached_assumptions": [
+      "A6"
+     ]
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S4",
+    "code": "AMENDED_FILING",
+    "title": "2026-03-31 분기 13F 정정 공시 존재",
+    "severity_hint": "low",
+    "facts": {
+     "period": "2026-03-31",
+     "amendments": [
+      "0009990001-26-000003"
+     ]
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S5",
+    "code": "LATE_FILING",
+    "title": "2026-06-30 분기 13F 지연 제출",
+    "severity_hint": "medium",
+    "facts": {
+     "period": "2026-06-30",
+     "lag_days": 51,
+     "breached_assumptions": [
+      "A9"
+     ]
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S6",
+    "code": "ASSUMPTION_CHECK_FAIL",
+    "title": "가정 A3 수치 기준 이탈: 연환산 회전율은 30% 이하이다.",
+    "severity_hint": "high",
+    "facts": {
+     "metric": "annualized_turnover",
+     "value": 0.7422,
+     "operator": "<=",
+     "threshold": 0.3,
+     "threshold_high": null,
+     "assumption_id": "A3"
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "assumption"
+   },
+   {
+    "id": "S7",
+    "code": "ASSUMPTION_CHECK_FAIL",
+    "title": "가정 A4 수치 기준 이탈: 분기 순매매 효과가 직전 분기 주식 보유액의 -5% 이상으로, 자금 유출에 따른 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+    "severity_hint": "high",
+    "facts": {
+     "metric": "net_flow_ratio",
+     "value": -0.1587,
+     "operator": ">=",
+     "threshold": -0.05,
+     "threshold_high": null,
+     "assumption_id": "A4"
+    },
+    "evidence_ids": [
+     "E7",
+     "E4"
+    ],
+    "origin": "assumption"
+   }
+  ],
+  "assessment": {
+   "judgments": [
+    {
+     "signal_id": "S1",
+     "assumption_ids": [
+      "A1"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.8,
+     "confidence": 0.9,
+     "rationale": "옵션 제외 종목 수가 45개에서 71개로 늘어 40~60개 범위를 벗어났다. 직전 분기까지는 45개로 유지됐고, 2026-06-30 분기에 신규 26개가 편입되고 매도 완료는 0개다. 상위 10개 비중도 51.4%에서 27.8%로 낮아져 단순 수치 변동이 아니라 포트폴리오 구조 변화로 보인다. 다만 이탈은 아직 한 분기뿐이다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E13"
+     ]
+    },
+    {
+     "signal_id": "S2",
+     "assumption_ids": [
+      "A2"
+     ],
+     "label": "IRRELEVANT",
+     "magnitude": 0.1,
+     "confidence": 0.8,
+     "rationale": "FICTIONAL HOLDINGS 48 INC 신규 편입 비중은 4.9%로 10% 한도 안에 있어 A2를 흔들지 않는다. 신규 편입 자체의 의미는 종목 수 변화(S1)와 회전율(S6)에 이미 반영되어 있어 별도 신호로 다룰 필요가 없다.",
+     "evidence_ids": [
+      "E7",
+      "E14"
+     ]
+    },
+    {
+     "signal_id": "S3",
+     "assumption_ids": [
+      "A6"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.85,
+     "confidence": 0.75,
+     "rationale": "2026-06-30 분기에 FICTIONAL MARKET INDEX ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 처음 나타났고 이전 분기들의 옵션 행은 0건이다. 옵션 비중 4.9%는 스크리닝 임계값 5% 미만이지만 가이드라인은 옵션 자체를 금지한다. 다만 13F는 운용사 전체 기준이어서 당사 위탁 계좌에 편입됐는지 알 수 없고, 행사가·만기·목적도 확인되지 않아 위반 확정이 아닌 위반 소지로 본다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E12",
+      "E13"
+     ]
+    },
+    {
+     "signal_id": "S4",
+     "assumption_ids": [
+      "A3",
+      "A4"
+     ],
+     "label": "UNCERTAIN",
+     "magnitude": 0.2,
+     "confidence": 0.4,
+     "rationale": "2026-03-31 분기에 정정 공시 0009990001-26-000003이 있으나 도구 결과로는 정정 내용과 비교 수치에 정정본이 반영됐는지 확인할 수 없다. 이 분기는 최근 비교의 기준 분기이므로 정정 규모가 크면 회전율과 순매매 측정에 영향을 줄 수 있어 질의가 필요하다.",
+     "evidence_ids": [
+      "E3"
+     ]
+    },
+    {
+     "signal_id": "S5",
+     "assumption_ids": [
+      "A9"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.4,
+     "confidence": 0.9,
+     "rationale": "2026-06-30 분기 13F 제출 경과일은 51일로 45일 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 44일로 기한을 지켰으므로 반복 패턴은 아니지만, 포트폴리오가 크게 바뀐 분기에 지연이 겹쳐 사유 확인이 필요하다.",
+     "evidence_ids": [
+      "E3",
+      "E8"
+     ]
+    },
+    {
+     "signal_id": "S6",
+     "assumption_ids": [
+      "A3"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.75,
+     "confidence": 0.7,
+     "rationale": "연환산 회전율은 74.2%로 30% 기준을 넘었다. 분기 회전율 18.6%를 연환산한 값이고 직전 두 분기는 9.9%, 0.0%여서 추세가 아닌 단일 분기 급등이며, 일회성 매매라면 연환산치는 실제 연간 회전율을 과대 표시할 수 있다. 그럼에도 분기 회전율 자체가 낮은 회전 운용과 맞지 않고 상위 종목 대량 매도와 26개 신규 편입이 함께 일어났다. 직전 구간의 0.0%는 FICTIONAL HOLDINGS 01 INC의 2:1 분할이 보정된 결과로 왜곡은 없다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E12",
+      "E13",
+      "E15"
+     ]
+    },
+    {
+     "signal_id": "S7",
+     "assumption_ids": [
+      "A4"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.8,
+     "confidence": 0.7,
+     "rationale": "순매매 효과는 -338,482,253달러, 비율은 -15.9%로 -5% 기준을 벗어났고 주가 효과는 +36,876,471달러여서 보유액 감소의 원인은 주가가 아니라 매도다. FICTIONAL HOLDINGS 01 INC는 4,163,168주에서 1,665,267주로 줄었다. 직전 두 분기 순매매 비율은 -0.2%, 0.0%로 이번 분기만 이탈했다. 13F만으로는 환매 유출과 자발적 현금화, 비13F 자산으로의 이동을 구분할 수 없고 -5% 기준도 담당자 확인이 필요해 확신도를 낮춘다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E13",
+      "E15"
+     ]
+    }
+   ],
+   "investigation_summary": "식별: SAMPLE VALUE PARTNERS LLC의 CIK 9990001(13F 제출 5건)과 CRD 999001을 명칭 일치로 매칭했다. 동명 CIK 9990002는 13F 제출이 0건이라 제외했다(E2). CIK와 CRD를 직접 잇는 식별자는 없어 명칭 일치에 근거한다. 비교 구간은 2026-03-31→2026-06-30이고, 추이와 2025-12-31→2026-03-31 비교로 범위를 넓혔다. 결론: 2026-06-30 분기에 종목 수 71개, 연환산 회전율 74.2%, 순매매 비율 -15.9%, 풋옵션 1건, 제출 경과일 51일로 A1, A3, A4, A6, A9가 기준을 벗어났다. 이전 분기들은 안정적이어서 한 분기에 발생한 불연속 변화이며, 지속 여부는 다음 공시로 확인해야 한다. A5는 -14.1%로 통과했고 A8은 공시 0건으로 통과했다(E4). 단 IAPD는 현재 시점 정보이고 ADV 제출일 2026-03-28은 이번 변화 이전이다. A2는 현재 5.0%로 통과했지만 FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 한도를 넘었으므로, 통과는 이번 분기 대량 매도의 결과다(E7, E12). 한계: 13F는 운용사 전체의 롱 포지션만 보여 주어 위탁 계좌 해당 여부, 환매 유출 여부, 옵션 목적을 확인할 수 없다. 2026-03-31 정정 공시의 내용과 반영 여부도 확인되지 않았다. A7, A10은 측정 불가로 질의서 항목으로 남긴다. A10은 측정되지 않았지만 이번 구조 변화가 운용 주체나 전략 변경과 관련됐는지 우선 질의할 필요가 있다."
+  },
+  "verdicts": {
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "반박 실패. 종목 수는 가격 변동으로 늘지 않고, 2026-06-30 비교에는 분할 보정 종목이 없으며, 해당 분기 정정 공시도 없다. 13F는 비미국 주식 등을 누락할 뿐이어서 13F상 71개는 실제 종목 수를 부풀리는 방향의 착시가 아니다. 신규 26개 중 최대인 FICTIONAL HOLDINGS 48은 4.91%이고 상위 5위권의 나머지는 0.71% 이하인데, 이 정도 규모면 소액 보고 면제 경계의 잡음으로 보기 어렵다. 2025-12-31 분기는 신규 2개, 매도 완료 2개로 45개를 유지해 이번 변화와 대조되고, 상위 10개 비중도 51.44%에서 27.83%로 낮아졌다. 이탈이 한 분기뿐이라는 한계는 조사 판정에 이미 반영돼 있다. 보고 대상 운용 주체 변경이나 비밀 취급 해제 같은 대안 설명은 도구로 검증할 수 없어 운용사 질의 시 확인이 필요하다.",
+     "evidence_ids": [
+      "E7",
+      "E3",
+      "E11",
+      "E13",
+      "E14"
+     ]
+    },
+    {
+     "signal_id": "S3",
+     "verdict": "UPHOLD",
+     "checks_performed": [
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "반박 실패. 2026-06-30 분기에 풋 1건이 있고 직전 분기들의 옵션 행은 0건이며 해당 분기 정정 공시도 없다. A6은 옵션 행 0건을 요구하는 이진 가정이고 롱온리 주장까지 포함하므로, 운용사 전체 기준 공시만으로도 가정과 충돌한다. 95,000,000달러는 기초자산 명목액이라 실제 투입액이 아니지만, 조사 판정은 이를 기초자산 기준으로 명시했고 비중이 아니라 금지 상품 보유 자체를 문제 삼았다. 위탁 계좌 편입 여부와 행사가, 만기, 헤지 목적은 도구로 확인되지 않으므로 위반 확정이 아니라 위반 소지로 유지해야 한다. 근거 보정: 4.9%는 옵션을 분모에 포함한 값으로 보이며, 95,000,000달러를 주식 보유액 1,831,420,090달러로 나누면 5%를 넘는다. 따라서 5% 미만이라는 서술은 분모에 따라 달라지지만 금지 규정 위반 소지 판단에는 영향이 없다.",
+     "evidence_ids": [
+      "E7",
+      "E13",
+      "E3"
+     ]
+    },
+    {
+     "signal_id": "S4",
+     "verdict": "NEEDS_MORE",
+     "checks_performed": [
+      "③",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "정정 공시 0009990001-26-000003의 존재는 확인되지만 도구로는 정정 내용도, 2026-03-31 수치에 정정본이 반영됐는지도 알 수 없어 UNCERTAIN을 넘어서는 결론을 낼 수 없다. 2026-03-31 수치는 종목 수 45개, 매매 효과 0달러로 직전 분기와 연속적이어서 큰 왜곡의 징후는 보이지 않으나, 이는 정정본 미반영이어도 똑같이 나타날 수 있다. 정정본 원문과 원본 대비 변경 내역이 필요하다. S6, S7의 기준 분기이므로 확인 전까지 두 신호에는 이 조건이 붙는다. 다만 S7의 -15.87%가 -5% 안으로 들어오려면 기준 분기 수치가 대폭 틀려야 하므로 낮은 magnitude 0.2는 타당하다.",
+     "evidence_ids": [
+      "E3",
+      "E12",
+      "E13",
+      "E7"
+     ]
+    },
+    {
+     "signal_id": "S5",
+     "verdict": "UPHOLD",
+     "checks_performed": [
+      "③",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "반박 실패. 2026-06-30 분기 제출일은 2026-08-20으로 경과일 51일이며, notice_filing이 아니고 정정 공시도 없어 정정본 제출일을 지연으로 오인한 경우가 아니다. A9과 직접 관련된다. 이전 3개 분기는 44일, 43일, 44일로 모두 기한 내여서 일회성이며(조사 판정의 나열 순서는 다르나 결론에 영향 없음), magnitude 0.4는 중요도 2인 가정의 단발 이탈로서 과장되지 않았다. 포트폴리오 급변과의 연관성은 시기가 겹칠 뿐 인과는 확인되지 않아 사유 질의 대상으로 두는 것이 맞다.",
+     "evidence_ids": [
+      "E3"
+     ]
+    },
+    {
+     "signal_id": "S6",
+     "verdict": "DOWNGRADE",
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "이탈 자체는 실재하지만 magnitude 0.75는 과장됐다. 74.22%는 단일 분기 18.56%에 4를 곱한 값이다. 확인 가능한 세 구간의 분기 회전율 2.48%, 0.0%, 18.56%를 단순 합산해도 A3의 연 30%에 못 미치며, 직전 구간 연환산치는 9.91%와 0.0%다. 나머지 한 분기는 데이터가 없어 12개월 실적을 확정할 수는 없으나, 일회성 재편을 연간 속도로 환산한 수치를 지속적 고회전의 증거로 쓰기는 어렵다. 반대 방향의 사정도 있다. FICTIONAL HOLDINGS 01, 02, 03, 09 네 종목의 매도 효과만 합쳐도 순매매 -338,482,253달러를 넘고 신규 편입 비중은 20.08%이므로 실제 매매 규모는 작지 않다. FICTIONAL HOLDINGS 01의 2:1 분할은 이전 구간에서 보정됐고 이번 구간에는 분할 보정이 없어 착시도 아니다. 따라서 신호를 버릴 사안은 아니며, 수치 기준 이탈이되 영향은 중간 수준의 일회성 재편으로 낮춰야 한다. 지속 여부는 다음 분기 공시로 확인해야 하고, 기준 분기 정정 공시의 영향은 S4 조건으로 남는다.",
+     "evidence_ids": [
+      "E7",
+      "E11",
+      "E12",
+      "E13"
+     ]
+    },
+    {
+     "signal_id": "S7",
+     "verdict": "DOWNGRADE",
+     "checks_performed": [
+      "①",
+      "②",
+      "③",
+      "④",
+      "⑤",
+      "⑥",
+      "⑦"
+     ],
+     "argument": "수치 이탈은 견고하다. 주가 효과는 +36,876,471달러, 매매 효과는 -338,482,253달러이고, FICTIONAL HOLDINGS 01의 4,163,168주에서 1,665,267주로의 감소는 분할 보정 대상이 아니며 평가액도 함께 줄어 병합 착시가 아니다. 그러나 A4의 핵심 명제는 자금 유출에 따른 대규모 순매도가 없다는 것인데, 유출을 뒷받침하는 자료는 없다. 같은 분기에 26개 종목을 신규 편입(20.08%)하고 풋 1건을 새로 보유한 점은 환매 대응뿐 아니라 자발적 재편이나 방어적 현금화와도 부합한다. 13F에는 현금과 비미국 자산이 나타나지 않아 매도 대금의 행방도 알 수 없다. 조사 판정은 이 한계를 확신도에만 반영하고 magnitude 0.8은 유지했는데, 인과가 미확인이고 -5% 기준도 담당자 확인 전이므로 영향은 과장됐다. 주식 보유액 변화 -14.14%는 A5 범위 안이다. 순매도 수치 이탈로는 유지하되 자금 유출 입증으로 다뤄서는 안 되며, 운용사에 분기 중 자금 흐름과 현금 비중을 질의해야 한다.",
+     "evidence_ids": [
+      "E7",
+      "E13",
+      "E15",
+      "E8"
+     ]
+    }
+   ]
+  },
+  "brief": {
+   "overall": {
+    "recommendation": "REVIEW",
+    "summary": "2026-06-30 분기 13F에서 선정 논리 다섯 가지가 동시에 기준을 벗어났다. 종목 수가 45개에서 71개로 늘었고, 금지 상품인 지수 ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 처음 나타났으며, 연환산 회전율 74.2%, 순매매 비율 -15.9%, 제출 경과일 51일이 함께 확인됐다. 이전 분기들은 안정적이어서 한 분기에 생긴 불연속 변화이며, 회전율과 순매도는 일회성 재편일 수 있어 영향을 낮춰 평가했다. 다만 핵심 가정 A1과 위탁 가이드라인 관련 A6이 훼손됐고, 단일 종목 비중은 직전 두 분기에 한도를 넘었다가 대량 매도로 내려왔다. 이에 선정 재검토를 권고하며, 운용사 질의 답변과 다음 분기 공시를 근거로 담당자가 최종 결정한다. 13F는 운용사 전체의 롱 포지션만 보여 주므로 당사 위탁 계좌 해당 여부는 질의로 확인해야 한다."
+   },
+   "assumption_status": [
+    {
+     "assumption_id": "A1",
+     "status": "BROKEN",
+     "summary": "옵션 제외 종목 수가 직전 분기들의 45개에서 71개로 늘어 40~60개 범위를 벗어났다. 신규 편입 26개, 매도 완료 0개였고 상위 10개 비중도 51.4%에서 27.8%로 낮아져 구조 변화로 보인다. 아직 한 분기 현상이다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E13"
+     ]
+    },
+    {
+     "assumption_id": "A2",
+     "status": "WEAKENED",
+     "summary": "최근 분기 최대 비중은 5.0%로 한도 안이다. 그러나 FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 10% 한도를 넘었고, 현재의 통과는 이번 분기 대량 매도의 결과다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E12",
+      "E15"
+     ]
+    },
+    {
+     "assumption_id": "A3",
+     "status": "WEAKENED",
+     "summary": "연환산 회전율 74.2%는 분기 18.6%에 4를 곱한 값으로 30% 기준을 넘는다. 직전 두 구간은 9.9%, 0.0%여서 일회성 재편일 가능성이 있다. 지속 여부는 다음 분기에 확인해야 하고, 기준 분기 정정 공시의 영향도 확인되지 않았다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E12",
+      "E13"
+     ]
+    },
+    {
+     "assumption_id": "A4",
+     "status": "WEAKENED",
+     "summary": "순매매 효과는 -338,482,253달러, 비율은 -15.9%로 -5% 기준을 벗어났고 주가 효과는 +36,876,471달러였다. 다만 자금 유출이 원인이라는 근거가 없다. 같은 분기의 신규 편입과 풋 보유는 자발적 재편과도 맞아떨어지며, -5% 기준은 담당자 확인 전이다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E13",
+      "E15"
+     ]
+    },
+    {
+     "assumption_id": "A5",
+     "status": "HOLDS",
+     "summary": "주식 보유액 변화율은 -14.1%로 ±20% 범위 안이다. 다만 감소분은 대부분 순매도에서 나왔다.",
+     "evidence_ids": [
+      "E7",
+      "E8"
+     ]
+    },
+    {
+     "assumption_id": "A6",
+     "status": "BROKEN",
+     "summary": "2026-06-30 분기에 FICTIONAL MARKET INDEX ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 나타나 옵션 행 0건 가정과 롱온리 주장에 어긋난다. 직전 분기들은 0건이었다. 운용사 전체 기준 공시라서 당사 계좌 편입 여부와 목적은 확인되지 않았다.",
+     "evidence_ids": [
+      "E7",
+      "E8",
+      "E13"
+     ]
+    },
+    {
+     "assumption_id": "A7",
+     "status": "UNVERIFIABLE",
+     "summary": "레버리지, 장외파생상품, 공매도는 13F로 확인할 수 없다. 상장 풋옵션이 새로 나타난 만큼 질의 우선순위가 높아졌다.",
+     "evidence_ids": [
+      "E8"
+     ]
+    },
+    {
+     "assumption_id": "A8",
+     "status": "HOLDS",
+     "summary": "IAPD상 징계·분쟁 공시는 0건이다. 다만 현재 시점 정보이며, ADV 제출일 2026-03-28은 이번 포트폴리오 변화보다 앞선다.",
+     "evidence_ids": [
+      "E4",
+      "E8"
+     ]
+    },
+    {
+     "assumption_id": "A9",
+     "status": "WEAKENED",
+     "summary": "2026-06-30 분기 13F는 51일 만에 제출돼 45일 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 44일로 기한을 지켜 일회성이다.",
+     "evidence_ids": [
+      "E3",
+      "E8"
+     ]
+    },
+    {
+     "assumption_id": "A10",
+     "status": "UNVERIFIABLE",
+     "summary": "운용 인력 안정성은 공개 자료로 확인할 수 없다. 이번 분기 구조 변화가 운용 주체나 전략 변경과 관련됐는지 질의가 필요하다.",
+     "evidence_ids": [
+      "E8"
+     ]
+    }
+   ],
+   "top_signals": [
+    {
+     "signal_id": "S3",
+     "headline": "금지 상품인 지수 ETF 풋옵션 신규 보유(기초자산 기준 95,000,000달러)",
+     "assumption_ids": [
+      "A6"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "위탁 가이드라인은 옵션을 금지하고 운용사는 롱온리를 주장했다. 직전 분기들의 옵션 행은 0건이었다. 당사 계좌에 편입됐다면 가이드라인 위반이다.",
+     "evidence_ids": [
+      "E7",
+      "E13"
+     ],
+     "redteam": "UPHOLD",
+     "redteam_note": "반박에 실패했다. 이진 가정이므로 운용사 전체 공시만으로도 가정과 충돌한다. 계좌 편입 여부, 행사가, 만기, 목적은 확인되지 않아 위반 확정이 아니라 위반 소지로 유지한다. 옵션 비중 수치는 분모에 따라 달라진다."
+    },
+    {
+     "signal_id": "S1",
+     "headline": "보유 종목 수가 45개에서 71개로 늘어 40~60개 범위 이탈",
+     "assumption_ids": [
+      "A1"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "중요도 5인 집중 포트폴리오 가정이 훼손됐다. 신규 26개 편입과 함께 상위 10개 비중이 51.4%에서 27.8%로 낮아져 운용 스타일이 바뀌었을 가능성이 있다.",
+     "evidence_ids": [
+      "E7",
+      "E13",
+      "E14"
+     ],
+     "redteam": "UPHOLD",
+     "redteam_note": "반박에 실패했다. 가격, 분할, 정정 공시로는 설명되지 않는다. 보고 주체 변경 같은 대안 설명은 질의로 확인해야 한다."
+    },
+    {
+     "signal_id": "S7",
+     "headline": "순매매 비율 -15.9%로 -5% 기준 이탈, 보유액 감소의 원인은 매도",
+     "assumption_ids": [
+      "A4"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "대규모 순매도가 자금 유출에서 비롯됐다면 운용 규모와 전략 지속성에 위험이 된다. FICTIONAL HOLDINGS 01 INC는 4,163,168주에서 1,665,267주로 줄었다.",
+     "evidence_ids": [
+      "E7",
+      "E13",
+      "E15"
+     ],
+     "redteam": "DOWNGRADE",
+     "redteam_note": "수치 이탈은 견고하다. 다만 자금 유출이라는 인과가 확인되지 않았고 기준치도 미확정이어서 영향을 낮춘다. 자금 흐름과 현금 비중을 질의해야 한다."
+    },
+    {
+     "signal_id": "S6",
+     "headline": "연환산 회전율 74.2%로 30% 기준 초과(분기 18.6%)",
+     "assumption_ids": [
+      "A3"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "저회전 운용 가정에서 벗어났다. 상위 종목 대량 매도와 신규 편입이 한 분기에 몰렸다.",
+     "evidence_ids": [
+      "E7",
+      "E12",
+      "E13"
+     ],
+     "redteam": "DOWNGRADE",
+     "redteam_note": "단일 분기를 연환산한 값이라 지속적 고회전의 증거로 보기 어렵다. 직전 구간은 9.9%, 0.0%였다. 매매 규모 자체는 크므로 버리지 않고 중간 수준의 일회성 재편으로 낮춘다."
+    },
+    {
+     "signal_id": "S5",
+     "headline": "2026-06-30 분기 13F 51일 만에 제출(기한 45일)",
+     "assumption_ids": [
+      "A9"
+     ],
+     "direction": "CONTRADICTS",
+     "why_it_matters": "법정 기한을 넘겼고 포트폴리오가 급변한 분기와 시기가 겹친다. 이전 분기들은 기한 안에 제출했다.",
+     "evidence_ids": [
+      "E3"
+     ],
+     "redteam": "UPHOLD",
+     "redteam_note": "반박에 실패했다. 정정본 제출일을 지연으로 오인한 것이 아니며 일회성이다. 포트폴리오 급변과의 인과는 확인되지 않았다."
+    }
+   ],
+   "discarded": [
+    {
+     "signal_id": "S2",
+     "reason": "대형 신규 편입 종목의 비중은 4.9%로 10% 한도 안이다. 신규 편입의 의미는 S1과 S6에 이미 반영돼 있어 별도 신호로 다룰 필요가 없다."
+    }
+   ],
+   "ddq_questions": [
+    {
+     "assumption_id": "A6",
+     "question": "2026-06-30 기준 FICTIONAL MARKET INDEX ETF 풋옵션의 매수/매도 구분, 행사가, 만기, 보유 목적을 설명해 주십시오. 당사 위탁 계좌에 편입됐는지, 옵션 금지 가이드라인 준수를 어떤 절차로 관리하는지도 밝혀 주십시오.",
+     "reason": "S3: 13F는 운용사 전체 기준이고 기초자산 금액만 공개되어 계좌 해당 여부와 목적을 알 수 없다."
+    },
+    {
+     "assumption_id": "A1",
+     "question": "2026-06-30 분기에 종목 수가 45개에서 71개로 늘고 신규 종목 26개가 편입된 사유는 무엇입니까? 투자 전략, 종목 수 목표 범위, 보고 대상 운용 주체에 변경이 있었습니까?",
+     "reason": "S1: 집중 포트폴리오 가정이 훼손됐고 구조 변화의 원인은 공개 자료로 확인할 수 없다."
+    },
+    {
+     "assumption_id": "A4",
+     "question": "2026-06-30 분기 중 고객 자금의 유입·유출 규모, 대규모 환매 여부, 분기말 현금 비중, 매도 대금의 운용처(비13F 자산 포함)를 알려 주십시오.",
+     "reason": "S7: 순매도 -338,482,253달러가 자금 유출 때문인지 자발적 재편 때문인지 13F로는 구분할 수 없다."
+    },
+    {
+     "assumption_id": "A3",
+     "question": "이번 분기 상위 종목 대량 매도와 신규 편입이 일회성 재편입니까, 아니면 앞으로도 회전율이 높아지는 운용 방식 변화입니까? 목표 회전율 범위를 알려 주십시오.",
+     "reason": "S6: 단일 분기 연환산치라 지속 여부를 판단하려면 운용사 설명과 다음 분기 공시가 필요하다."
+    },
+    {
+     "assumption_id": "A3",
+     "question": "2026-03-31 분기 13F 정정 공시(0009990001-26-000003)의 정정 사유와 원본 대비 변경된 종목·수량을 제공해 주십시오.",
+     "reason": "S4: 반대 측 검증 결과는 NEEDS_MORE이며 도구로 정정 내용을 확인할 수 없어 direction을 UNCERTAIN으로 둔다. 이 분기는 회전율(A3)과 순매매(A4) 측정의 기준 분기다."
+    },
+    {
+     "assumption_id": "A9",
+     "question": "2026-06-30 분기 13F를 51일 만에 제출한 사유는 무엇이며, 앞으로 기한 준수를 위해 어떤 통제 장치를 두고 있습니까?",
+     "reason": "S5: 법정 기한을 넘겼고 사유는 공개되지 않았다."
+    },
+    {
+     "assumption_id": "A2",
+     "question": "FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 10%를 넘었을 때 당사 계좌에서도 한도를 초과했습니까? 초과를 인지하고 보고·해소한 절차를 설명해 주십시오.",
+     "reason": "현재는 5.0%로 한도 안이지만, 과거 분기에 한도를 넘었다가 대량 매도로 해소한 정황이 있다."
+    },
+    {
+     "assumption_id": "A7",
+     "question": "차입·레버리지 한도와 실적, 스왑·선물 등 장외·비13F 파생상품 사용 내역, 공매도 내역, 프라임브로커 계약 현황, 운용 약관상 제한을 제공해 주십시오.",
+     "reason": "13F로 확인할 수 없는 항목이며, 상장 풋옵션이 새로 나타나 확인의 필요성이 커졌다."
+    },
+    {
+     "assumption_id": "A10",
+     "question": "창업자 겸 CIO의 종목 의사결정 권한과 관여도, 핵심 운용역의 재직 기간과 최근 5년 이직 내역, 승계 계획과 key person 조항을 알려 주십시오. 2026-06-30 분기의 포트폴리오 변화가 인력이나 의사결정 구조 변화와 관련이 있는지도 밝혀 주십시오.",
+     "reason": "공개 자료로 확인할 수 없는 정성 가정이며, 이번 분기 구조 변화의 원인일 가능성이 있다."
+    }
+   ]
+  },
+  "grounding": {
+   "numbers_checked": 59,
+   "numbers_unmatched": 0,
+   "unmatched": [],
+   "pass": true
+  },
+  "evidence": [
+   {
+    "id": "E1",
+    "kind": "computed",
+    "title": "선정 논리에서 분해한 가정",
+    "data": {
+     "assumptions": [
+      {
+       "id": "A1",
+       "statement": "포트폴리오는 40~60개 종목으로 구성된다.",
+       "metric": "n_equity_positions",
+       "operator": "between",
+       "threshold": 40,
+       "threshold_high": 60,
+       "importance": 5,
+       "evidence_needed": "최근 분기 및 과거 분기 13F의 옵션 제외 보유 주식 종목 수"
+      },
+      {
+       "id": "A2",
+       "statement": "단일 종목 최대 비중은 위탁 가이드라인 한도인 10% 이하이다.",
+       "metric": "max_position_weight",
+       "operator": "<=",
+       "threshold": 0.1,
+       "threshold_high": null,
+       "importance": 3,
+       "evidence_needed": "최근 분기 및 과거 분기 13F의 종목별 평가액 기준 최대 비중"
+      },
+      {
+       "id": "A3",
+       "statement": "연환산 회전율은 30% 이하이다.",
+       "metric": "annualized_turnover",
+       "operator": "<=",
+       "threshold": 0.3,
+       "threshold_high": null,
+       "importance": 5,
+       "evidence_needed": "연속된 분기 13F의 보유 수량 변화로 추정한 분기 회전율×4"
+      },
+      {
+       "id": "A4",
+       "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5% 이상으로, 자금 유출에 따른 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+       "metric": "net_flow_ratio",
+       "operator": ">=",
+       "threshold": -0.05,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "연속된 분기 13F의 가격 효과를 제외한 순매매 금액 ÷ 직전 분기 주식 보유액"
+      },
+      {
+       "id": "A5",
+       "statement": "13F 주식 보유액의 분기 변화율이 ±20% 이내로 운용 규모가 안정적이다. (기준 수치는 담당자 확인 필요)",
+       "metric": "equity_value_change_pct",
+       "operator": "between",
+       "threshold": -0.2,
+       "threshold_high": 0.2,
+       "importance": 3,
+       "evidence_needed": "최근 분기 및 과거 분기 13F의 주식 보유액 변화율"
+      },
+      {
+       "id": "A6",
+       "statement": "위탁 가이드라인과 롱온리 운용 주장대로 상장 옵션(Put/Call) 포지션을 보유하지 않는다.",
+       "metric": "option_rows",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "최근 분기 및 과거 분기 13F의 Put/Call 표시 포지션 수"
+      },
+      {
+       "id": "A7",
+       "statement": "레버리지, 장외파생상품, 공매도를 사용하지 않는다.",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "13F로 확인되지 않는 항목이므로 운용사에 차입·레버리지 한도와 실적, 스왑·선물 등 장외·비13F 파생상품 사용 내역, 공매도 내역, 프라임브로커 계약 현황, 운용 약관상 제한을 질의"
+      },
+      {
+       "id": "A8",
+       "statement": "IAPD에 징계·분쟁 공시가 없다.",
+       "metric": "adv_disclosures",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "IAPD 및 Form ADV의 징계·분쟁 공시 항목"
+      },
+      {
+       "id": "A9",
+       "statement": "13F를 법정 기한인 분기말 후 45일 이내에 제출한다.",
+       "metric": "filing_lag_days",
+       "operator": "<=",
+       "threshold": 45,
+       "threshold_high": null,
+       "importance": 2,
+       "evidence_needed": "SEC EDGAR의 13F 제출일과 해당 분기말 간 경과일"
+      },
+      {
+       "id": "A10",
+       "statement": "창업자 겸 CIO가 직접 운용하며 운용 인력이 안정적이다.",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "importance": 4,
+       "evidence_needed": "운용사에 창업자 겸 CIO의 실제 종목 의사결정 권한과 관여도, 핵심 운용역의 재직 기간 및 최근 5년 이직 내역, 핵심인력 유고 시 승계 계획과 key person 조항을 질의"
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E2",
+    "kind": "search",
+    "title": "운용사 검색: Sample Value Partners",
+    "data": {
+     "edgar_entities": [
+      {
+       "cik": 9990001,
+       "name": "SAMPLE VALUE PARTNERS LLC",
+       "filings_13f": 5
+      },
+      {
+       "cik": 9990002,
+       "name": "SAMPLE VALUE PARTNERS FUNDS TRUST",
+       "filings_13f": 0
+      }
+     ],
+     "iapd_firms": [
+      {
+       "crd": 999001,
+       "name": "SAMPLE VALUE PARTNERS LLC",
+       "sec_number": "801-99999",
+       "scope": "ACTIVE"
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E3",
+    "kind": "computed",
+    "title": "CIK 9990001 13F 분기 목록 (as_of 현재)",
+    "data": {
+     "quarters": [
+      {
+       "period": "2026-06-30",
+       "accession": "0009990001-26-000004",
+       "filing_date": "2026-08-20",
+       "filing_lag_days": 51,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2026-03-31",
+       "accession": "0009990001-26-000002",
+       "filing_date": "2026-05-14",
+       "filing_lag_days": 44,
+       "amendments": [
+        "0009990001-26-000003"
+       ],
+       "notice_filing": false
+      },
+      {
+       "period": "2025-12-31",
+       "accession": "0009990001-26-000001",
+       "filing_date": "2026-02-12",
+       "filing_lag_days": 43,
+       "amendments": [],
+       "notice_filing": false
+      },
+      {
+       "period": "2025-09-30",
+       "accession": "0009990001-25-000003",
+       "filing_date": "2025-11-13",
+       "filing_lag_days": 44,
+       "amendments": [],
+       "notice_filing": false
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E4",
+    "kind": "adviser",
+    "title": "IAPD 등록 정보 SAMPLE VALUE PARTNERS LLC (CRD 999001)",
+    "data": {
+     "crd": 999001,
+     "name": "SAMPLE VALUE PARTNERS LLC",
+     "sec_registered": 1,
+     "adv_filing_date": "2026-03-28",
+     "latest_brochure_date": "2026-03-28",
+     "adv_disclosures": 0,
+     "point_in_time": false
+    },
+    "url": "fixture://dev_manager/iapd",
+    "fetched_at": "2026-11-10T00:00:00+00:00",
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E5",
+    "kind": "filing",
+    "title": "13F-HR 2026-03-31 보유내역 (0009990001-26-000002)",
+    "data": {
+     "period": "2026-03-31",
+     "filing_date": "2026-05-14",
+     "rows": 45,
+     "total_reported_value_usd": 2133025872
+    },
+    "url": "fixture://dev_manager/0009990001-26-000002",
+    "fetched_at": "2026-11-10T00:00:00+00:00",
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E6",
+    "kind": "filing",
+    "title": "13F-HR 2026-06-30 보유내역 (0009990001-26-000004)",
+    "data": {
+     "period": "2026-06-30",
+     "filing_date": "2026-08-20",
+     "rows": 72,
+     "total_reported_value_usd": 1926420090
+    },
+    "url": "fixture://dev_manager/0009990001-26-000004",
+    "fetched_at": "2026-11-10T00:00:00+00:00",
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E7",
+    "kind": "computed",
+    "title": "2026-03-31 → 2026-06-30 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "equity_value_usd": {
+      "old": 2133025872,
+      "new": 1831420090
+     },
+     "equity_value_change_pct": -0.1414,
+     "price_effect_usd": 36876471,
+     "trade_effect_usd": -338482253,
+     "net_flow_ratio": -0.1587,
+     "quarterly_turnover": 0.1856,
+     "annualized_turnover": 0.7422,
+     "n_equity_positions": {
+      "old": 45,
+      "new": 71
+     },
+     "top10_weight": {
+      "old": 0.5144,
+      "new": 0.2783
+     },
+     "max_position": {
+      "old": {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "weight": 0.1032
+      },
+      "new": {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "weight": 0.0504
+      }
+     },
+     "option_rows": 1,
+     "option_value_share": 0.0493,
+     "new_positions_count": 26,
+     "new_positions_total_weight": 0.2008,
+     "new_positions_top5": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 48 INC",
+       "cusip": "FX00048A8",
+       "weight_new": 0.0491
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 63 INC",
+       "cusip": "FX00063A3",
+       "weight_new": 0.0071
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 51 INC",
+       "cusip": "FX00051A1",
+       "weight_new": 0.007
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 58 INC",
+       "cusip": "FX00058A8",
+       "weight_new": 0.007
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 66 INC",
+       "cusip": "FX00066A6",
+       "weight_new": 0.007
+      }
+     ],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "status": "held",
+       "weight_old": 0.1032,
+       "weight_new": 0.0504,
+       "price_effect_usd": 10928149.7382,
+       "trade_effect_usd": -138574386.7382,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 48 INC",
+       "cusip": "FX00048A8",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0491,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 89999997.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 03 INC",
+       "cusip": "FX00003A3",
+       "status": "held",
+       "weight_old": 0.0606,
+       "weight_new": 0.0268,
+       "price_effect_usd": -6649913.8326,
+       "trade_effect_usd": -73606927.1674,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 02 INC",
+       "cusip": "FX00002A2",
+       "status": "held",
+       "weight_old": 0.0646,
+       "weight_new": 0.032,
+       "price_effect_usd": 8721645.9988,
+       "trade_effect_usd": -87971071.9988,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 09 INC",
+       "cusip": "FX00009A9",
+       "status": "held",
+       "weight_old": 0.0404,
+       "weight_new": 0.0181,
+       "price_effect_usd": -3315396.4689,
+       "trade_effect_usd": -49764104.5311,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": [
+      {
+       "issuer": "FICTIONAL MARKET INDEX ETF",
+       "cusip": "FXETF9P01",
+       "put_call": "Put",
+       "underlying_value_usd": 95000000,
+       "shares_underlying": 200000.0
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E5",
+     "E6"
+    ],
+    "synthetic": true
+   },
+   {
+    "id": "E8",
+    "kind": "computed",
+    "title": "가정 수치 점검 2026-03-31→2026-06-30 (코드 계산)",
+    "data": {
+     "checks": [
+      {
+       "assumption_id": "A1",
+       "metric": "n_equity_positions",
+       "operator": "between",
+       "threshold": 40,
+       "threshold_high": 60,
+       "value": 71.0,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A2",
+       "metric": "max_position_weight",
+       "operator": "<=",
+       "threshold": 0.1,
+       "threshold_high": null,
+       "value": 0.0504,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A3",
+       "metric": "annualized_turnover",
+       "operator": "<=",
+       "threshold": 0.3,
+       "threshold_high": null,
+       "value": 0.7422,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A4",
+       "metric": "net_flow_ratio",
+       "operator": ">=",
+       "threshold": -0.05,
+       "threshold_high": null,
+       "value": -0.1587,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A5",
+       "metric": "equity_value_change_pct",
+       "operator": "between",
+       "threshold": -0.2,
+       "threshold_high": 0.2,
+       "value": -0.1414,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A6",
+       "metric": "option_rows",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "value": 1.0,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A7",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE"
+      },
+      {
+       "assumption_id": "A8",
+       "metric": "adv_disclosures",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "value": 0.0,
+       "status": "PASS"
+      },
+      {
+       "assumption_id": "A9",
+       "metric": "filing_lag_days",
+       "operator": "<=",
+       "threshold": 45,
+       "threshold_high": null,
+       "value": 51.0,
+       "status": "FAIL"
+      },
+      {
+       "assumption_id": "A10",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE"
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7",
+     "E4"
+    ],
+    "synthetic": true
+   },
+   {
+    "id": "E9",
+    "kind": "filing",
+    "title": "13F-HR 2025-09-30 보유내역 (0009990001-25-000003)",
+    "data": {
+     "period": "2025-09-30",
+     "filing_date": "2025-11-13",
+     "rows": 45,
+     "total_reported_value_usd": 2086915637
+    },
+    "url": "fixture://dev_manager/0009990001-25-000003",
+    "fetched_at": "2026-11-10T00:00:00+00:00",
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E10",
+    "kind": "filing",
+    "title": "13F-HR 2025-12-31 보유내역 (0009990001-26-000001)",
+    "data": {
+     "period": "2025-12-31",
+     "filing_date": "2026-02-12",
+     "rows": 45,
+     "total_reported_value_usd": 2112541529
+    },
+    "url": "fixture://dev_manager/0009990001-26-000001",
+    "fetched_at": "2026-11-10T00:00:00+00:00",
+    "derived_from": [],
+    "synthetic": true
+   },
+   {
+    "id": "E11",
+    "kind": "computed",
+    "title": "2025-09-30 → 2025-12-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2025-09-30",
+     "period_new": "2025-12-31",
+     "equity_value_usd": {
+      "old": 2086915637,
+      "new": 2112541529
+     },
+     "equity_value_change_pct": 0.0123,
+     "price_effect_usd": 29901176,
+     "trade_effect_usd": -4275284,
+     "net_flow_ratio": -0.002,
+     "quarterly_turnover": 0.0248,
+     "annualized_turnover": 0.0991,
+     "n_equity_positions": {
+      "old": 45,
+      "new": 45
+     },
+     "top10_weight": {
+      "old": 0.5185,
+      "new": 0.5178
+     },
+     "max_position": {
+      "old": {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "weight": 0.1013
+      },
+      "new": {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "weight": 0.1057
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 2,
+     "new_positions_total_weight": 0.0246,
+     "new_positions_top5": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 47 INC",
+       "cusip": "FX00047A7",
+       "weight_new": 0.0123
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 46 INC",
+       "cusip": "FX00046A6",
+       "weight_new": 0.0123
+      }
+     ],
+     "exited_positions_count": 2,
+     "exited_positions_top5": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 45 INC",
+       "cusip": "FX00045A5",
+       "weight_old": 0.0141
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 44 INC",
+       "cusip": "FX00044A4",
+       "weight_old": 0.0129
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 45 INC",
+       "cusip": "FX00045A5",
+       "status": "exited",
+       "weight_old": 0.0141,
+       "weight_new": 0.0,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": -29341522.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 44 INC",
+       "cusip": "FX00044A4",
+       "status": "exited",
+       "weight_old": 0.0129,
+       "weight_new": 0.0,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": -26933762.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 47 INC",
+       "cusip": "FX00047A7",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0123,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 26000000.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 46 INC",
+       "cusip": "FX00046A6",
+       "status": "new",
+       "weight_old": 0.0,
+       "weight_new": 0.0123,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": 26000000.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "status": "held",
+       "weight_old": 0.1013,
+       "weight_new": 0.1057,
+       "price_effect_usd": 11923767.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E9",
+     "E10"
+    ],
+    "synthetic": true
+   },
+   {
+    "id": "E12",
+    "kind": "computed",
+    "title": "2025-12-31 → 2026-03-31 분기 비교 (코드 계산)",
+    "data": {
+     "period_old": "2025-12-31",
+     "period_new": "2026-03-31",
+     "equity_value_usd": {
+      "old": 2112541529,
+      "new": 2133025872
+     },
+     "equity_value_change_pct": 0.0097,
+     "price_effect_usd": 20484343,
+     "trade_effect_usd": 0,
+     "net_flow_ratio": 0.0,
+     "quarterly_turnover": 0.0,
+     "annualized_turnover": 0.0,
+     "n_equity_positions": {
+      "old": 45,
+      "new": 45
+     },
+     "top10_weight": {
+      "old": 0.5178,
+      "new": 0.5144
+     },
+     "max_position": {
+      "old": {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "weight": 0.1057
+      },
+      "new": {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "weight": 0.1032
+      }
+     },
+     "option_rows": 0,
+     "option_value_share": 0.0,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 0,
+     "exited_positions_top5": [],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 02 INC",
+       "cusip": "FX00002A2",
+       "status": "held",
+       "weight_old": 0.0674,
+       "weight_new": 0.0646,
+       "price_effect_usd": -4511895.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "cusip": "FX00001A1",
+       "status": "held",
+       "weight_old": 0.1057,
+       "weight_new": 0.1032,
+       "price_effect_usd": -3275832.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": true
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 09 INC",
+       "cusip": "FX00009A9",
+       "status": "held",
+       "weight_old": 0.0381,
+       "weight_new": 0.0404,
+       "price_effect_usd": 5674560.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 06 INC",
+       "cusip": "FX00006A6",
+       "status": "held",
+       "weight_old": 0.0398,
+       "weight_new": 0.0414,
+       "price_effect_usd": 4124039.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "FICTIONAL HOLDINGS 12 INC",
+       "cusip": "FX00012A2",
+       "status": "held",
+       "weight_old": 0.0143,
+       "weight_new": 0.0131,
+       "price_effect_usd": -2104476.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [
+      {
+       "issuer": "FICTIONAL HOLDINGS 01 INC",
+       "ratio": 2
+      }
+     ],
+     "identity_residual_usd": -0.0,
+     "option_positions_old": [],
+     "option_positions_new": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E10",
+     "E5"
+    ],
+    "synthetic": true
+   },
+   {
+    "id": "E13",
+    "kind": "computed",
+    "title": "CIK 9990001 최근 4개 분기 추이",
+    "data": {
+     "rows": [
+      {
+       "period": "2025-12-31",
+       "equity_value_usd": 2112541529,
+       "n_equity_positions": 45,
+       "top10_weight": 0.5178,
+       "annualized_turnover": 0.0991,
+       "net_flow_ratio": -0.002,
+       "option_rows": 0
+      },
+      {
+       "period": "2026-03-31",
+       "equity_value_usd": 2133025872,
+       "n_equity_positions": 45,
+       "top10_weight": 0.5144,
+       "annualized_turnover": 0.0,
+       "net_flow_ratio": 0.0,
+       "option_rows": 0
+      },
+      {
+       "period": "2026-06-30",
+       "equity_value_usd": 1831420090,
+       "n_equity_positions": 71,
+       "top10_weight": 0.2783,
+       "annualized_turnover": 0.7422,
+       "net_flow_ratio": -0.1587,
+       "option_rows": 1
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E11",
+     "E12",
+     "E7"
+    ],
+    "synthetic": true
+   },
+   {
+    "id": "E14",
+    "kind": "computed",
+    "title": "종목 상세 FICTIONAL HOLDINGS 48 INC (2026-03-31→2026-06-30)",
+    "data": {
+     "cusip": "FX00048A8",
+     "issuer": "FICTIONAL HOLDINGS 48 INC",
+     "status": "new",
+     "weight_old": 0.0,
+     "weight_new": 0.0491,
+     "weight_change_pp": 0.0491,
+     "value_old_usd": 0.0,
+     "value_new_usd": 89999997.0,
+     "shares_old": 0.0,
+     "shares_new": 2668806.0,
+     "price_effect_usd": 0.0,
+     "trade_effect_usd": 89999997.0,
+     "split_ratio_guess": null,
+     "split_adjusted": false
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7"
+    ],
+    "synthetic": true
+   },
+   {
+    "id": "E15",
+    "kind": "computed",
+    "title": "종목 상세 FICTIONAL HOLDINGS 01 INC (2026-03-31→2026-06-30)",
+    "data": {
+     "cusip": "FX00001A1",
+     "issuer": "FICTIONAL HOLDINGS 01 INC",
+     "status": "held",
+     "weight_old": 0.1032,
+     "weight_new": 0.0504,
+     "weight_change_pp": -0.0527,
+     "value_old_usd": 220029143.0,
+     "value_new_usd": 92382906.0,
+     "shares_old": 4163168.0,
+     "shares_new": 1665267.0,
+     "price_effect_usd": 10928149.7382,
+     "trade_effect_usd": -138574386.7382,
+     "split_ratio_guess": null,
+     "split_adjusted": false
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7"
+    ],
+    "synthetic": true
+   }
+  ]
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "decompose",
+   "title": "① 선정 논리 → 가정 분해"
+  },
+  {
+   "t": 25.38,
+   "agent": "decomposer",
+   "kind": "tool_call",
+   "tool": "submit_assumptions",
+   "input": {
+    "assumptions": [
+     {
+      "id": "A1",
+      "statement": "포트폴리오는 40~60개 종목으로 구성된다.",
+      "metric": "n_equity_positions",
+      "operator": "between",
+      "threshold": 40,
+      "threshold_high": 60,
+      "importance": 5,
+      "evidence_needed": "최근 분기 및 과거 분기 13F의 옵션 제외 보유 주식 종목 수"
+     },
+     {
+      "id": "A2",
+      "statement": "단일 종목 최대 비중은 위탁 가이드라인 한도인 10% 이하이다.",
+      "metric": "max_position_weight",
+      "operator": "<=",
+      "threshold": 0.1,
+      "threshold_high": null,
+      "importance": 3,
+      "evidence_needed": "최근 분기 및 과거 분기 13F의 종목별 평가액 기준 최대 비중"
+     },
+     {
+      "id": "A3",
+      "statement": "연환산 회전율은 30% 이하이다.",
+      "metric": "annualized_turnover",
+      "operator": "<=",
+      "threshold": 0.3,
+      "threshold_high": null,
+      "importance": 5,
+      "evidence_needed": "연속된 분기 13F의 보유 수량 변화로 추정한 분기 회전율×4"
+     },
+     {
+      "id": "A4",
+      "statement": "분기 순매매 효과가 직전 분기 주식 보유액의 -5% 이상으로, 자금 유출에 따른 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+      "metric": "net_flow_ratio",
+      "operator": ">=",
+      "threshold": -0.05,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "연속된 분기 13F의 가격 효과를 제외한 순매매 금액 ÷ 직전 분기 주식 보유액"
+     },
+     {
+      "id": "A5",
+      "statement": "13F 주식 보유액의 분기 변화율이 ±20% 이내로 운용 규모가 안정적이다. (기준 수치는 담당자 확인 필요)",
+      "metric": "equity_value_change_pct",
+      "operator": "between",
+      "threshold": -0.2,
+      "threshold_high": 0.2,
+      "importance": 3,
+      "evidence_needed": "최근 분기 및 과거 분기 13F의 주식 보유액 변화율"
+     },
+     {
+      "id": "A6",
+      "statement": "위탁 가이드라인과 롱온리 운용 주장대로 상장 옵션(Put/Call) 포지션을 보유하지 않는다.",
+      "metric": "option_rows",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "최근 분기 및 과거 분기 13F의 Put/Call 표시 포지션 수"
+     },
+     {
+      "id": "A7",
+      "statement": "레버리지, 장외파생상품, 공매도를 사용하지 않는다.",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "13F로 확인되지 않는 항목이므로 운용사에 차입·레버리지 한도와 실적, 스왑·선물 등 장외·비13F 파생상품 사용 내역, 공매도 내역, 프라임브로커 계약 현황, 운용 약관상 제한을 질의"
+     },
+     {
+      "id": "A8",
+      "statement": "IAPD에 징계·분쟁 공시가 없다.",
+      "metric": "adv_disclosures",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "IAPD 및 Form ADV의 징계·분쟁 공시 항목"
+     },
+     {
+      "id": "A9",
+      "statement": "13F를 법정 기한인 분기말 후 45일 이내에 제출한다.",
+      "metric": "filing_lag_days",
+      "operator": "<=",
+      "threshold": 45,
+      "threshold_high": null,
+      "importance": 2,
+      "evidence_needed": "SEC EDGAR의 13F 제출일과 해당 분기말 간 경과일"
+     },
+     {
+      "id": "A10",
+      "statement": "창업자 겸 CIO가 직접 운용하며 운용 인력이 안정적이다.",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "importance": 4,
+      "evidence_needed": "운용사에 창업자 겸 CIO의 실제 종목 의사결정 권한과 관여도, 핵심 운용역의 재직 기간 및 최근 5년 이직 내역, 핵심인력 유고 시 승계 계획과 key person 조항을 질의"
+     }
+    ]
+   }
+  },
+  {
+   "t": 25.41,
+   "agent": "decomposer",
+   "kind": "tool_result",
+   "tool": "submit_assumptions",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "accepted": true,
+    "evidence_id": "E1",
+    "count": 10
+   }
+  },
+  {
+   "t": 29.48,
+   "agent": "decomposer",
+   "kind": "text",
+   "text": "선정 사유 6개를 가정 10개(A1~A10)로 분해해 제출했고, 정상 접수되었습니다(증거 ID E1).\n\n| 사유 | 가정 | 기준 |\n|---|---|---|\n| (1) 집중 투자 | A1 종목 수 | 40~60개 |\n| | A2 단일 종목 최대 비중 | 10% 이하(가이드라인) |\n| (2) 장기 보유 | A3 연환산 회전율 | 30% 이하 |\n| (3) 규모 안정 | A4 분기 순매매 비율 | -5% 이상* |\n| | A5 분기 보유액 변화율 | ±20% 이내* |\n| (4) 롱온리 | A6 옵션 포지션 수 | 0개(가이드라인) |\n| | A7 레버리지·장외파생·공매도 미사용 | 질의서 확인 |\n| (5) 깨끗한 이력 | A8 IAPD 징계·분쟁 공시 | 없음 |\n| | A9 13F 제출 지연 | 45일 이내(법정 기한) |\n| (6) 운용 인력 | A10 창업자 겸 CIO 직접 운용, 인력 안정성 | 질의서 확인 |\n\n\\* 선정 논리에 수치가 없어 제가 제안한 기준이므로 담당자 확인이 필요합니다."
+  },
+  {
+   "t": 29.49,
+   "agent": "decomposer",
+   "kind": "usage",
+   "turns": 2,
+   "duration_ms": 28777,
+   "cost_usd_list_price": 0.1209049,
+   "input_tokens": 4,
+   "output_tokens": 3165,
+   "cache_read_input_tokens": 3918,
+   "cache_creation_input_tokens": 7080,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 29.49,
+   "agent": "decomposer",
+   "kind": "session_end",
+   "calls": 1
+  },
+  {
+   "t": 29.83,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "investigate",
+   "title": "② 조사·판정"
+  },
+  {
+   "t": 31.86,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "운용사의 13F 제출 법인(CIK)과 IAPD 등록 법인(CRD)을 식별하기 위해 이름으로 검색합니다."
+  },
+  {
+   "t": 32.1,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "search_manager",
+   "input": {
+    "name": "Sample Value Partners"
+   }
+  },
+  {
+   "t": 32.12,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "search_manager",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E2",
+    "edgar_entities": [
+     {
+      "cik": 9990001,
+      "name": "SAMPLE VALUE PARTNERS LLC",
+      "filings_13f": 5
+     },
+     {
+      "cik": 9990002,
+      "name": "SAMPLE VALUE PARTNERS FUNDS TRUST",
+      "filings_13f": 0
+     }
+    ],
+    "iapd_firms": [
+     {
+      "crd": 999001,
+      "name": "SAMPLE VALUE PARTNERS LLC",
+      "sec_number": "801-99999",
+      "scope": "ACTIVE"
+     }
+    ],
+    "hint": "13F를 실제로 제출하는 법인(filings_13f>0)과 IAPD 등록 법인을 이름으로 매칭하세요."
+   }
+  },
+  {
+   "t": 33.49,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "13F 제출 이력이 있는 CIK 9990001과 동일 명칭의 CRD 999001을 대상 법인으로 보고, 분기 목록과 IAPD 프로필을 함께 확인합니다."
+  },
+  {
+   "t": 33.89,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "list_quarters",
+   "input": {
+    "cik": 9990001
+   }
+  },
+  {
+   "t": 33.9,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "list_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E3",
+    "as_of": null,
+    "quarters": [
+     {
+      "period": "2026-06-30",
+      "accession": "0009990001-26-000004",
+      "filing_date": "2026-08-20",
+      "filing_lag_days": 51,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2026-03-31",
+      "accession": "0009990001-26-000002",
+      "filing_date": "2026-05-14",
+      "filing_lag_days": 44,
+      "amendments": [
+       "0009990001-26-000003"
+      ],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-12-31",
+      "accession": "0009990001-26-000001",
+      "filing_date": "2026-02-12",
+      "filing_lag_days": 43,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-09-30",
+      "accession": "0009990001-25-000003",
+      "filing_date": "2025-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     }
+    ]
+   }
+  },
+  {
+   "t": 34.06,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "adviser_profile",
+   "input": {
+    "crd": 999001
+   }
+  },
+  {
+   "t": 34.07,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "adviser_profile",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E4",
+    "crd": 999001,
+    "name": "SAMPLE VALUE PARTNERS LLC",
+    "sec_registered": 1,
+    "adv_filing_date": "2026-03-28",
+    "latest_brochure_date": "2026-03-28",
+    "adv_disclosures": 0,
+    "point_in_time": false,
+    "note": null
+   }
+  },
+  {
+   "t": 35.87,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "최신 두 분기(2026-03-31, 2026-06-30)를 기준으로 변화 내역, 가정별 측정, 후보 신호를 한 번에 산출합니다."
+  },
+  {
+   "t": 36.61,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 36.62,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "evidence_id": "E7",
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "equity_value_usd": {
+     "old": 2133025872,
+     "new": 1831420090
+    },
+    "equity_value_change_pct": -0.1414,
+    "price_effect_usd": 36876471,
+    "trade_effect_usd": -338482253,
+    "net_flow_ratio": -0.1587,
+    "quarterly_turnover": 0.1856,
+    "annualized_turnover": 0.7422,
+    "n_equity_positions": {
+     "old": 45,
+     "new": 71
+    },
+    "top10_weight": {
+     "old": 0.5144,
+     "new": 0.2783
+    },
+    "max_position": {
+     "old": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.1032
+     },
+     "new": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.0504
+     }
+    },
+    "option_rows": 1,
+    "option_value_share": 0.0493,
+    "new_positions_count": 26,
+    "new_positions_total_weight": 0.2008,
+    "new_positions_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 48 INC",
+      "cusip": "FX00048A8",
+      "weight_new": 0.0491
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 63 INC",
+      "cusip": "FX00063A3",
+      "weight_new": 0.0071
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 51 INC",
+      "cusip": "FX00051A1",
+      "weight_new": 0.007
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 58 INC",
+      "cusip": "FX00058A8",
+      "weight_new": 0.007
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 66 INC",
+      "cusip": "FX00066A6",
+      "weight_new": 0.007
+     }
+    ],
+    "exited_positions_count": 0,
+    "exited_positions_top5": [],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "status": "held",
+      "weight_old": 0.1032,
+      "weight_new": 0.0504,
+      "price_effect_usd": 10928149.7382,
+      "trade_effect_usd": -138574386.7382,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 48 INC",
+      "cusip": "FX00048A8",
+      "status": "new",
+      "weight_old": 0.0,
+      "weight_new": 0.0491,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": 89999997.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 03 INC",
+      "cusip": "FX00003A3",
+      "status": "held",
+      "weight_old": 0.0606,
+      "weight_new": 0.0268,
+      "price_effect_usd": -6649913.8326,
+      "trade_effect_usd": -73606927.1674,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 02 INC",
+      "cusip": "FX00002A2",
+      "status": "held",
+      "weight_old": 0.0646,
+      "weight_new": 0.032,
+      "price_effect_usd": 8721645.9988,
+      "trade_effect_usd": -87971071.9988,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 09 INC",
+      "cusip": "FX00009A9",
+      "status": "held",
+      "weight_old": 0.0404,
+      "weight_new": 0.0181,
+      "price_effect_usd": -3315396.4689,
+      "trade_effect_usd": -49764104.5311,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [],
+    "identity_residual_usd": 0.0,
+    "option_positions_old": [],
+    "option_positions_new": [
+     {
+      "issuer": "FICTIONAL MARKET INDEX ETF",
+      "cusip": "FXETF9P01",
+      "put_call": "Put",
+      "underlying_value_usd": 95000000,
+      "shares_underlying": 200000.0
+     }
+    ]
+   }
+  },
+  {
+   "t": 37.47,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "evaluate_assumptions",
+   "input": {
+    "cik": 9990001,
+    "crd": 999001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 37.47,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "evaluate_assumptions",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E8",
+    "checks": [
+     {
+      "assumption_id": "A1",
+      "metric": "n_equity_positions",
+      "operator": "between",
+      "threshold": 40,
+      "threshold_high": 60,
+      "value": 71.0,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A2",
+      "metric": "max_position_weight",
+      "operator": "<=",
+      "threshold": 0.1,
+      "threshold_high": null,
+      "value": 0.0504,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A3",
+      "metric": "annualized_turnover",
+      "operator": "<=",
+      "threshold": 0.3,
+      "threshold_high": null,
+      "value": 0.7422,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A4",
+      "metric": "net_flow_ratio",
+      "operator": ">=",
+      "threshold": -0.05,
+      "threshold_high": null,
+      "value": -0.1587,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A5",
+      "metric": "equity_value_change_pct",
+      "operator": "between",
+      "threshold": -0.2,
+      "threshold_high": 0.2,
+      "value": -0.1414,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A6",
+      "metric": "option_rows",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "value": 1.0,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A7",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE"
+     },
+     {
+      "assumption_id": "A8",
+      "metric": "adv_disclosures",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "value": 0.0,
+      "status": "PASS"
+     },
+     {
+      "assumption_id": "A9",
+      "metric": "filing_lag_days",
+      "operator": "<=",
+      "threshold": 45,
+      "threshold_high": null,
+      "value": 51.0,
+      "status": "FAIL"
+     },
+     {
+      "assumption_id": "A10",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE"
+     }
+    ]
+   }
+  },
+  {
+   "t": 38.16,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "screen_signals",
+   "input": {
+    "cik": 9990001,
+    "crd": 999001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 38.17,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "screen_signals",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "signals": [
+     {
+      "id": "S1",
+      "code": "POSITION_COUNT_SHIFT",
+      "title": "보유 종목 수 급변",
+      "severity_hint": "high",
+      "facts": {
+       "n_old": 45,
+       "n_new": 71,
+       "breached_assumptions": [
+        "A1"
+       ]
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "POSITION_COUNT_SHIFT|보유 종목 수 급변"
+     },
+     {
+      "id": "S2",
+      "code": "LARGE_NEW_POSITION",
+      "title": "대형 신규 편입: FICTIONAL HOLDINGS 48 INC",
+      "severity_hint": "low",
+      "facts": {
+       "cusip": "FX00048A8",
+       "weight_new": 0.0491
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "LARGE_NEW_POSITION|대형 신규 편입: FICTIONAL HOLDINGS 48 INC"
+     },
+     {
+      "id": "S3",
+      "code": "MANDATE_BREACH",
+      "title": "위탁 가이드라인 위반 소지: allow_options",
+      "severity_hint": "high",
+      "facts": {
+       "rule": "allow_options",
+       "limit": false,
+       "actual": 1,
+       "breached_assumptions": [
+        "A6"
+       ]
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "MANDATE_BREACH|위탁 가이드라인 위반 소지: allow_options"
+     },
+     {
+      "id": "S4",
+      "code": "AMENDED_FILING",
+      "title": "2026-03-31 분기 13F 정정 공시 존재",
+      "severity_hint": "low",
+      "facts": {
+       "period": "2026-03-31",
+       "amendments": [
+        "0009990001-26-000003"
+       ]
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "AMENDED_FILING|2026-03-31 분기 13F 정정 공시 존재"
+     },
+     {
+      "id": "S5",
+      "code": "LATE_FILING",
+      "title": "2026-06-30 분기 13F 지연 제출",
+      "severity_hint": "medium",
+      "facts": {
+       "period": "2026-06-30",
+       "lag_days": 51,
+       "breached_assumptions": [
+        "A9"
+       ]
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "screen",
+      "_key": "LATE_FILING|2026-06-30 분기 13F 지연 제출"
+     },
+     {
+      "id": "S6",
+      "code": "ASSUMPTION_CHECK_FAIL",
+      "title": "가정 A3 수치 기준 이탈: 연환산 회전율은 30% 이하이다.",
+      "severity_hint": "high",
+      "facts": {
+       "metric": "annualized_turnover",
+       "value": 0.7422,
+       "operator": "<=",
+       "threshold": 0.3,
+       "threshold_high": null,
+       "assumption_id": "A3"
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "assumption",
+      "_key": "ASSUMPTION_CHECK_FAIL|가정 A3 수치 기준 이탈: 연환산 회전율은 30% 이하이다."
+     },
+     {
+      "id": "S7",
+      "code": "ASSUMPTION_CHECK_FAIL",
+      "title": "가정 A4 수치 기준 이탈: 분기 순매매 효과가 직전 분기 주식 보유액의 -5% 이상으로, 자금 유출에 따른 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)",
+      "severity_hint": "high",
+      "facts": {
+       "metric": "net_flow_ratio",
+       "value": -0.1587,
+       "operator": ">=",
+       "threshold": -0.05,
+       "threshold_high": null,
+       "assumption_id": "A4"
+      },
+      "evidence_ids": [
+       "E7",
+       "E4"
+      ],
+      "origin": "assumption",
+      "_key": "ASSUMPTION_CHECK_FAIL|가정 A4 수치 기준 이탈: 분기 순매매 효과가 직전 분기 주식 보유액의 -5% 이상으로, 자금 유출에 따른 대규모 순매도가 없다. (기준 수치는 담당자 확인 필요)"
+     }
+    ],
+    "thresholds": {
+     "aum_drop_pct": -0.25,
+     "aum_surge_pct": 0.4,
+     "top10_up_pp": 0.08,
+     "max_position_weight": 0.1,
+     "quarterly_turnover": 0.35,
+     "position_count_shift": 0.25,
+     "large_new_position": 0.03,
+     "large_exit": 0.03,
+     "option_value_share": 0.05,
+     "filing_grace_days": 47,
+     "adv_stale_days": 400
+    },
+    "note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요."
+   }
+  },
+  {
+   "t": 42.45,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "신호가 일시적인지 추세인지 보기 위해 추이를 확인하고, 영향이 큰 풋옵션과 대형 신규 편입, 최대 감량 종목의 원인도 함께 확인합니다."
+  },
+  {
+   "t": 42.95,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "trend",
+   "input": {
+    "cik": 9990001,
+    "n_quarters": 4
+   }
+  },
+  {
+   "t": 42.96,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "trend",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "evidence_id": "E13",
+    "rows": [
+     {
+      "period": "2025-12-31",
+      "equity_value_usd": 2112541529,
+      "n_equity_positions": 45,
+      "top10_weight": 0.5178,
+      "annualized_turnover": 0.0991,
+      "net_flow_ratio": -0.002,
+      "option_rows": 0
+     },
+     {
+      "period": "2026-03-31",
+      "equity_value_usd": 2133025872,
+      "n_equity_positions": 45,
+      "top10_weight": 0.5144,
+      "annualized_turnover": 0.0,
+      "net_flow_ratio": 0.0,
+      "option_rows": 0
+     },
+     {
+      "period": "2026-06-30",
+      "equity_value_usd": 1831420090,
+      "n_equity_positions": 71,
+      "top10_weight": 0.2783,
+      "annualized_turnover": 0.7422,
+      "net_flow_ratio": -0.1587,
+      "option_rows": 1
+     }
+    ]
+   }
+  },
+  {
+   "t": 43.86,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "FICTIONAL MARKET INDEX ETF"
+   }
+  },
+  {
+   "t": 43.86,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": false,
+   "ms": 0,
+   "error": "'FICTIONAL MARKET INDEX ETF'에 해당하는 주식 종목이 두 분기 모두에 없습니다. 옵션 포지션은 compare_quarters 결과의 option_positions_old/new를 보세요."
+  },
+  {
+   "t": 44.76,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "FX00048A8"
+   }
+  },
+  {
+   "t": 44.77,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E14",
+    "cusip": "FX00048A8",
+    "issuer": "FICTIONAL HOLDINGS 48 INC",
+    "status": "new",
+    "weight_old": 0.0,
+    "weight_new": 0.0491,
+    "weight_change_pp": 0.0491,
+    "value_old_usd": 0.0,
+    "value_new_usd": 89999997.0,
+    "shares_old": 0.0,
+    "shares_new": 2668806.0,
+    "price_effect_usd": 0.0,
+    "trade_effect_usd": 89999997.0,
+    "split_ratio_guess": null,
+    "split_adjusted": false,
+    "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."
+   }
+  },
+  {
+   "t": 45.46,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "FX00001A1"
+   }
+  },
+  {
+   "t": 45.46,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E15",
+    "cusip": "FX00001A1",
+    "issuer": "FICTIONAL HOLDINGS 01 INC",
+    "status": "held",
+    "weight_old": 0.1032,
+    "weight_new": 0.0504,
+    "weight_change_pp": -0.0527,
+    "value_old_usd": 220029143.0,
+    "value_new_usd": 92382906.0,
+    "shares_old": 4163168.0,
+    "shares_new": 1665267.0,
+    "price_effect_usd": 10928149.7382,
+    "trade_effect_usd": -138574386.7382,
+    "split_ratio_guess": null,
+    "split_adjusted": false,
+    "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."
+   }
+  },
+  {
+   "t": 59.49,
+   "agent": "investigator",
+   "kind": "thinking",
+   "text": "A2의 직전 분기 초과 여부와 0.0% 회전율 원인을 확인하려고 직전 구간(2025-12-31→2026-03-31)을 비교하겠습니다. 정정 공시 S4의 영향도 그 구간에서 함께 볼 수 있습니다."
+  },
+  {
+   "t": 59.49,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2025-12-31",
+    "period_new": "2026-03-31"
+   }
+  },
+  {
+   "t": 59.5,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E12",
+    "period_old": "2025-12-31",
+    "period_new": "2026-03-31",
+    "equity_value_usd": {
+     "old": 2112541529,
+     "new": 2133025872
+    },
+    "equity_value_change_pct": 0.0097,
+    "price_effect_usd": 20484343,
+    "trade_effect_usd": 0,
+    "net_flow_ratio": 0.0,
+    "quarterly_turnover": 0.0,
+    "annualized_turnover": 0.0,
+    "n_equity_positions": {
+     "old": 45,
+     "new": 45
+    },
+    "top10_weight": {
+     "old": 0.5178,
+     "new": 0.5144
+    },
+    "max_position": {
+     "old": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.1057
+     },
+     "new": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.1032
+     }
+    },
+    "option_rows": 0,
+    "option_value_share": 0.0,
+    "new_positions_count": 0,
+    "new_positions_total_weight": 0.0,
+    "new_positions_top5": [],
+    "exited_positions_count": 0,
+    "exited_positions_top5": [],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 02 INC",
+      "cusip": "FX00002A2",
+      "status": "held",
+      "weight_old": 0.0674,
+      "weight_new": 0.0646,
+      "price_effect_usd": -4511895.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "status": "held",
+      "weight_old": 0.1057,
+      "weight_new": 0.1032,
+      "price_effect_usd": -3275832.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": true
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 09 INC",
+      "cusip": "FX00009A9",
+      "status": "held",
+      "weight_old": 0.0381,
+      "weight_new": 0.0404,
+      "price_effect_usd": 5674560.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 06 INC",
+      "cusip": "FX00006A6",
+      "status": "held",
+      "weight_old": 0.0398,
+      "weight_new": 0.0414,
+      "price_effect_usd": 4124039.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 12 INC",
+      "cusip": "FX00012A2",
+      "status": "held",
+      "weight_old": 0.0143,
+      "weight_new": 0.0131,
+      "price_effect_usd": -2104476.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "ratio": 2
+     }
+    ],
+    "identity_residual_usd": -0.0,
+    "option_positions_old": [],
+    "option_positions_new": []
+   }
+  },
+  {
+   "t": 76.48,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "7개 후보 신호의 판정 근거가 모두 모였으므로 신호별 판정을 제출합니다."
+  },
+  {
+   "t": 100.01,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_assessment",
+   "input": {
+    "judgments": [
+     {
+      "signal_id": "S1",
+      "assumption_ids": [
+       "A1"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.8,
+      "confidence": 0.9,
+      "rationale": "옵션 제외 종목 수가 45개에서 71개로 늘어 40~60개 범위를 벗어났다. 직전 분기까지는 45개로 유지됐고, 2026-06-30 분기에 신규 26개가 편입되고 매도 완료는 0개다. 상위 10개 비중도 51.4%에서 27.8%로 낮아져 단순 수치 변동이 아니라 포트폴리오 구조 변화로 보인다. 다만 이탈은 아직 한 분기뿐이다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13"
+      ]
+     },
+     {
+      "signal_id": "S2",
+      "assumption_ids": [
+       "A2"
+      ],
+      "label": "IRRELEVANT",
+      "magnitude": 0.1,
+      "confidence": 0.8,
+      "rationale": "FICTIONAL HOLDINGS 48 INC 신규 편입 비중은 4.9%로 10% 한도 안에 있어 A2를 흔들지 않는다. 신규 편입 자체의 의미는 종목 수 변화(S1)와 회전율(S6)에 이미 반영되어 있어 별도 신호로 다룰 필요가 없다.",
+      "evidence_ids": [
+       "E7",
+       "E14"
+      ]
+     },
+     {
+      "signal_id": "S3",
+      "assumption_ids": [
+       "A6"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.85,
+      "confidence": 0.75,
+      "rationale": "2026-06-30 분기에 FICTIONAL MARKET INDEX ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 처음 나타났고 이전 분기들의 옵션 행은 0건이다. 옵션 비중 4.9%는 스크리닝 임계값 5% 미만이지만 가이드라인은 옵션 자체를 금지한다. 다만 13F는 운용사 전체 기준이어서 당사 위탁 계좌에 편입됐는지 알 수 없고, 행사가·만기·목적도 확인되지 않아 위반 확정이 아닌 위반 소지로 본다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E12",
+       "E13"
+      ]
+     },
+     {
+      "signal_id": "S4",
+      "assumption_ids": [
+       "A3",
+       "A4"
+      ],
+      "label": "UNCERTAIN",
+      "magnitude": 0.2,
+      "confidence": 0.4,
+      "rationale": "2026-03-31 분기에 정정 공시 0009990001-26-000003이 있으나 도구 결과로는 정정 내용과 비교 수치에 정정본이 반영됐는지 확인할 수 없다. 이 분기는 최근 비교의 기준 분기이므로 정정 규모가 크면 회전율과 순매매 측정에 영향을 줄 수 있어 질의가 필요하다.",
+      "evidence_ids": [
+       "E3"
+      ]
+     },
+     {
+      "signal_id": "S5",
+      "assumption_ids": [
+       "A9"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.4,
+      "confidence": 0.9,
+      "rationale": "2026-06-30 분기 13F 제출 경과일은 51일로 45일 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 44일로 기한을 지켰으므로 반복 패턴은 아니지만, 포트폴리오가 크게 바뀐 분기에 지연이 겹쳐 사유 확인이 필요하다.",
+      "evidence_ids": [
+       "E3",
+       "E8"
+      ]
+     },
+     {
+      "signal_id": "S6",
+      "assumption_ids": [
+       "A3"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.75,
+      "confidence": 0.7,
+      "rationale": "연환산 회전율은 74.2%로 30% 기준을 넘었다. 분기 회전율 18.6%를 연환산한 값이고 직전 두 분기는 9.9%, 0.0%여서 추세가 아닌 단일 분기 급등이며, 일회성 매매라면 연환산치는 실제 연간 회전율을 과대 표시할 수 있다. 그럼에도 분기 회전율 자체가 낮은 회전 운용과 맞지 않고 상위 종목 대량 매도와 26개 신규 편입이 함께 일어났다. 직전 구간의 0.0%는 FICTIONAL HOLDINGS 01 INC의 2:1 분할이 보정된 결과로 왜곡은 없다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E12",
+       "E13",
+       "E15"
+      ]
+     },
+     {
+      "signal_id": "S7",
+      "assumption_ids": [
+       "A4"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.8,
+      "confidence": 0.7,
+      "rationale": "순매매 효과는 -338,482,253달러, 비율은 -15.9%로 -5% 기준을 벗어났고 주가 효과는 +36,876,471달러여서 보유액 감소의 원인은 주가가 아니라 매도다. FICTIONAL HOLDINGS 01 INC는 4,163,168주에서 1,665,267주로 줄었다. 직전 두 분기 순매매 비율은 -0.2%, 0.0%로 이번 분기만 이탈했다. 13F만으로는 환매 유출과 자발적 현금화, 비13F 자산으로의 이동을 구분할 수 없고 -5% 기준도 담당자 확인이 필요해 확신도를 낮춘다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13",
+       "E15"
+      ]
+     }
+    ],
+    "investigation_summary": "식별: SAMPLE VALUE PARTNERS LLC의 CIK 9990001(13F 제출 5건)과 CRD 999001을 명칭 일치로 매칭했다. 동명 CIK 9990002는 13F 제출이 0건이라 제외했다(E2). CIK와 CRD를 직접 잇는 식별자는 없어 명칭 일치에 근거한다. 비교 구간은 2026-03-31→2026-06-30이고, 추이와 2025-12-31→2026-03-31 비교로 범위를 넓혔다. 결론: 2026-06-30 분기에 종목 수 71개, 연환산 회전율 74.2%, 순매매 비율 -15.9%, 풋옵션 1건, 제출 경과일 51일로 A1, A3, A4, A6, A9가 기준을 벗어났다. 이전 분기들은 안정적이어서 한 분기에 발생한 불연속 변화이며, 지속 여부는 다음 공시로 확인해야 한다. A5는 -14.1%로 통과했고 A8은 공시 0건으로 통과했다(E4). 단 IAPD는 현재 시점 정보이고 ADV 제출일 2026-03-28은 이번 변화 이전이다. A2는 현재 5.0%로 통과했지만 FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 한도를 넘었으므로, 통과는 이번 분기 대량 매도의 결과다(E7, E12). 한계: 13F는 운용사 전체의 롱 포지션만 보여 주어 위탁 계좌 해당 여부, 환매 유출 여부, 옵션 목적을 확인할 수 없다. 2026-03-31 정정 공시의 내용과 반영 여부도 확인되지 않았다. A7, A10은 측정 불가로 질의서 항목으로 남긴다. A10은 측정되지 않았지만 이번 구조 변화가 운용 주체나 전략 변경과 관련됐는지 우선 질의할 필요가 있다."
+   }
+  },
+  {
+   "t": 100.02,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_assessment",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "accepted": true,
+    "judged": 7
+   }
+  },
+  {
+   "t": 100.92,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "submit_assessment가 접수되어 7개 후보 신호의 판정 제출을 마쳤습니다."
+  },
+  {
+   "t": 100.93,
+   "agent": "investigator",
+   "kind": "usage",
+   "turns": 13,
+   "duration_ms": 70390,
+   "cost_usd_list_price": 0.3222374,
+   "input_tokens": 14,
+   "output_tokens": 7239,
+   "cache_read_input_tokens": 67633,
+   "cache_creation_input_tokens": 20425,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 100.93,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "redteam",
+   "title": "③ 반대 측 검증"
+  },
+  {
+   "t": 104.36,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "정정 공시 반영 여부와 이탈의 지속성, 풋옵션 및 대형 신규 편입의 실체를 직접 확인하기 위해 분기 목록, 추이, 비교, 개별 종목을 조회한다."
+  },
+  {
+   "t": 104.93,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "list_quarters",
+   "input": {
+    "cik": 9990001
+   }
+  },
+  {
+   "t": 104.95,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "list_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E3",
+    "as_of": null,
+    "quarters": [
+     {
+      "period": "2026-06-30",
+      "accession": "0009990001-26-000004",
+      "filing_date": "2026-08-20",
+      "filing_lag_days": 51,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2026-03-31",
+      "accession": "0009990001-26-000002",
+      "filing_date": "2026-05-14",
+      "filing_lag_days": 44,
+      "amendments": [
+       "0009990001-26-000003"
+      ],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-12-31",
+      "accession": "0009990001-26-000001",
+      "filing_date": "2026-02-12",
+      "filing_lag_days": 43,
+      "amendments": [],
+      "notice_filing": false
+     },
+     {
+      "period": "2025-09-30",
+      "accession": "0009990001-25-000003",
+      "filing_date": "2025-11-13",
+      "filing_lag_days": 44,
+      "amendments": [],
+      "notice_filing": false
+     }
+    ]
+   }
+  },
+  {
+   "t": 105.21,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "trend",
+   "input": {
+    "cik": 9990001,
+    "n_quarters": 8
+   }
+  },
+  {
+   "t": 105.22,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "trend",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E13",
+    "rows": [
+     {
+      "period": "2025-12-31",
+      "equity_value_usd": 2112541529,
+      "n_equity_positions": 45,
+      "top10_weight": 0.5178,
+      "annualized_turnover": 0.0991,
+      "net_flow_ratio": -0.002,
+      "option_rows": 0
+     },
+     {
+      "period": "2026-03-31",
+      "equity_value_usd": 2133025872,
+      "n_equity_positions": 45,
+      "top10_weight": 0.5144,
+      "annualized_turnover": 0.0,
+      "net_flow_ratio": 0.0,
+      "option_rows": 0
+     },
+     {
+      "period": "2026-06-30",
+      "equity_value_usd": 1831420090,
+      "n_equity_positions": 71,
+      "top10_weight": 0.2783,
+      "annualized_turnover": 0.7422,
+      "net_flow_ratio": -0.1587,
+      "option_rows": 1
+     }
+    ]
+   }
+  },
+  {
+   "t": 105.97,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30"
+   }
+  },
+  {
+   "t": 105.98,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E7",
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "equity_value_usd": {
+     "old": 2133025872,
+     "new": 1831420090
+    },
+    "equity_value_change_pct": -0.1414,
+    "price_effect_usd": 36876471,
+    "trade_effect_usd": -338482253,
+    "net_flow_ratio": -0.1587,
+    "quarterly_turnover": 0.1856,
+    "annualized_turnover": 0.7422,
+    "n_equity_positions": {
+     "old": 45,
+     "new": 71
+    },
+    "top10_weight": {
+     "old": 0.5144,
+     "new": 0.2783
+    },
+    "max_position": {
+     "old": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.1032
+     },
+     "new": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.0504
+     }
+    },
+    "option_rows": 1,
+    "option_value_share": 0.0493,
+    "new_positions_count": 26,
+    "new_positions_total_weight": 0.2008,
+    "new_positions_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 48 INC",
+      "cusip": "FX00048A8",
+      "weight_new": 0.0491
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 63 INC",
+      "cusip": "FX00063A3",
+      "weight_new": 0.0071
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 51 INC",
+      "cusip": "FX00051A1",
+      "weight_new": 0.007
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 58 INC",
+      "cusip": "FX00058A8",
+      "weight_new": 0.007
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 66 INC",
+      "cusip": "FX00066A6",
+      "weight_new": 0.007
+     }
+    ],
+    "exited_positions_count": 0,
+    "exited_positions_top5": [],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "status": "held",
+      "weight_old": 0.1032,
+      "weight_new": 0.0504,
+      "price_effect_usd": 10928149.7382,
+      "trade_effect_usd": -138574386.7382,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 48 INC",
+      "cusip": "FX00048A8",
+      "status": "new",
+      "weight_old": 0.0,
+      "weight_new": 0.0491,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": 89999997.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 03 INC",
+      "cusip": "FX00003A3",
+      "status": "held",
+      "weight_old": 0.0606,
+      "weight_new": 0.0268,
+      "price_effect_usd": -6649913.8326,
+      "trade_effect_usd": -73606927.1674,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 02 INC",
+      "cusip": "FX00002A2",
+      "status": "held",
+      "weight_old": 0.0646,
+      "weight_new": 0.032,
+      "price_effect_usd": 8721645.9988,
+      "trade_effect_usd": -87971071.9988,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 09 INC",
+      "cusip": "FX00009A9",
+      "status": "held",
+      "weight_old": 0.0404,
+      "weight_new": 0.0181,
+      "price_effect_usd": -3315396.4689,
+      "trade_effect_usd": -49764104.5311,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [],
+    "identity_residual_usd": 0.0,
+    "option_positions_old": [],
+    "option_positions_new": [
+     {
+      "issuer": "FICTIONAL MARKET INDEX ETF",
+      "cusip": "FXETF9P01",
+      "put_call": "Put",
+      "underlying_value_usd": 95000000,
+      "shares_underlying": 200000.0
+     }
+    ]
+   }
+  },
+  {
+   "t": 106.66,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2025-09-30",
+    "period_new": "2025-12-31"
+   }
+  },
+  {
+   "t": 106.67,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E11",
+    "period_old": "2025-09-30",
+    "period_new": "2025-12-31",
+    "equity_value_usd": {
+     "old": 2086915637,
+     "new": 2112541529
+    },
+    "equity_value_change_pct": 0.0123,
+    "price_effect_usd": 29901176,
+    "trade_effect_usd": -4275284,
+    "net_flow_ratio": -0.002,
+    "quarterly_turnover": 0.0248,
+    "annualized_turnover": 0.0991,
+    "n_equity_positions": {
+     "old": 45,
+     "new": 45
+    },
+    "top10_weight": {
+     "old": 0.5185,
+     "new": 0.5178
+    },
+    "max_position": {
+     "old": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.1013
+     },
+     "new": {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "weight": 0.1057
+     }
+    },
+    "option_rows": 0,
+    "option_value_share": 0.0,
+    "new_positions_count": 2,
+    "new_positions_total_weight": 0.0246,
+    "new_positions_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 47 INC",
+      "cusip": "FX00047A7",
+      "weight_new": 0.0123
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 46 INC",
+      "cusip": "FX00046A6",
+      "weight_new": 0.0123
+     }
+    ],
+    "exited_positions_count": 2,
+    "exited_positions_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 45 INC",
+      "cusip": "FX00045A5",
+      "weight_old": 0.0141
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 44 INC",
+      "cusip": "FX00044A4",
+      "weight_old": 0.0129
+     }
+    ],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "FICTIONAL HOLDINGS 45 INC",
+      "cusip": "FX00045A5",
+      "status": "exited",
+      "weight_old": 0.0141,
+      "weight_new": 0.0,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": -29341522.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 44 INC",
+      "cusip": "FX00044A4",
+      "status": "exited",
+      "weight_old": 0.0129,
+      "weight_new": 0.0,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": -26933762.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 47 INC",
+      "cusip": "FX00047A7",
+      "status": "new",
+      "weight_old": 0.0,
+      "weight_new": 0.0123,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": 26000000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 46 INC",
+      "cusip": "FX00046A6",
+      "status": "new",
+      "weight_old": 0.0,
+      "weight_new": 0.0123,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": 26000000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "FICTIONAL HOLDINGS 01 INC",
+      "cusip": "FX00001A1",
+      "status": "held",
+      "weight_old": 0.1013,
+      "weight_new": 0.1057,
+      "price_effect_usd": 11923767.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [],
+    "identity_residual_usd": 0.0,
+    "option_positions_old": [],
+    "option_positions_new": []
+   }
+  },
+  {
+   "t": 107.57,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "FXETF9P01"
+   }
+  },
+  {
+   "t": 107.58,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": false,
+   "ms": 0,
+   "error": "'FXETF9P01'에 해당하는 주식 종목이 두 분기 모두에 없습니다. 옵션 포지션은 compare_quarters 결과의 option_positions_old/new를 보세요."
+  },
+  {
+   "t": 108.52,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 9990001,
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "query": "FICTIONAL HOLDINGS 48"
+   }
+  },
+  {
+   "t": 108.52,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E14",
+    "cusip": "FX00048A8",
+    "issuer": "FICTIONAL HOLDINGS 48 INC",
+    "status": "new",
+    "weight_old": 0.0,
+    "weight_new": 0.0491,
+    "weight_change_pp": 0.0491,
+    "value_old_usd": 0.0,
+    "value_new_usd": 89999997.0,
+    "shares_old": 0.0,
+    "shares_new": 2668806.0,
+    "price_effect_usd": 0.0,
+    "trade_effect_usd": 89999997.0,
+    "split_ratio_guess": null,
+    "split_adjusted": false,
+    "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."
+   }
+  },
+  {
+   "t": 108.72,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "adviser_profile",
+   "input": {
+    "crd": 999001
+   }
+  },
+  {
+   "t": 108.73,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "adviser_profile",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E4",
+    "crd": 999001,
+    "name": "SAMPLE VALUE PARTNERS LLC",
+    "sec_registered": 1,
+    "adv_filing_date": "2026-03-28",
+    "latest_brochure_date": "2026-03-28",
+    "adv_disclosures": 0,
+    "point_in_time": false,
+    "note": null
+   }
+  },
+  {
+   "t": 198.81,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "조회한 수치로 신호별 점검을 마쳤으므로 판정을 제출한다."
+  },
+  {
+   "t": 227.27,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "submit_verdicts",
+   "input": {
+    "verdicts": [
+     {
+      "signal_id": "S1",
+      "verdict": "UPHOLD",
+      "checks_performed": [
+       "①",
+       "②",
+       "③",
+       "④",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "반박 실패. 종목 수는 가격 변동으로 늘지 않고, 2026-06-30 비교에는 분할 보정 종목이 없으며, 해당 분기 정정 공시도 없다. 13F는 비미국 주식 등을 누락할 뿐이어서 13F상 71개는 실제 종목 수를 부풀리는 방향의 착시가 아니다. 신규 26개 중 최대인 FICTIONAL HOLDINGS 48은 4.91%이고 상위 5위권의 나머지는 0.71% 이하인데, 이 정도 규모면 소액 보고 면제 경계의 잡음으로 보기 어렵다. 2025-12-31 분기는 신규 2개, 매도 완료 2개로 45개를 유지해 이번 변화와 대조되고, 상위 10개 비중도 51.44%에서 27.83%로 낮아졌다. 이탈이 한 분기뿐이라는 한계는 조사 판정에 이미 반영돼 있다. 보고 대상 운용 주체 변경이나 비밀 취급 해제 같은 대안 설명은 도구로 검증할 수 없어 운용사 질의 시 확인이 필요하다.",
+      "evidence_ids": [
+       "E7",
+       "E3",
+       "E11",
+       "E13",
+       "E14"
+      ]
+     },
+     {
+      "signal_id": "S3",
+      "verdict": "UPHOLD",
+      "checks_performed": [
+       "③",
+       "④",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "반박 실패. 2026-06-30 분기에 풋 1건이 있고 직전 분기들의 옵션 행은 0건이며 해당 분기 정정 공시도 없다. A6은 옵션 행 0건을 요구하는 이진 가정이고 롱온리 주장까지 포함하므로, 운용사 전체 기준 공시만으로도 가정과 충돌한다. 95,000,000달러는 기초자산 명목액이라 실제 투입액이 아니지만, 조사 판정은 이를 기초자산 기준으로 명시했고 비중이 아니라 금지 상품 보유 자체를 문제 삼았다. 위탁 계좌 편입 여부와 행사가, 만기, 헤지 목적은 도구로 확인되지 않으므로 위반 확정이 아니라 위반 소지로 유지해야 한다. 근거 보정: 4.9%는 옵션을 분모에 포함한 값으로 보이며, 95,000,000달러를 주식 보유액 1,831,420,090달러로 나누면 5%를 넘는다. 따라서 5% 미만이라는 서술은 분모에 따라 달라지지만 금지 규정 위반 소지 판단에는 영향이 없다.",
+      "evidence_ids": [
+       "E7",
+       "E13",
+       "E3"
+      ]
+     },
+     {
+      "signal_id": "S4",
+      "verdict": "NEEDS_MORE",
+      "checks_performed": [
+       "③",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "정정 공시 0009990001-26-000003의 존재는 확인되지만 도구로는 정정 내용도, 2026-03-31 수치에 정정본이 반영됐는지도 알 수 없어 UNCERTAIN을 넘어서는 결론을 낼 수 없다. 2026-03-31 수치는 종목 수 45개, 매매 효과 0달러로 직전 분기와 연속적이어서 큰 왜곡의 징후는 보이지 않으나, 이는 정정본 미반영이어도 똑같이 나타날 수 있다. 정정본 원문과 원본 대비 변경 내역이 필요하다. S6, S7의 기준 분기이므로 확인 전까지 두 신호에는 이 조건이 붙는다. 다만 S7의 -15.87%가 -5% 안으로 들어오려면 기준 분기 수치가 대폭 틀려야 하므로 낮은 magnitude 0.2는 타당하다.",
+      "evidence_ids": [
+       "E3",
+       "E12",
+       "E13",
+       "E7"
+      ]
+     },
+     {
+      "signal_id": "S5",
+      "verdict": "UPHOLD",
+      "checks_performed": [
+       "③",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "반박 실패. 2026-06-30 분기 제출일은 2026-08-20으로 경과일 51일이며, notice_filing이 아니고 정정 공시도 없어 정정본 제출일을 지연으로 오인한 경우가 아니다. A9과 직접 관련된다. 이전 3개 분기는 44일, 43일, 44일로 모두 기한 내여서 일회성이며(조사 판정의 나열 순서는 다르나 결론에 영향 없음), magnitude 0.4는 중요도 2인 가정의 단발 이탈로서 과장되지 않았다. 포트폴리오 급변과의 연관성은 시기가 겹칠 뿐 인과는 확인되지 않아 사유 질의 대상으로 두는 것이 맞다.",
+      "evidence_ids": [
+       "E3"
+      ]
+     },
+     {
+      "signal_id": "S6",
+      "verdict": "DOWNGRADE",
+      "checks_performed": [
+       "①",
+       "②",
+       "③",
+       "④",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "이탈 자체는 실재하지만 magnitude 0.75는 과장됐다. 74.22%는 단일 분기 18.56%에 4를 곱한 값이다. 확인 가능한 세 구간의 분기 회전율 2.48%, 0.0%, 18.56%를 단순 합산해도 A3의 연 30%에 못 미치며, 직전 구간 연환산치는 9.91%와 0.0%다. 나머지 한 분기는 데이터가 없어 12개월 실적을 확정할 수는 없으나, 일회성 재편을 연간 속도로 환산한 수치를 지속적 고회전의 증거로 쓰기는 어렵다. 반대 방향의 사정도 있다. FICTIONAL HOLDINGS 01, 02, 03, 09 네 종목의 매도 효과만 합쳐도 순매매 -338,482,253달러를 넘고 신규 편입 비중은 20.08%이므로 실제 매매 규모는 작지 않다. FICTIONAL HOLDINGS 01의 2:1 분할은 이전 구간에서 보정됐고 이번 구간에는 분할 보정이 없어 착시도 아니다. 따라서 신호를 버릴 사안은 아니며, 수치 기준 이탈이되 영향은 중간 수준의 일회성 재편으로 낮춰야 한다. 지속 여부는 다음 분기 공시로 확인해야 하고, 기준 분기 정정 공시의 영향은 S4 조건으로 남는다.",
+      "evidence_ids": [
+       "E7",
+       "E11",
+       "E12",
+       "E13"
+      ]
+     },
+     {
+      "signal_id": "S7",
+      "verdict": "DOWNGRADE",
+      "checks_performed": [
+       "①",
+       "②",
+       "③",
+       "④",
+       "⑤",
+       "⑥",
+       "⑦"
+      ],
+      "argument": "수치 이탈은 견고하다. 주가 효과는 +36,876,471달러, 매매 효과는 -338,482,253달러이고, FICTIONAL HOLDINGS 01의 4,163,168주에서 1,665,267주로의 감소는 분할 보정 대상이 아니며 평가액도 함께 줄어 병합 착시가 아니다. 그러나 A4의 핵심 명제는 자금 유출에 따른 대규모 순매도가 없다는 것인데, 유출을 뒷받침하는 자료는 없다. 같은 분기에 26개 종목을 신규 편입(20.08%)하고 풋 1건을 새로 보유한 점은 환매 대응뿐 아니라 자발적 재편이나 방어적 현금화와도 부합한다. 13F에는 현금과 비미국 자산이 나타나지 않아 매도 대금의 행방도 알 수 없다. 조사 판정은 이 한계를 확신도에만 반영하고 magnitude 0.8은 유지했는데, 인과가 미확인이고 -5% 기준도 담당자 확인 전이므로 영향은 과장됐다. 주식 보유액 변화 -14.14%는 A5 범위 안이다. 순매도 수치 이탈로는 유지하되 자금 유출 입증으로 다뤄서는 안 되며, 운용사에 분기 중 자금 흐름과 현금 비중을 질의해야 한다.",
+      "evidence_ids": [
+       "E7",
+       "E13",
+       "E15",
+       "E8"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "t": 227.28,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "submit_verdicts",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "accepted": true,
+    "reviewed": 6
+   }
+  },
+  {
+   "t": 228.04,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "6개 신호의 판정 제출이 접수되었다."
+  },
+  {
+   "t": 228.05,
+   "agent": "redteam",
+   "kind": "usage",
+   "turns": 9,
+   "duration_ms": 126430,
+   "cost_usd_list_price": 0.5154083,
+   "input_tokens": 6,
+   "output_tokens": 12211,
+   "cache_read_input_tokens": 31998,
+   "cache_creation_input_tokens": 32957,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 228.05,
+   "agent": "redteam",
+   "kind": "session_end",
+   "calls": 1
+  },
+  {
+   "t": 228.56,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "brief",
+   "title": "④ 반박 반영 · 최종 브리프"
+  },
+  {
+   "t": 245.02,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "반대 측 검증을 반영해 최종 브리프를 제출합니다. S4의 정정 공시 내용은 이용 가능한 도구로 확인할 수 없어 direction을 UNCERTAIN으로 두고 질의서 항목으로 돌립니다."
+  },
+  {
+   "t": 285.6,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_brief",
+   "input": {
+    "overall": {
+     "recommendation": "REVIEW",
+     "summary": "2026-06-30 분기 13F에서 선정 논리 다섯 가지가 동시에 기준을 벗어났다. 종목 수가 45개에서 71개로 늘었고, 금지 상품인 지수 ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 처음 나타났으며, 연환산 회전율 74.2%, 순매매 비율 -15.9%, 제출 경과일 51일이 함께 확인됐다. 이전 분기들은 안정적이어서 한 분기에 생긴 불연속 변화이며, 회전율과 순매도는 일회성 재편일 수 있어 영향을 낮춰 평가했다. 다만 핵심 가정 A1과 위탁 가이드라인 관련 A6이 훼손됐고, 단일 종목 비중은 직전 두 분기에 한도를 넘었다가 대량 매도로 내려왔다. 이에 선정 재검토를 권고하며, 운용사 질의 답변과 다음 분기 공시를 근거로 담당자가 최종 결정한다. 13F는 운용사 전체의 롱 포지션만 보여 주므로 당사 위탁 계좌 해당 여부는 질의로 확인해야 한다."
+    },
+    "assumption_status": [
+     {
+      "assumption_id": "A1",
+      "status": "BROKEN",
+      "summary": "옵션 제외 종목 수가 직전 분기들의 45개에서 71개로 늘어 40~60개 범위를 벗어났다. 신규 편입 26개, 매도 완료 0개였고 상위 10개 비중도 51.4%에서 27.8%로 낮아져 구조 변화로 보인다. 아직 한 분기 현상이다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13"
+      ]
+     },
+     {
+      "assumption_id": "A2",
+      "status": "WEAKENED",
+      "summary": "최근 분기 최대 비중은 5.0%로 한도 안이다. 그러나 FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 10% 한도를 넘었고, 현재의 통과는 이번 분기 대량 매도의 결과다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E12",
+       "E15"
+      ]
+     },
+     {
+      "assumption_id": "A3",
+      "status": "WEAKENED",
+      "summary": "연환산 회전율 74.2%는 분기 18.6%에 4를 곱한 값으로 30% 기준을 넘는다. 직전 두 구간은 9.9%, 0.0%여서 일회성 재편일 가능성이 있다. 지속 여부는 다음 분기에 확인해야 하고, 기준 분기 정정 공시의 영향도 확인되지 않았다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E12",
+       "E13"
+      ]
+     },
+     {
+      "assumption_id": "A4",
+      "status": "WEAKENED",
+      "summary": "순매매 효과는 -338,482,253달러, 비율은 -15.9%로 -5% 기준을 벗어났고 주가 효과는 +36,876,471달러였다. 다만 자금 유출이 원인이라는 근거가 없다. 같은 분기의 신규 편입과 풋 보유는 자발적 재편과도 맞아떨어지며, -5% 기준은 담당자 확인 전이다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13",
+       "E15"
+      ]
+     },
+     {
+      "assumption_id": "A5",
+      "status": "HOLDS",
+      "summary": "주식 보유액 변화율은 -14.1%로 ±20% 범위 안이다. 다만 감소분은 대부분 순매도에서 나왔다.",
+      "evidence_ids": [
+       "E7",
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A6",
+      "status": "BROKEN",
+      "summary": "2026-06-30 분기에 FICTIONAL MARKET INDEX ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 나타나 옵션 행 0건 가정과 롱온리 주장에 어긋난다. 직전 분기들은 0건이었다. 운용사 전체 기준 공시라서 당사 계좌 편입 여부와 목적은 확인되지 않았다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13"
+      ]
+     },
+     {
+      "assumption_id": "A7",
+      "status": "UNVERIFIABLE",
+      "summary": "레버리지, 장외파생상품, 공매도는 13F로 확인할 수 없다. 상장 풋옵션이 새로 나타난 만큼 질의 우선순위가 높아졌다.",
+      "evidence_ids": [
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A8",
+      "status": "HOLDS",
+      "summary": "IAPD상 징계·분쟁 공시는 0건이다. 다만 현재 시점 정보이며, ADV 제출일 2026-03-28은 이번 포트폴리오 변화보다 앞선다.",
+      "evidence_ids": [
+       "E4",
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A9",
+      "status": "WEAKENED",
+      "summary": "2026-06-30 분기 13F는 51일 만에 제출돼 45일 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 44일로 기한을 지켜 일회성이다.",
+      "evidence_ids": [
+       "E3",
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A10",
+      "status": "UNVERIFIABLE",
+      "summary": "운용 인력 안정성은 공개 자료로 확인할 수 없다. 이번 분기 구조 변화가 운용 주체나 전략 변경과 관련됐는지 질의가 필요하다.",
+      "evidence_ids": [
+       "E8"
+      ]
+     }
+    ],
+    "top_signals": [
+     {
+      "signal_id": "S3",
+      "headline": "금지 상품인 지수 ETF 풋옵션 신규 보유(기초자산 기준 95,000,000달러)",
+      "assumption_ids": [
+       "A6"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "위탁 가이드라인은 옵션을 금지하고 운용사는 롱온리를 주장했다. 직전 분기들의 옵션 행은 0건이었다. 당사 계좌에 편입됐다면 가이드라인 위반이다.",
+      "evidence_ids": [
+       "E7",
+       "E13"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "반박에 실패했다. 이진 가정이므로 운용사 전체 공시만으로도 가정과 충돌한다. 계좌 편입 여부, 행사가, 만기, 목적은 확인되지 않아 위반 확정이 아니라 위반 소지로 유지한다. 옵션 비중 수치는 분모에 따라 달라진다."
+     },
+     {
+      "signal_id": "S1",
+      "headline": "보유 종목 수가 45개에서 71개로 늘어 40~60개 범위 이탈",
+      "assumption_ids": [
+       "A1"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "중요도 5인 집중 포트폴리오 가정이 훼손됐다. 신규 26개 편입과 함께 상위 10개 비중이 51.4%에서 27.8%로 낮아져 운용 스타일이 바뀌었을 가능성이 있다.",
+      "evidence_ids": [
+       "E7",
+       "E13",
+       "E14"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "반박에 실패했다. 가격, 분할, 정정 공시로는 설명되지 않는다. 보고 주체 변경 같은 대안 설명은 질의로 확인해야 한다."
+     },
+     {
+      "signal_id": "S7",
+      "headline": "순매매 비율 -15.9%로 -5% 기준 이탈, 보유액 감소의 원인은 매도",
+      "assumption_ids": [
+       "A4"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "대규모 순매도가 자금 유출에서 비롯됐다면 운용 규모와 전략 지속성에 위험이 된다. FICTIONAL HOLDINGS 01 INC는 4,163,168주에서 1,665,267주로 줄었다.",
+      "evidence_ids": [
+       "E7",
+       "E13",
+       "E15"
+      ],
+      "redteam": "DOWNGRADE",
+      "redteam_note": "수치 이탈은 견고하다. 다만 자금 유출이라는 인과가 확인되지 않았고 기준치도 미확정이어서 영향을 낮춘다. 자금 흐름과 현금 비중을 질의해야 한다."
+     },
+     {
+      "signal_id": "S6",
+      "headline": "연환산 회전율 74.2%로 30% 기준 초과(분기 18.6%)",
+      "assumption_ids": [
+       "A3"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "저회전 운용 가정에서 벗어났다. 상위 종목 대량 매도와 신규 편입이 한 분기에 몰렸다.",
+      "evidence_ids": [
+       "E7",
+       "E12",
+       "E13"
+      ],
+      "redteam": "DOWNGRADE",
+      "redteam_note": "단일 분기를 연환산한 값이라 지속적 고회전의 증거로 보기 어렵다. 직전 구간은 9.9%, 0.0%였다. 매매 규모 자체는 크므로 버리지 않고 중간 수준의 일회성 재편으로 낮춘다."
+     },
+     {
+      "signal_id": "S5",
+      "headline": "2026-06-30 분기 13F 51일 만에 제출(기한 45일)",
+      "assumption_ids": [
+       "A9"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "법정 기한을 넘겼고 포트폴리오가 급변한 분기와 시기가 겹친다. 이전 분기들은 기한 안에 제출했다.",
+      "evidence_ids": [
+       "E3"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "반박에 실패했다. 정정본 제출일을 지연으로 오인한 것이 아니며 일회성이다. 포트폴리오 급변과의 인과는 확인되지 않았다."
+     }
+    ],
+    "discarded": [
+     {
+      "signal_id": "S2",
+      "reason": "FICTIONAL HOLDINGS 48 INC 신규 편입 비중은 4.9%로 10% 한도 안이다. 신규 편입의 의미는 S1과 S6에 이미 반영돼 있어 별도 신호로 다룰 필요가 없다."
+     }
+    ],
+    "ddq_questions": [
+     {
+      "assumption_id": "A6",
+      "question": "2026-06-30 기준 FICTIONAL MARKET INDEX ETF 풋옵션의 매수/매도 구분, 행사가, 만기, 보유 목적을 설명해 주십시오. 당사 위탁 계좌에 편입됐는지, 옵션 금지 가이드라인 준수를 어떤 절차로 관리하는지도 밝혀 주십시오.",
+      "reason": "S3: 13F는 운용사 전체 기준이고 기초자산 금액만 공개되어 계좌 해당 여부와 목적을 알 수 없다."
+     },
+     {
+      "assumption_id": "A1",
+      "question": "2026-06-30 분기에 종목 수가 45개에서 71개로 늘고 신규 종목 26개가 편입된 사유는 무엇입니까? 투자 전략, 종목 수 목표 범위, 보고 대상 운용 주체에 변경이 있었습니까?",
+      "reason": "S1: 집중 포트폴리오 가정이 훼손됐고 구조 변화의 원인은 공개 자료로 확인할 수 없다."
+     },
+     {
+      "assumption_id": "A4",
+      "question": "2026-06-30 분기 중 고객 자금의 유입·유출 규모, 대규모 환매 여부, 분기말 현금 비중, 매도 대금의 운용처(비13F 자산 포함)를 알려 주십시오.",
+      "reason": "S7: 순매도 -338,482,253달러가 자금 유출 때문인지 자발적 재편 때문인지 13F로는 구분할 수 없다."
+     },
+     {
+      "assumption_id": "A3",
+      "question": "이번 분기 상위 종목 대량 매도와 신규 편입이 일회성 재편입니까, 아니면 앞으로도 회전율이 높아지는 운용 방식 변화입니까? 목표 회전율 범위를 알려 주십시오.",
+      "reason": "S6: 단일 분기 연환산치라 지속 여부를 판단하려면 운용사 설명과 다음 분기 공시가 필요하다."
+     },
+     {
+      "assumption_id": "A3",
+      "question": "2026-03-31 분기 13F 정정 공시(0009990001-26-000003)의 정정 사유와 원본 대비 변경된 종목·수량을 제공해 주십시오.",
+      "reason": "S4: 반대 측 검증 결과는 NEEDS_MORE이며 도구로 정정 내용을 확인할 수 없다. 이 분기는 회전율(A3)과 순매매(A4) 측정의 기준 분기다."
+     },
+     {
+      "assumption_id": "A9",
+      "question": "2026-06-30 분기 13F를 51일 만에 제출한 사유는 무엇이며, 앞으로 기한 준수를 위해 어떤 통제 장치를 두고 있습니까?",
+      "reason": "S5: 법정 기한을 넘겼고 사유는 공개되지 않았다."
+     },
+     {
+      "assumption_id": "A2",
+      "question": "FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 10%를 넘었을 때 당사 계좌에서도 한도를 초과했습니까? 초과를 인지하고 보고·해소한 절차를 설명해 주십시오.",
+      "reason": "현재는 5.0%로 한도 안이지만, 과거 분기에 한도를 넘었다가 대량 매도로 해소한 정황이 있다."
+     },
+     {
+      "assumption_id": "A7",
+      "question": "차입·레버리지 한도와 실적, 스왑·선물 등 장외·비13F 파생상품 사용 내역, 공매도 내역, 프라임브로커 계약 현황, 운용 약관상 제한을 제공해 주십시오.",
+      "reason": "13F로 확인할 수 없는 항목이며, 상장 풋옵션이 새로 나타나 확인의 필요성이 커졌다."
+     },
+     {
+      "assumption_id": "A10",
+      "question": "창업자 겸 CIO의 종목 의사결정 권한과 관여도, 핵심 운용역의 재직 기간과 최근 5년 이직 내역, 승계 계획과 key person 조항을 알려 주십시오. 2026-06-30 분기의 포트폴리오 변화가 인력이나 의사결정 구조 변화와 관련이 있는지도 밝혀 주십시오.",
+      "reason": "공개 자료로 확인할 수 없는 정성 가정이며, 이번 분기 구조 변화의 원인일 가능성이 있다."
+     }
+    ]
+   }
+  },
+  {
+   "t": 285.62,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_brief",
+   "ok": false,
+   "ms": 2,
+   "error": "수치 대조 실패: 아래 숫자가 근거 데이터에서 확인되지 않습니다. 도구 결과의 수치로 고치거나 숫자를 빼고 다시 제출하세요: discarded[S2] → '48'"
+  },
+  {
+   "t": 288.1,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "검증기가 S2 사유에 쓴 종목명 속 숫자를 근거 수치로 읽지 못했습니다. 종목명을 빼고 같은 내용으로 다시 제출합니다."
+  },
+  {
+   "t": 321.35,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_brief",
+   "input": {
+    "overall": {
+     "recommendation": "REVIEW",
+     "summary": "2026-06-30 분기 13F에서 선정 논리 다섯 가지가 동시에 기준을 벗어났다. 종목 수가 45개에서 71개로 늘었고, 금지 상품인 지수 ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 처음 나타났으며, 연환산 회전율 74.2%, 순매매 비율 -15.9%, 제출 경과일 51일이 함께 확인됐다. 이전 분기들은 안정적이어서 한 분기에 생긴 불연속 변화이며, 회전율과 순매도는 일회성 재편일 수 있어 영향을 낮춰 평가했다. 다만 핵심 가정 A1과 위탁 가이드라인 관련 A6이 훼손됐고, 단일 종목 비중은 직전 두 분기에 한도를 넘었다가 대량 매도로 내려왔다. 이에 선정 재검토를 권고하며, 운용사 질의 답변과 다음 분기 공시를 근거로 담당자가 최종 결정한다. 13F는 운용사 전체의 롱 포지션만 보여 주므로 당사 위탁 계좌 해당 여부는 질의로 확인해야 한다."
+    },
+    "assumption_status": [
+     {
+      "assumption_id": "A1",
+      "status": "BROKEN",
+      "summary": "옵션 제외 종목 수가 직전 분기들의 45개에서 71개로 늘어 40~60개 범위를 벗어났다. 신규 편입 26개, 매도 완료 0개였고 상위 10개 비중도 51.4%에서 27.8%로 낮아져 구조 변화로 보인다. 아직 한 분기 현상이다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13"
+      ]
+     },
+     {
+      "assumption_id": "A2",
+      "status": "WEAKENED",
+      "summary": "최근 분기 최대 비중은 5.0%로 한도 안이다. 그러나 FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 10% 한도를 넘었고, 현재의 통과는 이번 분기 대량 매도의 결과다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E12",
+       "E15"
+      ]
+     },
+     {
+      "assumption_id": "A3",
+      "status": "WEAKENED",
+      "summary": "연환산 회전율 74.2%는 분기 18.6%에 4를 곱한 값으로 30% 기준을 넘는다. 직전 두 구간은 9.9%, 0.0%여서 일회성 재편일 가능성이 있다. 지속 여부는 다음 분기에 확인해야 하고, 기준 분기 정정 공시의 영향도 확인되지 않았다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E12",
+       "E13"
+      ]
+     },
+     {
+      "assumption_id": "A4",
+      "status": "WEAKENED",
+      "summary": "순매매 효과는 -338,482,253달러, 비율은 -15.9%로 -5% 기준을 벗어났고 주가 효과는 +36,876,471달러였다. 다만 자금 유출이 원인이라는 근거가 없다. 같은 분기의 신규 편입과 풋 보유는 자발적 재편과도 맞아떨어지며, -5% 기준은 담당자 확인 전이다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13",
+       "E15"
+      ]
+     },
+     {
+      "assumption_id": "A5",
+      "status": "HOLDS",
+      "summary": "주식 보유액 변화율은 -14.1%로 ±20% 범위 안이다. 다만 감소분은 대부분 순매도에서 나왔다.",
+      "evidence_ids": [
+       "E7",
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A6",
+      "status": "BROKEN",
+      "summary": "2026-06-30 분기에 FICTIONAL MARKET INDEX ETF 풋옵션 1건(기초자산 기준 95,000,000달러)이 나타나 옵션 행 0건 가정과 롱온리 주장에 어긋난다. 직전 분기들은 0건이었다. 운용사 전체 기준 공시라서 당사 계좌 편입 여부와 목적은 확인되지 않았다.",
+      "evidence_ids": [
+       "E7",
+       "E8",
+       "E13"
+      ]
+     },
+     {
+      "assumption_id": "A7",
+      "status": "UNVERIFIABLE",
+      "summary": "레버리지, 장외파생상품, 공매도는 13F로 확인할 수 없다. 상장 풋옵션이 새로 나타난 만큼 질의 우선순위가 높아졌다.",
+      "evidence_ids": [
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A8",
+      "status": "HOLDS",
+      "summary": "IAPD상 징계·분쟁 공시는 0건이다. 다만 현재 시점 정보이며, ADV 제출일 2026-03-28은 이번 포트폴리오 변화보다 앞선다.",
+      "evidence_ids": [
+       "E4",
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A9",
+      "status": "WEAKENED",
+      "summary": "2026-06-30 분기 13F는 51일 만에 제출돼 45일 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 44일로 기한을 지켜 일회성이다.",
+      "evidence_ids": [
+       "E3",
+       "E8"
+      ]
+     },
+     {
+      "assumption_id": "A10",
+      "status": "UNVERIFIABLE",
+      "summary": "운용 인력 안정성은 공개 자료로 확인할 수 없다. 이번 분기 구조 변화가 운용 주체나 전략 변경과 관련됐는지 질의가 필요하다.",
+      "evidence_ids": [
+       "E8"
+      ]
+     }
+    ],
+    "top_signals": [
+     {
+      "signal_id": "S3",
+      "headline": "금지 상품인 지수 ETF 풋옵션 신규 보유(기초자산 기준 95,000,000달러)",
+      "assumption_ids": [
+       "A6"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "위탁 가이드라인은 옵션을 금지하고 운용사는 롱온리를 주장했다. 직전 분기들의 옵션 행은 0건이었다. 당사 계좌에 편입됐다면 가이드라인 위반이다.",
+      "evidence_ids": [
+       "E7",
+       "E13"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "반박에 실패했다. 이진 가정이므로 운용사 전체 공시만으로도 가정과 충돌한다. 계좌 편입 여부, 행사가, 만기, 목적은 확인되지 않아 위반 확정이 아니라 위반 소지로 유지한다. 옵션 비중 수치는 분모에 따라 달라진다."
+     },
+     {
+      "signal_id": "S1",
+      "headline": "보유 종목 수가 45개에서 71개로 늘어 40~60개 범위 이탈",
+      "assumption_ids": [
+       "A1"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "중요도 5인 집중 포트폴리오 가정이 훼손됐다. 신규 26개 편입과 함께 상위 10개 비중이 51.4%에서 27.8%로 낮아져 운용 스타일이 바뀌었을 가능성이 있다.",
+      "evidence_ids": [
+       "E7",
+       "E13",
+       "E14"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "반박에 실패했다. 가격, 분할, 정정 공시로는 설명되지 않는다. 보고 주체 변경 같은 대안 설명은 질의로 확인해야 한다."
+     },
+     {
+      "signal_id": "S7",
+      "headline": "순매매 비율 -15.9%로 -5% 기준 이탈, 보유액 감소의 원인은 매도",
+      "assumption_ids": [
+       "A4"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "대규모 순매도가 자금 유출에서 비롯됐다면 운용 규모와 전략 지속성에 위험이 된다. FICTIONAL HOLDINGS 01 INC는 4,163,168주에서 1,665,267주로 줄었다.",
+      "evidence_ids": [
+       "E7",
+       "E13",
+       "E15"
+      ],
+      "redteam": "DOWNGRADE",
+      "redteam_note": "수치 이탈은 견고하다. 다만 자금 유출이라는 인과가 확인되지 않았고 기준치도 미확정이어서 영향을 낮춘다. 자금 흐름과 현금 비중을 질의해야 한다."
+     },
+     {
+      "signal_id": "S6",
+      "headline": "연환산 회전율 74.2%로 30% 기준 초과(분기 18.6%)",
+      "assumption_ids": [
+       "A3"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "저회전 운용 가정에서 벗어났다. 상위 종목 대량 매도와 신규 편입이 한 분기에 몰렸다.",
+      "evidence_ids": [
+       "E7",
+       "E12",
+       "E13"
+      ],
+      "redteam": "DOWNGRADE",
+      "redteam_note": "단일 분기를 연환산한 값이라 지속적 고회전의 증거로 보기 어렵다. 직전 구간은 9.9%, 0.0%였다. 매매 규모 자체는 크므로 버리지 않고 중간 수준의 일회성 재편으로 낮춘다."
+     },
+     {
+      "signal_id": "S5",
+      "headline": "2026-06-30 분기 13F 51일 만에 제출(기한 45일)",
+      "assumption_ids": [
+       "A9"
+      ],
+      "direction": "CONTRADICTS",
+      "why_it_matters": "법정 기한을 넘겼고 포트폴리오가 급변한 분기와 시기가 겹친다. 이전 분기들은 기한 안에 제출했다.",
+      "evidence_ids": [
+       "E3"
+      ],
+      "redteam": "UPHOLD",
+      "redteam_note": "반박에 실패했다. 정정본 제출일을 지연으로 오인한 것이 아니며 일회성이다. 포트폴리오 급변과의 인과는 확인되지 않았다."
+     }
+    ],
+    "discarded": [
+     {
+      "signal_id": "S2",
+      "reason": "대형 신규 편입 종목의 비중은 4.9%로 10% 한도 안이다. 신규 편입의 의미는 S1과 S6에 이미 반영돼 있어 별도 신호로 다룰 필요가 없다."
+     }
+    ],
+    "ddq_questions": [
+     {
+      "assumption_id": "A6",
+      "question": "2026-06-30 기준 FICTIONAL MARKET INDEX ETF 풋옵션의 매수/매도 구분, 행사가, 만기, 보유 목적을 설명해 주십시오. 당사 위탁 계좌에 편입됐는지, 옵션 금지 가이드라인 준수를 어떤 절차로 관리하는지도 밝혀 주십시오.",
+      "reason": "S3: 13F는 운용사 전체 기준이고 기초자산 금액만 공개되어 계좌 해당 여부와 목적을 알 수 없다."
+     },
+     {
+      "assumption_id": "A1",
+      "question": "2026-06-30 분기에 종목 수가 45개에서 71개로 늘고 신규 종목 26개가 편입된 사유는 무엇입니까? 투자 전략, 종목 수 목표 범위, 보고 대상 운용 주체에 변경이 있었습니까?",
+      "reason": "S1: 집중 포트폴리오 가정이 훼손됐고 구조 변화의 원인은 공개 자료로 확인할 수 없다."
+     },
+     {
+      "assumption_id": "A4",
+      "question": "2026-06-30 분기 중 고객 자금의 유입·유출 규모, 대규모 환매 여부, 분기말 현금 비중, 매도 대금의 운용처(비13F 자산 포함)를 알려 주십시오.",
+      "reason": "S7: 순매도 -338,482,253달러가 자금 유출 때문인지 자발적 재편 때문인지 13F로는 구분할 수 없다."
+     },
+     {
+      "assumption_id": "A3",
+      "question": "이번 분기 상위 종목 대량 매도와 신규 편입이 일회성 재편입니까, 아니면 앞으로도 회전율이 높아지는 운용 방식 변화입니까? 목표 회전율 범위를 알려 주십시오.",
+      "reason": "S6: 단일 분기 연환산치라 지속 여부를 판단하려면 운용사 설명과 다음 분기 공시가 필요하다."
+     },
+     {
+      "assumption_id": "A3",
+      "question": "2026-03-31 분기 13F 정정 공시(0009990001-26-000003)의 정정 사유와 원본 대비 변경된 종목·수량을 제공해 주십시오.",
+      "reason": "S4: 반대 측 검증 결과는 NEEDS_MORE이며 도구로 정정 내용을 확인할 수 없어 direction을 UNCERTAIN으로 둔다. 이 분기는 회전율(A3)과 순매매(A4) 측정의 기준 분기다."
+     },
+     {
+      "assumption_id": "A9",
+      "question": "2026-06-30 분기 13F를 51일 만에 제출한 사유는 무엇이며, 앞으로 기한 준수를 위해 어떤 통제 장치를 두고 있습니까?",
+      "reason": "S5: 법정 기한을 넘겼고 사유는 공개되지 않았다."
+     },
+     {
+      "assumption_id": "A2",
+      "question": "FICTIONAL HOLDINGS 01 INC 비중이 2025-12-31에 10.6%, 2026-03-31에 10.3%로 10%를 넘었을 때 당사 계좌에서도 한도를 초과했습니까? 초과를 인지하고 보고·해소한 절차를 설명해 주십시오.",
+      "reason": "현재는 5.0%로 한도 안이지만, 과거 분기에 한도를 넘었다가 대량 매도로 해소한 정황이 있다."
+     },
+     {
+      "assumption_id": "A7",
+      "question": "차입·레버리지 한도와 실적, 스왑·선물 등 장외·비13F 파생상품 사용 내역, 공매도 내역, 프라임브로커 계약 현황, 운용 약관상 제한을 제공해 주십시오.",
+      "reason": "13F로 확인할 수 없는 항목이며, 상장 풋옵션이 새로 나타나 확인의 필요성이 커졌다."
+     },
+     {
+      "assumption_id": "A10",
+      "question": "창업자 겸 CIO의 종목 의사결정 권한과 관여도, 핵심 운용역의 재직 기간과 최근 5년 이직 내역, 승계 계획과 key person 조항을 알려 주십시오. 2026-06-30 분기의 포트폴리오 변화가 인력이나 의사결정 구조 변화와 관련이 있는지도 밝혀 주십시오.",
+      "reason": "공개 자료로 확인할 수 없는 정성 가정이며, 이번 분기 구조 변화의 원인일 가능성이 있다."
+     }
+    ]
+   }
+  },
+  {
+   "t": 321.38,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_brief",
+   "ok": true,
+   "ms": 2,
+   "output": {
+    "accepted": true,
+    "grounding": {
+     "numbers_checked": 59,
+     "numbers_unmatched": 0,
+     "pass": true
+    }
+   }
+  },
+  {
+   "t": 323.49,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "최종 브리프가 수치 대조 59개를 모두 통과해 접수됐고, 첫 제출은 S2 사유의 종목명 속 '48'이 수치 대조에 걸려 종목명을 빼고 다시 제출했습니다."
+  },
+  {
+   "t": 323.5,
+   "agent": "investigator",
+   "kind": "usage",
+   "turns": 3,
+   "duration_ms": 94928,
+   "cost_usd_list_price": 1.036756,
+   "input_tokens": 8,
+   "output_tokens": 12353,
+   "cache_read_input_tokens": 69893,
+   "cache_creation_input_tokens": 56681,
+   "is_error": false,
+   "terminal_reason": "completed"
+  },
+  {
+   "t": 323.5,
+   "agent": "investigator",
+   "kind": "session_end",
+   "calls": 2
+  },
+  {
+   "t": 323.92,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "done",
+   "title": "완료"
+  }
+ ]
+}

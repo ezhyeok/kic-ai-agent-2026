@@ -9,6 +9,7 @@ import { Home } from './views/home.js';
 import { NewRun } from './views/newrun.js';
 import { RunView } from './views/run.js';
 import { EvidenceDrawer } from './views/evidence.js';
+import { Portfolio } from './views/portfolio.js';
 
 /** 다른 화면에서 건너온 자리(신호 카드, 가정 줄, 질문)를 찾아 화면에 올리고 잠깐 짚어 준다.
  *  탭이 막 바뀐 뒤라 아직 그려지지 않았을 수 있어 잠시 기다리며 찾는다. 접힌 묶음 안에 있으면 펼친다. */
@@ -136,6 +137,7 @@ function App() {
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;
   else if (route.name === 'new') page = html`<${NewRun} ctx=${ctx} />`;
+  else if (route.name === 'portfolio') page = html`<${Portfolio} ctx=${ctx} />`;
   else page = html`<${RunView} m=${model} tab=${route.tab} error=${loadError} ctx=${ctx} />`;
 
   const evidence = evidenceId && model ? model.evidence[evidenceId] : null;

@@ -6,7 +6,7 @@
  "license": "CC BY 4.0",
  "attribution": "FINOS AI Governance Framework v3 (2026-10-26), © FINOS, CC BY 4.0. 통제 항목 이름과 위험 분류를 인용해 DiliGent의 통제에 대응시켰다(내용 변경 없이 대응표만 작성).",
  "verified_on": "2026-11-11",
- "note": "항목 이름과 'mitigates' 위험 목록은 저장소의 docs/_mitigations/*.md 원문에서 확인했다. status: done = 현재 코드에 있음, pending = 구현 중(완료 후 확인).",
+ "note": "항목 이름과 'mitigates' 위험 목록은 저장소의 docs/_mitigations/*.md 원문에서 확인했다(2026-11-11). 대응 내용은 현재 코드에서 확인했다.",
  "rows": [
   {
    "mi": "MI-13",
@@ -15,9 +15,8 @@
     "RI-4 Hallucination and Inaccurate Outputs",
     "RI-17 Lack of Explainability"
    ],
-   "diligent": "판정 항목마다 근거 번호(E#). 근거는 SEC 원문 주소·수집 시각 또는 계산에 쓴 원자료 번호를 가진다. 브리프의 숫자는 인용한 근거와 코드로 대조한다.",
-   "status": "done",
-   "pending_part": "인용 근거 범위 대조(check_brief_scoped)"
+   "diligent": "판정 항목마다 근거 번호(E#)를 붙이고, 근거는 SEC 원문 주소·수집 시각 또는 계산에 쓴 원자료 번호를 가진다. 브리프의 숫자는 그 항목이 인용한 근거 안에서만 코드로 대조하고, 숫자마다 어느 근거의 어느 값인지 기록한다.",
+   "status": "done"
   },
   {
    "mi": "MI-21",
@@ -28,7 +27,6 @@
    ],
    "diligent": "Tier 2 수준: 도구를 부르기 전에 이유를 먼저 말하고, 발화·도구 호출·결과·반려를 시간순으로 모두 저장한다. 이벤트 해시 체인으로 기록 변경을 확인한다.",
    "status": "done",
-   "pending_part": "이벤트 해시 체인(integrity)",
    "limit": "Tier 3(변경 불가 저장소)는 주장하지 않는다"
   },
   {
@@ -47,9 +45,8 @@
    "risks": [
     "RI-28 Multi-Agent Trust Boundary Violations"
    ],
-   "diligent": "반대 측 에이전트는 별도 세션에서 돌고, 조사 에이전트의 추론이 아니라 주장과 인용 근거만 받는다.",
-   "status": "done",
-   "pending_part": "조사 측 판정 사유 전달 중단"
+   "diligent": "반대 측 에이전트는 별도 세션에서 돌고, 조사 에이전트의 판정 사유가 아니라 주장(신호·판정·영향 크기)과 인용 근거만 받는다. 버린 판정도 다시 검토한다.",
+   "status": "done"
   },
   {
    "mi": "MI-11",
@@ -88,8 +85,8 @@
    "risks": [
     "RI-30 Skill/Plugin Supply Chain Compromise"
    ],
-   "diligent": "에이전트 지시문은 저장소 안의 자체 스킬 파일(공개 Agent Skills 형식)로만 불러온다. 외부 스킬을 실행 중에 설치하지 않는다.",
-   "status": "pending"
+   "diligent": "에이전트 지시문은 저장소 안의 자체 스킬 파일(공개 Agent Skills 형식, 출처 고지 포함)로만 불러온다. 외부 스킬을 실행 중에 설치하지 않는다.",
+   "status": "done"
   },
   {
    "mi": "MI-4",

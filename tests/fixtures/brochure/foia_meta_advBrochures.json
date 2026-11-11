@@ -1,0 +1,230 @@
+{
+ "advBrochures": {
+  "sectionDisplayName": "Form ADV Part 2 Data Files",
+  "sectionDisplayOrder": 2,
+  "2025": {
+   "files": [
+    {
+     "displayOrder": "1",
+     "displayName": "January",
+     "fileName": "ADV_Brochures_2025_January.zip",
+     "size": 648454582,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-02-03 16:36:04"
+    },
+    {
+     "displayOrder": "2",
+     "displayName": "February",
+     "fileName": "ADV_Brochures_2025_February.zip",
+     "size": 1012905443,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-03-04 18:57:21"
+    },
+    {
+     "displayOrder": "3-1",
+     "displayName": "March (1 of 2)",
+     "fileName": "ADV_Brochures_2025_March_1_of_2.zip",
+     "size": 3051303678,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-04-01 20:37:00"
+    },
+    {
+     "displayOrder": "3-2",
+     "displayName": "March (2 of 2)",
+     "fileName": "ADV_Brochures_2025_March_2_of_2.zip",
+     "size": 2867535825,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-04-01 20:39:51"
+    },
+    {
+     "displayOrder": "4",
+     "displayName": "April",
+     "fileName": "ADV_Brochures_2025_April.zip",
+     "size": 652046345,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-05-06 14:35:15"
+    },
+    {
+     "displayOrder": "5",
+     "displayName": "May",
+     "fileName": "ADV_Brochures_2025_May.zip",
+     "size": 446666835,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-06-02 14:46:14"
+    },
+    {
+     "displayOrder": "6",
+     "displayName": "June",
+     "fileName": "ADV_Brochures_2025_June.zip",
+     "size": 601527660,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-07-01 17:35:13"
+    },
+    {
+     "displayOrder": "7",
+     "displayName": "July",
+     "fileName": "ADV_Brochures_2025_July.zip",
+     "size": 567432495,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-08-01 16:02:01"
+    },
+    {
+     "displayOrder": "8",
+     "displayName": "August",
+     "fileName": "ADV_Brochures_2025_August.zip",
+     "size": 534829098,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-09-02 15:46:34"
+    },
+    {
+     "displayOrder": "9",
+     "displayName": "September",
+     "fileName": "ADV_Brochures_2025_September.zip",
+     "size": 562504604,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-10-01 15:46:27"
+    },
+    {
+     "displayOrder": "10",
+     "displayName": "October",
+     "fileName": "ADV_Brochures_2025_October.zip",
+     "size": 543711878,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-11-03 15:47:06"
+    },
+    {
+     "displayOrder": "11",
+     "displayName": "November",
+     "fileName": "ADV_Brochures_2025_November.zip",
+     "size": 361031855,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2025-12-01 16:16:42"
+    },
+    {
+     "displayOrder": "12",
+     "displayName": "December",
+     "fileName": "ADV_Brochures_2025_December.zip",
+     "size": 481327362,
+     "year": "2025",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-01-02 19:07:03"
+    }
+   ]
+  },
+  "2026": {
+   "files": [
+    {
+     "displayOrder": "1",
+     "displayName": "January",
+     "fileName": "ADV_Brochures_2026_January.zip",
+     "size": 665225387,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-02-02 16:01:49"
+    },
+    {
+     "displayOrder": "2",
+     "displayName": "February",
+     "fileName": "ADV_Brochures_2026_February.zip",
+     "size": 1093412002,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-03-02 16:33:16"
+    },
+    {
+     "displayOrder": "3-2",
+     "displayName": "March (2 of 2)",
+     "fileName": "ADV_Brochures_2026_March_2_of_2.zip",
+     "size": 3220456091,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-04-01 16:33:51"
+    },
+    {
+     "displayOrder": "3-1",
+     "displayName": "March (1 of 2)",
+     "fileName": "ADV_Brochures_2026_March_1_of_2.zip",
+     "size": 3498698588,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-04-01 16:35:03"
+    },
+    {
+     "displayOrder": "4",
+     "displayName": "April",
+     "fileName": "ADV_Brochures_2026_April.zip",
+     "size": 791379782,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-05-01 14:49:41"
+    },
+    {
+     "displayOrder": "5",
+     "displayName": "May",
+     "fileName": "ADV_Brochures_2026_May.zip",
+     "size": 514324261,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-06-01 14:48:48"
+    },
+    {
+     "displayOrder": "6",
+     "displayName": "June",
+     "fileName": "ADV_Brochures_2026_June.zip",
+     "size": 738695651,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-07-01 15:37:54"
+    },
+    {
+     "displayOrder": "7",
+     "displayName": "July",
+     "fileName": "ADV_Brochures_2026_July.zip",
+     "size": 683610683,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-08-03 15:04:05"
+    },
+    {
+     "displayOrder": "8",
+     "displayName": "August",
+     "fileName": "ADV_Brochures_2026_August.zip",
+     "size": 507185196,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-09-01 15:31:54"
+    },
+    {
+     "displayOrder": "9",
+     "displayName": "September",
+     "fileName": "ADV_Brochures_2026_September.zip",
+     "size": 661534768,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-10-01 14:47:39"
+    },
+    {
+     "displayOrder": "10",
+     "displayName": "October",
+     "fileName": "ADV_Brochures_2026_October.zip",
+     "size": 582146146,
+     "year": "2026",
+     "fileType": "advBrochures",
+     "uploadedOn": "2026-11-02 17:22:07"
+    }
+   ]
+  }
+ }
+}

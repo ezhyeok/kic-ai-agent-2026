@@ -1,0 +1,14 @@
+{
+ "positions": [
+  {
+   "issuer": "FICTIONAL ZETA INC",
+   "title_class": "COM",
+   "cusip": "FXF000105",
+   "value_usd": 900000,
+   "shares": 9000,
+   "share_type": "SH",
+   "put_call": "",
+   "discretion": "SOLE"
+  }
+ ]
+}
