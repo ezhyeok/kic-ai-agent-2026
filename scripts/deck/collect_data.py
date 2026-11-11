@@ -1294,6 +1294,33 @@ def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
     }
 
 
+def followup_stats(runs: list[dict]) -> dict:
+    """반대 측이 조사 에이전트에게 되돌린 것(추가 조사 요청, 되살림)과 그 뒤에 실제로 일어난 일.
+    다시 조회: 반대 측 판정 제출 뒤 조사 에이전트의 조회 수. 추가 질의로: 추가 조사 요청 신호에 운용사 질의가 붙은 수.
+    판정 변경: 조사 단계 판정과 최종 브리프의 방향이 다른 수."""
+    nm = re_ = relook = to_q = changed = 0
+    for r in runs:
+        res = r["_raw"]["result"]
+        brief = res.get("brief") or {}
+        calls = tool_calls(r["_raw"]["events"])
+        tv = next((c["t"] for c in calls if c["tool"] == "submit_verdicts"), None)
+        if tv is not None:
+            relook += sum(1 for c in calls if c["agent"] == "I" and c["kind"] == "lookup" and c["t"] > tv)
+        first = {j.get("signal_id"): j.get("label") for j in (res.get("assessment") or {}).get("judgments", [])}
+        final = {x.get("signal_id"): x.get("direction") for x in brief.get("top_signals") or []}
+        for v in (res.get("verdicts") or {}).get("verdicts", []):
+            if v["verdict"] == "REINSTATE":
+                re_ += 1
+            elif v["verdict"] == "NEEDS_MORE":
+                nm += 1
+                sid = v["signal_id"]
+                to_q += 1 if any(q.get("signal_id") == sid for q in brief.get("ddq_questions") or []) else 0
+                changed += 1 if final.get(sid) and first.get(sid) and final[sid] != first[sid] else 0
+    tail = ("다시 조회 없이 " if relook == 0 else f"다시 조회 {relook}회, ") + ("모두 추가 질의로" if nm and to_q == nm else f"추가 질의 {to_q}회")
+    return {"needs_more": nm, "reinstate": re_, "relookups": relook, "to_question": to_q, "changed": changed,
+            "label": f"실행 {len(runs)}건: 추가 조사 요청 {nm}회 → {tail} · 되살림 {re_}회"}
+
+
 def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
     real = [r for r in runs if not r["synthetic"]]
     syn = [r for r in runs if r["synthetic"]]
@@ -1380,12 +1407,15 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
     repeat = repeat_summary(facts, rep_runs, main)
     scale = None
     scale_n = facts.get("scale_example_n")
+    kic = facts.get("kic") or {}
+    if str(kic.get("n_foreign", "")).isdigit() and str(kic.get("n_domestic", "")).isdigit():
+        scale_n = int(kic["n_foreign"]) + int(kic["n_domestic"])  # 위탁운용사 전체(해외 + 국내)
     base_runs = rng_runs or real
     if base_runs and scale_n:
         costs = sorted(r["cost_usd"] for r in base_runs)
         durs = sorted(r["duration_s"] for r in base_runs)
         lo, hi = costs[0] * scale_n, costs[-1] * scale_n
-        scale = {"n": scale_n,
+        scale = {"n": scale_n, "label": facts.get("scale_example_label"),
                  "cost_label": f"약 {lo:.0f}달러" if f"{lo:.0f}" == f"{hi:.0f}" else f"약 {lo:.0f}~{hi:.0f}달러",
                  "hours_label": (f"약 {durs[0] * scale_n / 3600:.1f}시간" if len(durs) == 1 else
                                  f"약 {durs[0] * scale_n / 3600:.1f}~{durs[-1] * scale_n / 3600:.1f}시간")}
@@ -1415,6 +1445,7 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
         "real_first_try": {"n": len(first_try), "of": len(real)},
         "paths": [path_row(r) for r in picked],
         "paths_has_D_lookup": any(c["agent"] == "D" and c["kind"] == "lookup" for r in picked for c in r["calls"]),
+        "followup": followup_stats(runs),
     }
 
 

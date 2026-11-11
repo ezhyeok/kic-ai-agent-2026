@@ -50,6 +50,11 @@
   }
 
   // 도표 번호는 문서 순서대로 매긴다(도표를 끼워 넣어도 손으로 다시 매기지 않는다)
+  function pagerefs() {
+    const ids = $$('.slide').map((x) => x.id);
+    $$('[data-pageref]').forEach((el) => { const i = ids.indexOf(el.dataset.pageref); el.textContent = i >= 0 ? String(i + 1) : '?'; });
+  }
+
   function figures() {
     const no = {};
     $$('[data-fig]').forEach((el, i) => { no[el.dataset.fig] = i + 1; el.textContent = `도표 ${i + 1} ·`; });
@@ -148,7 +153,11 @@
 
   // ------------------------------------------------------------ 3쪽: 주가 효과와 매매 효과
   function decompChart(el, D) {
-    const q = D.run.quarters, W = 7.17, H = 2.0, PW = 4.7, y0 = 0.98, k = 0.048;
+    // 상자 높이를 따른다: 위 범례 .18in, 아래 연도 .2in 를 남기고 가장 큰 양·음 막대가 들어가게
+    const q = D.run.quarters, W = parseFloat(el.style.getPropertyValue('--w')) || 7.17, H = parseFloat(el.style.getPropertyValue('--h')) || 2.0, PW = 4.7;
+    const vals = q.flatMap((r) => [r.price_eok || 0, r.trade_eok || 0]);
+    const mPos = Math.max(0, ...vals), mNeg = Math.max(0, ...vals.map((v) => -v));
+    const k = Math.min(0.048, (H - 0.4) / Math.max(mPos + mNeg, 1)), y0 = 0.2 + mPos * k;
     const gw = PW / q.length, bw = 0.15, bg = 0.02;
     const last = q.length - 1;
     const sign = (v) => (v > 0 ? '+' : '') + v.toFixed(1).replace('-', '−');
@@ -172,7 +181,7 @@
     s += rect(3.35, 0.04, 0.1, 0.1, 'f-s6') + text(3.5, 0.135, '매매 효과(순매수·순매도)', 9.5, 'f-s6');
     // 오른쪽: 마지막 두 분기의 감소를 주가와 순매도로 나눈 띠
     const bx = 5.05, bwid = W - bx;
-    [[q[last - 1], D.run.prev, 0.1, false], [q[last], D.run.latest, 1.02, true]].forEach((it) => {
+    [[q[last - 1], D.run.prev, 0.04, false], [q[last], D.run.latest, Math.max(0.8, H - 0.8), true]].forEach((it) => {
       const r = it[0], f = it[1], y = it[2], hot = it[3];
       const both = Math.min(r.price_eok, 0) + Math.min(r.trade_eok, 0);
       const ps = both ? Math.min(r.price_eok, 0) / both : 0;
@@ -344,10 +353,9 @@
       `<marker id="ag" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 z" class="f-s4"/></marker></defs>`;
     // 입력 → ①
     s += line(1.54, gy, 1.74, gy, 's-s4', 1, 'marker-end="url(#ag)"');
-    // 같은 세션 표시(②와 ④)
-    const sx1 = cardX[1] + cw / 2, sx2 = cardX[3] + cw / 2, sy = 2.0;
-    s += path(`M${P(sx1, top)} L${P(sx1, sy)} L${P(sx2, sy)} L${P(sx2, top)}`, 's-s4', 0.75, 'stroke-dasharray="2 3"');
-    s += rect((sx1 + sx2) / 2 - 0.95, sy - 0.1, 1.9, 0.2, 'f-white') + text((sx1 + sx2) / 2, sy + 0.045, '조사 에이전트의 같은 세션', 9.5, 'f-s5 w6', 'middle');
+    // 되돌림: ③ 반대 측의 추가 조사·되살림 요청 → ② 조사 에이전트(④와 같은 세션)가 다시 조회·재판정
+    const rx0 = cardX[2] + 0.62, rx1 = cardX[1] + cw - 0.6, ry = 1.99;
+    s += path(`M${P(rx0, top - 0.02)} C${P(rx0, ry)} ${P(rx1, ry)} ${P(rx1, top - 0.04)}`, 's-accent-dark', 1.25, 'marker-end="url(#ah)"');
     gates.forEach((gx, i) => {
       // 마름모
       const d = 0.135;
@@ -606,9 +614,9 @@
   function scaleNote(el, D) {
     const s = D.runs.scale;
     if (!s) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div style="font-size:10.5pt;color:var(--on-dark-2);line-height:1.3">예시 환산 · 운용사 ${esc(s.n)}곳을 일괄 점검하면</div>` +
-      `<div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;margin-top:.07in;white-space:nowrap">${withUnits(s.cost_label)}</div>` +
-      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.35;margin-top:.07in">실측 최솟값·최댓값 × ${esc(s.n)}. 차례로 돌리면 ${esc(s.hours_label)}</div>`;
+    el.innerHTML = `<div style="font-size:10pt;color:var(--on-dark-2);line-height:1.28">예시 환산 · ${esc(s.label || `운용사 ${s.n}곳`)}를 분기마다 점검하면</div>` +
+      `<div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;margin-top:.05in;white-space:nowrap">${withUnits(s.cost_label)}</div>` +
+      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.3;margin-top:.05in">실측 비용 최솟값·최댓값 × ${esc(s.n)} · 모든 운용사가 SEC 공시 대상이라고 가정 · 차례로 돌리면 ${esc(s.hours_label)}</div>`;
   }
 
   // ------------------------------------------------------------ 12쪽: 부록
@@ -725,6 +733,7 @@
     }
     bind(D);
     figures();
+    pagerefs();
     lists(D);
     const charts = { cover: coverChart, decomp: decompChart, turnover: turnoverChart, timeline: timeline, scale: scaleNote };
     $$('[data-chart]').forEach((el) => charts[el.dataset.chart](el, D));
