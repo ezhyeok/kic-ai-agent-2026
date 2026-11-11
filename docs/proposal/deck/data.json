@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T15:16:43+00:00",
+  "generated_at": "2026-11-11T17:27:13+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -7162,7 +7162,7 @@
    "screen_drop": -0.25,
    "redteam_checks": 9,
    "default_model": null,
-   "n_tests": 844
+   "n_tests": 949
   },
   "tool_families_present": [
    {
