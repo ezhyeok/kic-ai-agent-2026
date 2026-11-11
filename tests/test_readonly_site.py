@@ -89,7 +89,8 @@ def test_vercel_rules_cover_ui_paths_without_external_backend(built):
 
 # 화면이 부르는 API 경로(쿼리 제외, ${…} 는 <x>) 가운데 정적 사이트에 없는 것. 읽기 전용 화면은 이 기능을 숨긴다(web/assets/js/mode.js).
 LIVE_ONLY = {"/api/managers/search", "/api/managers/suggestions", "/api/managers/profile", "/api/funds/search",
-             "/api/portfolio", "/api/portfolio/freshness", "/api/portfolio/reviews", "/api/runs/<x>/review"}
+             "/api/portfolio", "/api/portfolio/freshness", "/api/portfolio/reviews", "/api/runs/<x>/review",
+             "/api/limits"}  # 로컬 주소인지('다시 점검'을 보여 줄지). 읽기 전용 데모에서는 보내지 않는다(live)
 
 
 def test_every_ui_api_path_is_exported_or_hidden(built):
@@ -106,7 +107,7 @@ def test_every_ui_api_path_is_exported_or_hidden(built):
         assert site.resolve(out, config, sample)[0] is not None, f"정적 사이트에 없고 읽기 전용 화면에서 숨기지도 않는 경로: {path}"
     api = (ROOT / "web" / "assets" / "js" / "api.js").read_text(encoding="utf-8")
     for name in ("startRun", "saveReview", "searchManagers", "searchFunds", "managerSuggestions", "managerProfile",
-                 "getPortfolio", "getFreshness", "getFundFreshness", "listBatch", "startBatch", "cancelBatch"):
+                 "getPortfolio", "getFreshness", "getFundFreshness", "listBatch", "startBatch", "cancelBatch", "getLimits"):
         assert re.search(rf"export const {name} = live\(", api), f"{name} 는 읽기 전용 데모에서 요청을 보내지 않아야 한다"
 
 

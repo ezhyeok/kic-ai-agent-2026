@@ -48,9 +48,14 @@ export async function getRun(id) {
   return { result: { run_id: id, status: 'running',
     input: { ...d.result.input, synthetic: d.result.source?.synthetic, created_at: new Date().toISOString() } }, events: [] };
 }
+/** 점검 시작. 같은 입력·같은 공시로 이미 끝난 점검이 있으면 서버가 새로 돌리지 않고 그 점검을 돌려준다:
+ *  { run_id, reused: true, reason, created_at, basis }. payload.force=true 면 그래도 새로 돌린다('다시 점검', 로컬 주소에서만). */
 export const startRun = live(payload => fetch('/api/runs', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
 }).then(json));
+
+/** 공개 주소의 실행 수 제한: { public, ... }. public 이 false 면 로컬 주소다('다시 점검'처럼 로컬에서만 쓰는 기능을 보여 준다). */
+export const getLimits = live(() => fetch('/api/limits').then(json));
 
 /** 운용사 찾기(새 점검 화면의 자동완성): SEC EDGAR 법인 + IAPD 자문사 후보. signal 로 지난 요청을 끊는다.
  *  응답: { query, candidates[], pending(확인 중인 후보가 있으면 true, 잠시 뒤 다시 물으면 채워짐), sources, notice } */
@@ -113,9 +118,10 @@ export const getFundFreshness = live((series, synthetic) =>
   fetch(`/api/portfolio/freshness?series=${encodeURIComponent(series)}${synthetic ? '&synthetic=true' : ''}`).then(json));
 /** 일괄 다시 점검 대기열: { jobs, waiting_for, batch: { allowed, reason, assumptions } } */
 export const listBatch = live(() => fetch('/api/portfolio/reviews').then(json));
-/** 고른 운용사(운용사 현황의 key 목록)를 최근 점검의 입력으로 다시 점검하도록 대기열에 넣는다 */
-export const startBatch = live(managers => fetch('/api/portfolio/reviews', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ managers }),
+/** 고른 운용사(운용사 현황의 key 목록)를 최근 점검의 입력으로 다시 점검하도록 대기열에 넣는다. 공시가 바뀌지 않은 곳은
+ *  서버가 '변경 없음 · 지난 점검 유지'로 끝낸다. force=true 면 그래도 다시 점검한다(로컬 주소에서만). */
+export const startBatch = live((managers, { force = false } = {}) => fetch('/api/portfolio/reviews', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(force ? { managers, force: true } : { managers }),
 }).then(json));
 /** 대기 중인 점검 취소(id 가 없으면 대기 중인 것 전부) */
 export const cancelBatch = live(id => fetch(`/api/portfolio/reviews${id ? `?id=${encodeURIComponent(id)}` : ''}`, { method: 'DELETE' }).then(json));

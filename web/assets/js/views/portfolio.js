@@ -15,7 +15,7 @@ const REC_KEYS = ['REVIEW', 'WATCH', 'MAINTAIN'];
 const DIR_RANK = { worse: 4, mixed: 3, changed: 2, better: 1, same: 0, first: -1 };
 const DIR_TONE = { worse: 'bad', mixed: 'warn', changed: 'neutral', better: 'good' };
 const ACTIVE_JOB = new Set(['queued', 'running']);
-const FINISHED_JOB = new Set(['done', 'failed', 'cancelled', 'interrupted']);
+const FINISHED_JOB = new Set(['done', 'unchanged', 'failed', 'cancelled', 'interrupted']);
 const FRESH_CONCURRENCY = 3;      // 13F 신선도를 동시에 묻는 수
 const FRESH_RETRY_MS = 120000;    // 확인하지 못한 운용사는 2분 뒤 다시 묻는다
 const POLL_MS = 2500;             // 일괄 점검이 진행 중일 때 상태를 다시 받는 간격
@@ -500,9 +500,10 @@ function SelectionBar({ rows, policy, onClear, onRun }) {
     </div>`;
 }
 
-function ConfirmSheet({ rows, policy, onClose, onConfirm }) {
+function ConfirmSheet({ rows, policy, canForce, onClose, onConfirm }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  const [force, setForce] = useState(false);       // 공시가 바뀌지 않은 곳도 다시 점검(로컬 주소에서만 고를 수 있다)
   const primary = useRef(null);
   useEffect(() => { primary.current?.focus(); }, []);
   useEffect(() => {
@@ -514,7 +515,7 @@ function ConfirmSheet({ rows, policy, onClose, onConfirm }) {
   const confirmed = policy?.assumptions !== false;
   const go = async () => {
     setBusy(true); setErr(null);
-    try { await onConfirm(); } catch (e) {
+    try { await onConfirm(canForce && force); } catch (e) {
       setErr(typeof e?.status === 'number' && e.message ? e.message : '대기열에 넣지 못했습니다. 잠시 뒤 다시 시도해 주십시오.');
       setBusy(false);
     }
@@ -539,7 +540,16 @@ function ConfirmSheet({ rows, policy, onClose, onConfirm }) {
             <li><span class="pf-reuse-i"><${Icon} name="calendar" size=${14} /></span><div><b>가장 최근 공시까지</b><p>기준 시점 없이 오늘까지 SEC에 접수된 공시를 씁니다.</p></div></li>
             ${rows.some(isFund) && html`
               <li><span class="pf-reuse-i"><${Icon} name="layers" size=${14} /></span><div><b>펀드는 펀드 모드로</b><p>펀드·ETF는 N-PORT로 다시 점검합니다. 약속 문구를 투자설명서에서 읽었던 펀드는 지금의 투자설명서를 다시 읽습니다.</p></div></li>`}
+            <li class=${cx(force && 'is-off')}><span class="pf-reuse-i"><${Icon} name="history" size=${14} /></span><div><b>공시가 그대로인 곳은 건너뜁니다</b><p>${force
+              ? '이번에는 공시가 바뀌지 않은 곳도 모두 다시 점검합니다.'
+              : `최근 점검 뒤 ${rows.some(isFund) ? '13F·N-PORT' : '13F'} 공시와 Form ADV 제출일이 바뀌지 않았으면 모델을 부르지 않고 지난 점검을 그대로 둡니다(변경 없음 · 지난 점검 유지).`}</p></div></li>
           </ul>
+          ${canForce && html`
+            <label class="pf-force">
+              <span class="pf-check"><input type="checkbox" checked=${force} disabled=${busy} onChange=${e => setForce(e.currentTarget.checked)} />
+                <span class="pf-check-box" aria-hidden="true"><${Icon} name="check" size=${12} /></span></span>
+              <span class="pf-force-text"><b>공시가 바뀌지 않았어도 다시 점검</b><span>지시문이나 모델을 바꾼 뒤 결과를 새로 보려면 고릅니다. 이 서버에서만 보이는 선택입니다.</span></span>
+            </label>`}
           <ol class="pf-sheet-list">${rows.map((r, i) => html`
             <li key=${r.key}>
               <span class="pf-sheet-n num">${i + 1}</span>
@@ -567,7 +577,7 @@ function ConfirmSheet({ rows, policy, onClose, onConfirm }) {
 
 /* ───────── 진행 패널 ───────── */
 
-const JOB_ICON = { done: 'check', failed: 'alert', cancelled: 'minus', interrupted: 'alert' };
+const JOB_ICON = { done: 'check', unchanged: 'history', failed: 'alert', cancelled: 'minus', interrupted: 'alert' };
 const jobIcon = status => (status === 'running' ? html`<span class="pf-spin" aria-hidden="true"></span>`
   : JOB_ICON[status] ? html`<${Icon} name=${JOB_ICON[status]} size=${13} />` : html`<span class="pf-job-ring" aria-hidden="true"></span>`);
 
@@ -582,7 +592,8 @@ function JobRow({ j, policy, onCancel }) {
   const link = !j.run_id ? null
     : j.status === 'running' ? { href: runPath(j.run_id, 'activity'), label: '진행 보기' }
       : j.status === 'done' ? { href: runPath(j.run_id), label: '결과 열기' }
-        : j.status === 'failed' && j.run_status ? { href: runPath(j.run_id, 'activity'), label: '기록 보기' } : null;
+        : j.status === 'unchanged' ? { href: runPath(j.run_id), label: '지난 점검 열기' }
+          : j.status === 'failed' && j.run_status ? { href: runPath(j.run_id, 'activity'), label: '기록 보기' } : null;
   const why = j.error || (j.status !== 'queued' ? j.note : null);
   return html`
     <li class=${'pf-job is-' + j.status}>
@@ -590,7 +601,7 @@ function JobRow({ j, policy, onCancel }) {
       <span class="pf-job-name">${j.manager || '이름 없는 운용사'}${j.target === 'fund' && html`<span class="pf-tag is-fund">펀드·ETF</span>`}${j.synthetic && html`<span class="pf-tag">가상</span>`}</span>
       <span class="pf-job-st">
         <span class=${'pf-job-label tone-' + st.tone}>${st.label}</span>
-        ${rec && j.status === 'done' && html`<${Chip} def=${rec} dot />`}
+        ${rec && (j.status === 'done' || j.status === 'unchanged') && html`<${Chip} def=${rec} dot />`}
         ${why && html`<span class="pf-job-why" title=${why}>${why}</span>`}
       </span>
       <span class="pf-job-time num">${time}</span>
@@ -612,6 +623,7 @@ function QueuePanel({ jobs, waiting, policy, onCancel, onDismiss }) {
   const count = status => jobs.filter(j => j.status === status).length;
   const failed = count('failed') + count('interrupted');
   const done = count('done');
+  const unchanged = count('unchanged');
   const tone = active ? 'info' : failed ? 'warn' : 'good';
   return html`
     <section class=${cx('card pf-queue', active && 'is-active')} aria-label="일괄 점검 진행 상황">
@@ -620,7 +632,8 @@ function QueuePanel({ jobs, waiting, policy, onCancel, onDismiss }) {
         <div class="pf-queue-titles" aria-live="polite">
           <h2>${active ? '일괄 점검 진행 중' : '일괄 점검을 마쳤습니다'}</h2>
           <p class="num">${[`${num(jobs.length)}곳 중 ${num(finished)}곳 끝남`, active && remain > 0 && `남은 시간 ${about(remain)}`,
-            !active && `완료 ${num(done)}곳`, !active && count('failed') && `실패 ${num(count('failed'))}곳`,
+            !active && (done > 0 || !unchanged) && `완료 ${num(done)}곳`, unchanged > 0 && `변경 없음 ${num(unchanged)}곳`,
+            !active && count('failed') && `실패 ${num(count('failed'))}곳`,
             !active && count('interrupted') && `중단 ${num(count('interrupted'))}곳`,
             !active && count('cancelled') && `취소 ${num(count('cancelled'))}곳`].filter(Boolean)
             .map((t, i) => html`${i > 0 && ' · '}<span class="nowrap">${t}</span>`)}</p>
@@ -746,8 +759,8 @@ export function Portfolio({ ctx }) {
   });
   const clearFilters = () => { setFilterState({ rec: 'all', only: null }); setQ(''); };
 
-  const start = async () => {
-    const res = await api.startBatch(selected.map(r => r.key));
+  const start = async force => {
+    const res = await api.startBatch(selected.map(r => r.key), { force: Boolean(force) });
     setBatch(res);
     setSel(new Set());
     setSheet(false);
@@ -802,6 +815,7 @@ export function Portfolio({ ctx }) {
       </div>
 
       ${selected.length > 0 && html`<${SelectionBar} rows=${selected} policy=${policy} onClear=${() => setSel(new Set())} onRun=${() => setSheet(true)} />`}
-      ${sheet && selected.length > 0 && html`<${ConfirmSheet} rows=${selected} policy=${policy} onClose=${() => setSheet(false)} onConfirm=${start} />`}
+      ${sheet && selected.length > 0 && html`<${ConfirmSheet} rows=${selected} policy=${policy} canForce=${ctx.local && policy?.allowed !== false}
+        onClose=${() => setSheet(false)} onConfirm=${start} />`}
     </div>`;
 }

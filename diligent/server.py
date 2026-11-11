@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import hmac
 import json
+import logging
 import os
 import re
 import uuid
@@ -20,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import nport
+from . import nport, reuse
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
@@ -38,6 +39,7 @@ FUND_FIXTURE_DIR = os.environ.get("DILIGENT_FUND_FIXTURE_DIR", "tests/fixtures/d
 
 app = FastAPI(title="DiliGent")
 ACTIVE: dict[str, Recorder] = {}
+log = logging.getLogger("diligent.server")
 
 ORIGIN_HEADER = b"x-origin-secret"
 
@@ -99,6 +101,8 @@ class RunRequest(BaseModel):
     manager_crd: int | None = Field(default=None, ge=1)
     # 공개 주소의 접근 코드(DILIGENT_PUBLIC_RUN_CODE 를 정했을 때만 필요). 헤더 x-diligent-run-code 로도 받는다
     access_code: str | None = None
+    # '다시 점검': 같은 입력·같은 공시로 끝난 점검이 있어도 새로 실행한다. 로컬 주소에서만 받는다(공개 주소에서는 403)
+    force: bool = False
 
 
 class Review(BaseModel):
@@ -201,19 +205,41 @@ def limits(request: Request):
     return _public_limits().status(request.headers)
 
 
+FORCE_REFUSAL = "공개 주소에서는 '다시 점검'을 쓸 수 없습니다. 같은 입력·같은 공시의 점검은 저장된 결과를 보여 드립니다."
+
+
+async def _reusable(inv, backend) -> dict | None:
+    """같은 입력·같은 공시로 끝난 점검(완료·숫자 대조 통과). 찾다가 오류가 나면 없는 것으로 본다(새로 실행한다)."""
+    try:
+        return await reuse.find_reusable(inv, backend, (RUNS, DEMO_RUNS), fixture_dir=FIXTURE_DIR,
+                                         fund_fixture_dir=FUND_FIXTURE_DIR)
+    except Exception:  # noqa: BLE001
+        log.exception("재사용할 점검을 찾지 못함")
+        return None
+
+
 @app.post("/api/runs")
 async def start_run(req: RunRequest, request: Request):
-    # 이 서버의 모델 로그인(Codex CLI 의 ChatGPT 계정)은 다른 서비스와 함께 쓴다. 동시에 도는 실행 수를 묶어 한도를 독차지하지 않게 한다.
-    limit = int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1"))
-    if len(ACTIVE) >= limit:
-        raise HTTPException(429, "다른 실행이 진행 중입니다. 끝난 뒤 다시 시작해 주세요.")
-    # 공개 주소로 들어온 실행은 하루 횟수(전체·접속 위치별)와 접근 코드(설정했으면)를 먼저 본다. 세는 것은 시작 직전에 한다.
     public = _from_public_port(request)
-    if public:
+    if req.force and public:
+        raise HTTPException(403, FORCE_REFUSAL)
+    # 새 실행을 시작할 수 없는 이유. 같은 입력·같은 공시로 끝난 점검이 있으면 모델을 부르지 않고 그것을 돌려주므로(실행 수에 세지
+    # 않는다) 바로 반려하지 않고 재사용할 점검을 찾은 뒤에 반려한다. '다시 점검'은 재사용하지 않으니 준비 전에 바로 반려한다.
+    # - 이 서버의 모델 로그인(Codex CLI 의 ChatGPT 계정)은 다른 서비스와 함께 쓴다. 동시에 도는 실행 수를 묶어 한도를 독차지하지 않게 한다.
+    # - 공개 주소로 들어온 실행은 하루 횟수(전체·접속 위치별)와 접근 코드(설정했으면)를 본다. 세는 것은 시작 직전에 한다.
+    def busy() -> HTTPException | None:
+        if len(ACTIVE) >= int(os.environ.get("DILIGENT_MAX_ACTIVE_RUNS", "1")):
+            return HTTPException(429, "다른 실행이 진행 중입니다. 끝난 뒤 다시 시작해 주세요.")
+        return None
+
+    blocked = busy()
+    if blocked is None and public:
         try:
             _public_limits().check(request.headers, req.access_code)
         except LimitError as e:
-            raise HTTPException(e.status, e.message) from None
+            blocked = HTTPException(e.status, e.message)
+    if blocked is not None and req.force:
+        raise blocked
     if req.mode == "fund":  # 펀드를 찾고 약속 문구를 읽는 데 SEC 요청이 들어가므로 이벤트 루프 밖에서 한다
         try:
             inv = await asyncio.to_thread(build_fund_investigation, req.fund or "", req.thesis.strip() or None,
@@ -234,6 +260,17 @@ async def start_run(req: RunRequest, request: Request):
             load_confirmed(inv, parse_confirmed(req.assumptions))
         except ToolInputError as e:
             raise HTTPException(400, str(e)) from None
+    try:
+        backend = make_backend()  # DILIGENT_BACKEND(기본 codex). 재사용 판단(역할별 모델·추론 노력)과 실행이 같은 것을 쓴다
+    except ValueError as e:
+        raise HTTPException(500, str(e)) from None
+    if not req.force:
+        hit = await _reusable(inv, backend)
+        if hit is not None:
+            return reuse.reused_response(hit)
+    blocked = blocked or busy()  # 준비하는 동안 다른 실행이 시작됐을 수 있다. 여기서부터 실행 등록까지는 기다리지 않는다
+    if blocked is not None:
+        raise blocked
     # 공개 주소로 들어온 실행은 하루 횟수를 센다(누구나 누를 수 있는 버튼이 로그인 사용량을 다 쓰지 않게). 앞의 확인 뒤에
     # 준비하는 동안 다른 요청이 한도를 채웠을 수 있으므로, 확인과 셈을 한 번에 다시 한다.
     if public:
@@ -242,7 +279,7 @@ async def start_run(req: RunRequest, request: Request):
         except LimitError as e:
             raise HTTPException(e.status, e.message) from None
 
-    run_id =datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
+    run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     rec = Recorder(verbose=False)
     rec.meta = {"manager": inv.manager_query, "thesis": inv.thesis, "as_of": str(req.as_of) if req.as_of else None,
                 "mandate": req.mandate, "synthetic": source.synthetic, "mode": req.mode, "fund": fund_input(inv),
@@ -252,12 +289,12 @@ async def start_run(req: RunRequest, request: Request):
 
     async def go():
         try:
-            await execute(inv, make_backend(), rec, RUNS, run_id=run_id)  # DILIGENT_BACKEND(기본 codex)
+            await execute(inv, backend, rec, RUNS, run_id=run_id)
         finally:
             ACTIVE.pop(run_id, None)
 
     asyncio.create_task(go())
-    return {"run_id": run_id}
+    return {"run_id": run_id, "reused": False}
 
 
 @app.get("/api/runs/{run_id}/events")
@@ -453,6 +490,8 @@ async def portfolio_freshness(cik: int | None = None, synthetic: bool = False, s
 
 class BatchRequest(BaseModel):
     managers: list[str] = Field(default_factory=list, max_length=200)  # 운용사 현황의 key
+    # 공시가 바뀌지 않은 곳도 다시 점검한다(로컬 주소에서만). 기본은 '변경 없음 · 지난 점검 유지'로 두고 모델을 부르지 않는다
+    force: bool = False
 
 
 @app.get("/api/portfolio/reviews")
@@ -467,11 +506,13 @@ async def portfolio_reviews_start(req: BatchRequest, request: Request):
     policy = _batch_policy(request)
     if not policy["allowed"]:
         raise HTTPException(403, policy["reason"])
+    if req.force and _from_public_port(request):
+        raise HTTPException(403, FORCE_REFUSAL)
     keys = list(dict.fromkeys(k for k in req.managers if k))
     if not keys:
         raise HTTPException(400, "다시 점검할 운용사를 하나 이상 고르십시오.")
     rows = {r["key"]: r for r in await asyncio.to_thread(_portfolio.build_rows, (RUNS, DEMO_RUNS))}
-    seeds = [_batch.job_seed(rows[k]) for k in keys if k in rows]
+    seeds = [_batch.job_seed(rows[k], force=req.force) for k in keys if k in rows]
     missing = [{"key": k, "manager": None, "reason": "이 서버에서 점검한 운용사를 찾지 못했습니다."} for k in keys if k not in rows]
     created, duplicates = _batch_queue().enqueue(seeds)
     return {"created": [_batch.public_job(j) for j in created], "skipped": missing + duplicates, **_batch_state(request)}

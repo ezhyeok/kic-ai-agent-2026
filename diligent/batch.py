@@ -2,6 +2,9 @@
 
 - 담당자가 고른 운용사마다 최근 점검의 선정 논리·위탁 가이드라인·가정을 그대로 써서 최신 공시로 다시 점검한다.
   확정 가정으로 점검하는 기능(run.parse_confirmed·load_confirmed)이 없으면 선정 논리만 넘긴다(가정은 다시 분해).
+- 최근 점검 이후 공시(13F·N-PORT 목록, Form ADV 제출일, 펀드의 투자설명서)가 바뀌지 않았으면 새로 돌리지 않고 '변경 없음 · 지난 점검
+  유지'(상태 unchanged, run_id 는 지난 점검)로 끝낸다(diligent/reuse.py 의 공시 지문). 담당자가 '변경이 없어도 다시 점검'을 고르면
+  (force, 로컬 주소에서만) 그대로 돌린다.
 - 한 번에 한 곳씩 서버 안에서 차례로 돌린다. 다른 실행이 진행 중이면 끝날 때까지 기다린다(is_busy: DILIGENT_MAX_ACTIVE_RUNS).
 - 상태는 실행 기록 폴더 아래 _batch/queue.json 에 저장한다. 서버가 다시 켜지면 대기 중인 점검은 이어서 돌리고,
   진행 중이던 점검은 '중단됨'으로 바꾼다. 같은 실행 기록 폴더를 쓰는 서버가 여럿이어도 파일 잠금으로 한 프로세스만 대기열을 돌리고,
@@ -32,8 +35,9 @@ START_FAILED = "점검을 시작하지 못했습니다."
 RUN_FAILED = "점검이 중단됐습니다. 점검 기록에서 어디까지 진행됐는지 볼 수 있습니다."
 RUN_INCOMPLETE = "브리프를 내지 못하고 끝났습니다. 점검 기록에서 어디까지 진행됐는지 볼 수 있습니다."
 ASSUMPTIONS_REJECTED = "지난 점검의 가정을 그대로 쓸 수 없어, 선정 논리에서 가정을 다시 나눠 점검합니다."
+UNCHANGED = "변경 없음 · 지난 점검 유지"  # 최근 점검 이후 공시가 바뀌지 않아 새로 돌리지 않았다(reuse.UNCHANGED_NOTE 와 같은 말)
 ACTIVE_STATES = ("queued", "running")
-FINAL_STATES = ("done", "failed", "cancelled", "interrupted")
+FINAL_STATES = ("done", "unchanged", "failed", "cancelled", "interrupted")
 HISTORY = 200  # 파일에 남기는 끝난 점검 수
 
 
@@ -194,6 +198,7 @@ class BatchQueue:
                        "from_run": s["from_run"], "assumptions": s.get("assumptions") or 0,
                        "mode": s.get("mode") or "thesis_only", "estimate_s": s.get("estimate_s"),
                        "target": s.get("target") or "manager",  # manager: 위탁운용사(13F), fund: 펀드·ETF(N-PORT)
+                       "force": bool(s.get("force")),  # 공시가 바뀌지 않았어도 다시 점검(담당자가 고름)
                        "status": "queued", "run_id": None, "run_status": None, "recommendation": None,
                        "error": None, "note": None, "created_at": _now(), "started_at": None, "finished_at": None}
                 jobs.append(job)
@@ -289,6 +294,10 @@ class BatchQueue:
             self._set(job_id, status="failed", finished_at=_now(), error=START_FAILED, _detail=f"{type(e).__name__}: {e}")
             return
         status = out.get("status")
+        if status == "unchanged":  # 공시가 그대로라 새로 돌리지 않았다: 지난 점검(run_id)을 그대로 둔다
+            self._set(job_id, status="unchanged", finished_at=_now(), run_id=out.get("run_id"), run_status="completed",
+                      recommendation=out.get("recommendation"), note=out.get("note"), error=None)
+            return
         error = None if status == "completed" else RUN_INCOMPLETE if status == "incomplete" else RUN_FAILED
         self._set(job_id, status="done" if status == "completed" else "failed", finished_at=_now(),
                   run_id=out.get("run_id"), run_status=status, recommendation=out.get("recommendation"), error=error)
@@ -304,13 +313,15 @@ def confirmed_supported() -> bool:
             and hasattr(Investigation, "load_confirmed_assumptions"))
 
 
-def job_seed(row: dict) -> dict:
-    """운용사 현황의 한 줄(portfolio.build_row) → 대기열에 넣을 점검. 그 운용사의 최근 점검이 입력의 기준이다."""
+def job_seed(row: dict, *, force: bool = False) -> dict:
+    """운용사 현황의 한 줄(portfolio.build_row) → 대기열에 넣을 점검. 그 운용사의 최근 점검이 입력의 기준이다.
+    force 면 공시가 바뀌지 않았어도 다시 점검한다."""
     latest = row["latest"]
     n = latest.get("assumptions") or 0
     return {"key": row["key"], "manager": row["manager"], "synthetic": row["synthetic"], "from_run": latest["run_id"],
             "assumptions": n, "mode": "confirmed" if n and confirmed_supported() else "thesis_only",
-            "estimate_s": row.get("estimate_s"), "target": "fund" if row.get("mode") == "fund" else "manager"}
+            "estimate_s": row.get("estimate_s"), "target": "fund" if row.get("mode") == "fund" else "manager",
+            "force": bool(force)}
 
 
 def load_run(run_id: str, dirs) -> dict:
@@ -481,6 +492,25 @@ async def fake_run(inputs: dict, doc: dict, on_start, *, active: dict, out_dir: 
     return _outcome(run_id, r)
 
 
+async def unchanged(doc: dict, *, fixture_dir, fund_fixture_dir, network: bool = True) -> dict | None:
+    """최근 점검 이후 공시가 바뀌지 않았으면 실행기 결과 모양({run_id: 지난 점검, status: 'unchanged', ...}), 아니면 None.
+    공시 목록은 운용사 현황의 신선도 확인과 같은 규칙(한 시간 저장)으로 먼저 새로 받는다. 확인하지 못하면 None(다시 점검한다)."""
+    from . import reuse
+    from .run import FUND_FIXTURE_DIR
+
+    try:
+        now = await reuse.unchanged_since(doc, fixture_dir=fixture_dir, fund_fixture_dir=fund_fixture_dir or FUND_FIXTURE_DIR,
+                                          network=network)
+    except Exception:  # noqa: BLE001 - 확인하지 못했으면 다시 점검한다
+        return None
+    if now is None:
+        return None
+    r = doc["result"]
+    text = reuse.basis_text(now)
+    return {"run_id": r.get("run_id"), "status": "unchanged", "recommendation": _outcome(r.get("run_id"), r)["recommendation"],
+            "note": f"지난 점검과 같은 공시: {text}" if text else None}
+
+
 def make_runner(*, active: dict, runs_dir: Callable[[], Path], demo_dir: Callable[[], Path],
                 fixture_dir: str | Path, backend_factory=None, fund_fixture_dir: str | Path | None = None) -> Runner:
     """서버가 쓰는 실행기. 폴더는 부를 때마다 읽는다(테스트가 서버의 RUNS 를 바꿔도 맞는 곳에 쓴다).
@@ -489,7 +519,12 @@ def make_runner(*, active: dict, runs_dir: Callable[[], Path], demo_dir: Callabl
     async def runner(job: dict, on_start) -> dict:
         doc = load_run(job["from_run"], (runs_dir(), demo_dir()))
         inputs = review_inputs(doc)
-        if os.environ.get("DILIGENT_FAKE_BATCH") == "1":
+        fake = os.environ.get("DILIGENT_FAKE_BATCH") == "1"
+        if not job.get("force"):
+            same = await unchanged(doc, fixture_dir=fixture_dir, fund_fixture_dir=fund_fixture_dir, network=not fake)
+            if same is not None:
+                return same
+        if fake:
             return await fake_run(inputs, doc, on_start, active=active, out_dir=runs_dir())
         return await real_run(inputs, doc, on_start, active=active, runs_dir=runs_dir(), demo_dir=demo_dir(),
                               fixture_dir=fixture_dir, backend_factory=backend_factory, fund_fixture_dir=fund_fixture_dir)

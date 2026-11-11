@@ -1,0 +1,413 @@
+{
+ "after": {
+  "rows": [
+   {
+    "mode": "manager",
+    "kind": "decomposer",
+    "chars_a": 15566,
+    "chars_b": 15541,
+    "common_chars": 15222,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 2961,
+     "developer": 12063,
+     "user": 538
+    },
+    "common_tokens": 7937,
+    "tokens_a": 8139
+   },
+   {
+    "mode": "manager",
+    "kind": "investigator",
+    "chars_a": 27458,
+    "chars_b": 27286,
+    "common_chars": 23418,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 14863,
+     "developer": 8345,
+     "user": 4246
+    },
+    "common_tokens": 11157,
+    "tokens_a": 12971
+   },
+   {
+    "mode": "manager",
+    "kind": "redteam",
+    "chars_a": 39321,
+    "chars_b": 43327,
+    "common_chars": 16578,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 9139,
+     "developer": 7226,
+     "user": 22952
+    },
+    "common_tokens": 8520,
+    "tokens_a": 17493
+   },
+   {
+    "mode": "manager",
+    "kind": "brief",
+    "chars_a": 71254,
+    "chars_b": 70414,
+    "common_chars": 27862,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 14863,
+     "developer": 8345,
+     "user": 48042
+    },
+    "common_tokens": 13524,
+    "tokens_a": 32541
+   },
+   {
+    "mode": "manager",
+    "kind": "decomposer~investigator",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 272,
+    "common_tokens": 11
+   },
+   {
+    "mode": "manager",
+    "kind": "investigator~redteam",
+    "cross_role": true,
+    "common_chars": 2502,
+    "ends_in": "tools",
+    "developer_common_chars": 272,
+    "common_tokens": 1198
+   },
+   {
+    "mode": "manager",
+    "kind": "decomposer~redteam",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 272,
+    "common_tokens": 11
+   },
+   {
+    "mode": "fund",
+    "kind": "decomposer",
+    "chars_a": 17254,
+    "chars_b": 25940,
+    "common_chars": 15597,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 3048,
+     "developer": 12296,
+     "user": 1906
+    },
+    "common_tokens": 8307,
+    "tokens_a": 8678
+   },
+   {
+    "mode": "fund",
+    "kind": "investigator",
+    "chars_a": 29667,
+    "chars_b": 30062,
+    "common_chars": 25399,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 14868,
+     "developer": 10322,
+     "user": 4473
+    },
+    "common_tokens": 12388,
+    "tokens_a": 14156
+   },
+   {
+    "mode": "fund",
+    "kind": "redteam",
+    "chars_a": 50252,
+    "chars_b": 45442,
+    "common_chars": 16991,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 7929,
+     "developer": 8851,
+     "user": 33468
+    },
+    "common_tokens": 8867,
+    "tokens_a": 22121
+   },
+   {
+    "mode": "fund",
+    "kind": "brief",
+    "chars_a": 78098,
+    "chars_b": 79175,
+    "common_chars": 31131,
+    "ends_in": "user",
+    "fixed_chars": {
+     "tools": 14868,
+     "developer": 10322,
+     "user": 52904
+    },
+    "common_tokens": 15565,
+    "tokens_a": 35366
+   },
+   {
+    "mode": "fund",
+    "kind": "decomposer~investigator",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 272,
+    "common_tokens": 11
+   },
+   {
+    "mode": "fund",
+    "kind": "investigator~redteam",
+    "cross_role": true,
+    "common_chars": 2074,
+    "ends_in": "tools",
+    "developer_common_chars": 272,
+    "common_tokens": 985
+   },
+   {
+    "mode": "fund",
+    "kind": "decomposer~redteam",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 272,
+    "common_tokens": 11
+   }
+  ],
+  "tokenizer": "o200k_base(근사)",
+  "pairs": {
+   "manager": {
+    "runs": [
+     "20261111-101456-2d5ed2",
+     "20261111-083402-80c727"
+    ],
+    "managers": [
+     "Akre Capital Management",
+     "Polen Capital Management"
+    ]
+   },
+   "fund": {
+    "runs": [
+     "20261111-134602-c8d215",
+     "20261111-101253-a8f689"
+    ],
+    "managers": [
+     "Vanguard 500 Index Fund(VOO)",
+     "ARK Innovation ETF(ARKK)"
+    ]
+   }
+  }
+ },
+ "before": {
+  "rows": [
+   {
+    "mode": "manager",
+    "kind": "decomposer",
+    "chars_a": 15822,
+    "chars_b": 15797,
+    "common_chars": 15094,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 2961,
+     "developer": 12052,
+     "env": 266,
+     "user": 537
+    },
+    "common_tokens": 7846,
+    "tokens_a": 8209
+   },
+   {
+    "mode": "manager",
+    "kind": "investigator",
+    "chars_a": 27715,
+    "chars_b": 27543,
+    "common_chars": 23278,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 14863,
+     "developer": 8334,
+     "env": 266,
+     "user": 4246
+    },
+    "common_tokens": 11063,
+    "tokens_a": 13042
+   },
+   {
+    "mode": "manager",
+    "kind": "redteam",
+    "chars_a": 39578,
+    "chars_b": 43584,
+    "common_chars": 16435,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 9139,
+     "developer": 7215,
+     "env": 266,
+     "user": 22952
+    },
+    "common_tokens": 8426,
+    "tokens_a": 17566
+   },
+   {
+    "mode": "manager",
+    "kind": "brief",
+    "chars_a": 71424,
+    "chars_b": 70584,
+    "common_chars": 23278,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 14863,
+     "developer": 8334,
+     "env": 266,
+     "user": 47955
+    },
+    "common_tokens": 11063,
+    "tokens_a": 32562
+   },
+   {
+    "mode": "manager",
+    "kind": "decomposer~investigator",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 34,
+    "common_tokens": 11
+   },
+   {
+    "mode": "manager",
+    "kind": "investigator~redteam",
+    "cross_role": true,
+    "common_chars": 2502,
+    "ends_in": "tools",
+    "developer_common_chars": 34,
+    "common_tokens": 1198
+   },
+   {
+    "mode": "manager",
+    "kind": "decomposer~redteam",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 34,
+    "common_tokens": 11
+   },
+   {
+    "mode": "fund",
+    "kind": "decomposer",
+    "chars_a": 17510,
+    "chars_b": 26196,
+    "common_chars": 15414,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 3048,
+     "developer": 12285,
+     "env": 266,
+     "user": 1905
+    },
+    "common_tokens": 8174,
+    "tokens_a": 8749
+   },
+   {
+    "mode": "fund",
+    "kind": "investigator",
+    "chars_a": 29925,
+    "chars_b": 30319,
+    "common_chars": 25260,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 14868,
+     "developer": 10311,
+     "env": 266,
+     "user": 4474
+    },
+    "common_tokens": 12294,
+    "tokens_a": 14228
+   },
+   {
+    "mode": "fund",
+    "kind": "redteam",
+    "chars_a": 50509,
+    "chars_b": 45699,
+    "common_chars": 16850,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 7929,
+     "developer": 8840,
+     "env": 266,
+     "user": 33468
+    },
+    "common_tokens": 8773,
+    "tokens_a": 22193
+   },
+   {
+    "mode": "fund",
+    "kind": "brief",
+    "chars_a": 78269,
+    "chars_b": 79345,
+    "common_chars": 25260,
+    "ends_in": "env",
+    "fixed_chars": {
+     "tools": 14868,
+     "developer": 10311,
+     "env": 266,
+     "user": 52818
+    },
+    "common_tokens": 12294,
+    "tokens_a": 35388
+   },
+   {
+    "mode": "fund",
+    "kind": "decomposer~investigator",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 34,
+    "common_tokens": 11
+   },
+   {
+    "mode": "fund",
+    "kind": "investigator~redteam",
+    "cross_role": true,
+    "common_chars": 2074,
+    "ends_in": "tools",
+    "developer_common_chars": 34,
+    "common_tokens": 985
+   },
+   {
+    "mode": "fund",
+    "kind": "decomposer~redteam",
+    "cross_role": true,
+    "common_chars": 25,
+    "ends_in": "tools",
+    "developer_common_chars": 34,
+    "common_tokens": 11
+   }
+  ],
+  "tokenizer": "o200k_base(근사)",
+  "pairs": {
+   "manager": {
+    "runs": [
+     "20261111-101456-2d5ed2",
+     "20261111-083402-80c727"
+    ],
+    "managers": [
+     "Akre Capital Management",
+     "Polen Capital Management"
+    ]
+   },
+   "fund": {
+    "runs": [
+     "20261111-134602-c8d215",
+     "20261111-101253-a8f689"
+    ],
+    "managers": [
+     "Vanguard 500 Index Fund(VOO)",
+     "ARK Innovation ETF(ARKK)"
+    ]
+   }
+  }
+ },
+ "baseline": "93cd7a2"
+}

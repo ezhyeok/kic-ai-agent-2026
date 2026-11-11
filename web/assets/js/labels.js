@@ -497,6 +497,7 @@ export const BATCH_STATUS = {
   queued: { label: '대기 중', tone: 'neutral' },
   running: { label: '점검 중', tone: 'info' },
   done: { label: '완료', tone: 'good' },
+  unchanged: { label: '변경 없음 · 지난 점검 유지', tone: 'neutral' },   // 최근 점검 뒤 공시가 바뀌지 않아 새로 돌리지 않았다
   failed: { label: '실패', tone: 'bad' },
   cancelled: { label: '취소됨', tone: 'neutral' },
   interrupted: { label: '중단됨', tone: 'warn' },

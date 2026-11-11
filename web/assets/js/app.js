@@ -29,8 +29,20 @@ function revealAnchor(id, tries = 30) {
   setTimeout(() => el.classList.remove('is-flash'), 1900);
 }
 
+/* 재사용한 점검: 같은 입력·같은 공시로 이미 끝난 점검을 서버가 돌려준 경우 { 실행 번호: { reason, basis, payload } }.
+   실행 화면의 안내와 '다시 점검'(같은 입력으로 새로 실행)에 쓴다. 이 탭 안에서만 기억한다(새로 고쳐도 남게 sessionStorage). */
+const REUSED_KEY = 'diligent.reused';
+function readReused() {
+  try { return JSON.parse(sessionStorage.getItem(REUSED_KEY) || '{}') || {}; } catch { return {}; }
+}
+function writeReused(map) {
+  try { sessionStorage.setItem(REUSED_KEY, JSON.stringify(map)); } catch { /* 저장하지 못해도 이번 화면에서는 보인다 */ }
+}
+
 function App() {
   const [route, setRoute] = useState(parseHash());
+  const [local, setLocal] = useState(false);       // 로컬 주소(공개 주소가 아님)일 때만 '다시 점검'을 보여 준다
+  const [reused, setReused] = useState(readReused);
   const [runs, setRuns] = useState(null);          // null = 불러오는 중
   const [doc, setDoc] = useState(null);            // 현재 실행 문서
   const [loadError, setLoadError] = useState(null);
@@ -50,6 +62,8 @@ function App() {
 
   const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])), []);
   useEffect(() => { refreshRuns(); }, []);
+  // 공개 주소인지(GET /api/limits). 읽지 못하면 공개 주소로 본다(로컬 전용 기능을 숨긴다)
+  useEffect(() => { api.getLimits().then(b => setLocal(b?.public === false)).catch(() => setLocal(false)); }, []);
 
   const notify = useCallback((text, tone = 'neutral') => {
     setToast({ text, tone, at: Date.now() });
@@ -134,10 +148,23 @@ function App() {
     startRun: async payload => {
       const r = await api.startRun(payload);
       await refreshRuns();
-      location.hash = runPath(r.run_id, 'activity');
+      if (r.reused) {                                  // 모델을 부르지 않고 끝난 점검을 돌려받았다: 결과(브리프)를 바로 연다
+        const { force, ...again } = payload;           // '다시 점검'은 같은 입력에 force 만 붙여 보낸다
+        setReused(prev => { const next = { ...prev, [r.run_id]: { reason: r.reason, basis: r.basis || null, payload: again } }; writeReused(next); return next; });
+        location.hash = runPath(r.run_id);
+      } else location.hash = runPath(r.run_id, 'activity');
       return r;
     },
-  }), [route, runs, review, runId, anchor]);
+    local,
+    /** 이 실행이 재사용한 점검이면 { reason, basis, payload } */
+    reusedInfo: id => (id ? reused[id] || null : null),
+    /** '다시 점검': 같은 입력으로 새로 실행한다(로컬 주소에서만. 서버도 공개 주소에서는 받지 않는다) */
+    rerun: payload => api.startRun({ ...payload, force: true }).then(async r => {
+      await refreshRuns();
+      location.hash = runPath(r.run_id, 'activity');
+      return r;
+    }),
+  }), [route, runs, review, runId, anchor, local, reused]);
 
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;

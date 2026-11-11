@@ -7,6 +7,12 @@
 .run-meta dt { color: var(--text-3); }
 .run-meta dd { margin: 0; font-weight: 600; color: var(--text); }
 .page-run > .notice { margin-bottom: var(--s-4); }
+/* 같은 입력·같은 공시로 이미 끝난 점검을 연 경우(views/run.js ReusedNotice) */
+.page-run > .notice > div:has(> .reuse-note) { flex: 1; }
+.reuse-note { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.reuse-note-text { flex: 1 1 320px; min-width: 0; margin: 0; line-height: 1.6; }
+.reuse-note-basis { color: color-mix(in srgb, var(--tone-fg) 82%, transparent); }
+.reuse-note-btn { flex: none; margin-left: auto; background: var(--surface); }
 .run-skeleton { display: flex; flex-direction: column; gap: var(--s-4); }
 
 .verdict { overflow: hidden; border-color: var(--tone-border); box-shadow: var(--shadow-sm); }

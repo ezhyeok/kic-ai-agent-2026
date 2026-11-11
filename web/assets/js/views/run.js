@@ -105,6 +105,33 @@ function RunHeader({ m, ctx }) {
     </header>`;
 }
 
+/** 기준 공시: ["13F 2026년 2분기", "Form ADV 2026-06-04 제출"] (조각마다 줄을 바꾸지 않는다) */
+function basisParts(b) {
+  if (!b?.form) return [];
+  const filings = b.form === '13F' ? `13F ${periodLabel(b.latest_period)}` : `${b.form} ${periodLabel(b.latest_period)} 기준`;
+  return b.adv_filing_date ? [filings, `Form ADV ${b.adv_filing_date} 제출`] : [filings];
+}
+
+/** 같은 입력·같은 공시로 이미 끝난 점검을 서버가 돌려줬을 때(모델을 다시 부르지 않았다). 로컬 주소에서만 '다시 점검'. */
+function ReusedNotice({ info, m, ctx }) {
+  const [busy, setBusy] = useState(false);
+  const basis = basisParts(info.basis);
+  const rerun = async () => {
+    setBusy(true);
+    try { await ctx.rerun(info.payload); } catch (e) {
+      ctx.notify(typeof e?.status === 'number' && e.message ? e.message : '다시 점검을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.', 'bad');
+      setBusy(false);
+    }
+  };
+  return html`<${Notice} tone="info" icon="history">
+    <div class="reuse-note">
+      <p class="reuse-note-text"><b>같은 입력·같은 공시로 이미 끝난 점검입니다.</b> 모델을 다시 부르지 않고${m.createdAt ? ` ${dateTime(m.createdAt)}에` : ''} 끝난 결과를 열었습니다.${basis.length > 0 && html`<span class="reuse-note-basis"> 기준 공시: ${basis.map((t, i) => html`${i > 0 && ' · '}<span class="nowrap">${t}</span>`)}</span>`}</p>
+      ${ctx.local && info.payload && html`<button type="button" class="btn btn-sm reuse-note-btn" onClick=${rerun} disabled=${busy}
+        aria-busy=${busy ? 'true' : undefined} title="같은 입력으로 새로 점검합니다(모델을 다시 부릅니다)"><${Icon} name="refresh" size=${14} />${busy ? '시작하는 중' : '다시 점검'}</button>`}
+    </div>
+  </${Notice}>`;
+}
+
 /** 실행이 중단됐을 때: 사람이 읽는 한 문장. 프로그램이 남긴 원문은 '자세히' 안에 둔다. */
 function FailedNotice({ m }) {
   const f = failureText(m.error);
@@ -126,9 +153,11 @@ export function RunView({ m, tab, error, ctx }) {
     : tab === 'evidence' ? html`<${EvidenceList} m=${m} ctx=${ctx} />`
     : tab === 'questions' ? html`<${Questions} m=${m} ctx=${ctx} />`
     : html`<${Brief} m=${m} ctx=${ctx} />`;
+  const reusedInfo = !m.running && ctx.reusedInfo ? ctx.reusedInfo(m.id) : null;
   return html`
     <div class="page page-run">
       <${RunHeader} m=${m} ctx=${ctx} />
+      ${reusedInfo && html`<${ReusedNotice} info=${reusedInfo} m=${m} ctx=${ctx} />`}
       ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
       ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
       ${m.running ? html`<section class="card run-progress"><${PhaseSteps} m=${m} />

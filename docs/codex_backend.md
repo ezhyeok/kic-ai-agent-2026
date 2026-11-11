@@ -46,13 +46,14 @@ run_pipeline(agents.py) ──session(agent, system, tools, emit)──▶ Codex
 
 ```
 codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignore-rules
-  --sandbox read-only --cd <빈 작업 폴더> --color never
+  --sandbox read-only --cd <빈 작업 폴더> --color never   # 늘 같은 빈 폴더(<DILIGENT_CODEX_CWD>/empty, 9절)
   --model <모델>
   -c model_reasoning_effort="<노력>"            # 기본 medium
   -c model_reasoning_summary="auto"             # 추론 요약을 thinking 이벤트로(끄려면 DILIGENT_CODEX_REASONING_SUMMARY=none)
   -c web_search="disabled"
   -c include_permissions_instructions=false -c include_apps_instructions=false
   -c include_collaboration_mode_instructions=false
+  -c include_environment_context=false          # 실행 환경 안내(작업 폴더 경로·셸·날짜)를 뺀다(9절, 되살리기 DILIGENT_CODEX_ENV_CONTEXT=1)
   -c tool_output_token_limit=40000              # 모델 기본값(1만 토큰)에서 큰 도구 결과가 잘리지 않게
   -c developer_instructions="<실행 환경 안내 + 역할 지시문>"
   --disable shell_tool --disable unified_exec --disable shell_snapshot --disable apps --disable plugins --disable multi_agent
@@ -78,7 +79,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 - 기능을 끄면 요청 하나의 고정 입력이 약 1만 8천 토큰에서 약 9천 토큰으로 준다(짧은 시험 호출 기준).
 - 실행 결과에는 `shown_argv()`로 줄인 인자(지시문·임시 경로·포트 생략)를 남긴다. 비밀 값은 인자에 없다.
 
-환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`, `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`.
+환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`, `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`, `DILIGENT_CODEX_ENV_CONTEXT`(1 이면 Codex 실행 환경 안내를 되살림).
 
 ## 3. Claude 경로와 다른 점
 
@@ -203,3 +204,68 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 - ChatGPT 구독(Plus) 로그인으로 Codex를 쓰는 것은 계정 주인 본인의 사용을 위한 것이다. 이 시제품의 실측과 개발 중 실행은 사용자 본인의 실행이다.
 - 누구나 누를 수 있는 공개 서비스나 심사위원에게 여는 서비스는 OpenAI API 키로 돌려야 한다. Codex CLI는 API 키 인증을 지원한다(`codex login --with-api-key`는 표준 입력으로 키를 받는다. 실행 단위로는 `CODEX_API_KEY` 환경 변수를 읽는 경로가 바이너리에 있다. 0.160에서 실제로 되는지는 아직 확인하지 않았다). `-c forced_login_method="api"`로 API 키 경로를 강제할 수 있다.
 - 다음 단계로 둔다: API 키 발급과 보관(서버 `.env`, 저장소에는 넣지 않음), `login --with-api-key`는 `~/.codex`의 인증 정보를 바꾸므로 사용자 결정이 필요, API 요금표로 비용을 계산할 때 출처를 적은 요금표만 쓴다(금액을 짐작해 넣지 않는다).
+
+## 9. 캐싱으로 비용 줄이기
+
+### 9.1 원래 되던 것(제공사 쪽 프롬프트 캐시)
+
+- OpenAI·Anthropic 모두 요청의 앞부분이 앞선 요청과 같으면 그 부분을 캐시에서 읽는다(OpenAI는 같은 앞부분 1024토큰 이상, 캐시 입력 단가는 gpt-6.1-sol 기준 일반 입력의 1/20). 한 세션 안에서 도구를 부를 때마다 앞선 대화 전체가 다시 들어가므로, 이 몫이 가장 크다.
+- 저장된 실행 기준: Claude Akre 실행은 입력 토큰의 83%, GPT(gpt-6.1-sol) Akre 실행(`runs/eval_models/gpt-6.1-sol/20261111-184437-32b145.json`)은 79%(683,792 중 542,720)가 캐시에서 나왔다. API 정가로 환산하면 이 GPT 실행 비용의 약 60%가 캐시되지 않은 입력이다.
+- 캐시되지 않는 몫은 주로 (1) 세션마다 첫 요청, (2) 조사 세션의 두 번째 요청(최종 브리프)이다. `codex exec`는 앞선 대화를 글로 다시 붙이므로(1절) 그 글은 처음 보는 입력이 된다.
+
+### 9.2 더한 것
+
+| 파일 | 하는 일 |
+|---|---|
+| `diligent/reuse.py` | 요청 열쇠, 공시 지문, 재사용 판단(`find_reusable`), 일괄 점검의 변경 없음 판단(`unchanged_since`) |
+| `diligent/server.py`, `diligent/run.py`, `diligent/batch.py` | 서버 `POST /api/runs`, 명령줄(`--fresh`), 일괄 다시 점검(`force`)에 연결. 새 실행 결과에 `reuse_key`, `data_fingerprint` 기록 |
+| `diligent/agents.py`, `diligent/codex_backend.py` | 요청 글의 고정 지시문을 따로 들고(`agents.Prompt`), Codex 경로는 그것을 맨 앞에 보낸다. 실행 환경 안내 끔, 작업 폴더 고정 |
+| `web/assets/js/app.js`, `views/run.js`, `views/portfolio.js` | 재사용 안내와 '다시 점검'(로컬만), 일괄 점검의 '변경 없음 · 지난 점검 유지' |
+| `scripts/prompt_prefix.py` → `docs/eval/prompt_prefix.json` | 역할별 첫 요청의 공통 앞부분 오프라인 점검(모델을 부르지 않는다) |
+| `tests/test_reuse.py` | 위 기능 전체(가짜 실행·가상 데이터, 모델·네트워크 없음) |
+
+**1) 같은 입력·같은 공시면 끝난 점검을 다시 쓴다.** 서버(`POST /api/runs`)와 명령줄(`python -m diligent.run`)이 실행을 시작하기 전에 찾는다.
+
+- 요청 열쇠: 점검 모드, 대상(운용사 CIK·CRD 또는 펀드 시리즈·클래스), 선정 논리(공백·호환 문자 정규화), 위탁 가이드라인, 기준 시점(as_of), 확정 가정과 편향 표시, 데이터 종류(SEC/가상), 이번에 열 역할의 실행 계층·모델·추론 노력. 운용사를 자동완성으로 고르지 않았으면 같은 운용사명으로 점검한 기록이 정한 CIK·CRD를 대상으로 본다.
+- 공시 지문: 운용사는 최근 16개 분기의 13F(분기마다 원본·정정 접수번호, 13F-NT 여부. `list_quarters`가 보여 주는 것)와 IAPD의 Form ADV 제출일·최근 브로셔 날짜. 펀드는 최근 16개 공시 분기의 N-PORT, 투자자문사를 알면 그 Form ADV 제출일, 약속 문구를 투자설명서에서 읽었으면 그 접수번호. 저장된 점검의 지문은 그 점검의 근거(13F·N-PORT 제출 이력, 투자자문사 등록 정보)에서 계산하므로 예전 점검에도 쓸 수 있다. 지금의 지문은 점검이 읽을 소스·캐시를 같은 방법으로 읽는다. 공시 목록은 운용사 현황의 신선도 확인(`portfolio.freshness`, `fund_freshness`)과 같은 규칙으로, 한 시간 안에 확인하지 않았을 때만 EDGAR에서 새로 받는다.
+- 다시 쓰는 조건: 열쇠가 같고, 지문이 같고, 완료·브리프 있음·숫자 대조 통과(`grounding.pass`). 확인하지 못한 것(캐시 없음, 근거 없음, 오류)이 하나라도 있으면 새로 실행한다.
+- 응답: `{"run_id": …, "reused": true, "reason": "같은 입력·같은 공시로 이미 끝난 점검", "created_at": …, "basis": {"form", "latest_period", "latest_accession", "adv_filing_date"}}`. 새 실행은 `"reused": false`.
+- 실행 수에 세지 않는다: 동시 실행 한도(`DILIGENT_MAX_ACTIVE_RUNS`)와 공개 주소의 하루·접속 위치별 한도보다 먼저 확인하므로, 한도를 다 쓴 접속 위치나 다른 실행이 진행 중일 때도 끝난 점검은 돌려준다.
+- 화면: 결과(브리프)를 바로 열고 머리 아래에 "같은 입력·같은 공시로 이미 끝난 점검입니다. 모델을 다시 부르지 않고 … 끝난 결과를 열었습니다. 기준 공시: 13F 2026년 2분기 · Form ADV 2026-06-04 제출"을 보여 준다.
+- 판단 기준이 같아도 지시문(스킬)·코드를 고친 뒤의 점검은 아니다. 지시문을 고친 뒤 결과를 새로 보려면 아래 '다시 점검'을 쓴다.
+
+**2) 공시가 바뀌지 않은 운용사·펀드는 다시 점검하지 않는다.** 일괄 다시 점검(운용사 현황)에서 대기열이 차례가 된 곳마다 최근 점검의 지문과 지금의 지문을 견준다. 같으면 새로 돌리지 않고 상태를 `unchanged`("변경 없음 · 지난 점검 유지")로 끝낸다(`run_id`는 지난 점검, `note`는 "지난 점검과 같은 공시: 13F 2026-06-30 분기 · Form ADV … 제출"). 일괄 점검은 같은 입력으로 다시 돌리는 것이므로 여기서는 공시만 본다(실행 계층·모델이 바뀌었어도 공시가 같으면 건너뛴다). 13F 목록은 운용사 현황의 신선도 확인 로직을 그대로 써서 새로 받는다.
+
+**3) 요청의 앞부분을 실행마다 같게.** Codex 경로에서 바꾼 것:
+
+- 실행 환경 안내를 끈다(`-c include_environment_context=false`). 이 안내는 developer 지시문과 요청 글 사이에 들어가는데, 실행마다 새로 만든 임시 작업 폴더 경로(`diligent-codex-…`)가 들어 있어 그 뒤가 모두 캐시에서 빠졌다. 작업 폴더도 늘 같은 빈 폴더(`<DILIGENT_CODEX_CWD>/empty`)를 쓴다(누가 그 폴더에 파일을 남기면 예전처럼 임시 폴더).
+- 요청 글의 고정 지시문을 맨 앞에 둔다. `agents.prompt_*`는 `agents.Prompt`(값은 지금까지와 같은 글)를 돌려주고, 끝의 고정 지시문(`head`)과 실행 자료(`body`)를 따로 든다. Codex 경로(`compose`)는 지시문 → 실행 자료 순서로 보내고, 앞선 대화를 붙이는 요청(최종 브리프)은 `[이번 요청의 지침]`(브리프 작성 지침 전체) → 앞선 대화 → `[이번 요청]`(반대 측 검증 결과) → 지침 위치 알림 순서로 보낸다. Claude 경로는 글을 그대로 보낸다(저장된 점검 6건의 네 요청, 24개가 이전 코드와 글자까지 같음을 확인. 다만 펀드 브리프의 '이 펀드의 참고 사항' 머리 문구는 위치를 가리키지 않게 '아래 지침보다'를 '브리프 지침보다'로 바꿨다).
+- developer 지시문 앞의 실행 환경 안내를 역할 이름까지 모든 역할에 같은 글로 했다(역할 이름은 안내 끝).
+- 도구 정의는 그대로다. 역할마다 도구 목록이 다르고(가정 분해·조사·반대 측), 공통 도구인 `consult_playbook`도 역할마다 읽을 수 있는 참고 자료가 달라 설명이 다르다.
+
+공통 앞부분 점검(`.venv/bin/python scripts/prompt_prefix.py --baseline 93cd7a2`, 결과 `docs/eval/prompt_prefix.json`): 저장소의 시연 점검 두 건씩(운용사 Akre↔Polen, 펀드 VOO↔ARKK)으로 역할마다 첫 요청을 만들어(Codex는 실행하지 않고 보낼 인자와 글만 잡는다) 처음부터 같은 길이를 잰다. 요청은 도구 정의 → developer 지시문 → 실행 환경 안내 → 요청 글 순서로 이어 붙였다(OpenAI가 요청을 펼치는 순서를 짐작한 것). Codex 기본 지시문과 Codex 자체 도구는 모든 요청에 같으므로 세지 않았다(실제 공통 앞부분은 그만큼 더 길다). 토큰은 o200k_base 어휘로 센 근사다.
+
+| 요청 | 운용사: 이전 → 지금 | 펀드: 이전 → 지금 |
+|---|---|---|
+| 가정 분해 첫 요청 | 7,846 → 7,937토큰 (15,094 → 15,222자) | 8,174 → 8,307토큰 (15,414 → 15,597자) |
+| 조사·판정 첫 요청 | 11,063 → 11,157토큰 (23,278 → 23,418자) | 12,294 → 12,388토큰 (25,260 → 25,399자) |
+| 반대 측 첫 요청 | 8,426 → 8,520토큰 (16,435 → 16,578자) | 8,773 → 8,867토큰 (16,850 → 16,991자) |
+| 조사 세션 둘째 요청(최종 브리프) | 11,063 → 13,524토큰 (23,278 → 27,862자) | 12,294 → 15,565토큰 (25,260 → 31,131자) |
+
+- 이전에는 모든 요청의 공통 앞부분이 실행 환경 안내의 작업 폴더 경로에서 끊겼다. 지금은 요청 글 안, 대상 이름이 처음 나오는 곳에서 끊긴다.
+- 역할별 첫 요청의 공통 앞부분은 이전에도 1024토큰을 훨씬 넘었다(도구 정의와 developer 지시문이 실행마다 같았다). 늘어난 것은 첫 요청 약 90~130토큰, 최종 브리프 요청 2,461(운용사)·3,271(펀드)토큰이다.
+- 역할끼리(같은 점검 안)는 도구 정의에서 끊긴다: 가정 분해↔조사 11토큰, 조사↔반대 측 1,198(운용사)·985(펀드)토큰으로 이전과 같다. developer 지시문끼리의 공통 앞부분은 34자 → 272자다(developer 메시지가 도구 정의보다 앞에 놓일 때만 의미가 있다).
+
+### 9.3 새로 점검하게 하는 법
+
+- 화면: 재사용 안내의 '다시 점검' 단추(로컬 주소에서만 보인다. 화면은 `GET /api/limits`의 `public`으로 판단). 일괄 다시 점검 확인 창의 '공시가 바뀌지 않았어도 다시 점검'(로컬 주소에서만).
+- API: `POST /api/runs`에 `"force": true`, `POST /api/portfolio/reviews`에 `"force": true`. 공개 주소에서는 둘 다 403("공개 주소에서는 '다시 점검'을 쓸 수 없습니다…").
+- 명령줄: `python -m diligent.run … --fresh`.
+- 측정 스크립트(`scripts/eval_models.py` 등)는 `run.execute`를 바로 부르므로 재사용하지 않는다.
+
+### 9.4 실행으로 확인할 것(모델을 부르지 않고는 확인하지 못함)
+
+1. Codex 0.160이 `-c include_environment_context=false`를 받는지, 그리고 이 안내(작업 폴더·날짜) 없이도 에이전트가 같게 움직이는지. 이 키는 실행 파일의 설정 항목 목록에 `include_apps_instructions` 등과 함께 있는 것만 확인했다.
+2. GPT가 지시문을 맨 앞에 둔 요청 순서에서도 첫 발화("조사 계획:"/"검증 계획:"), 제출 반려·재촉 횟수, 숫자 대조가 같은지(예: `scripts/eval_models.py run --models gpt-6.1-sol --cases manager` 한 건과 4.2절 비교).
+3. 실행이 바뀌어도 첫 요청이 실제로 캐시에 맞는지. Codex는 요청마다 스레드별 `prompt_cache_key`를 보내는 것으로 보이며(실행 파일에 그 필드가 있다), OpenAI는 이 값과 앞부분으로 캐시 서버를 고른다. 그래서 앞부분이 같아도 다른 `codex exec` 사이에서는 캐시가 맞지 않을 수 있다. 두 실행을 잇달아 돌려 가정 분해 세션(요청 수가 적다)의 `cached_input_tokens`를 견주면 알 수 있다. 이 값을 정하는 Codex 설정은 찾지 못했다.
+4. 운영 서버에서: 공개 주소의 재사용 응답과 '다시 점검' 403, 일괄 점검의 `unchanged` 표시(배포 뒤).

@@ -15,8 +15,10 @@ llm.ClaudeCodeBackend 와 같은 모양이다: backend.session(agent, system, to
   tool_result)는 MCP 다리가 실제로 실행한 입력·결과로 남긴다.
 
 Codex 실행 방식(설정은 실행 인자로만 바꾼다. ~/.codex 의 파일은 고치거나 복사하지 않고, CODEX_HOME 도 바꾸지 않는다)
-- 빈 작업 폴더(--cd), 읽기 전용 샌드박스(--sandbox read-only), 세션 파일 남기지 않음(--ephemeral), 사용자 설정 파일과 실행 규칙
-  파일을 읽지 않음(--ignore-user-config, --ignore-rules: 다른 프로젝트의 MCP 서버·플러그인이 섞이지 않는다).
+- 빈 작업 폴더(--cd, 늘 같은 경로), 읽기 전용 샌드박스(--sandbox read-only), 세션 파일 남기지 않음(--ephemeral), 사용자 설정
+  파일과 실행 규칙 파일을 읽지 않음(--ignore-user-config, --ignore-rules: 다른 프로젝트의 MCP 서버·플러그인이 섞이지 않는다).
+- 프롬프트 캐시: 요청의 앞부분이 실행마다 같도록 실행 환경 안내(environment_context)를 끄고(include_environment_context=false),
+  지시문이 따로 있는 요청(agents.Prompt)은 지시문을 맨 앞에, 실행 자료를 뒤에 보낸다(compose).
 - 셸·플러그인·앱·브라우저·이미지·훅·다중 에이전트 등 Codex 자체 도구 기능은 끈다(--disable ...), 웹 검색도 끈다.
 - 지시문: 역할 지시문(SYSTEMS[...][역할])을 developer_instructions 로 넣는다. Codex 자체의 기본 지시문은 그 앞에 남는다
   (ChatGPT 로그인으로는 바꿀 수 없다).
@@ -60,10 +62,17 @@ CONFIG = (
     ("include_permissions_instructions", "false"),  # 샌드박스·승인 안내문(코딩 작업용)을 빼 입력을 줄인다
     ("include_apps_instructions", "false"),
     ("include_collaboration_mode_instructions", "false"),
+    # 실행 환경 안내(<environment_context>: 작업 폴더 경로·셸·날짜 등)를 빼 developer 지시문 바로 뒤에 요청 글이 오게 한다. 이 안내는
+    # 셸·파일을 쓰지 않는 이 에이전트에 쓸모가 없고, 실행마다 바뀌는 값이 들어가면 그 뒤의 글이 프롬프트 캐시에서 빠진다.
+    # 되살리려면 DILIGENT_CODEX_ENV_CONTEXT=1.
+    ("include_environment_context", "false"),
     ("tool_output_token_limit", "40000"),  # 기본(모델 정보: 1만 토큰)보다 크게: 큰 도구 결과가 잘려 숫자를 놓치지 않게
 )
 OUTSIDE_ITEMS = ("command_execution", "file_change", "web_search")  # 끈 기능이라 나오면 안 되는 Codex 자체 도구
 REPLAY_RESULT_CHARS = 20_000  # 앞선 대화를 다시 붙일 때 도구 결과 하나의 최대 글자 수
+EMPTY_DIR = "empty"  # 모든 codex exec 가 함께 쓰는 빈 작업 폴더(작업 폴더 상위 아래). 읽기 전용 샌드박스라 아무것도 쓰이지 않는다
+# 지시문을 맨 앞에 둔 요청(agents.Prompt)에 앞선 대화를 붙일 때, 맨 끝에서 지시문이 어디 있는지 다시 알린다
+LEAD_REMINDER = "이번 요청의 지침은 이 글 맨 앞의 [이번 요청의 지침]에 있다. 앞선 대화를 이어서 그 지침대로 처리한다."
 Emit = Callable[..., None]
 
 
@@ -121,11 +130,35 @@ def toml_string(s: str) -> str:
 
 
 def developer_text(agent: str, system: str) -> str:
-    """역할 지시문 앞에 붙이는 실행 환경 안내(Codex 의 기본 지시문은 코딩 작업을 전제로 한다)."""
-    return (f"[실행 환경] 너는 DiliGent(위탁운용사 정기 점검)의 {agent} 에이전트다. 코딩 작업이 아니다. 셸 명령·파일 열기·파일 편집·"
+    """역할 지시문 앞에 붙이는 실행 환경 안내(Codex 의 기본 지시문은 코딩 작업을 전제로 한다). 안내는 역할 이름까지 모든 역할에
+    같은 글이다(역할 이름은 안내 끝에 둔다: 요청의 앞부분이 역할끼리도 같게)."""
+    return (f"[실행 환경] 너는 DiliGent(위탁운용사 정기 점검)의 에이전트다. 코딩 작업이 아니다. 셸 명령·파일 열기·파일 편집·"
             f"웹 검색을 하지 않는다. 자료 조회와 제출은 '{SERVER_NAME}' MCP 서버의 도구로만 한다. 작업 폴더는 비어 있다. 아래 지시문에 "
             "나오는 도구 이름(예: submit_assessment)은 그 MCP 도구의 이름이다. 요청이 첫 발화를 정해 두었으면 도구를 부르기 전에 일반 "
-            "메시지로 쓰고, 정해 두지 않았으면 따로 계획을 말하지 않는다.\n\n" + system.strip() + "\n")
+            f"메시지로 쓰고, 정해 두지 않았으면 따로 계획을 말하지 않는다. 이 세션의 역할: {agent}.\n\n" + system.strip() + "\n")
+
+
+def request_parts(prompt) -> tuple[str, str]:
+    """요청 글 → (실행마다 같은 지시문, 실행 자료). agents.Prompt 가 아니면(재촉 문구 등) ("", 글)."""
+    lead, body = getattr(prompt, "lead", ""), getattr(prompt, "body", None)
+    return (lead, body) if lead and isinstance(body, str) else ("", str(prompt))
+
+
+@contextlib.contextmanager
+def exec_dir(workroot: Path):
+    """codex exec 의 작업 폴더. 늘 같은 빈 폴더(workroot/empty)를 쓴다: 실행마다 경로가 바뀌면 Codex 가 요청에 넣는 실행 환경
+    안내가 달라진다(안내를 켠 경우). 누가 그 폴더에 무언가를 남겼으면 예전처럼 실행마다 새 빈 임시 폴더를 쓴다."""
+    fixed = workroot / EMPTY_DIR
+    try:
+        fixed.mkdir(parents=True, exist_ok=True)
+        empty = not any(fixed.iterdir())
+    except OSError:
+        empty = False
+    if empty:
+        yield fixed
+        return
+    with tempfile.TemporaryDirectory(prefix="diligent-codex-", dir=workroot) as tmp:
+        yield Path(tmp)
 
 
 def codex_argv(cli: str, workdir: Path, *, model: str | None, effort: str, developer: str, mcp_args=(),
@@ -142,7 +175,10 @@ def codex_argv(cli: str, workdir: Path, *, model: str | None, effort: str, devel
     argv += ["-c", f"model_reasoning_effort={toml_string(effort)}"]
     if reasoning_summary:
         argv += ["-c", f"model_reasoning_summary={toml_string(reasoning_summary)}"]
+    keep_env = _env("DILIGENT_CODEX_ENV_CONTEXT") in ("1", "true", "on")
     for key, value in CONFIG:
+        if key == "include_environment_context" and keep_env:
+            continue
         argv += ["-c", f"{key}={value}"]
     argv += ["-c", f"developer_instructions={toml_string(developer)}"]
     for feature in DISABLED_FEATURES:
@@ -338,18 +374,24 @@ class CodexAgentSession:
             await self._exec(nudge)
 
     # ------------------------------------------------------------ 내부
-    def compose(self, prompt: str) -> str:
+    def compose(self, prompt) -> str:
+        """표준 입력으로 보낼 글. 지시문이 따로 있는 요청(agents.Prompt)은 지시문을 맨 앞에 둔다: 도구 정의 → developer 지시문 →
+        이 지시문까지가 실행·운용사가 달라도 같은 글이 되어 프롬프트 캐시에 남는다. 실행 자료와 앞선 대화는 그 뒤에 온다."""
+        lead, body = request_parts(prompt)
         if not self.history:
-            return prompt.strip() + "\n"
-        return render_history(self.history) + "\n\n[이번 요청]\n" + prompt.strip() + "\n"
+            return (f"{lead}\n\n{body.strip()}" if lead else body.strip()) + "\n"
+        if lead:
+            return (f"[이번 요청의 지침]\n{lead}\n\n{render_history(self.history)}\n\n[이번 요청]\n{body.strip()}\n\n"
+                    f"{LEAD_REMINDER}\n")
+        return render_history(self.history) + "\n\n[이번 요청]\n" + body.strip() + "\n"
 
-    async def _exec(self, prompt: str) -> CodexRun:
+    async def _exec(self, prompt) -> CodexRun:
         stdin_text = self.compose(prompt)
-        self.history.append({"role": "user", "text": prompt})
+        lead, body = request_parts(prompt)
+        self.history.append({"role": "user", "text": f"{lead}\n\n{body.strip()}" if lead else str(prompt)})
         self.workroot.mkdir(parents=True, exist_ok=True)
         calls_before = len(self.bridge.calls)
-        with tempfile.TemporaryDirectory(prefix="diligent-codex-", dir=self.workroot) as tmp:
-            work = Path(tmp)  # 비어 있는 작업 폴더
+        with exec_dir(self.workroot) as work:  # 비어 있는 작업 폴더(늘 같은 경로)
             argv = codex_argv(self.cli, work, model=self.model, effort=self.effort, developer=self.developer,
                               mcp_args=self.bridge.codex_config(), reasoning_summary=self.reasoning_summary)
             self.argv_shown = shown_argv(argv)

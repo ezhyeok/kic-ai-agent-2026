@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from . import reuse
 from .agents import mode_of, run_pipeline, skills_used
 from .backends import make_backend, plan_snapshot, usage_section
 from .fund_review import FundInvestigation
@@ -145,6 +146,14 @@ def _composition_section(inv: Investigation) -> dict | None:
         return {"segments": [], "unavailable": f"구성 변화를 계산하지 못했습니다({type(e).__name__})"}
 
 
+def _safe(fn):
+    """부가 기록 계산. 예상하지 못한 오류가 나도 실행 결과 저장은 막지 않는다."""
+    try:
+        return fn()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def session_models(events: list[dict]) -> dict:
     """역할(세션)별 모델 {decomposer, investigator, redteam: 모델}: 세션이 끝날 때 남긴 기록에서 읽는다.
 
@@ -171,12 +180,27 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
     if callable(getattr(backend, "describe", None)):
         result["backend_detail"] = backend.describe()  # 실행 인자·역할별 모델·추론 노력(비밀 값 없음)
     result["models"] = session_models(rec.events)  # 역할(세션)별로 실제로 쓴 모델. 예: 반대 측만 다른 모델로 돌린 실행
+    # 같은 입력·같은 공시의 점검을 다시 쓰기 위한 기록(diligent/reuse.py): 요청 열쇠와 이 점검이 읽은 공시의 지문. 판단은 저장된
+    # 문서에서 매번 다시 계산하므로, 이 두 칸은 사람이 보는 기록이다(계산하지 못하면 None).
+    result["reuse_key"] = _safe(lambda: reuse.stored_key({"result": result, "events": rec.events}))
+    result["data_fingerprint"] = _safe(lambda: reuse.fingerprint_from_result(result))
     result["integrity"] = rec.integrity()  # 저장하는 실행 기록 전체에 대한 해시 체인(마지막 해시와 이벤트 수)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{run_id}.json").write_text(
         json.dumps({"result": result, "events": rec.events}, ensure_ascii=False, indent=1, default=str),
         encoding="utf-8")
     return result
+
+
+def _load_run(run_id: str, dirs) -> dict | None:
+    for d in dirs:
+        p = Path(d) / f"{run_id}.json"
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return None
+    return None
 
 
 # ---------------------------------------------------------------- 담당자가 확정한 가정
@@ -267,6 +291,8 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     ap.add_argument("--assumptions-file",
                     help="담당자가 확정한 가정: 가정 목록 JSON 또는 저장된 실행 결과 파일. 주면 선정 논리 분해를 건너뛴다")
     ap.add_argument("--out", default="runs")
+    ap.add_argument("--fresh", action="store_true",
+                    help="같은 입력·같은 공시로 끝난 점검이 있어도 새로 실행한다(주지 않으면 그 점검의 결과를 돌려주고 모델을 부르지 않는다)")
     a = ap.parse_args(argv)
 
     confirmed = None
@@ -305,6 +331,15 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
             ap.error(str(e))
     if backend is None:
         backend = make_backend()  # DILIGENT_BACKEND(기본 codex, claude 도 고를 수 있다)
+    if not a.fresh:  # 같은 입력·같은 공시로 끝난 점검(숫자 대조 통과)이 있으면 모델을 부르지 않고 그 결과를 돌려준다
+        hit = _safe(lambda: asyncio.run(reuse.find_reusable(inv, backend, (Path(a.out), DEMO_RUNS),
+                                                            fixture_dir=a.fixture_dir or "tests/fixtures/dev_manager",
+                                                            fund_fixture_dir=a.fixture_dir or FUND_FIXTURE_DIR)))
+        doc = _load_run(hit["run_id"], (Path(a.out), DEMO_RUNS)) if hit else None
+        if doc is not None:
+            print(f"{reuse.REUSE_REASON}: run_id={hit['run_id']} ({hit.get('created_at')}, "
+                  f"{reuse.basis_text(hit.get('current')) or '기준 공시 같음'}). 새로 실행하려면 --fresh")
+            return {**doc["result"], "reused": True, "reuse_reason": reuse.REUSE_REASON}
     rec = Recorder()
     result = asyncio.run(execute(inv, backend, rec, Path(a.out)))
     g = result["grounding"] or {}

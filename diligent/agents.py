@@ -136,6 +136,45 @@ _PLAN = re.compile(
 )
 
 
+class Prompt(str):
+    """에이전트에게 보내는 요청 글. 값(str)은 지금까지와 같은 글(실행 자료 → 지시문)이고, 끝부분의 지시문(head: 실행·운용사가
+    달라도 같은 글)과 그 앞의 실행 자료(body)를 따로 들고 있다.
+
+    Codex 실행 계층(codex_backend.compose)은 지시문을 앞에 두고 실행 자료를 뒤에 보낸다(lead → body). 그러면 실행이 바뀌어도
+    요청의 앞부분(도구 정의 → developer 지시문 → 이 지시문)이 같아져 OpenAI 프롬프트 캐시(같은 앞부분 1024토큰 이상)를 더 쓴다.
+    lead 는 지시문을 앞에 둘 때의 문구다(위치를 가리키는 말만 다르다. 없으면 head). Claude 경로는 값을 그대로 보낸다."""
+
+    head: str
+    body: str
+    lead: str
+
+    def __new__(cls, text: str, head: str, lead: str | None = None):
+        if not text.endswith(head):
+            raise ValueError("head 는 요청 글의 끝부분이어야 한다")
+        obj = super().__new__(cls, text)
+        obj.head = head
+        obj.body = text[: len(text) - len(head)].rstrip()
+        obj.lead = (lead or head).strip()
+        return obj
+
+
+# 요청마다 끝에 붙는 지시문(실행마다 같은 글). Codex 경로는 이것을 요청의 맨 앞에 둔다(Prompt.lead).
+DECOMPOSE_HEAD = """이 선정 논리를 점검 가능한 가정으로 분해하고, 가정마다 반증 조건을 붙여라. 선정 논리 문장에 판단 편향의 흔적이 뚜렷하면 함께 표시하고,
+없으면 빈 목록으로 둔다. 둘을 submit_assumptions로 한 번에 제출하라.
+접수되면 "가정 N개를 제출했다." 한 문장만 쓰고 끝낸다(제출한 가정은 화면에 그대로 표시된다)."""
+FUND_DECOMPOSE_HEAD = """이 약속을 점검 가능한 가정으로 분해하고, 가정마다 반증 조건을 붙여라. 약속 문구는 원문 그대로 인용한다. 홍보성 문구나 판단 편향의 흔적이
+뚜렷하면 함께 표시하고, 없으면 빈 목록으로 둔다. 둘을 submit_assumptions로 한 번에 제출하라.
+접수되면 "가정 N개를 제출했다." 한 문장만 쓰고 끝낸다(제출한 가정은 화면에 그대로 표시된다)."""
+INVESTIGATE_HEAD = """첫 발화는 "조사 계획:"으로 시작하는 한두 문장이다. 그다음 조사를 시작하라. 계획을 바꾸면 "계획 변경:"으로 이유를 말한다.
+모든 후보 신호(직접 등록한 신호 포함)를 판정했으면 submit_assessment를 호출하라.
+접수되면 "판정 N건을 제출했다." 한 문장만 쓰고 끝낸다(판정 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
+REDTEAM_HEAD = """첫 발화는 "검증 계획:"으로 시작하는 한두 문장이다. 근거에서 네 판단을 먼저 세우고 주장과 견준다.
+판정마다 다른 설명이 가능한지 따지고, 버린 신호는 되살릴지 판단해 submit_verdicts로 한 번에 제출하라.
+접수되면 "검증 결과 N건을 제출했다." 한 문장만 쓰고 끝낸다(검증 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
+BRIEF_HEAD = "검증 결과를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.\n\n"
+BRIEF_LEAD = "요청 끝의 [반대 측 검증 결과]를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.\n\n"
+
+
 def _asof(inv: Investigation) -> str:
     return str(inv.as_of) if inv.as_of else "현재(최신 공시 기준)"
 
@@ -164,27 +203,26 @@ def watch_plans(inv: Investigation, emit):
     return watched
 
 
-def prompt_decompose(inv: Investigation) -> str:
+def prompt_decompose(inv: Investigation) -> Prompt:
+    mandate = json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"
     if mode_of(inv) == "fund":
-        return f"""[펀드의 약속] 출처: {_promise_source(inv)}
+        text = f"""[펀드의 약속] 출처: {_promise_source(inv)}
 {inv.thesis}
 
 [대상 펀드] {_fund_target(inv)}
 [위탁 가이드라인(있으면)]
-{json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
+{mandate}
 
-이 약속을 점검 가능한 가정으로 분해하고, 가정마다 반증 조건을 붙여라. 약속 문구는 원문 그대로 인용한다. 홍보성 문구나 판단 편향의 흔적이
-뚜렷하면 함께 표시하고, 없으면 빈 목록으로 둔다. 둘을 submit_assumptions로 한 번에 제출하라.
-접수되면 "가정 N개를 제출했다." 한 문장만 쓰고 끝낸다(제출한 가정은 화면에 그대로 표시된다)."""
-    return f"""[선정 논리]
+""" + FUND_DECOMPOSE_HEAD
+        return Prompt(text, FUND_DECOMPOSE_HEAD, FUND_DECOMPOSE_HEAD.replace("이 약속을", "아래 약속을", 1))
+    text = f"""[선정 논리]
 {inv.thesis}
 
 [위탁 가이드라인(있으면)]
-{json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
+{mandate}
 
-이 선정 논리를 점검 가능한 가정으로 분해하고, 가정마다 반증 조건을 붙여라. 선정 논리 문장에 판단 편향의 흔적이 뚜렷하면 함께 표시하고,
-없으면 빈 목록으로 둔다. 둘을 submit_assumptions로 한 번에 제출하라.
-접수되면 "가정 N개를 제출했다." 한 문장만 쓰고 끝낸다(제출한 가정은 화면에 그대로 표시된다)."""
+""" + DECOMPOSE_HEAD
+    return Prompt(text, DECOMPOSE_HEAD, DECOMPOSE_HEAD.replace("이 선정 논리를", "아래 선정 논리를", 1))
 
 
 def _manager_hint(inv: Investigation) -> str:
@@ -195,14 +233,14 @@ def _manager_hint(inv: Investigation) -> str:
             f"검색 결과에 없으면 그 사실을 밝힌다)") if ids else ""
 
 
-def prompt_investigate(inv: Investigation) -> str:
+def prompt_investigate(inv: Investigation) -> Prompt:
     src = inv.assumptions_source or {}
     origin = ("담당자가 확정한 가정" + (f"(실행 {src['from_run']}에서 불러옴)" if src.get("from_run") else "")
               if src.get("kind") == "confirmed" else "이번 실행에서 선정 논리를 분해한 가정")
     flags = [{k: f[k] for k in ("bias_label", "quote", "why")} for f in inv.thesis_bias_flags]
     if mode_of(inv) == "fund":
         origin = origin.replace("선정 논리를 분해한", "펀드의 약속을 분해한")
-        return f"""[대상 펀드] {_fund_target(inv)}
+        text = f"""[대상 펀드] {_fund_target(inv)}
 [분석 기준 시점 as_of] {_asof(inv)}
 [데이터 출처] {inv.source.name}{" — 개발용 가상 데이터" if inv.source.synthetic else ""}
 [약속의 출처] {_promise_source(inv)}
@@ -215,10 +253,9 @@ def prompt_investigate(inv: Investigation) -> str:
 [문구 편향 점검] {"표시 없음" if not flags else ""}
 {_json(flags) if flags else ""}
 
-첫 발화는 "조사 계획:"으로 시작하는 한두 문장이다. 그다음 조사를 시작하라. 계획을 바꾸면 "계획 변경:"으로 이유를 말한다.
-모든 후보 신호(직접 등록한 신호 포함)를 판정했으면 submit_assessment를 호출하라.
-접수되면 "판정 N건을 제출했다." 한 문장만 쓰고 끝낸다(판정 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
-    return f"""[대상 운용사] {inv.manager_query}{_manager_hint(inv)}
+""" + INVESTIGATE_HEAD
+        return Prompt(text, INVESTIGATE_HEAD)
+    text = f"""[대상 운용사] {inv.manager_query}{_manager_hint(inv)}
 [분석 기준 시점 as_of] {_asof(inv)}
 [데이터 출처] {inv.source.name}{" — 개발용 가상 데이터" if inv.source.synthetic else ""}
 [위탁 가이드라인] {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
@@ -230,16 +267,15 @@ def prompt_investigate(inv: Investigation) -> str:
 [선정 논리 편향 점검] {"표시 없음" if not flags else ""}
 {_json(flags) if flags else ""}
 
-첫 발화는 "조사 계획:"으로 시작하는 한두 문장이다. 그다음 조사를 시작하라. 계획을 바꾸면 "계획 변경:"으로 이유를 말한다.
-모든 후보 신호(직접 등록한 신호 포함)를 판정했으면 submit_assessment를 호출하라.
-접수되면 "판정 N건을 제출했다." 한 문장만 쓰고 끝낸다(판정 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
+""" + INVESTIGATE_HEAD
+    return Prompt(text, INVESTIGATE_HEAD)
 
 
 # 반대 측에 넘기는 판정 항목: 주장만(판정 사유 rationale 과 조사 요약은 넘기지 않는다)
 CLAIM_KEYS = ("signal_id", "label", "assumption_ids", "magnitude", "confidence", "evidence_ids")
 
 
-def prompt_redteam(inv: Investigation) -> str:
+def prompt_redteam(inv: Investigation) -> Prompt:
     judgments = inv.assessment["judgments"]
     claims = [{k: j[k] for k in CLAIM_KEYS if k in j} for j in judgments]
     kept = [c for c in claims if c["label"] != "IRRELEVANT"]
@@ -252,7 +288,7 @@ def prompt_redteam(inv: Investigation) -> str:
     target = (f"[조사 대상] 펀드 {inv.source.fund_label()}, 시리즈 ID {inv.focus.get('series_id')}, 비교 공시 분기 "
               f"{inv.focus.get('period_old')} → {inv.focus.get('period_new')}, 투자자문사 CRD {inv.focus.get('crd') or '없음'}" if fund else
               f"[조사 대상] CIK {inv.focus.get('cik')}, 비교 분기 {inv.focus.get('period_old')} → {inv.focus.get('period_new')}, CRD {inv.focus.get('crd')}")
-    return f"""{target}
+    text = f"""{target}
 [as_of] {_asof(inv)}
 
 [{"펀드의 약속에서 나온 가정" if fund else "선정 논리 가정"}]
@@ -270,12 +306,11 @@ def prompt_redteam(inv: Investigation) -> str:
 [인용된 근거 데이터]
 {_json(evidence)}
 
-첫 발화는 "검증 계획:"으로 시작하는 한두 문장이다. 근거에서 네 판단을 먼저 세우고 주장과 견준다.
-판정마다 다른 설명이 가능한지 따지고, 버린 신호는 되살릴지 판단해 submit_verdicts로 한 번에 제출하라.
-접수되면 "검증 결과 N건을 제출했다." 한 문장만 쓰고 끝낸다(검증 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
+""" + REDTEAM_HEAD
+    return Prompt(text, REDTEAM_HEAD)
 
 
-def prompt_brief(inv: Investigation) -> str:
+def prompt_brief(inv: Investigation) -> Prompt:
     verdicts = (inv.verdicts or {}).get("verdicts", [])
     reinstated = [v["signal_id"] for v in verdicts if v.get("verdict") == "REINSTATE"]
     dropped = [j["signal_id"] for j in (inv.assessment or {}).get("judgments", []) if j.get("label") == "IRRELEVANT"]
@@ -292,17 +327,18 @@ def prompt_brief(inv: Investigation) -> str:
             previous = (f"이 {who}의 지난 점검 기록({prev['reviewed_on']})이 있다. previous_review로 확인한 뒤 "
                         "상태가 바뀐 가정을 changes_since_last에 적는다.")
     notes = inv.brief_notes() if mode_of(inv) == "fund" and callable(getattr(inv, "brief_notes", None)) else []
-    extra = ("\n[이 펀드의 참고 사항] 아래 지침보다 먼저 지킨다.\n" + "\n".join(f"- {n}" for n in notes) + "\n") if notes else ""
-    return f"""[반대 측 검증 결과]
+    # '브리프 지침보다': Codex 경로는 지침을 요청 맨 앞에 두므로 위치('아래')를 가리키지 않는다
+    extra = ("\n[이 펀드의 참고 사항] 브리프 지침보다 먼저 지킨다.\n" + "\n".join(f"- {n}" for n in notes) + "\n") if notes else ""
+    guide = SYSTEMS[mode_of(inv)]["brief"]
+    text = f"""[반대 측 검증 결과]
 {_json(verdicts)}
 
 [조사 단계에서 무관하다고 버린 신호] {", ".join(dropped) if dropped else "없음"}
 [반대 측이 되살린 신호] {", ".join(reinstated) if reinstated else "없음"}
 [지난 점검] {previous}
 {extra}
-검증 결과를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.
-
-{SYSTEMS[mode_of(inv)]["brief"]}"""
+""" + BRIEF_HEAD + guide
+    return Prompt(text, BRIEF_HEAD + guide, BRIEF_LEAD + guide)
 
 
 async def run_pipeline(inv: Investigation, backend, emit) -> None:
