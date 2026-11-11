@@ -10,6 +10,7 @@
 
   uv run python scripts/baseline_single_llm.py --out docs/eval/baseline_akre_single_llm.json
   uv run python scripts/baseline_single_llm.py --from-run runs/<id>.json --out docs/eval/baseline_akre_rich.json
+  DILIGENT_OFFLINE=1 uv run python scripts/baseline_single_llm.py --periods 2025-06-30,2025-03-31 --out runs/baseline_split.json
 """
 
 from __future__ import annotations
@@ -123,6 +124,11 @@ async def main(a):
         periods = [focus["period_new"], focus["period_old"]]
         thesis = run_result["input"]["thesis"].strip()
         mandate = run_result["input"].get("mandate") or mandate
+    elif a.periods:
+        periods = [p.strip() for p in a.periods.split(",")]
+        missing = [p for p in periods if p not in quarters]
+        if len(periods) != 2 or missing:
+            raise SystemExit(f"--periods 는 '새 분기,이전 분기' 두 개이고 13F 분기 목록에 있어야 합니다(없음: {missing})")
     else:
         periods = list(quarters)[:2]
     h_new, h_old = (src.get_holdings(quarters[p]["original"]) for p in periods)
@@ -172,5 +178,6 @@ if __name__ == "__main__":
     ap.add_argument("--thesis", default="examples/akre_thesis_hypothetical.txt")
     ap.add_argument("--mandate", help='JSON, 예: {"max_position_weight":0.2,"allow_options":false}')
     ap.add_argument("--from-run", help="DiliGent 실행 파일. 주면 rich 조건(같은 자료·같은 해석 규칙)으로 돌린다")
+    ap.add_argument("--periods", help="plain 조건에서 비교할 두 분기말, '새 분기,이전 분기'(예: 2025-06-30,2025-03-31). 없으면 최근 두 분기")
     ap.add_argument("--out", default="runs/baseline.json")
     asyncio.run(main(ap.parse_args()))
