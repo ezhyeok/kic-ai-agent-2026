@@ -1,10 +1,13 @@
 {
   "_note": "손으로 관리하는 사실과 문구. scripts/deck/collect_data.py 가 data.json 의 facts 로 옮긴다. 실행 기록에서 계산할 수 있는 숫자는 여기에 적지 않는다. 문구 안의 {경로} 는 data.json 의 값으로 바뀐다.",
 
-  "_demo_note": "기획서에 넣어도 되는 유일한 주소(사용자 승인, 읽기 전용 데모: 저장된 실행만, 새 점검 불가). render.py 의 주소 검사가 이 주소만 허용한다",
+  "_demo_note": "기획서에 넣어도 되는 유일한 주소(사용자 승인): 실제 서비스, 접근 코드 포함 링크. url 은 주소 틀이고 {DILIGENT_ACCESS_TOKEN} 은 빌드 때 .env 나 환경 변수에서 채운다(scripts/deck/demo_link.py). 접근 코드는 이 파일·data.json 등 저장소에 올리는 파일에 적지 않는다. render.py 의 주소 검사는 이 호스트에 ?k=<접근 코드> 만 붙은 주소만 허용한다. 하루 실행 한도는 공개 사이트 /api/limits 로 확인한 값(서버 설정, 2026-11-11)",
   "demo": {
-    "url": "https://diligent-ai.vercel.app",
-    "host": "diligent-ai.vercel.app"
+    "url": "https://diligent-ai.vercel.app/?k={DILIGENT_ACCESS_TOKEN}",
+    "host": "diligent-ai.vercel.app",
+    "query_key": "k",
+    "per_ip_per_day": 10,
+    "per_day_total": 100
   },
 
   "headline_run": [
@@ -35,6 +38,7 @@
     "gpt_run_dirs": ["docs/eval/gpt_runs/consistency", "docs/eval/gpt_runs/rule_check"],
     "traps_gpt_authored_terra": "docs/eval/redteam_traps_gpt_authored_terra.json",
     "traps_gpt_authored_sol": "docs/eval/redteam_traps_gpt_authored_sol.json",
+    "followup_gpt_dirs": ["docs/eval/gpt_runs/loop_check"],
     "finos": "docs/governance/finos_mapping.json",
     "oss": "docs/governance/oss_adoptions.json"
   },
@@ -302,7 +306,7 @@
     {
       "dates": "~12/2",
       "name": "공개 시연 안정화",
-      "todo": "API 키 인증 전환, 스냅샷 데이터 모드",
+      "todo": "OpenAI API 키 인증 전환 · 스냅샷 데이터 모드",
       "done": "API 키로 전체 실행 통과"
     },
     {
@@ -326,19 +330,20 @@
   ],
 
   "oss_label": "에이전트 설계<br>참고 자료",
-  "oss_note": "스킬은 위 자료의 생각만 우리말로 다시 썼고 원문 문장은 옮기지 않음(스킬 폴더마다 NOTICE.md). FINOS는 항목 이름만 인용. 위 기관들과 관계없으며 검토·보증을 받지 않음",
+  "oss_note": "스킬은 위 자료의 생각만 우리말로 다시 썼고 원문 문장은 옮기지 않음(스킬 폴더마다 NOTICE.md). 위 기관들과 관계없으며 검토·보증을 받지 않음",
   "design_note": "색 단계·간격·글자 크기·그림자 값만 참고. 코드 복제 없음",
 
   "appendix": [
     ["데이터",
      "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률), N-CEN, 요약 투자설명서(497K) · SEC IAPD와 Form ADV Part 1·Part 2(브로슈어), SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
      "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집 {run.collected_range}"],
-    ["AI 모델·API", "운영: {exhibits.gpt_ops.label}(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic {run.model_label}(Agent SDK, Python. AWS Bedrock·Google Cloud·Microsoft Foundry 경유 지원) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol · 함정 작성: {exhibits.traps_gpt.author_label}", "Anthropic·OpenAI 이용 약관. 운영은 서버의 Codex CLI 로그인(ChatGPT 구독, 요청별 청구 없음), 공개 실행은 API 키로 전환한 뒤 개방"],
+    ["AI 모델·API", "운영: {exhibits.gpt_ops.label}(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic {run.model_label}(Agent SDK, Python) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol · 함정 작성: {exhibits.traps_gpt.author_label}", "Anthropic·OpenAI 이용 약관. 운영: 서버의 Codex CLI(운영자 ChatGPT 계정) · 공개 실행은 접근 코드·실행 제한, 본선 전 API 키 전환"],
     ["오픈소스",
      "FastAPI, Pydantic, python-pptx (MIT) · Uvicorn, httpx, lxml, pypdf (BSD-3) · Playwright (Apache-2.0)",
      "각 라이선스 고지 준수, 외부 코드 복제 없음. 기획서 PDF 변환에 LibreOffice(MPL-2.0)"],
     ["@oss"],
-    ["이미지·도표·데모", "기획서의 화면은 모두 본 MVP의 실행 결과. 도표는 실행 기록과 SEC 공시 자료로 직접 작성. 읽기 전용 데모: 저장된 실행 {meta.runs_source.from_demo}건(시연용 가상 선정 논리, 투자 의견 아님)", "양식의 KIC 로고 외 외부 이미지 없음"],
+    ["@finos"],
+    ["이미지·도표·데모", "화면은 본 MVP 실행 결과, 도표는 실행 기록·SEC 공시로 직접 작성. 공개 서비스: 기획서 링크·QR(접근 코드 포함)로 접속 · 저장된 점검 열람과 새 점검 실행(IP당 하루 {facts.demo.per_ip_per_day}회·전체 {facts.demo.per_day_total}회 제한) · 시연용 가상 선정 논리, 투자 의견 아님", "양식의 KIC 로고 외 외부 이미지 없음"],
     ["시연 사례",
      "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳, 펀드 {runs.n_fund}개({runs.fund_labels})를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval({exhibits.traps.date})",
      "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
@@ -348,6 +353,6 @@
      "국내 상장 ETF 순자산 {facts.etf_market.krx_net_assets.value}({facts.etf_market.krx_net_assets.count}, {facts.etf_market.krx_net_assets.asof}): {facts.etf_market.krx_net_assets.source_short} · 구성종목이 투자설명서 운용전략에 맞는지 확인하라는 투자자 안내: {facts.etf_market.fss_guidance.source_short}",
      "스타일 이탈 점검 자체는 새로운 방법이 아님(펀드 평가 회사들이 오래 해 온 일)"],
     ["생성형 AI 활용", "Claude Code(Claude Opus 5.5, Claude Fable 5.2): 코드 작성·리뷰·테스트, 설계 문서, 기획서 초안·디자인, 화면 캡처", "주제 선정, 최종 판단, 검수는 참가자"],
-    ["기존·신규 · 민감정보", "기존 공개 서비스를 기반으로 하지 않음. 에이전트, 도구, 분석, 화면은 대회 기간에 새로 개발. API 키·개인정보 미포함, SEC 연락처는 환경변수로만 관리", "모델, SDK, 공개 API는 기존 서비스 활용"]
+    ["기존·신규 · 민감정보", "기존 공개 서비스 기반 아님. 에이전트·도구·분석·화면은 대회 기간에 개발. API 키·개인정보 미포함, SEC 연락처는 환경변수로만 관리", "모델, SDK, 공개 API는 기존 서비스 활용"]
   ]
 }

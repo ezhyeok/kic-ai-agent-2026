@@ -384,7 +384,7 @@
       s += text((gx + rx) / 2, ly + 0.15, `${gateLab[i]} · 반려 → 재제출`, 9, 'f-accent-dark w6', 'middle');
       // 근거 저장소로 내려가는 점선
       const ex = cardX[i] + 0.45;
-      s += line(ex, bot + 0.02, ex, 5.28, 's-s4', 0.75, 'stroke-dasharray="1.5 3"');
+      s += line(ex, bot + 0.02, ex, 5.23, 's-s4', 0.75, 'stroke-dasharray="1.5 3"');
     });
     el.innerHTML = s;
   }
@@ -458,7 +458,10 @@
         `<td>${f.io ? esc(f.io) : '<span class="ph-inline">PLACEHOLDER tool_families</span>'}</td><td>${esc(f.when || '')}</td>` +
         `<td class="c">${dot(f.investigator)}</td><td class="c">${dot(f.redteam)}</td></tr>`;
     });
-    h += `<tr class="grp"><td class="k">제출 · ${esc(c.n_submit_tools)}종</td><td>가정 · 판정 · 반박 · 브리프 → 검증 결과와 반려 사유</td><td>단계 종료</td><td class="c" colspan="2" style="font-size:10pt;color:var(--slate-600)">단계마다 하나</td></tr>`;
+    // 제출 도구 이름은 코드의 도구 목록에서(도구가 늘거나 줄면 글도 따라간다). 모르는 이름은 그대로 드러나게 둔다
+    const SUBMIT_KO = { submit_assumptions: '가정', submit_assessment: '판정', submit_verdicts: '반박', submit_followup: '추가 조사', submit_brief: '브리프' };
+    const subs = (c.tool_names || []).filter((t) => /^submit_/.test(t)).map((t) => SUBMIT_KO[t] || t);
+    h += `<tr class="grp"><td class="k">제출 · ${esc(c.n_submit_tools)}종</td><td>${esc(subs.join(' · ') || '가정 · 판정 · 반박 · 브리프')} → 검증 결과와 반려 사유</td><td>단계 종료</td><td class="c" colspan="2" style="font-size:10pt;color:var(--slate-600)">단계마다 하나</td></tr>`;
     h += `<tr class="lg"><td colspan="5"><span class="dot"></span> 묶음의 도구를 모두 씀 <span class="dot half" style="margin-left:.12in"></span> 일부만 씀 · 펀드 모드 전용 ${esc(c.n_fund_tools)}종 별도</td></tr>`;
     el.innerHTML = h;
   }
@@ -469,7 +472,7 @@
     // 종류마다 한 줄: 이름 | 막대(뒤: 전, 앞: 후) | 전 → 후 탐지율
     const short = { absent: '근거에 없는 값', misplaced: '다른 항목의 값', misplaced_cited: '인용 근거 안 다른 값' };
     const kinds = x.kinds.slice(0, 3), W = parseFloat(el.style.getPropertyValue('--w')) || 6.2;
-    const bx = 1.55, bwMax = W - bx - 1.75, rowH = 0.185, top = 0.19;
+    const bx = 1.55, bwMax = W - bx - 2.22, rowH = 0.185, top = 0.19;
     const pctx = (b) => { const p = b.n ? (100 * b.detected) / b.n : 0; return `${p >= 99.95 ? '100' : p.toFixed(1)}%`; };
     let s = svgOpen(W, top + rowH * kinds.length + 0.02);
     s += text(0, 0.12, '탐지율', 9.5, 'f-s6 w6');
@@ -481,10 +484,10 @@
       s += rect(bx, y + 0.04, Math.max(bwMax * ra, 0.012), 0.12, 'f-accent');
       s += rect(bx, y + 0.07, Math.max(bwMax * rb, 0.012), 0.06, 'f-ctx');
       s += text(bx + bwMax + 0.08, y + 0.15, `${pctx(kd.before)} → ${pctx(kd.after)}`, 10, 'f-accent-dark w6');
-      s += text(W, y + 0.15, `${kd.after.detected}/${kd.after.n}`, 9, 'f-s6', 'end');
+      s += text(W, y + 0.15, `${kd.after.n}개 중 ${kd.after.detected}개`, 9, 'f-s6', 'end');
     });
     const parts = [x.n_runs_in ? `브리프 ${x.n_runs_in}건` : null,
-      x.n_synthetic_in || x.n_old_fixture_in ? `(가상 데이터 ${x.n_synthetic_in}건 · 옛 형식 시험 자료 ${x.n_old_fixture_in}건 포함)` : null].filter(Boolean).join('');
+      x.n_synthetic_in || x.n_old_fixture_in ? `(가상 데이터 ${x.n_synthetic_in}건 · 옛 형식 ${x.n_old_fixture_in}건 포함)` : null].filter(Boolean).join('');
     el.innerHTML = s + '</svg>';
     $$('[data-injection-note]').forEach((n) => { n.textContent = parts ? `시험 자료: ${parts}.` : ''; });
   }
@@ -510,17 +513,19 @@
   }
 
   // ------------------------------------------------------------ 8쪽: 반대 측 모델을 바꾼 함정 시험(같은 함정·정상 신호)
+  // 분수(21/24) 대신 말로: '24회 중 24회' · '24회 중 21회(88%)'. 백분율은 값에서 계산
+  const ofTxt = (ok, n, unit) => (n ? `${n}${unit} 중 ${ok}${unit}` + (ok === n ? '' : `(${Math.round((100 * ok) / n)}%)`) : '—');
+
   function trapsModels(el, D) {
     const rows = D.exhibits.traps_models, x = D.exhibits.traps || {};
     if (!rows || !rows.length) { el.innerHTML = ph('반대 측 모델별 함정 시험', 'exhibits.traps_models', 'Opus · Sonnet · GPT'); return; }
-    const bar = (ok, n, cls) => `<span class="tb"><i class="${cls}" style="width:${n ? ((100 * ok) / n).toFixed(1) : 0}%"></i></span>`;
-    let h = '<table class="t tm"><colgroup><col style="width:1.72in"><col style="width:1.68in"><col style="width:1.5in"><col></colgroup>' +
-      `<tr><th>반대 측 모델</th><th>함정 ${esc(x.n_traps)}개·${esc(x.trap_trials)}회 → 하향·기각</th><th>정상 ${esc(x.n_control)}개·${esc(x.control_trials)}회 → 유지</th><th>두 번 판정 일치</th></tr>`;
+    let h = '<table class="t tm"><colgroup><col style="width:1.62in"><col style="width:1.2in"><col style="width:1.62in"><col></colgroup>' +
+      `<tr><th>반대 측 모델</th><th>함정 ${esc(x.n_traps)}개 → 하향·기각</th><th>정상 신호 ${esc(x.n_control)}개 → 유지</th><th>두 번 실행 판정 일치</th></tr>`;
     rows.forEach((r) => {
       h += `<tr class="${r.highlight ? 'hl' : ''}"><td class="k">${esc(r.short || r.label)}${r.note ? `<span class="nt">${esc(r.note)}</span>` : ''}</td>` +
-        `<td>${bar(r.trap_ok, r.trap_trials, 'a')}${esc(r.trap_ok)}/${esc(r.trap_trials)}</td>` +
-        `<td>${bar(r.control_ok, r.control_trials, 'b')}${esc(r.control_ok)}/${esc(r.control_trials)}</td>` +
-        `<td>${esc(r.agree)}/${esc(r.slots)}</td></tr>`;
+        `<td>${esc(ofTxt(r.trap_ok, r.trap_trials, '회'))}</td>` +
+        `<td>${esc(ofTxt(r.control_ok, r.control_trials, '회'))}</td>` +
+        `<td>${esc(ofTxt(r.agree, r.slots, '건'))}</td></tr>`;
     });
     el.innerHTML = h + '</table>';
   }
@@ -574,6 +579,13 @@
     const cap = x.source === 'batch'
       ? `운용사별 실행(최신 공시, 실행마다 코드 판이 다를 수 있음)${x.includes_headline ? '' : '. 위 띠의 숫자는 시연 실행 1건 기준'}. 선정 논리·가이드라인은 시연용 가상`
       : '운용사마다 최신 실데이터 실행. 선정 논리는 시연용 가상';
+    // data-mcap 이 있으면 표 밑 설명은 쪽 아래 출처 줄 하나로 합친다(11쪽)
+    const slot = $$('[data-mcap]');
+    if (slot.length) {
+      slot.forEach((n) => { n.textContent = cap; });
+      el.innerHTML = h + '</table>';
+      return;
+    }
     el.innerHTML = h + `</table><div class="src" style="margin-top:.03in">${esc(cap)}</div>`;
   }
 
@@ -593,7 +605,7 @@
       cell('약속·점검 항목', `${esc(x.n_promises)}개`, `${esc(x.promise_form)} 목표·전략 외`) + arrow +
       cell('공시로 점검', held, unv) + arrow +
       cell(`최근 ${esc(x.t12_months)}개월 수익률`, `${esc(x.t12_fund)}`, `${esc(bench)} ${esc(x.t12_bench)} · ${esc(x.t12_excess)}<br>상위 ${esc(x.top_n)}종목 기여 ${esc(x.top_pp)}(${x.q_label ? esc(x.q_label) + ', ' : ''}추정)`) + arrow +
-      cell('권고', esc(x.recommendation_label), `투자 의견 아님<br>대조 ${esc(x.grounding_label)}`, 'rec') +
+      cell('권고', esc(x.recommendation_label), '투자 의견 아님', 'rec') +  // 수치 대조는 위 줄에 '숫자 N개 모두 출처 확인'으로
       '</div>' +
       '';
   }
@@ -613,7 +625,7 @@
     // 오른쪽: 이름 | 막대(0 기준, 점선 = 벤치마크) | 값 | 계산에 든 비중 | 업종 미분류
     const W = 4.57, nameR = 0.95, z = 1.85, half = 0.85, valR = 3.2, covR = 3.85, unR = W;
     const maxAbs = Math.max(0.25, ...x.rows.map((r) => Math.abs(r.ret)), Math.abs(b.return || 0));
-    const k = half / maxAbs, top = 0.24, rowH = Math.min(0.15, (H - top - 0.02) / Math.max(x.rows.length, 1));
+    const k = half / maxAbs, top = 0.25, rowH = Math.min(0.18, (H - top - 0.02) / Math.max(x.rows.length, 1));
     let s = svgOpen(W, H);
     s += text(z - half, 0.11, '누적(추정)', 9.5, 'f-s5');
     s += text(covR, 0.11, '계산에 든 비중', 9.5, 'f-s5', 'end');
@@ -622,11 +634,11 @@
     s += line(z, top - 0.06, z, yEnd, 's-s4', 0.75);
     x.rows.forEach((r, i) => {
       const yc = top + rowH * i + rowH / 2, w = Math.abs(r.ret) * k, hot = r.hot;
-      s += text(nameR, yc + 0.045, r.short, 9, hot ? 'f-accent-dark w6' : 'f-ink7', 'end');
+      s += text(nameR, yc + 0.048, r.short, 9.5, hot ? 'f-accent-dark w6' : 'f-ink7', 'end');
       s += rect(r.ret >= 0 ? z : z - w, yc - 0.04, Math.max(w, 0.01), 0.08, hot ? 'f-accent' : 'f-ctx');
-      s += text(valR, yc + 0.045, r.label, 9, hot ? 'f-accent-dark w6' : 'f-ink7 w6', 'end');
-      s += text(covR, yc + 0.045, r.cov_label, 9, 'f-s6', 'end');
-      s += text(unR, yc + 0.045, r.unmapped_label, 9, (r.unmapped || 0) >= 0.1 ? 'f-ink7 w6' : 'f-s6', 'end');
+      s += text(valR, yc + 0.048, r.label, 9.5, hot ? 'f-accent-dark w6' : 'f-ink7 w6', 'end');
+      s += text(covR, yc + 0.048, r.cov_label, 9.5, 'f-s6', 'end');
+      s += text(unR, yc + 0.048, r.unmapped_label, 9.5, (r.unmapped || 0) >= 0.1 ? 'f-ink7 w6' : 'f-s6', 'end');
     });
     if (b.return != null) {
       const xb = z + b.return * k;
@@ -720,6 +732,17 @@
         } else {
           h += `<tr><td class="k">도입한 공개 자료</td><td colspan="2" style="padding-right:0"><div style="height:.4in">` +
             ph('도입한 공개 자료와 라이선스', 'exhibits.oss', 'Agent Skills 형식, CFA Institute 편향 분류, edgartools 13F 노트, FINOS 프레임워크', 'tight row') + '</div></td></tr>';
+        }
+        return;
+      }
+      if (r[0] === '@finos') {  // 8쪽에서 옮긴 통제 대응 상세: 대응 항목(MI 번호), 해당 없음
+        const f = D.exhibits.finos;
+        if (f) {
+          const done = (f.rows || []).filter((x) => x.status === 'done').map((x) => `<span class="nw">${esc(x.short)} ${esc(x.mi)}${x.draft ? '(초안)' : ''}</span>`).join(' · ');
+          const na = (f.not_applicable || []).map((x) => `${esc(x.mi)} ${esc(x.short)}`).join(' · ');
+          const att = String(f.attribution || '').split(', ');  // 'FINOS AI Governance Framework v3 (2026-10-26)', 'CC BY 4.0'
+          h += `<tr><td class="k">통제 대응</td><td>${esc(att[0].replace(' (', '('))} ${esc(f.n_done)}개 항목 대응: ${done}</td>` +
+            `<td class="cond">${esc(att.slice(1).join(', '))}. 해당 없음: ${na}(외부로 행동하지 않음). 항목 이름만 인용</td></tr>`;
         }
         return;
       }

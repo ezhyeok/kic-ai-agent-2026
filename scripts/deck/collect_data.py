@@ -115,6 +115,43 @@ def usd(v: float, nd=2) -> str:
     return f"{v:.{nd}f}달러"
 
 
+def of_label(ok, n, unit: str, pct_: bool = True) -> str | None:
+    """분수 표기(21/24) 대신 쓰는 말: '24회 모두' · '24회 중 21회(88%)'. 백분율은 값에서 계산한다(반올림은 정수)."""
+    if ok is None or not n:
+        return None
+    if ok == n:
+        return f"{n}{unit} 모두"
+    return f"{n}{unit} 중 {ok}{unit}" + (f"({round(100 * ok / n)}%)" if pct_ else "")
+
+
+def grounding_words(g: dict, evidence: list) -> dict:
+    """수치 대조 결과를 분수 없이: '100%' · '숫자 35개 모두 출처 확인' · 어디까지 추적했는지.
+    숫자마다 맞춘 근거를 따라가(derived_from) SEC 원문 주소에 닿는지 센다. 근거 ID 없이 가정의 기준값과 맞은 숫자는 '점검 기준'."""
+    checked = g.get("numbers_checked") or 0
+    matched = checked - (g.get("numbers_unmatched") or 0)
+    byid = {e.get("id"): e for e in evidence}
+    memo: dict = {}
+
+    def to_doc(eid, seen=()):
+        if eid in memo:
+            return memo[eid]
+        e = byid.get(eid)
+        ok = bool(e) and (bool(e.get("url")) or any(to_doc(x, seen + (eid,)) for x in e.get("derived_from") or [] if x not in seen))
+        memo[eid] = ok
+        return ok
+
+    ms = g.get("matches") or []
+    n_doc = sum(1 for m in ms if m.get("evidence_id") and to_doc(m["evidence_id"]))
+    n_crit = sum(1 for m in ms if not m.get("evidence_id") and m.get("rule") == "threshold")
+    n_other = len(ms) - n_doc - n_crit
+    trace = ("공시 원문까지" if ms and n_doc == len(ms) else
+             "공시 원문·점검 기준까지" if ms and n_other == 0 else "인용 근거까지")
+    return {"pct_label": f"{round(100 * matched / checked)}%" if checked else None,
+            "all_label": of_label(matched, checked, "개", pct_=False),
+            "text": f"숫자 {of_label(matched, checked, '개', pct_=False)} 출처 확인" if checked else None,
+            "n_to_doc": n_doc, "n_to_criteria": n_crit, "trace_label": trace}
+
+
 def short_date(iso: str) -> str:
     """2026-06-30 → '26.06"""
     return f"'{iso[2:4]}.{iso[5:7]}"
@@ -933,10 +970,18 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
                 "by_assumption": {q["assumption_id"]: q.get("question") for q in brief.get("ddq_questions") or [] if q.get("assumption_id")}},
         "evidence": {"n": len(evidence), "filing": kinds.get("filing", 0), "computed": kinds.get("computed", 0),
                      "adviser": kinds.get("adviser", 0), "search": kinds.get("search", 0),
-                     "with_url": sum(1 for e in evidence if e.get("url"))},
+                     "with_url": sum(1 for e in evidence if e.get("url")),
+                     # 3쪽 작업량: 이 실행이 조회한 서로 다른 SEC 원문(주소 기준). 13F 와 그 밖(IAPD·Form ADV·브로슈어)
+                     "docs": len({e["url"] for e in evidence if e.get("url")}),
+                     "docs_13f": len({e["url"] for e in evidence if e.get("url") and e.get("kind") == "filing"}),
+                     "docs_other": len({e["url"] for e in evidence if e.get("url") and e.get("kind") != "filing"}),
+                     "docs_other_label": "·".join(dict.fromkeys(
+                         {"adviser": "IAPD", "adv": "Form ADV", "brochure": "브로슈어"}.get(e.get("type"), e.get("type") or "")
+                         for e in evidence if e.get("url") and e.get("kind") != "filing")) or None},
         "grounding": {"checked": g.get("numbers_checked"),
                       "matched": (g.get("numbers_checked") or 0) - (g.get("numbers_unmatched") or 0),
                       "label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}",
+                      **grounding_words(g, evidence),
                       "first_try": base["brief_submits"] == 1 and not rej,
                       "rejections": len(rej),
                       "scope": g.get("scope"),
@@ -1289,6 +1334,7 @@ def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
         "window_fund": pct(win.get("fund_return_pct"), 1, signed=True),
         "attribution_available": bool((pdata.get("attribution") or {}).get("available")),
         "grounding_label": f"{g.get('numbers_checked', 0) - g.get('numbers_unmatched', 0)}/{g.get('numbers_checked', 0)}" if g else None,
+        "grounding_text": (grounding_words(g, res.get("evidence") or []).get("text")) if g else None,
         "duration_label": r["duration_label"], "cost_label": f"{r['cost_usd']:.2f}달러" if r.get("cost_usd") is not None else None,
         "basis": (pdata.get("returns") or {}).get("basis"),
     }
@@ -1329,7 +1375,7 @@ def followup_stats(runs: list[dict]) -> dict:
         tail = "모두 운용사 질의로"
     else:
         tail = f"중 운용사 질의 {to_q}회, 다시 조회 {relook}회"
-    return {"needs_more": nm, "reinstate": re_, "relookups": relook, "to_question": to_q, "changed": changed,
+    return {"needs_more": nm, "reinstate": re_, "relookups": relook, "to_question": to_q, "changed": changed, "n_runs": len(runs),
             "label": f"실행 {len(runs)}건: 요청 {nm}회 {tail} · 되살림 {re_}회"}
 
 
@@ -1389,7 +1435,7 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
         k = next((i + 1 for i, x in enumerate(sorted(same_input, key=lambda x: x["id"])) if x["id"] == rid), None)
         return {"id": rid, "label": r["manager_short"] + (f" · 반복 {k}" if k and rid != main_id else ""), "main": rid == main_id,
                 "synthetic": r["synthetic"], "same_input": bool(k) and rid != main_id,
-                "when": f"{rid[4:6]}/{rid[6:8]} {rid[9:11]}:{rid[11:13]}",
+                "when": f"{rid[4:6]}-{rid[6:8]} {rid[9:11]}:{rid[11:13]}",  # 11/11 처럼 분수로 읽히지 않게
                 "calls": r["calls"], "inv_lookups": r["inv_lookups"], "rt_lookups": r["rt_lookups"],
                 "brief_submits": r["brief_submits"], "duration_label": r["duration_label"]}
 
@@ -1858,7 +1904,7 @@ def baseline_audit(rel_path: str | None, main_manager: str | None) -> dict | Non
         "lede": f"같은 자료를 받은 단일 호출(운용사 {n}곳)도 {same} 숫자에 출처가 없어 기계로 대조할 수 없었고, {err_clause}. "
                 "DiliGent는 숫자마다 근거 ID를 붙여 코드가 대조합니다.",
         "p2": f"같은 모델 단일 호출과 실측 비교(운용사 {n}곳): {same.replace('같았지만', '같았지만')} 숫자에 출처가 없어 대조 불가, {err_short}",
-        "cell_extra": f"운용사 {n}곳: 권고 {n_match}/{n} 일치, 틀린 숫자 " + "·".join(str(x["errors"]) for x in per) + "개",
+        "cell_extra": f"운용사 {n}곳: 권고 {of_label(n_match, n, '곳', pct_=False)} 일치, 틀린 숫자 " + "·".join(str(x["errors"]) for x in per) + "개",
         "file": rel_path,
     }
 
@@ -1916,7 +1962,8 @@ def other_model_run(rel_path: str | None, main: dict, facts: dict) -> dict | Non
     models = r.get("models") or {}
     return {"run_id": r.get("run_id"), "redteam_model": models.get("redteam"), "rec_same": rec == main.get("recommendation"),
             "rec_label": "권고 동일" if rec == main.get("recommendation") else "권고 다름",
-            "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}"}
+            "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}",
+            "grounding_text": grounding_words(g, r.get("evidence") or []).get("text")}
 
 
 def gpt_operation(files: dict, runs: list[dict], facts: dict) -> dict | None:
@@ -2005,7 +2052,7 @@ def traps_gpt_authored(files: dict, facts: dict) -> dict | None:
     models = (pre + "·".join(x[len(pre):] for x in shorts_)) if pre else "·".join(shorts_)
     return {"author": author, "author_label": shorts.get(author) or labels.get(author) or author, "n_traps": n_traps,
             "rows": rows, "same_all": same, "models_label": models.replace("GPT-6.1-", "GPT-6.1-", 1),
-            "trap_label": f"{r0['trap_ok']}/{r0['trap_trials']}", "control_label": f"{r0['control_ok']}/{r0['control_trials']}",
+            "trap_label": of_label(r0["trap_ok"], r0["trap_trials"], "회"), "control_label": of_label(r0["control_ok"], r0["control_trials"], "회"),
             "each": "각각" if len(rows) > 1 and same else ""}
 
 
@@ -2033,10 +2080,13 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     ex["traps_models"] = traps_by_model(files, facts)
     g = next((x for x in ex["traps_models"] or [] if x["key"] == "redteam_traps_gpt"), None)
     if g and ex["traps"]:
-        ex["traps"]["cross_label"] = f"반대 측을 다른 회사 모델(GPT)로 바꿔도 함정 {g['trap_ok']}/{g['trap_trials']} · 정상 {g['control_ok']}/{g['control_trials']}"
+        # 분수 대신 말로: '함정 24회 모두 잡고 정상 신호 24회 모두 유지'(같지 않으면 '24회 중 21회(88%)')
+        ex["traps"]["cross_label"] = (f"반대 측을 다른 회사 모델(GPT)로 바꿔도 함정 {of_label(g['trap_ok'], g['trap_trials'], '회')} 잡고 "
+                                      f"정상 신호 {of_label(g['control_ok'], g['control_trials'], '회')} 유지")
     ex["gpt_run"] = other_model_run(files.get("gpt_redteam_run"), main, facts)
     ex["gpt_ops"] = gpt_operation(files, runs, facts)
     ex["traps_gpt"] = traps_gpt_authored(files, facts)
+    ex["followup_gpt"] = followup_gpt(files, facts)
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}
@@ -2118,17 +2168,48 @@ def derived_labels(r: dict) -> None:
     r["changes_label"] = f"바뀐 가정 {c}건 표시" if c else "바뀐 가정 없음"
 
 
-def qr_for_demo(facts: dict) -> dict | None:
-    """scripts/deck/make_qr.py 가 만든 QR(qr_demo.json). 주소가 facts.demo.url 과 다르면 쓰지 않는다(옛 QR 방지)."""
-    url = (facts.get("demo") or {}).get("url")
-    f = DECK / "qr_demo.json"
-    if not url or not f.exists():
+def followup_gpt(files: dict, facts: dict) -> dict | None:
+    """추가 조사 되돌이를 코드로 강제한 뒤의 GPT 실행(facts exhibit_files.followup_gpt_dirs): 요청 수와 그 뒤에 한 일.
+    결과의 followup.items[].outcome: RECHECKED(다시 조회) · PUBLIC_DATA_UNAVAILABLE(공개 자료로 확인 불가 기록) 등."""
+    dirs = files.get("followup_gpt_dirs") or []
+    rows = []
+    for d in dirs:
+        for f in sorted((ROOT / d).glob("*.json")) if (ROOT / d).is_dir() else []:
+            res = (load_json(f).get("result") or {})
+            if res.get("status") == "completed":
+                rows.append(res)
+    if not rows:
         return None
-    q = load_json(f)
-    if q.get("url") != url:
-        print(f"warn: qr_demo.json 의 주소({q.get('url')})가 facts.demo.url 과 달라 QR 을 쓰지 않음(make_qr.py 다시 실행)", file=sys.stderr)
+    items = [it for r in rows for it in ((r.get("followup") or {}).get("items") or [])]
+    outcomes = {}
+    for it in items:
+        outcomes[it.get("outcome")] = outcomes.get(it.get("outcome"), 0) + 1
+    models = sorted({r.get("model") for r in rows if r.get("model")})
+    shorts = facts.get("model_short") or {}
+    return {"n_runs": len(rows), "models": models, "model_short": "·".join(shorts.get(m, m) for m in models),
+            "n_requests": sum(len((r.get("followup") or {}).get("requests") or []) for r in rows),
+            "n_lookups": sum(len((r.get("followup") or {}).get("lookups") or []) for r in rows),
+            "n_items": len(items), "outcomes": outcomes,
+            "n_recheck": outcomes.get("RECHECKED", 0), "n_unavailable": outcomes.get("PUBLIC_DATA_UNAVAILABLE", 0),
+            "n_question": sum(1 for it in items if it.get("ask_manager")),
+            "n_changed": sum(1 for it in items if it.get("changed")), "dirs": dirs}
+
+
+def followup_loop_label(fc: dict, fg: dict | None) -> str | None:
+    """6쪽 되돌이 실측 한 줄: 'Claude 22건 요청 3회 모두 질의로 · GPT 4건 요청 1회, 확인 불가 기록 뒤 질의로'.
+    다시 조회가 없었으면 다시 조회했다고 쓰지 않는다."""
+    if not fc:
         return None
-    return q
+    nm, q, rl = fc.get("needs_more") or 0, fc.get("to_question") or 0, fc.get("relookups") or 0
+    c = f"Claude {fc['n_runs']}건 요청 {nm}회 " + ("모두 질의로" if nm and q == nm and rl == 0 else f"중 질의 {q}회 · 다시 조회 {rl}회")
+    if not fg:
+        return "실측: " + c
+    n, rc, un, qq = fg["n_requests"], fg["n_recheck"], fg["n_unavailable"], fg["n_question"]
+    if n and rc == 0 and un == n and qq == n:
+        g = f"GPT {fg['n_runs']}건 요청 {n}회" + (", 확인 불가 기록 뒤 질의로" if n == 1 else " 모두 확인 불가 기록 뒤 질의로")
+    else:
+        g = f"GPT {fg['n_runs']}건 요청 {n}회(다시 조회 {rc} · 확인 불가 기록 {un} · 질의 {qq})"
+    return f"실측: {c} · {g}"
 
 
 def pick_run(arg: str | None, facts: dict) -> Path:
@@ -2203,7 +2284,8 @@ def main():
         "p4": p4,
         "shots": {p.stem: (load_json(p.with_suffix(".json")) if p.with_suffix(".json").exists() else True)
                   for p in sorted((DECK / "shots").glob("*.png"))},
-        "qr": qr_for_demo(facts),
+        # QR 은 render.py 가 빌드 때 qr_demo.json(저장소에 올리지 않음)에서 넣는다. 접근 코드가 담긴 주소라 data.json 에 두지 않는다
+        "qr": None,
     }
     data["facts"] = {k: v for k, v in facts.items() if not k.startswith("_") and k not in ("run_copy",)}
     data["facts"]["code"] = code
@@ -2229,6 +2311,9 @@ def main():
     # 점검 항목 이름은 facts.json 에 짧게 적어 둔다. 코드의 항목 수보다 이름이 적으면 비워 둔다(PLACEHOLDER → 재검토)
     data["facts"]["redteam_checks_label"] = " · ".join(names[:n_checks]) if n_checks and len(names) >= n_checks else None
     run["manager_short"] = (facts.get("manager_short") or {}).get(run["manager"], run["manager"])
+    fu = data["runs"].get("followup")
+    if fu:
+        fu["loop_label"] = followup_loop_label(fu, data["exhibits"].get("followup_gpt"))
     go, sc = data["exhibits"].get("gpt_ops"), data["runs"].get("scale")
     if go and sc and go.get("usd_min") is not None:
         lo, hi = go["usd_min"] * sc["n"], go["usd_max"] * sc["n"]

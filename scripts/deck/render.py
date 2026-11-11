@@ -7,7 +7,7 @@
 하는 일
   1. deck.html 을 Chromium 으로 열어 data.json 을 넣고 PDF 로 찍는다(쪽마다 13.333 × 7.5in, 배경 투명, 글자는 벡터).
   2. 쪽마다 frame.pdf 위에 겹친다(pypdf).
-  3. 검수: 12쪽, 960 × 540pt, 글꼴은 Pretendard 계열만, 20MB 이하, 주소 없음.
+  3. 검수: 12쪽, 960 × 540pt, 글꼴은 Pretendard 계열만, 20MB 이하, 주소는 접근 코드를 채운 기획서 링크 하나만.
      자리 표시가 남아 있으면 실패한다(--allow-placeholders 로만 통과). 두 가지로 본다: 화면(DOM)에 그려진 자리 표시 블록,
      그리고 PDF 에서 뽑은 글자의 PLACEHOLDER(글자 사이가 벌어져 뽑혀도 잡도록 공백을 무시하고 찾는다).
      실패하면 결과물을 <이름>.FAILED.pdf 로 남기고 --out 경로에는 두지 않는다.
@@ -27,6 +27,8 @@ import urllib.request
 from pathlib import Path
 
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
+
+import demo_link  # 같은 폴더(scripts/deck): 기획서 링크의 접근 코드 채우기·가리기
 
 ROOT = Path(__file__).resolve().parents[2]
 DECK = ROOT / "docs" / "proposal" / "deck"
@@ -144,18 +146,32 @@ URL_RE = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+(?:app|com|kr|gov|io|net|or
                     r"|localhost(?::\d+)?|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b", re.I)
 
 
-def bad_urls(text: str, allowed: set[str]) -> list[str]:
-    """글자 속 주소 가운데 허용 목록(호스트)에 없는 것."""
-    return sorted({m.group(0) for m in URL_RE.finditer(text or "") if host_of(m.group(0)) not in allowed})
-
-
-def allowed_hosts() -> set[str]:
-    """기획서에 넣어도 되는 주소의 호스트(facts.json demo.host / demo.url)."""
+def demo_link_info() -> dict:
+    """기획서의 유일한 주소: facts.json demo.url 주소 틀을 .env·환경 변수의 접근 코드로 채운 것.
+    {template, host, key, url(채운 주소 또는 None), problems}. 채운 주소는 로그에 쓰지 않는다(mask)."""
     try:
         demo = json.loads((DECK / "facts.json").read_text(encoding="utf-8")).get("demo") or {}
     except Exception:  # noqa: BLE001
-        return set()
-    return {h for h in (demo.get("host"), host_of(demo.get("url") or "")) if h}
+        demo = {}
+    url, problems = demo_link.resolve(demo.get("url"))
+    return {"template": demo.get("url"), "host": (demo.get("host") or host_of(demo.get("url") or "")).lower(),
+            "key": demo.get("query_key") or "k", "url": url, "problems": problems}
+
+
+def url_ok(u: str, link: dict, *, exact_scheme: bool) -> bool:
+    """허용: 이 호스트에 ?k=<접근 코드> 하나만 붙은 주소. 화면 글자는 https:// 를 빼고 써도 되고, 링크는 채운 주소와 글자까지 같아야 한다."""
+    if not link.get("url"):
+        return False
+    s = (u or "").strip()
+    if exact_scheme:
+        return s == link["url"]
+    s = re.sub(r"^https?://", "", s, flags=re.I).rstrip(".,;:·")
+    return s.lower().startswith(link["host"]) and s == re.sub(r"^https?://", "", link["url"], flags=re.I)
+
+
+def bad_urls(text: str, link: dict) -> list[str]:
+    """글자 속 주소 가운데 허용하지 않는 것(다른 호스트, 접근 코드 없는 주소, 다른 경로·질의)."""
+    return sorted({m.group(0) for m in URL_RE.finditer(text or "") if not url_ok(m.group(0), link, exact_scheme=False)})
 
 
 def host_of(u: str) -> str:
@@ -163,7 +179,28 @@ def host_of(u: str) -> str:
     return u.split("/")[0].split("?")[0].rstrip(".,;:·").lower()
 
 
-def check(pdf: Path, allow_placeholders: bool, report: dict) -> tuple[list[str], list[str]]:
+def attach_demo_link(data: dict, link: dict) -> list[str]:
+    """빌드 때만: 링크 주소·화면 글자·QR 을 data 에 넣는다(data.json 파일은 그대로 둔다). 돌려주는 값은 문제 목록."""
+    demo = (data.get("facts") or {}).setdefault("demo", {})
+    problems = list(link["problems"])
+    if link["url"]:
+        demo["url"] = link["url"]
+        demo["display"] = re.sub(r"^https?://", "", link["url"], flags=re.I)
+    else:
+        demo["url"] = None  # 링크를 달지 않는다
+        demo["display"] = "PLACEHOLDER(접근 코드)"
+    data["qr"] = None
+    f = DECK / "qr_demo.json"
+    if link["url"]:
+        q = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+        if q and q.get("url_template") == link["template"] and q.get("url_sha256") == demo_link.digest(link["url"]):
+            data["qr"] = q
+        else:
+            problems.append("qr_demo.json 이 없거나 지금 주소와 다름(make_qr.py 다시 실행)")
+    return problems
+
+
+def check(pdf: Path, allow_placeholders: bool, report: dict, link: dict) -> tuple[list[str], list[str]]:
     fatal, warn = [], []
     r = PdfReader(str(pdf))
     if len(r.pages) != PAGES:
@@ -181,18 +218,24 @@ def check(pdf: Path, allow_placeholders: bool, report: dict) -> tuple[list[str],
     if report.get("placeholders"):
         msg = f"그려진 자리 표시 {len(report['placeholders'])}곳(아래 목록)"
         (warn if allow_placeholders else fatal).append(msg)
-    # 주소: facts.json 의 demo.url(사용자가 승인한 읽기 전용 데모) 하나만 허용. 다른 주소는 글자든 링크든 실패
-    allowed = allowed_hosts()
+    # 주소: facts.json demo.url 을 접근 코드로 채운 주소(사용자 승인, 실제 서비스) 하나만 허용. 같은 호스트라도 접근 코드가 없거나
+    # 다른 경로·질의가 붙으면 실패. 다른 주소는 글자든 링크든 실패. 메시지의 접근 코드는 가린다
     for i, t in enumerate(texts, start=1):
-        bad = bad_urls(t, allowed)
+        bad = bad_urls(t, link)
         if bad:
             fatal.append(f"{i}쪽에 허용하지 않은 주소: {', '.join(bad)}")
+    n_links = 0
     for i, pg in enumerate(r.pages, start=1):
         for a in pg.get("/Annots") or []:
             a = a.get_object()
             uri = ((a.get("/A") or {}).get("/URI")) if a.get("/A") else None
-            if uri is not None and host_of(str(uri)) not in allowed:
+            if uri is None:
+                continue
+            n_links += 1
+            if not url_ok(str(uri), link, exact_scheme=True):
                 fatal.append(f"{i}쪽 링크 주소가 허용 목록 밖: {uri}")
+    if link.get("url") and not n_links:
+        warn.append("PDF 에 링크가 하나도 없음(2쪽 링크·10쪽 QR 확인)")
     names = font_names(pdf)
     if names is None:
         warn.append("pdffonts 가 없어 글꼴 검사를 건너뜀")
@@ -273,30 +316,36 @@ def main():
     png_dir = Path(a.png_dir).resolve() if a.png_dir else out.parent / "png"
     data = json.loads(Path(a.data).read_text(encoding="utf-8"))
     ensure_fonts()
+    # 기획서 링크·QR: 주소 틀을 접근 코드로 채워 이번 빌드의 data 에만 넣는다(data.json 은 그대로, 접근 코드는 로그에 쓰지 않음)
+    link = demo_link_info()
+    link_problems = attach_demo_link(data, link)
+    hide = lambda x: demo_link.mask(x, link.get("template"))  # noqa: E731
 
     content = work / f"content_{a.theme}.pdf"
     report = print_content(Path(a.html), data, a.theme, content)
     tmp = work / "merged.pdf"
     overlay(Path(a.frame), content, tmp)
 
-    fatal, warn = check(tmp, a.allow_placeholders, report)
+    fatal, warn = check(tmp, a.allow_placeholders, report, link)
+    for msg in link_problems:  # 접근 코드·QR 이 없으면 제출용 빌드는 실패, 작업본은 자리 표시로
+        (warn if a.allow_placeholders else fatal).append(f"기획서 링크·QR: {msg}")
     if a.strict and any(w.startswith(("넘침", "안전 영역")) for w in warn):
         fatal.append("--strict: 넘침 또는 안전 영역 경고가 있다")
     for hit in lint_html(Path(a.html)):
         warn.append(f"HTML 에 손으로 적은 숫자: {hit}")
     for w in warn:
-        print("warn:", w)
+        print("warn:", hide(w))
     if report.get("placeholders"):
         print(f"자리 표시 {len(report['placeholders'])}곳:")
         for p in report["placeholders"]:
-            print("   ", p)
+            print("   ", hide(p))
     failed = out.with_name(out.stem + ".FAILED.pdf")
     if fatal:
         shutil.copyfile(tmp, failed)
         if out.exists():
             out.unlink()
         for f in fatal:
-            print("FAIL:", f, file=sys.stderr)
+            print("FAIL:", hide(f), file=sys.stderr)
         raise SystemExit(f"실패. 확인용 결과물: {failed}")
     if failed.exists():
         failed.unlink()
