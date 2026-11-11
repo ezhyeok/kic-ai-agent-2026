@@ -35,6 +35,12 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# 표지 팀명·팀장이 기본 자리 표시 그대로면 제출용(엄격) 빌드는 멈춘다(자리 표시 검사는 이 두 값을 잡지 못한다).
+if [[ ${#ALLOW[@]} -eq 0 && ( "$TEAM" == "(닉네임)" || "$LEADER" == "(성명)" || -z "$TEAM" || -z "$LEADER" ) ]]; then
+  echo "표지 팀명(--team)과 팀장(--leader)을 넣어야 합니다. 작업본이면 --allow-placeholders 를 붙이십시오." >&2
+  exit 2
+fi
+
 case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
 [[ -n "$WORK" ]] || WORK="$(dirname "$OUT")/work"
 case "$WORK" in /*) ;; *) WORK="$PWD/$WORK" ;; esac

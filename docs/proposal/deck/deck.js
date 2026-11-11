@@ -8,7 +8,7 @@
   const IN = 96;        // SVG 사용자 단위: 1in = 96
   const PT = 96 / 72;   // pt → 사용자 단위
   const STATUS_KO = { HOLDS: '유지', WEAKENED: '약화', BROKEN: '훼손', UNVERIFIABLE: '확인 불가' };
-  const report = { missing: [], placeholders: [], overflow: [], outside: [], latin_words: [] };
+  const report = { missing: [], placeholders: [], overflow: [], outside: [], clipped: [], latin_words: [] };
 
   // ------------------------------------------------------------ 도우미
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -769,6 +769,14 @@
     report.latin_words = [...seen].filter((w) => w.length >= 4);
     $$('.slide').forEach((slide) => {
       const sr = slide.getBoundingClientRect();
+      // 글자가 잘린 칸: 한 줄로 고정(nowrap)하고 넘침을 숨긴 칸인데 글이 칸보다 넓다(예: 표의 호출 조건 칸)
+      $$('*', slide).forEach((el) => {
+        if (el.closest('svg') || !el.textContent.trim()) return;
+        const cs = getComputedStyle(el);
+        if ((cs.overflowX === 'hidden' || cs.overflowX === 'clip') && /nowrap|pre/.test(cs.whiteSpace) && el.scrollWidth > el.clientWidth + 1.5) {
+          report.clipped.push(`${slide.id}: “${el.textContent.trim().slice(0, 36)}” ${(el.scrollWidth / 96).toFixed(2)}in > ${(el.clientWidth / 96).toFixed(2)}in`);
+        }
+      });
       $$('.ph, .ph-inline', slide).forEach((p) => {
         const k = p.querySelector('.ph-key');
         report.placeholders.push(`${slide.id}: ${k ? k.textContent : p.textContent}`);

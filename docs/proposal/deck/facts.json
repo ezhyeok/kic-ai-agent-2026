@@ -270,13 +270,13 @@
   "redteam_check_names": ["주가 효과", "분할", "정정 공시", "13F 한계", "일시 현상", "가정 관련성", "크기 과장", "추론 오류", "버린 신호 재검토"],
 
   "tool_families": [
-    {"name": "운용사 식별 · 공시 목록", "tools": ["search_manager", "list_quarters"], "io": "운용사명 → EDGAR·IAPD 법인, 분기별 13F와 정정·지연 제출", "when": "조사 시작, 비교 분기 선택"},
-    {"name": "13F 분석", "tools": ["compare_quarters", "position_detail", "trend"], "io": "분기·종목 → 주가·매매 효과, 집중도, 회전율, 여러 분기 추이", "when": "핵심 비교, 확대 조사, 추세 판단"},
+    {"name": "운용사 식별 · 공시 목록", "tools": ["search_manager", "list_quarters"], "io": "운용사명 → EDGAR·IAPD 법인, 분기별 13F와 정정·지연 제출", "when": "조사 시작·비교 분기 선택"},
+    {"name": "13F 분석", "tools": ["compare_quarters", "position_detail", "trend"], "io": "분기·종목 → 주가·매매 효과, 집중도, 회전율, 여러 분기 추이", "when": "핵심 비교·확대 조사·추세"},
     {"name": "보유 종목 기준 성과", "tools": ["performance", "performance_trend"], "io": "두 분기 → 연속 보유분 수익률(추정)·기여·업종, 벤치마크 ETF 대비", "when": "성과 설명이 필요할 때"},
     {"name": "등록 · Form ADV", "tools": ["adviser_profile", "form_adv", "adv_brochure"], "io": "등록 번호 → 등록·징계 이력, 운용자산·계좌·인력, 차입·파생, 설명서", "when": "운용 규모·인력·규제 이력"},
     {"name": "펀드(N-PORT)", "tools": ["fund_flows_search", "fund_flows"], "io": "펀드명 → 시리즈, 분기 공개분의 월별 수익률·설정환매", "when": "벤치마크, 펀드 모드"},
     {"name": "가정 · 신호", "tools": ["evaluate_assumptions", "screen_signals"], "io": "가정 → 측정값·기준 충족 여부, 비교 결과 → 후보 신호", "when": "가정 점검, 신호 후보"},
-    {"name": "에이전트 도구", "tools": ["consult_playbook", "previous_review", "propose_signal"], "io": "참고 자료 읽기, 지난 점검 불러오기, 놓친 신호 직접 등록", "when": "해석이 갈릴 때, 지난 점검 대조"}
+    {"name": "에이전트 도구", "tools": ["consult_playbook", "previous_review", "propose_signal"], "io": "참고 자료 읽기, 지난 점검 불러오기, 놓친 신호 직접 등록", "when": "해석이 갈릴 때·지난 점검"}
   ],
 
   "tool_copy": {

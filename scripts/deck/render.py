@@ -212,7 +212,7 @@ def check(pdf: Path, allow_placeholders: bool, report: dict) -> tuple[list[str],
         split = sorted(w for w in words if w not in pdf_words)
         if split:
             fatal.append(f"PDF 글자에서 끊긴 라틴 낱말 {len(split)}개(글자 사이 벌어짐): {', '.join(split[:12])}")
-    for k, label in (("overflow", "넘침"), ("outside", "안전 영역 밖")):
+    for k, label in (("overflow", "넘침"), ("outside", "안전 영역 밖"), ("clipped", "글자 잘림")):
         for item in report.get(k, []):
             warn.append(f"{label}: {item}")
     return fatal, warn
