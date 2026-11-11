@@ -190,6 +190,7 @@ TOOLS = {
     'submit_assumptions': {'label': '가정 제출', 'verb': '가정을 제출하는 중', 'submit': True},
     'submit_assessment': {'label': '신호 판정 제출', 'verb': '판정을 제출하는 중', 'submit': True},
     'submit_verdicts': {'label': '반대 측 판정 제출', 'verb': '반대 측 판정을 제출하는 중', 'submit': True},
+    'submit_followup': {'label': '추가 조사 결과 제출', 'verb': '추가 조사 결과를 제출하는 중', 'submit': True},
     'submit_brief': {'label': '브리프 제출', 'verb': '브리프를 제출하는 중', 'submit': True},
     'form_adv': {'label': 'Form ADV 정보 조회', 'verb': 'Form ADV를 확인하는 중'},
     'adv_brochure': {'label': '운용 안내서 조회', 'verb': '운용 안내서(Form ADV 2부)를 읽는 중'},

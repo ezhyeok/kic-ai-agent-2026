@@ -108,7 +108,7 @@ FUND_ROLE_TOOLS = {
     "investigator": ("fund_profile", "fund_flows_search", "list_quarters", "compare_quarters", "position_detail", "trend",
                      "fund_flows", "fund_performance", "adviser_profile", "form_adv", "adv_brochure", "evaluate_assumptions",
                      "screen_signals", "consult_playbook", "previous_review", "propose_signal", "submit_assessment",
-                     "submit_brief"),
+                     "submit_followup", "submit_brief"),
     "redteam": ("fund_profile", "list_quarters", "compare_quarters", "position_detail", "trend", "fund_flows",
                 "fund_performance", "adviser_profile", "form_adv", "adv_brochure", "consult_playbook", "submit_verdicts"),
 }

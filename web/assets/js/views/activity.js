@@ -25,7 +25,7 @@ function previousOpen(it, ctx, m) {
   return runAvailable(id, ctx?.runs, known);
 }
 
-const PHASE_AGENT = { decompose: 'decomposer', investigate: 'investigator', redteam: 'redteam', brief: 'investigator' };
+const PHASE_AGENT = { decompose: 'decomposer', investigate: 'investigator', redteam: 'redteam', followup: 'investigator', brief: 'investigator' };
 const isSubmit = tool => Boolean(TOOLS[tool]?.submit) || String(tool).startsWith('submit_');
 
 /** 시작 후 경과 시각 "1:05" */
@@ -361,6 +361,23 @@ const SUBMITS = {
       ],
     };
   },
+  submit_followup(it) {
+    const all = (it.input?.followups || []).filter(x => x && typeof x === 'object');
+    const again = all.filter(x => x.outcome === 'RECHECKED').length, unavailable = all.length - again;
+    const changed = isNum(it.output?.changed) ? it.output.changed : 0;
+    return {
+      title: all.length ? `추가 조사 결과 ${num(all.length)}건 제출` : '추가 조사 결과 제출',
+      pass: again > 0 ? '조회 근거 검증 통과' : '사유·질문 검증 통과',
+      passTitle: again > 0
+        ? '다시 조회했다고 적은 결과가 이번 단계에서 조회한 근거를 인용하는지, 판단을 보류하면 운용사 질문이 있는지 코드로 확인했습니다'
+        : '공개 자료로 답할 수 없는 이유와 운용사에 보낼 질문이 있는지, 문장 속 숫자가 근거에 있는지 코드로 확인했습니다',
+      facts: [
+        again > 0 && fact('다시 조회로 판정', `${num(again)}건`),
+        unavailable > 0 && fact('공개 자료로 확인 불가', `${num(unavailable)}건`, 'neutral'),
+        changed > 0 && fact('판정 바뀜', `${num(changed)}건`, 'accent'),
+      ],
+    };
+  },
   submit_brief(it) {
     const i = it.input || {}, g = it.output?.grounding;
     const rec = RECOMMENDATION[i.overall?.recommendation];
@@ -681,6 +698,63 @@ function NoticeItem({ it, richCtx }) {
     </li>`;
 }
 
+/** 반대 측 추가 조사 요청 → 다시 조회 → 판정 갱신(③과 ④ 사이). 요청 카드(반대 측이 무엇을 물었나)와 결과 카드(무엇을 다시 봤고
+ *  판정이 어떻게 됐나) 두 장으로 보인다. 그 사이에는 조사 에이전트의 발화·조회·제출이 평소처럼 놓인다. */
+const dirOf = k => DIRECTION[k] || { label: '판정 없음', tone: 'neutral' };
+const DirChip = ({ k }) => html`<span class=${'chip tone-' + dirOf(k).tone}><span class="dot"></span>${dirOf(k).label}</span>`;
+const toolNames = (tools, mode) => (tools || []).map(t => toolDef(t, mode)?.label || '자료 조회');
+
+function FollowupItem({ it, m, richCtx }) {
+  const request = it.stage === 'request';
+  const done = !request && it.status === 'submitted';
+  const rows = request ? it.requests || [] : it.items || [];
+  const changed = rows.filter(x => x.changed).length;
+  const unavailable = rows.filter(x => x.outcome === 'PUBLIC_DATA_UNAVAILABLE').length;
+  const kept = rows.filter(x => x.outcome === 'RECHECKED' && !x.changed).length;
+  const tone = request ? agentDef('redteam').tone : done ? agentDef('investigator').tone : 'warn';
+  // 결과 제목: 판정이 바뀐 것, 다시 조회했지만 그대로인 것, 공개 자료로 답할 수 없어 운용사 질의로 넘긴 것(조회하지 않음)
+  const title = request ? `반대 측 추가 조사 요청 ${num(rows.length)}건`
+    : !done ? '추가 조사 결과가 제출되지 않았습니다'
+    : [changed && `판정 갱신 ${num(changed)}건`, kept && `다시 조회 뒤 판정 유지 ${num(kept)}건`,
+      unavailable && `공개 자료로 확인 불가 ${num(unavailable)}건`].filter(Boolean).join(' · ') || '추가 조사 결과';
+  const looked = toolNames(it.tools, m?.mode);
+  const detail = request ? '조사 에이전트가 브리프 전에 한 번 더 조회합니다'
+    : it.lookups ? `다시 조회 ${num(it.lookups)}회${looked.length ? ` · ${looked.join(', ')}` : ''}` : '다시 조회 없음';
+  return html`
+    <li class=${cx('act-row act-tool act-mile act-fu', 'tone-' + tone)}>
+      <span class="act-time" title=${clockTitle(it.t)}>${clock(it.t)}</span>
+      <span class="act-node act-node-icon" title=${request ? '반대 측 에이전트의 요청' : '추가 조사 결과'}><${Icon} name=${request ? 'swords' : 'refresh'} /></span>
+      <div class="act-body">
+        <div class="act-card">
+          <div class="act-card-main">
+            <span class="act-card-title"><b>${title}</b><span class="act-card-detail">${detail}</span></span>
+            ${!request && !done && html`<span class="act-error">${plain(it.text || '')}</span>`}
+            <ul class="act-fu-list">${rows.map(x => html`
+              <li key=${x.signal_id}>
+                <span class="act-fu-sig">${x.signal_id}</span>
+                <div class="act-fu-body">
+                  ${request ? html`
+                    ${x.title && html`<p class="act-fu-title">${plain(x.title)}</p>`}
+                    <p class="act-fu-line"><span class="act-fu-k">요청</span><span>${inline(plain(x.request || ''), richCtx)}</span></p>
+                    ${x.label_before && html`<p class="act-fu-line"><span class="act-fu-k">조사 단계 판정</span><span><${DirChip} k=${x.label_before} /></span></p>`}`
+                  : html`
+                    <p class="act-fu-change">${x.changed
+                      ? html`<${DirChip} k=${x.label_before} /><${Icon} name="arrowRight" size=${13} /><${DirChip} k=${x.label_after} />`
+                      : html`<${DirChip} k=${x.label_after} /><span class="act-fu-same">판정 유지</span>`}</p>
+                    <p class="act-fu-line"><span class="act-fu-k">${x.outcome === 'RECHECKED' ? '다시 조회' : '공개 자료로 확인 불가'}</span>
+                      <span>${x.outcome === 'RECHECKED' ? (toolNames(x.tools, m?.mode).join(', ') || '이번 단계에서 조회한 근거') : '조회하지 않고 운용사 질의로 넘깁니다'}
+                        ${x.outcome === 'RECHECKED' && (x.evidence_ids || []).length > 0 && inline(` (${x.evidence_ids.join(', ')})`, richCtx)}</span></p>
+                    ${x.finding && html`<p class="act-fu-text">${inline(plain(x.finding), richCtx)}</p>`}
+                    ${x.manager_question && html`<p class="act-fu-line"><span class="act-fu-k">운용사 질의</span><span>${plain(x.manager_question)}</span></p>`}`}
+                </div>
+              </li>`)}</ul>
+          </div>
+          ${request && isNum(it.maxLookups) && html`<span class="act-card-side"><span class="chip chip-outline tone-neutral">조회 최대 ${num(it.maxLookups)}회</span></span>`}
+        </div>
+      </div>
+    </li>`;
+}
+
 function Summary({ m, phases }) {
   const s = m.stats;
   const byAgent = AGENT_ORDER.filter(a => s.lookupsByAgent?.[a]).map(a => `${AGENTS[a].label} ${num(s.lookupsByAgent[a])}회`).join(' · ');
@@ -733,7 +807,16 @@ function PlanSummary({ m, ctx, plans, onJump, richCtx }) {
   }
   const proposed = (m.proposedSignalIds || []).map(id => ({ id, title: titles.get(id) || m.topSignals.find(s => s.id === id)?.raw?.title || m.discarded.find(d => d.id === id)?.raw?.title || '' }));
   const src = m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource : null;
-  if (!rows.length && !books.length && !proposed.length && !src) return null;
+  // 반대 측 추가 조사 요청 → 다시 조회 → 판정 갱신(요청이 있었던 실행만)
+  const fuItems = m.activity.flatMap(p => p.items).filter(x => x.kind === 'followup');
+  const fuReq = fuItems.find(x => x.stage === 'request'), fuDone = fuItems.find(x => x.stage === 'done');
+  const fuUnavailable = (fuDone?.items || []).filter(x => x.outcome === 'PUBLIC_DATA_UNAVAILABLE').length;
+  const fuLine = fuReq && [
+    `반대 측 요청 ${num((fuReq.requests || []).length)}건`,
+    fuDone ? `다시 조회 ${num(fuDone.lookups || 0)}회` : '다시 조회하는 중',
+    fuDone?.status === 'submitted' ? `판정 갱신 ${num(fuDone.changed || 0)}건` : fuDone ? '결과 제출 없음' : null,
+  ].filter(Boolean).join(' → ') + (fuUnavailable ? ` · 공개 자료로 확인 불가 ${num(fuUnavailable)}건(운용사 질의로)` : '');
+  if (!rows.length && !books.length && !proposed.length && !src && !fuLine) return null;
   const inBrief = id => Boolean(m.brief) && (m.topSignals.some(s => s.id === id) || m.discarded.some(d => d.id === id));
   const n = src && (isNum(src.count) ? src.count : m.assumptions.length);
   return html`
@@ -755,8 +838,12 @@ function PlanSummary({ m, ctx, plans, onJump, richCtx }) {
               ${clock(r.first.t)}<${Icon} name="chevronDown" size=${12} /></button>`}
           </li>`)}
         </ol>`}
-      ${(src || books.length > 0 || proposed.length > 0) && html`
+      ${(src || books.length > 0 || proposed.length > 0 || fuLine) && html`
         <dl class=${cx('act-plans-ft', !rows.length && 'is-alone')}>
+          ${fuLine && html`<div>
+            <dt><${Icon} name="refresh" size=${13} /><span>추가 조사</span></dt>
+            <dd>${fuLine}</dd>
+          </div>`}
           ${src && html`<div>
             <dt><${Icon} name="user" size=${13} /><span>가정</span></dt>
             <dd>담당자가 확정한 가정${n ? ` ${num(n)}개` : ''}로 시작했습니다.
@@ -876,6 +963,7 @@ export function Activity({ m, ctx }) {
     ? html`<${SayItem} key=${it.key} it=${it} open=${opened.has(it.key)} onToggle=${() => toggle(setOpened, it.key)} richCtx=${richCtx} />`
     : it.kind === 'plan' ? html`<${PlanItem} key=${it.key} it=${it} richCtx=${richCtx} />`
     : it.kind === 'loaded' ? html`<${LoadedItem} key=${it.key} it=${it} m=${m} ctx=${ctx} />`
+    : it.kind === 'followup' ? html`<${FollowupItem} key=${it.key} it=${it} m=${m} richCtx=${richCtx} />`
     : it.kind === 'tool'
       ? (it.submit
         ? html`<${SubmitItem} key=${it.key} it=${it} m=${m} ctx=${ctx} richCtx=${richCtx} live=${live} signals=${signals} />`
@@ -922,7 +1010,7 @@ export function Activity({ m, ctx }) {
             return html`
               <section class=${cx('act-phase', current && 'is-current')} key=${p.key}>
                 <button type="button" class="act-row act-phase-hd" aria-expanded=${open} onClick=${() => toggle(setClosed, p.key)}>
-                  <span class="act-phase-n">${p.n ?? '·'}</span>
+                  <span class="act-phase-n">${p.n ?? (p.icon ? html`<${Icon} name=${p.icon} size=${13} />` : '·')}</span>
                   <span class="act-phase-main">
                     <span class="act-phase-label">${p.label}</span>
                     ${p.desc && html`<span class="act-phase-desc">${p.desc}</span>`}

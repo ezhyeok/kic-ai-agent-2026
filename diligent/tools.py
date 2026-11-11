@@ -75,6 +75,15 @@ PROPOSED_MAX = 5  # 조사 에이전트가 직접 등록할 수 있는 신호 �
 PROPOSED_TITLE_MAX = 80
 # 반대 측에는 상태를 바꾸는 조회 도구(가정 점검 결과·후보 신호·조사 대상을 다시 쓰는 도구)를 주지 않는다
 REDTEAM_EXCLUDED = ("search_manager", "evaluate_assumptions", "screen_signals")
+# 반대 측 추가 조사 요청(NEEDS_MORE) → 브리프 전 추가 조사 단계(한 번). 조사 에이전트는 요청마다 다시 조회하거나(RECHECKED)
+# 공개 자료로 답할 수 없는 이유를 남긴다(PUBLIC_DATA_UNAVAILABLE). 이 단계에서도 판정의 바탕(가정 점검 결과·후보 신호·조사 대상)을
+# 다시 쓰는 도구는 쓰지 않는다(반대 측과 같은 읽기 전용 조회만).
+FOLLOWUP_LOOKUPS_MAX = 4  # 추가 조사 단계에서 부를 수 있는 조회 수(실패한 조회 포함)
+FOLLOWUP_OUTCOMES = ("RECHECKED", "PUBLIC_DATA_UNAVAILABLE")
+FOLLOWUP_LABELS = ("SUPPORTS", "CONTRADICTS", "UNCERTAIN", "IRRELEVANT")
+FOLLOWUP_BLOCKED = REDTEAM_EXCLUDED
+NOT_LOOKUPS = ("consult_playbook", "previous_review", "propose_signal")  # 공시 자료를 조회하지 않는 도구(제출 도구도 조회가 아니다)
+LABEL_WORDS = {"SUPPORTS": "뒷받침", "CONTRADICTS": "흔듦", "UNCERTAIN": "판단 보류", "IRRELEVANT": "무관"}
 _ID_IN_TEXT = re.compile(r"(?<![A-Za-z0-9])[ASE]\d+(?![A-Za-z0-9])")  # A#·S#·E# 번호
 _OPEN_Q = re.compile(r"무엇|무슨|어떻게|어떤|어느|왜|얼마|언제|누구|누가|몇|어디|아니면")  # 예·아니오로 끝나지 않는 질문의 표지
 _UNMATCHED_REASON = {"no_citation": "이 항목에 인용한 근거가 없음", "label": "인용한 근거에 같은 값이 있지만 다른 항목의 값",
@@ -288,6 +297,10 @@ class Investigation:
     plans: list[dict] = field(default_factory=list)  # 에이전트가 말한 조사·검증 계획과 계획 변경(하네스가 기록)
     playbook_log: list[dict] = field(default_factory=list)  # 참고 자료를 읽은 기록
     previous: dict | None = None  # 조사 에이전트가 확인한 지난 점검 요약
+    # 반대 측 추가 조사 요청과 그 처리(요청, 이 단계의 조회, 신호별로 다시 정한 판정). 요청이 없던 실행은 None
+    followup: dict | None = None
+    _followup_open: bool = False  # 추가 조사 단계가 열려 있는 동안 True(하네스가 열고 닫는다)
+    _followup_known: set = field(default_factory=set)  # 추가 조사 단계를 시작할 때 이미 있던 근거 ID
     _known_ids: dict = field(default_factory=lambda: {"cik": set(), "crd": set()})  # 이번 실행에서 도구가 돌려준 법인 번호
     _previous_cache: dict = field(default_factory=dict)
 
@@ -1082,6 +1095,9 @@ class Investigation:
         for v in a["verdicts"]:
             v.setdefault("reasoning_flags", [])
             v.setdefault("assumption_ids", [])
+            request = " ".join(str(v.get("request") or "").split())
+            if "request" in v:  # 선택 항목: 없는 판정에 키를 덧붙이지 않는다
+                v["request"] = request
             sid, verdict = v["signal_id"], v["verdict"]
             if sid not in self.signals:
                 raise ToolInputError(f"존재하지 않는 신호 {sid}")
@@ -1119,6 +1135,9 @@ class Investigation:
                     raise ToolInputError(f"{sid}: 되살린 신호가 건드리는 가정을 assumption_ids에 적으세요.")
                 if not v["evidence_ids"]:
                     raise ToolInputError(f"{sid}: 되살린 근거 ID가 필요합니다.")
+            if verdict == "NEEDS_MORE" and not request:
+                raise ToolInputError(f"{sid}: 추가 조사 요청(NEEDS_MORE)이면 무엇을 확인하면 판정이 정해지는지 request에 한 문장으로 "
+                                     "적으세요. 조사 에이전트가 최종 브리프 전에 이 요청으로 한 번 더 조회합니다.")
             got.add(sid)
         missing = sorted(set(judged) - got, key=_signal_order)
         if missing:
@@ -1171,6 +1190,7 @@ class Investigation:
             raise ToolInputError(f"종합 요약(overall.summary)이 {n_sent}문장입니다. {SUMMARY_MAX_SENTENCES}문장 이내로 줄이세요. "
                                  "세부 내용은 가정별 상태와 핵심 신호에 이미 있습니다.")
         self._check_followups(a.get("ddq_questions") or [], status_of)
+        self._check_followup_in_brief(a)
         a["changes_since_last"] = self._check_changes(a.get("changes_since_last") or [], status_of)
         g = self._ground_brief(a)
         self.brief_attempts += 1
@@ -1334,6 +1354,122 @@ class Investigation:
                     f"'{STATUS_WORDS[status_of[asm['id']]]}'(으)로 바뀌었습니다. changes_since_last에 넣으세요.")
         return out
 
+    # ------------------------------------------------------------------ 반대 측 추가 조사 요청 → 다시 조회 → 판정 갱신
+    def followup_requests(self) -> list[dict]:
+        """반대 측 판정 가운데 추가 조사 요청(NEEDS_MORE): 신호, 요청, 반대 측 논거·근거, 조사 단계의 판정."""
+        judged = {j["signal_id"]: j for j in (self.assessment or {}).get("judgments", [])}
+        out = []
+        for v in (self.verdicts or {}).get("verdicts", []):
+            if v.get("verdict") != "NEEDS_MORE":
+                continue
+            sid = v["signal_id"]
+            j = judged.get(sid) or {}
+            out.append({"signal_id": sid, "title": (self.signals.get(sid) or {}).get("title"),
+                        "request": v.get("request") or v.get("argument") or "", "argument": v.get("argument") or "",
+                        "redteam_evidence_ids": list(v.get("evidence_ids") or []), "label_before": j.get("label"),
+                        "assumption_ids": list(j.get("assumption_ids") or [])})
+        return out
+
+    def start_followup(self) -> list[dict]:
+        """하네스: 반대 측 판정 뒤, 추가 조사 요청이 있으면 추가 조사 단계를 연다(요청 목록을 돌려준다. 없으면 빈 목록)."""
+        reqs = self.followup_requests()
+        if not reqs:
+            return []
+        self.followup = {"status": "open", "requests": reqs, "max_lookups": FOLLOWUP_LOOKUPS_MAX, "lookups": [], "items": []}
+        self._followup_known = set(self.store.ids())
+        self._followup_open = True
+        return reqs
+
+    def close_followup(self) -> dict | None:
+        """하네스: 추가 조사 단계를 닫는다. 결과가 제출되지 않았으면 그 사실(status=not_submitted)을 남긴다."""
+        self._followup_open = False
+        if self.followup is not None and self.followup["status"] == "open":
+            self.followup["status"] = "not_submitted"
+        return self.followup
+
+    def submit_followup(self, a: dict) -> dict:
+        f = self.followup
+        if f is None or not self._followup_open:
+            raise ToolInputError("지금은 반대 측의 추가 조사 요청을 처리하는 단계가 아닙니다. 이 도구는 반대 측이 추가 조사를 요청했을 때 "
+                                 "최종 브리프 전에 한 번 씁니다.")
+        asked = {r["signal_id"]: r for r in f["requests"]}
+        looked = [x for x in f["lookups"] if x["ok"] and x.get("evidence_id")]
+        looked_ids = {x["evidence_id"] for x in looked}
+        items, seen = [], set()
+        for it in a["followups"]:
+            sid, outcome, label = it["signal_id"], it["outcome"], it["label"]
+            if sid not in asked:
+                raise ToolInputError(f"{sid}: 반대 측이 추가 조사를 요청한 신호가 아닙니다. 요청한 신호: {sorted(asked, key=_signal_order)}")
+            if sid in seen:
+                raise ToolInputError(f"{sid}: 같은 신호의 결과를 두 번 적었습니다.")
+            seen.add(sid)
+            eids = list(dict.fromkeys(it.get("evidence_ids") or []))
+            self._check_ids(eids, sid)
+            finding = " ".join(str(it.get("finding") or "").split())
+            question = " ".join(str(it.get("manager_question") or "").split())
+            if not finding:
+                raise ToolInputError(f"{sid}: 무엇을 조회했고 무엇이 나왔는지, 또는 왜 공개 자료로 답할 수 없는지 finding에 적으세요.")
+            if outcome == "RECHECKED":
+                if not looked:
+                    raise ToolInputError(f"{sid}: 이번 추가 조사 단계에서 조회한 기록이 없습니다. 요청한 내용을 조회하거나, 공개 자료로 답할 수 "
+                                         "없으면 outcome을 PUBLIC_DATA_UNAVAILABLE로 하고 그 이유를 적으세요.")
+                if not set(eids) & looked_ids:
+                    raise ToolInputError(f"{sid}: 다시 정한 판정의 근거(evidence_ids)에 이번 단계에서 조회한 근거 "
+                                         f"{sorted(looked_ids, key=lambda x: int(x[1:]))} 가운데 이 요청에 답한 것을 넣으세요.")
+            elif label != "UNCERTAIN":
+                raise ToolInputError(f"{sid}: 공개 자료로 답할 수 없으면 판정(label)은 UNCERTAIN(판단 보류)입니다.")
+            ask = outcome == "PUBLIC_DATA_UNAVAILABLE" or label == "UNCERTAIN"
+            if ask and not question:
+                raise ToolInputError(f"{sid}: 판단을 보류하면 운용사에 보낼 질문(manager_question)을 쓰세요. 이 질문은 브리프의 추가 질의로 "
+                                     "들어갑니다.")
+            if question and _ID_IN_TEXT.search(question):
+                raise ToolInputError(f"{sid}: 운용사에 보내는 질문에는 A#·S#·E# 같은 번호를 넣지 않습니다.")
+            g = check_texts({f"{sid} 추가 조사 결과": finding}, self.store.numbers(), self.store.strings())
+            if not g["pass"]:
+                raise ToolInputError(f"{sid}: 근거 데이터에 없는 숫자가 있습니다("
+                                     + ", ".join(f"'{u['text']}'" for u in g["unmatched"][:5])
+                                     + "). 도구 결과의 수치로 고치거나 빼세요.")
+            before = asked[sid]["label_before"]
+            items.append({"signal_id": sid, "outcome": outcome, "label_before": before, "label_after": label,
+                          "changed": label != before, "finding": finding, "evidence_ids": eids,
+                          "new_evidence_ids": [e for e in eids if e not in self._followup_known],
+                          "tools": list(dict.fromkeys(x["tool"] for x in looked if x["evidence_id"] in eids)),
+                          "ask_manager": ask, "manager_question": question if ask else ""})
+        missing = [s for s in asked if s not in seen]
+        if missing:
+            raise ToolInputError(f"추가 조사 요청에 답하지 않은 신호가 있습니다: {missing}. 요청마다 결과를 하나씩 내세요.")
+        items.sort(key=lambda x: _signal_order(x["signal_id"]))
+        f.update(status="submitted", items=items)
+        self._followup_open = False
+        return {"accepted": True, "answered": len(items),
+                "rechecked": sum(1 for x in items if x["outcome"] == "RECHECKED"),
+                "public_data_unavailable": sum(1 for x in items if x["outcome"] == "PUBLIC_DATA_UNAVAILABLE"),
+                "changed": sum(1 for x in items if x["changed"]),
+                "note": "최종 브리프에서 이 판정을 핵심 신호의 방향(direction)으로 쓰고, 판단을 보류한 신호의 질문은 그 신호에 연결한 추가 질의로 "
+                        "넣는다."}
+
+    def _check_followup_in_brief(self, a: dict) -> None:
+        """추가 조사 결과가 브리프에 그대로 이어지는지: 신호가 빠지지 않고, 방향이 다시 정한 판정과 같고, 판단을 보류한 신호의 질문이
+        추가 질의에 있다."""
+        f = self.followup
+        if not f or f.get("status") != "submitted":
+            return
+        top = {t["signal_id"]: t for t in a["top_signals"]}
+        dropped = {d["signal_id"] for d in a["discarded"]}
+        linked = {q.get("signal_id") for q in a.get("ddq_questions") or [] if not q.get("catch_all")}
+        for it in f["items"]:
+            sid, label = it["signal_id"], it["label_after"]
+            if sid not in top and sid not in dropped:
+                raise ToolInputError(f"추가 조사한 신호 {sid}가 브리프에 없습니다. 핵심 신호(top_signals)나 버린 신호(discarded)에 넣으세요.")
+            if sid in top and top[sid].get("direction") != label:
+                if label == "IRRELEVANT":
+                    raise ToolInputError(f"신호 {sid}: 추가 조사에서 무관으로 다시 판정했습니다. 버린 신호(discarded)에 이유와 함께 넣으세요.")
+                raise ToolInputError(f"신호 {sid}: 추가 조사에서 다시 정한 판정은 '{LABEL_WORDS[label]}'({label})입니다. 핵심 신호의 "
+                                     "direction을 그 판정과 같게 적으세요.")
+            if it.get("ask_manager") and sid not in linked:
+                raise ToolInputError(f"신호 {sid}: 추가 조사에서 판단을 보류하고 운용사 질문을 남겼습니다. 그 질문을 이 신호에 연결한 추가 "
+                                     f"질의(ddq_questions, signal_id '{sid}')로 넣으세요.")
+
     # ------------------------------------------------------------------ 에이전트 도구(참고 자료, 신호 등록, 지난 점검)
     def consult_playbook(self, a: dict, role: str) -> dict:
         refs = _skills.playbooks(role)
@@ -1475,7 +1611,29 @@ class Investigation:
             if spec.name == "submit_assessment" and not any(p.get("agent") == "investigator" for p in self.plans):
                 raise ToolInputError("조사 계획이 기록되지 않았습니다. '조사 계획:'으로 시작하는 한두 문장으로 무엇을 먼저 왜 확인했는지 "
                                      "말한 뒤 다시 제출하세요.")
-            out = spec.handler(a)
+            # 추가 조사 단계(반대 측 요청 → 다시 조회): 조회 수 한도, 판정의 바탕을 다시 쓰는 도구 차단, 결과 제출 전 브리프 차단
+            follow = self._followup_open and role == "investigator"
+            lookup = follow and not spec.name.startswith("submit_") and spec.name not in NOT_LOOKUPS
+            if follow:
+                if spec.name in FOLLOWUP_BLOCKED:
+                    raise ToolInputError("추가 조사 단계에서는 가정 수치 점검·후보 신호 선별·운용사 검색을 다시 하지 않습니다(반대 측이 검토한 "
+                                         "판정의 바탕을 바꾸지 않게). 읽기 전용 조회 도구로 요청한 내용을 확인하세요.")
+                if spec.name == "submit_brief":
+                    raise ToolInputError("반대 측 추가 조사 요청의 결과를 먼저 submit_followup으로 제출하세요(요청마다 다시 조회한 결과나 "
+                                         "공개 자료로 답할 수 없는 이유).")
+                if lookup and len(self.followup["lookups"]) >= FOLLOWUP_LOOKUPS_MAX:
+                    raise ToolInputError(f"추가 조사 단계의 조회 한도({FOLLOWUP_LOOKUPS_MAX}회)에 이르렀습니다. 지금까지 조회한 결과로 "
+                                         "submit_followup을 제출하세요.")
+            try:
+                out = spec.handler(a)
+            except Exception as e:
+                if lookup:
+                    self.followup["lookups"].append({"tool": spec.name, "input": dict(a), "ok": False, "error": str(e)[:300]})
+                raise
+            if lookup:
+                eid = out.get("evidence_id") if isinstance(out, dict) else None
+                self.followup["lookups"].append({"tool": spec.name, "input": dict(a), "ok": True, "evidence_id": eid,
+                                                 "new": bool(eid) and eid not in self._followup_known})
             self._harvest_ids(out)
             return out
 
@@ -1567,7 +1725,22 @@ class Investigation:
                                 "description": "찾은 조사 판단의 추론 오류. 없으면 빈 목록"},
             "assumption_ids": {**S_IDS, "description": "REINSTATE일 때 되살린 신호가 건드리는 가정. 다른 판정에서는 빈 목록"},
             "argument": S_STR, "evidence_ids": S_IDS,
+            "request": {"type": "string", "description": "NEEDS_MORE일 때: 무엇을 확인하면 판정이 정해지는지 한 문장(어느 자료의 무엇). "
+                                                         "조사 에이전트가 브리프 전에 이 요청으로 다시 조회한다. 다른 판정에서는 빈 문자열"},
         }, ["signal_id", "verdict", "checks_performed", "argument", "evidence_ids"])
+        followup_item = _obj({
+            "signal_id": S_STR,
+            "outcome": {"type": "string", "enum": list(FOLLOWUP_OUTCOMES),
+                        "description": "RECHECKED=이번 단계에서 요청한 내용을 다시 조회함, PUBLIC_DATA_UNAVAILABLE=공개 자료로 답할 수 없어 "
+                                       "조회하지 않음"},
+            "label": {"type": "string", "enum": list(FOLLOWUP_LABELS),
+                      "description": "다시 정한 판정. 공개 자료로 답할 수 없거나 조회해도 판단할 수 없으면 UNCERTAIN"},
+            "finding": {"type": "string", "description": "무엇을 조회했고 무엇이 나왔는지, 또는 왜 공개 자료로 답할 수 없는지(어느 공시에 그 "
+                                                         "자료가 없는지) 한두 문장. 숫자는 도구 결과의 값만 쓴다"},
+            "evidence_ids": {**S_IDS, "description": "다시 정한 판정의 근거 ID. RECHECKED면 이번 단계에서 조회한 근거를 넣는다"},
+            "manager_question": {"type": "string", "description": "UNCERTAIN이면 운용사에 보낼 질문 한두 문장(A#·S#·E# 번호 없이). "
+                                                                  "브리프의 추가 질의로 들어간다. 판정이 정해졌으면 빈 문자열"},
+        }, ["signal_id", "outcome", "label", "finding", "evidence_ids", "manager_question"])
         status_enum = {"type": "string", "enum": list(STATUSES)}
         brief = _obj({
             "overall": _obj({
@@ -1622,6 +1795,11 @@ class Investigation:
             "submit_verdicts": ToolSpec("submit_verdicts", "반대 측 검증 판정을 제출한다(무관하다고 버린 신호 포함, 판정마다 하나).",
                                         _obj({"verdicts": {"type": "array", "items": verdict}}, ["verdicts"]),
                                         self.submit_verdicts),
+            "submit_followup": ToolSpec("submit_followup", "반대 측이 추가 조사를 요청한(NEEDS_MORE) 신호마다 다시 조회해 정한 판정, 또는 "
+                                        "공개 자료로 답할 수 없는 이유와 운용사 질문을 제출한다. 반대 측 검증 뒤 추가 조사 요청을 받았을 때만, "
+                                        "최종 브리프 전에 한 번 쓴다.",
+                                        _obj({"followups": {"type": "array", "items": followup_item}}, ["followups"]),
+                                        self.submit_followup),
             "submit_brief": ToolSpec("submit_brief", "최종 브리프를 제출한다. 문장 속 숫자는 그 항목이 인용한 근거와 자동 대조된다.",
                                      brief, self.submit_brief),
         }
@@ -1655,7 +1833,7 @@ class Investigation:
         roles = {
             "decomposer": ["consult_playbook", "submit_assumptions"],
             "investigator": [*data_names, "consult_playbook", "previous_review", "propose_signal", "submit_assessment",
-                             "submit_brief"],
+                             "submit_followup", "submit_brief"],
             "redteam": [n for n in data_names if n not in REDTEAM_EXCLUDED] + ["consult_playbook", "submit_verdicts"],
         }
         allt = {**data_tools, **submit, **agent_tools}

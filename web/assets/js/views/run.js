@@ -34,9 +34,10 @@ function Elapsed({ since }) {
 function PhaseSteps({ m }) {
   const reached = new Set(m.activity.map(p => p.name));
   const current = m.activity.at(-1)?.name;
-  return html`<ol class="phase-steps">${Object.entries(PHASES).map(([k, p]) => html`
+  // 추가 조사(optional)는 반대 측이 요청한 실행에만 단계로 보인다
+  return html`<ol class="phase-steps">${Object.entries(PHASES).filter(([k, p]) => !p.optional || reached.has(k)).map(([k, p]) => html`
     <li class=${cx('phase-step', reached.has(k) && 'is-reached', m.running && current === k && 'is-current')}>
-      <span class="phase-step-n">${reached.has(k) && !(m.running && current === k) ? html`<${Icon} name="check" size=${13} />` : p.n}</span>
+      <span class="phase-step-n">${reached.has(k) && !(m.running && current === k) ? html`<${Icon} name="check" size=${13} />` : p.n ?? html`<${Icon} name=${p.icon || 'refresh'} size=${13} />`}</span>
       <span class="phase-step-text"><b>${p.label}</b><span>${p.desc}</span></span>
     </li>`)}</ol>`;
 }

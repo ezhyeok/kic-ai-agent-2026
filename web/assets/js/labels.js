@@ -67,6 +67,8 @@ export const PHASES = {
   decompose: { n: 1, label: '가정 분해', desc: '선정 논리를 점검 가능한 가정으로' },
   investigate: { n: 2, label: '조사·판정', desc: '공시를 조사해 신호를 가정에 연결' },
   redteam: { n: 3, label: '반대 측 검증', desc: '판정을 깨는 다른 설명 찾기' },
+  // 반대 측이 추가 조사를 요청한 실행에만 있다(③과 ④ 사이, 조사 에이전트가 한 번 더 조회)
+  followup: { icon: 'refresh', optional: true, label: '추가 조사', desc: '반대 측 추가 조사 요청 → 다시 조회 → 판정 갱신' },
   brief: { n: 4, label: '브리프·수치 대조', desc: '반박을 반영하고 숫자를 근거와 대조' },
 };
 
@@ -139,6 +141,7 @@ export const TOOLS = {
   submit_assumptions: { label: '가정 제출', verb: '가정을 제출하는 중', submit: true },
   submit_assessment: { label: '신호 판정 제출', verb: '판정을 제출하는 중', submit: true },
   submit_verdicts: { label: '반대 측 판정 제출', verb: '반대 측 판정을 제출하는 중', submit: true },
+  submit_followup: { label: '추가 조사 결과 제출', verb: '추가 조사 결과를 제출하는 중', submit: true },
   submit_brief: { label: '브리프 제출', verb: '브리프를 제출하는 중', submit: true },
 };
 

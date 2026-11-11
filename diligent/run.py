@@ -122,6 +122,8 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "signals": [{k: v for k, v in s.items() if k != "_key"} for s in inv.signals.values()],
         "assessment": inv.assessment,
         "verdicts": inv.verdicts,
+        # 반대 측 추가 조사 요청 → 브리프 전 다시 조회 → 판정 갱신(요청, 이 단계의 조회, 신호별 결과). 요청이 없던 실행은 None
+        "followup": getattr(inv, "followup", None),
         "brief": inv.brief,
         "grounding": inv.grounding,
         "previous_review": inv.previous,

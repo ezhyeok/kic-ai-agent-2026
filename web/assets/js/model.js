@@ -83,7 +83,7 @@ export function buildActivity(events) {
     if (e.kind === 'phase') {
       abandon(null);                                           // 단계가 넘어가면 남은 호출은 결과가 오지 않는다
       if (cur) cur.t1 = e.t;
-      cur = { name: e.name, title: e.title, n: PHASES[e.name]?.n, label: PHASES[e.name]?.label || e.title, t0: e.t, items: [] };
+      cur = { name: e.name, title: e.title, n: PHASES[e.name]?.n, icon: PHASES[e.name]?.icon, label: PHASES[e.name]?.label || e.title, t0: e.t, items: [] };
       phases.push(cur);
     } else if (e.kind === 'text' || e.kind === 'thinking') {
       push({ kind: 'say', t: e.t, agent: e.agent, text: e.text, thinking: e.kind === 'thinking' });
@@ -116,6 +116,11 @@ export function buildActivity(events) {
       push({ kind: 'plan', t: e.t, agent: e.agent, text: e.text, change: Boolean(e.change) });
     } else if (e.kind === 'assumptions_loaded') {                // 담당자가 확정한 가정을 불러와 분해 단계를 건너뜀
       push({ kind: 'loaded', t: e.t, agent: e.agent, count: e.count, fromRun: e.from_run || null, text: e.text });
+    } else if (e.kind === 'followup_requested') {                // 반대 측 추가 조사 요청 → 브리프 전에 조사 에이전트가 다시 조회
+      push({ kind: 'followup', stage: 'request', t: e.t, agent: e.agent, requests: list(e.requests), maxLookups: e.max_lookups, text: e.text });
+    } else if (e.kind === 'followup_done') {                     // 다시 조회한 결과와 신호별로 다시 정한 판정
+      push({ kind: 'followup', stage: 'done', t: e.t, agent: e.agent, status: e.status, items: list(e.items), lookups: e.lookups,
+            tools: list(e.tools), changed: e.changed, text: e.text });
     } else if (e.kind === 'usage') {
       if (cur) (cur.usage ||= []).push(e);
     }

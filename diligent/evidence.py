@@ -57,6 +57,9 @@ class EvidenceStore:
     def exists(self, eid: str) -> bool:
         return eid in self._items
 
+    def ids(self) -> list[str]:
+        return list(self._items)
+
     def get(self, eid: str) -> Evidence:
         return self._items[eid]
 

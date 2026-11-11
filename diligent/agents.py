@@ -1,6 +1,7 @@
 """DiliGent 에이전트 구성과 하네스(단계 관리). 이미 선정된 위탁운용사의 정기 점검(사후관리)용.
 
 단계: ① 선정 논리 분해(또는 담당자가 확정한 가정 불러오기) → ② 조사·판정 → ③ 반대 측 검증(별도 컨텍스트)
+      → [③-1 반대 측이 추가 조사를 요청했으면: 다시 조회 → 판정 갱신(조사 에이전트 세션 이어서, 한 번, 조회 수 한도)]
       → ④ 반박 반영·최종 브리프(조사 에이전트 세션 이어서)
 역할 지시문은 diligent/skills/ 의 Agent Skills(SKILL.md)에 있다. 여기서는 스킬 본문에 코드가 가진 값(지표 목록, 편향 목록)과
 실행마다 달라지는 자료를 붙인다. 단계 안의 조사 경로·도구 선택·계획 변경·종료는 에이전트가 정하고, 하네스는 단계 경계와
@@ -14,7 +15,7 @@ import re
 
 from . import skills
 from .fund_review import FUND_METRICS, FUND_SKILL
-from .tools import BIAS_LABELS, METRICS, Investigation
+from .tools import BIAS_LABELS, FOLLOWUP_LOOKUPS_MAX, LABEL_WORDS, METRICS, Investigation
 
 # 세 에이전트가 함께 따르는 규칙(점검의 범위, 해석 규칙, 도구 결과를 다루는 규칙, 글쓰기 규칙)
 SHARED = skills.load_skill(skills.SHARED)
@@ -173,6 +174,18 @@ REDTEAM_HEAD = """첫 발화는 "검증 계획:"으로 시작하는 한두 문�
 접수되면 "검증 결과 N건을 제출했다." 한 문장만 쓰고 끝낸다(검증 내용은 화면에 그대로 표시되므로 다시 설명하지 않는다)."""
 BRIEF_HEAD = "검증 결과를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.\n\n"
 BRIEF_LEAD = "요청 끝의 [반대 측 검증 결과]를 반영해 아래 지침대로 최종 브리프를 submit_brief로 제출하라.\n\n"
+# 반대 측 추가 조사 요청(NEEDS_MORE) → 브리프 전 추가 조사 단계(한 번, 조회 FOLLOWUP_LOOKUPS_MAX 번까지). 조사 세션에 이어서 보낸다.
+_FOLLOWUP_RULES = f"""최종 브리프를 쓰기 전에 요청마다 한 번 더 확인하라. 이 단계는 한 번뿐이고 조회는 모두 합쳐 {FOLLOWUP_LOOKUPS_MAX}번까지다.
+- 공개 자료(이 세션의 조회 도구)로 답할 수 있으면 요청한 내용을 겨냥해 조회하고, 그 결과로 판정(label)을 다시 정한다.
+  evidence_ids에 이번에 조회한 근거 ID를 넣는다(outcome: RECHECKED). 조회해도 판단할 수 없으면 label을 UNCERTAIN으로 두고 운용사 질문을 쓴다.
+- 공개 자료로 답할 수 없으면 조회하지 않는다. 어느 공시에 왜 그 자료가 없는지 finding에 적고, label은 UNCERTAIN, 운용사에 보낼 질문을
+  manager_question에 쓴다(outcome: PUBLIC_DATA_UNAVAILABLE). 이 질문은 브리프의 추가 질의로 들어간다. 조회 횟수를 채우려고 조회하지 않는다.
+- 가정 수치 점검·후보 신호 선별·운용사 검색은 다시 하지 않는다(반대 측이 검토한 판정의 바탕을 바꾸지 않는다).
+- 조회하기 전에 무엇을 확인하려는지 한 문장으로 말한다. finding의 숫자는 도구 결과의 값만 쓴다.
+요청마다 결과 하나씩 submit_followup으로 한 번에 제출하라. 접수되면 "추가 조사 결과 N건을 제출했다." 한 문장만 쓰고 끝낸다.
+최종 브리프는 다음 요청에서 쓴다."""
+FOLLOWUP_HEAD = "반대 측이 위 [반대 측 추가 조사 요청]의 신호에 자료가 더 필요하다고 했다. " + _FOLLOWUP_RULES
+FOLLOWUP_LEAD = "반대 측이 요청 끝의 [반대 측 추가 조사 요청]에 적힌 신호에 자료가 더 필요하다고 했다. " + _FOLLOWUP_RULES
 
 
 def _asof(inv: Investigation) -> str:
@@ -313,6 +326,44 @@ def prompt_redteam(inv: Investigation) -> Prompt:
     return Prompt(text, REDTEAM_HEAD)
 
 
+def prompt_followup(inv: Investigation) -> Prompt:
+    """반대 측 추가 조사 요청을 조사 에이전트에게 넘기는 요청(브리프 전, 같은 세션). 요청·반대 측 논거·근거 ID와 조사 단계의 판정."""
+    reqs = [{"signal_id": r["signal_id"], "title": r["title"], "your_label": r["label_before"], "request": r["request"],
+             "redteam_argument": r["argument"], "redteam_evidence_ids": r["redteam_evidence_ids"]}
+            for r in (inv.followup or {}).get("requests", [])]
+    text = f"""[반대 측 추가 조사 요청] 반대 측이 판정을 정하려면 자료가 더 필요하다고 본 신호다(your_label은 조사 단계에서 네가 낸 판정).
+{_json(reqs)}
+
+""" + FOLLOWUP_HEAD
+    return Prompt(text, FOLLOWUP_HEAD, FOLLOWUP_LEAD)
+
+
+def followup_summary(f: dict | None) -> dict:
+    """실행 기록용 추가 조사 결과 요약(화면의 '조사 과정'이 그린다): 다시 조회한 수와 도구, 신호별로 다시 정한 판정."""
+    f = f or {}
+    looked = [x for x in f.get("lookups") or [] if x.get("ok")]
+    items = [{k: it.get(k) for k in ("signal_id", "outcome", "label_before", "label_after", "changed", "evidence_ids",
+                                     "new_evidence_ids", "tools", "ask_manager", "manager_question", "finding")}
+             for it in f.get("items") or []]
+    if f.get("status") != "submitted":
+        text = (f"추가 조사 결과가 제출되지 않았다(조회 {len(looked)}회). 요청한 신호는 반대 측 판정대로 브리프에서 판단 보류로 다룬다.")
+    else:
+        parts = [f"다시 조회 {len(looked)}회"]
+        changed = [it for it in items if it["changed"]]
+        if changed:
+            parts.append("판정 갱신 " + ", ".join(f"{it['signal_id']} {LABEL_WORDS.get(it['label_before'], it['label_before'])}"
+                                              f" → {LABEL_WORDS[it['label_after']]}" for it in changed))
+        kept = [it["signal_id"] for it in items if not it["changed"]]
+        if kept:
+            parts.append(f"판정 유지 {', '.join(kept)}")
+        unavailable = [it["signal_id"] for it in items if it["outcome"] == "PUBLIC_DATA_UNAVAILABLE"]
+        if unavailable:
+            parts.append(f"공개 자료로 확인 불가 {', '.join(unavailable)}(운용사 질의로)")
+        text = " · ".join(parts)
+    return {"status": f.get("status"), "lookups": len(looked), "tools": list(dict.fromkeys(x["tool"] for x in looked)),
+            "changed": sum(1 for it in items if it["changed"]), "items": items, "text": text}
+
+
 def prompt_brief(inv: Investigation) -> Prompt:
     verdicts = (inv.verdicts or {}).get("verdicts", [])
     reinstated = [v["signal_id"] for v in verdicts if v.get("verdict") == "REINSTATE"]
@@ -333,13 +384,22 @@ def prompt_brief(inv: Investigation) -> Prompt:
     # '브리프 지침보다': Codex 경로는 지침을 요청 맨 앞에 두므로 위치('아래')를 가리키지 않는다
     extra = ("\n[이 펀드의 참고 사항] 브리프 지침보다 먼저 지킨다.\n" + "\n".join(f"- {n}" for n in notes) + "\n") if notes else ""
     guide = SYSTEMS[mode_of(inv)]["brief"]
+    f = getattr(inv, "followup", None)
+    follow = ""
+    if f and f.get("status") == "submitted":
+        rows = [{k: it[k] for k in ("signal_id", "outcome", "label_before", "label_after", "finding", "evidence_ids",
+                                    "manager_question")} for it in f["items"]]
+        follow = ("\n[추가 조사 결과] 반대 측 추가 조사 요청을 브리프 전에 처리한 결과다. 핵심 신호의 direction은 label_after와 같게 쓰고"
+                  "(IRRELEVANT면 discarded), manager_question이 있는 신호는 그 질문을 그 신호에 연결한 추가 질의로 넣는다.\n" + _json(rows) + "\n")
+    elif f:
+        follow = ("\n[추가 조사 결과] 제출되지 않았다. 추가 조사를 요청받은 신호는 direction을 UNCERTAIN으로 두고 추가 질의로 넘긴다.\n")
     text = f"""[반대 측 검증 결과]
 {_json(verdicts)}
 
 [조사 단계에서 무관하다고 버린 신호] {", ".join(dropped) if dropped else "없음"}
 [반대 측이 되살린 신호] {", ".join(reinstated) if reinstated else "없음"}
 [지난 점검] {previous}
-{extra}
+{follow}{extra}
 """ + BRIEF_HEAD + guide
     return Prompt(text, BRIEF_HEAD + guide, BRIEF_LEAD + guide)
 
@@ -381,6 +441,24 @@ async def run_pipeline(inv: Investigation, backend, emit) -> None:
                              nudge="아직 검증 결과가 제출되지 않았다. 버린 신호를 포함해 모든 판정을 검토해 검증 결과를 제출하라.")
         if inv.verdicts is None:
             inv.verdicts = {"verdicts": []}
+
+        # 반대 측이 추가 조사를 요청했으면(NEEDS_MORE) 브리프 전에 한 번(조회 FOLLOWUP_LOOKUPS_MAX 번까지) 다시 조회하게 한다.
+        # 요청마다 다시 조회해 판정을 정하거나 공개 자료로 답할 수 없는 이유와 운용사 질문을 남긴다(submit_followup 이 검증).
+        requests = inv.start_followup() if callable(getattr(inv, "start_followup", None)) else []
+        if requests:
+            ids = ", ".join(r["signal_id"] for r in requests)
+            emit("harness", "phase", name="followup", title="③-1 반대 측 추가 조사 요청 → 다시 조회 → 판정 갱신")
+            emit("harness", "followup_requested", count=len(requests), max_lookups=FOLLOWUP_LOOKUPS_MAX,
+                 requests=[{k: r[k] for k in ("signal_id", "title", "request", "label_before")} for r in requests],
+                 text=f"반대 측이 신호 {ids}에 추가 조사를 요청했다. 브리프 전에 조사 에이전트가 한 번 더 조회한다"
+                      f"(한 번, 조회 최대 {FOLLOWUP_LOOKUPS_MAX}회).")
+            try:
+                await s.send(prompt_followup(inv), done=lambda: (inv.followup or {}).get("status") == "submitted",
+                             nudge="아직 추가 조사 결과가 제출되지 않았다. 요청마다 다시 조회해 정한 판정이나 공개 자료로 답할 수 없는 이유를 "
+                                   "submit_followup으로 제출하라.", max_nudges=1)
+            finally:
+                inv.close_followup()
+            emit("harness", "followup_done", **followup_summary(inv.followup))
 
         emit("harness", "phase", name="brief", title="④ 반박 반영 · 최종 브리프")
         await s.send(prompt_brief(inv), done=lambda: inv.brief is not None,
