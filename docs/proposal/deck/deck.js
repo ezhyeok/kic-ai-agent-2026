@@ -571,6 +571,16 @@
         '규모·스타일이 다른 운용사 · 권고 · 가정 상태 · 에이전트가 고른 조회 · 반대 측 판정 · 시간 · 비용');
       return;
     }
+    if (el.dataset.compact === 'grid') {  // 11쪽: 세 줄 × 두 열(세로 순서). 조회 수·반대 측 판정 수는 싣지 않는다
+      const rows = x.rows.slice(0, 6), half = Math.ceil(rows.length / 2);
+      const cell = (r) => `<div class="mg${r.control ? ' ctl' : ''}"><span class="nm">${esc(r.manager_short || r.manager)}</span>` +
+        `<span class="rc">${esc(r.rec_table_label || r.recommendation_label || '')}</span>` +
+        `<span class="sp">${(r.strip || []).map((st) => `<i class="sq sm ${st || 'NONE'}"></i>`).join('')}</span></div>`;
+      let g = '<div class="mgrid">';
+      for (let i = 0; i < half; i++) g += cell(rows[i]) + (rows[i + half] ? cell(rows[i + half]) : '<div></div>');
+      el.innerHTML = g + '</div>';
+      return;
+    }
     let h = '<table class="t mtable"><colgroup><col style="width:1.14in"><col style="width:.66in"><col style="width:.84in"><col style="width:1.5in"><col style="width:.46in"><col></colgroup>' +
       '<tr><th>운용사</th><th>13F 규모<br>(억 달러)</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측 판정</th></tr>';
     x.rows.slice(0, 6).forEach((r) => {
@@ -611,6 +621,33 @@
       cell('권고', esc(x.recommendation_label), '투자 의견 아님', 'rec') +  // 수치 대조는 위 줄에 '숫자 N개 모두 출처 확인'으로
       '</div>' +
       '';
+  }
+
+  // ------------------------------------------------------------ 11쪽: ETF·공모펀드 점검 카드(지수 ETF 두 개 + 액티브 ETF)
+  function fundCards(el, D) {
+    const F = D.exhibits.funds || {}, v = F.voo, q = F.qqq, a = F.arkk;
+    if (!v || !q || !a || !v.comp || !q.comp) {
+      el.innerHTML = ph('펀드 모드 실행(VOO · QQQ · ARKK)', 'exhibits.funds', '구성 변화·기여 종목·수익률 비교', 'tight row');
+      return;
+    }
+    const cell = (k, b, s2, cls) => `<div class="c ${cls || ''}"><div class="k">${esc(k)}</div><div class="b">${b}</div>${s2 ? `<div class="s">${esc(s2)}</div>` : ''}</div>`;
+    const card = (c, cells, foot, cls) => `<div class="fc ${cls}"><div class="fh"><span class="fk">${esc(c.kind_label || '')}</span>` +
+      `<span class="fn">${esc(c.name_short || c.fund_name)}(${esc(c.ticker)})</span><span class="fr">권고 ${esc(c.recommendation_label)}</span></div>` +
+      `<div class="fb">${cells.join('')}</div><div class="ff">${esc(foot)}</div></div>`;
+    const comp = (c) => cell(`구성 변화(${c.comp.period_label})`, esc(`편입 ${c.comp.added} · 편출 ${c.comp.removed}`), '회사 기준');
+    // 분기 수익률 기여 상위 두 종목(한 줄에 하나)
+    const names = (c) => cell('분기 수익률 기여 상위(추정)', c.comp.top.slice(0, 2).map((x) => esc(`${x.name} ${x.label}`)).join('<br>'), '', 'names');
+    const foot = (c) => `약속 ${c.holds_label}${c.unverifiable_label ? `(${c.unverifiable_label})` : ''} · ${c.grounding_text}`;
+    el.innerHTML =
+      card(v, [
+        cell(`같은 지수의 ${v.bench_ticker} 대비 ${v.t12_months}개월 수익률 차이`, esc(v.t12_excess2), `${v.ticker} ${v.t12_fund2} · ${v.bench_ticker} ${v.t12_bench2}`),
+        comp(v), names(v),
+      ], foot(v), 'w3') +
+      card(q, [comp(q), names(q)], foot(q), 'w2') +
+      card(a, [
+        cell('약속·점검 항목', esc(a.holds_label), a.unverifiable_label || ''),
+        cell(`최근 ${a.t12_months}개월 수익률`, esc(a.t12_fund), `${a.bench_ticker} ${a.t12_bench} · ${a.t12_excess}`),
+      ], a.grounding_text, 'w2b');
   }
 
   // ------------------------------------------------------------ 9쪽: 보유 종목 기준 수익률(추정)과 기여
@@ -688,12 +725,16 @@
   function scaleNote(el, D) {
     const s = D.runs.scale;
     if (!s) { el.innerHTML = ''; return; }
-    const g = D.exhibits.gpt_ops, rg = D.runs.range || {};  // 운영 모델(GPT) 기준 추정: 같은 N × GPT 실행의 정가 환산 최솟값·최댓값
-    const side = g && g.scale_label ? `<div class="gsd">GPT 기준(추정)<br><b>${esc(g.scale_label)}</b></div>` : '';
-    const basis = [`Claude 실측 ${esc(rg.cost_label || '')}`, g && g.usd_range ? `GPT 실행 ${esc(g.usd_range)}` : null].filter(Boolean).join(', ');
-    el.innerHTML = `<div style="font-size:10pt;color:var(--on-dark-2);line-height:1.28">예시 환산 · ${esc(s.label || `운용사 ${s.n}곳`)}를 분기마다 점검하면</div>` +
-      `<div class="scl"><div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;white-space:nowrap">${withUnits(s.cost_label)}</div>${side}</div>` +
-      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.28;margin-top:.03in">${basis} × ${esc(s.n)} · 모든 운용사가 SEC 공시 대상이라고 가정</div>`;
+    const g = D.exhibits.gpt_ops, rg = D.runs.range || {};
+    // 운영 모델(GPT) 기준 추정을 크게: 같은 N × GPT 실행의 정가 환산 최솟값·최댓값. 옆에 Claude 실측 환산
+    const lead = g && g.scale_label ? g.scale_label : s.cost_label;
+    const side = g && g.scale_label ? `<div class="gsd">Claude 실측 환산<br><b>${esc(s.cost_label)}</b></div>` : '';
+    const basis = g && g.scale_label
+      ? `${esc(g.short)} API 정가 환산 추정(${esc(g.usd_range)} × ${esc(s.n)})`
+      : `Claude 실측 ${esc(rg.cost_label || '')} × ${esc(s.n)}`;
+    el.innerHTML = `<div style="font-size:9.5pt;color:var(--on-dark-2);line-height:1.25;white-space:nowrap">예시 환산 · 위탁운용사 ${esc(s.n)}곳 분기 점검</div>` +
+      `<div class="scl"><div style="font-size:20pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;white-space:nowrap">${withUnits(lead)}</div>${side}</div>` +
+      `<div style="font-size:8.5pt;color:var(--on-dark-3);line-height:1.26;margin-top:.025in">${basis} · 모든 운용사가 SEC 공시 대상이라고 가정</div>`;
   }
 
   // ------------------------------------------------------------ 12쪽: 부록
@@ -856,6 +897,7 @@
     $$('[data-ex="finos"]').forEach((el) => finos(el, D));
     $$('[data-ex="managers"]').forEach((el) => managers(el, D));
     $$('[data-ex="fund"]').forEach((el) => fundExample(el, D));
+    $$('[data-ex="fund-cards"]').forEach((el) => fundCards(el, D));
     $$('[data-ex="adv"]').forEach((el) => adv(el, D));
     $$('[data-ex="performance"]').forEach((el) => performance(el, D));
     $$('[data-ex="baseline3"]').forEach((el) => baseline3(el, D));

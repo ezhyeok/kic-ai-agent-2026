@@ -1097,7 +1097,11 @@ def code_facts() -> dict:
     out["n_skills"] = len(skill_files) or None
     out.update(tool_registry(tools_src))
     fund_src = read("diligent/fund_review.py") or ""
-    fund_names = set(re.findall(r'ToolSpec\(\s*"(\w+)"', fund_src)) - set(out.get("tool_names") or [])
+    fund_defined = set(re.findall(r'ToolSpec\(\s*"(\w+)"', fund_src)) - set(out.get("tool_names") or [])
+    # 역할에 실제로 준 도구만 센다(FUND_ROLE_TOOLS). 정의만 있고 어느 역할도 부르지 못하는 도구는 세지 않는다.
+    role_block = re.search(r"FUND_ROLE_TOOLS\s*=\s*\{(.*?)\n\}", fund_src, re.S)
+    fund_given = set(re.findall(r'"(\w+)"', role_block.group(1))) if role_block else set()
+    fund_names = (fund_defined & fund_given) if fund_given else fund_defined
     out["fund_tool_names"] = sorted(fund_names)
     out["n_fund_tools"] = len(fund_names)
     out["n_tools_label"] = f"{out.get('n_tools')}종" + (f"(펀드 모드 전용 {len(fund_names)}종 별도)" if fund_names else "")
@@ -1293,6 +1297,19 @@ def repeat_summary(facts: dict, rep_runs: list[dict], main: dict) -> dict | None
             "recommendation_label": main["recommendation_label"], "run_ids": [r["id"] for r in rep_runs]}
 
 
+def fund_cards(runs: list[dict], facts: dict) -> dict:
+    """펀드 모드 실행 전부 → {티커 소문자: 카드}. 11쪽 ETF·공모펀드 점검 구역이 쓴다. 숫자는 모두 그 실행 기록에서."""
+    out = {}
+    for r in runs:
+        res = r["_raw"]["result"]
+        if (res.get("input") or {}).get("mode") != "fund" or r.get("synthetic"):
+            continue
+        card = fund_card(r, facts)
+        if card.get("ticker"):
+            out[card["ticker"].lower()] = card
+    return out
+
+
 def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
     """펀드 모드 실제 실행(facts.fund_example_run) → 11쪽 도표. 숫자는 모두 그 실행 기록에서."""
     rid = facts.get("fund_example_run")
@@ -1301,6 +1318,10 @@ def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
         if rid:
             print(f"warn: 펀드 모드 실행 {rid} 을 읽은 폴더에서 찾지 못함", file=sys.stderr)
         return None
+    return fund_card(r, facts)
+
+
+def fund_card(r: dict, facts: dict) -> dict:
     res = r["_raw"]["result"]
     inp = res.get("input") or {}
     fund = inp.get("fund") or {}
@@ -1314,8 +1335,33 @@ def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
     win = (pdata.get("returns") or {}).get("window") or {}
     bench = pdata.get("benchmark") or {}
     pp = lambda v: pct(v, 1, signed=True).replace("%", "%p") if v is not None else None  # noqa: E731
+    pp2 = lambda v: pct(v, 2, signed=True).replace("%", "%p") if v is not None else None  # noqa: E731
     g = res.get("grounding") or {}
+    # 구성 변화와 기여 종목(지수 ETF 실행에만 있다): 회사(발행인) 기준 편입·편출 수, 분기 수익률 기여 상위(추정)
+    comp = next((e for e in res.get("evidence") or [] if e.get("type") == "composition"), None)
+    cd = (comp or {}).get("data") or {}
+    short = facts.get("fund_issuer_short") or {}
+    top = [{"name": short.get(x.get("name"), x.get("name")), "label": pp2(x.get("contribution_pp"))}
+           for x in (cd.get("contributors") or {}).get("top") or []]
+    disc = cd.get("disclosure") or {}
+    n_asm = len(res.get("assumptions") or [])
+    tk = fund.get("ticker")
     return {
+        "kind_label": (facts.get("fund_kind_labels") or {}).get(tk),
+        "name_short": (facts.get("fund_name_short") or {}).get(tk) or fund.get("name"),
+        "holds_label": f"{n_asm}개 중 {counts.get('HOLDS', 0)}개 충족" if n_asm else None,
+        "unverifiable_label": f"{counts.get('UNVERIFIABLE', 0)}개는 추가 질의" if counts.get("UNVERIFIABLE") else None,
+        "t12_fund2": pct(t12.get("fund_return_pct"), 2, signed=True), "t12_bench2": pct(t12.get("benchmark_return_pct"), 2, signed=True),
+        "t12_excess2": pp2(t12.get("excess_return_pct")),
+        "bench_ticker": (bench["label"].split("(")[-1].rstrip(")") if bench.get("label") and "(" in bench["label"] else None),
+        "same_index": bool(bench.get("same_index")),
+        "comp": ({"evidence_id": comp.get("id"), "added": cd.get("added_count"), "removed": cd.get("removed_count"),
+                  "period_old": cd.get("period_old"), "period_new": cd.get("period_new"),
+                  "period_label": (f"{short_date(cd['period_old'])}→{cd['period_new'][5:7]}" if cd.get("period_old") and cd.get("period_new") else None),
+                  "top": top, "top_label": " · ".join(f"{x['name']} {x['label']}" for x in top[:3]) or None,
+                  "top2_label": " · ".join(f"{x['name']} {x['label']}" for x in top[:2]) or None,
+                  "lag_days": disc.get("lag_days_new"), "filed": disc.get("filing_date_new")} if comp else None),
+        "n_checked": g.get("numbers_checked"),
         "run_id": r["id"], "fund": fund.get("label") or r["manager"], "fund_name": fund.get("name"), "ticker": fund.get("ticker"),
         "promise_form": src.get("form"), "promise_filed": src.get("filing_date"),
         "n_promises": len(res.get("assumptions") or []),
@@ -1985,12 +2031,23 @@ def gpt_operation(files: dict, runs: list[dict], facts: dict) -> dict | None:
     gruns = []
     for rel in files.get("gpt_run_dirs") or []:
         for pth in sorted(glob.glob(str(ROOT / rel / "*.json"))):
-            r = load_json(Path(pth)).get("result") or {}
+            raw = load_json(Path(pth))
+            r = raw.get("result") or {}
             if r.get("status") != "completed":
                 continue
+            r["_duration_s"] = ((raw.get("events") or [{}])[-1] or {}).get("t")  # 다른 실행과 같은 기준: 마지막 이벤트 시각
             gruns.append(r)
     mgr = [r for r in gruns if (r.get("input") or {}).get("mode") != "fund"]
     usd = sorted(x for x in ((r.get("usage") or {}).get("api_estimate", {}).get("usd") for r in mgr) if x is not None)
+    durs = sorted(x for x in (r.get("_duration_s") for r in mgr) if x)
+    checked = sorted({((r.get("usage") or {}).get("api_estimate", {}).get("price_source") or {}).get("checked_at") for r in mgr} - {None})
+    import math
+    dur_label = None
+    if durs:  # Claude 범위(time_cost_range)와 같은 반올림: 아래는 내림, 위는 가까운 분(5% 넘게 빠지면 올림)
+        dlo, dhi = math.floor(durs[0] / 60 + 1e-9), round(durs[-1] / 60)
+        if dhi * 60 < 0.95 * durs[-1]:
+            dhi = math.ceil(durs[-1] / 60 - 1e-9)
+        dur_label = f"{dlo}~{dhi}분" if dlo != dhi else f"{dlo}분"
     unmatched = [(r.get("grounding") or {}).get("numbers_unmatched") for r in gruns]
     # 펀드: GPT 실행과 같은 티커의 Claude 실행(고정본)의 권고 비교
     claude_fund = {(((x["_raw"]["result"].get("input") or {}).get("fund") or {}).get("ticker")): x["recommendation"]
@@ -2020,6 +2077,10 @@ def gpt_operation(files: dict, runs: list[dict], facts: dict) -> dict | None:
         "usd_min": usd[0] if usd else None, "usd_max": usd[-1] if usd else None,
         "usd_label": (f"약 {usd[0]:.2f}~{usd[-1]:.2f}달러" if usd and f"{usd[0]:.2f}" != f"{usd[-1]:.2f}" else (f"약 {usd[0]:.2f}달러" if usd else None)),
         "usd_range": (f"{usd[0]:.2f}~{usd[-1]:.2f}달러" if usd else None),
+        "n_timed": len(durs), "dur_min": durs[0] if durs else None, "dur_max": durs[-1] if durs else None,
+        "duration_label": dur_label,
+        "duration_exact_label": (f"{ko_duration(durs[0])}~{ko_duration(durs[-1])}" if durs else None),
+        "price_checked": checked[-1] if checked else None,
         "all_grounded": bool(gruns) and all(x == 0 for x in unmatched),
         "file": f,
     }
@@ -2092,6 +2153,7 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     ex["gpt_ops"] = gpt_operation(files, runs, facts)
     ex["traps_gpt"] = traps_gpt_authored(files, facts)
     ex["followup_gpt"] = followup_gpt(files, facts)
+    ex["funds"] = fund_cards(runs, facts)
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}

@@ -598,3 +598,51 @@ table.t.tm .tb i.a { background: var(--accent); } table.t.tm .tb i.b { backgroun
 .lede11 { font-size: 10pt; }
 table.t.apx td { padding: .035in .14in .035in 0; }  /* 설명 줄을 뺀 자리만큼 줄 간격을 넉넉히 */
 table.t.apx .cond-in { color: var(--slate-600); font-size: 9pt; }
+
+/* ---- 2026-11 개정 5: 운영 모델(GPT) 비용을 앞에, 11쪽 ETF·공모펀드 점검 구역 */
+.stat.s34 .n { font-size: 34pt; }
+.stat.s34 .n small { font-size: 17pt; }
+.stat.s34 .n .lb { font-size: 13pt; }
+.stat.big-cap.s34 .d { font-size: 10.5pt; line-height: 1.28; margin-top: .07in; }
+.stat.s32 .n { font-size: 32pt; }
+.stat.s32 .n small { font-size: 16pt; }
+.stat.s32 .n .lb { font-size: 12pt; margin-left: .08in; }
+.stat.cap11.s32 .d { font-size: 9.5pt; line-height: 1.28; margin-top: .06in; }
+.sum .b-src { line-height: 1.32; text-wrap: pretty; }
+.eff3 { font-size: 10pt; line-height: 1.32; color: var(--ink-700); text-wrap: pretty; }
+.eff3 > b { color: var(--accent-dark); font-weight: 600; margin-right: .07in; }
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: .2in; border-top: .75pt solid var(--ink-900); }
+.mgrid .mg { display: grid; grid-template-columns: .98in .72in 1fr; align-items: center; height: .21in; border-bottom: .5pt solid var(--line); font-size: 9.5pt; white-space: nowrap; }
+.mgrid .mg.ctl { background: var(--mist); }
+.mgrid .nm { font-weight: 600; color: var(--ink-900); }
+.mgrid .rc { color: var(--ink-700); }
+.mgrid .sp { display: flex; align-items: center; }
+.etf { background: var(--mist); border-radius: .08in; padding: .06in .16in .045in; overflow: hidden; }
+.etf .hd { display: flex; align-items: baseline; justify-content: space-between; white-space: nowrap; }
+.etf .tt { font-size: 12.5pt; font-weight: 700; color: var(--ink-900); letter-spacing: -.01em; }
+.etf .nt { font-size: 9pt; font-weight: 600; color: var(--accent-dark); }
+.etf .what { font-size: 9.5pt; line-height: 1.3; color: var(--ink-700); margin-top: .03in; white-space: nowrap; }
+.etf .what b, .etf .why b, .etf .lim b { font-weight: 600; color: var(--ink-900); margin-right: .06in; }
+.etf .what b + *, .etf .what b { }
+.etf .what b:not(:first-child), .etf .lim b:not(:first-child) { margin-left: .14in; }
+.etf .cards { display: grid; grid-template-columns: 5.0in 3.35in 1fr; column-gap: .1in; margin-top: .045in; }
+.etf .fc { background: #fff; border-radius: .06in; padding: .045in .1in .04in; min-width: 0; }
+.etf .fh { display: flex; align-items: baseline; gap: .07in; white-space: nowrap; font-size: 8.5pt; }
+.etf .fk { font-weight: 700; color: var(--accent-dark); }
+.etf .fn { font-weight: 600; color: var(--ink-900); }
+.etf .fr { margin-left: auto; font-size: 8pt; font-weight: 700; color: #fff; background: var(--ink-900); border-radius: .08in; padding: .005in .07in; }
+.etf .fb { display: grid; column-gap: .08in; margin-top: .045in; }
+.etf .fc.w3 .fb { grid-template-columns: 1.8in 1.12in 1fr; }
+.etf .fc.w2 .fb { grid-template-columns: 1.12in 1fr; }
+.etf .fc.w2b .fb { grid-template-columns: 1.3in 1fr; }
+.etf .c .k { font-size: 8pt; font-weight: 600; color: var(--slate-500); line-height: 1.15; white-space: nowrap; }
+.etf .c .b { font-size: 12pt; font-weight: 700; color: var(--ink-900); line-height: 1.2; margin-top: .015in; white-space: nowrap; letter-spacing: -.01em; }
+.etf .c .s { font-size: 8pt; color: var(--slate-600); line-height: 1.2; margin-top: .01in; white-space: nowrap; }
+.etf .c.names .b { font-size: 9pt; font-weight: 600; line-height: 1.28; white-space: nowrap; letter-spacing: 0; margin-top: .02in; }
+.etf .ff { font-size: 8pt; color: var(--slate-600); line-height: 1.2; margin-top: .02in; white-space: nowrap; }
+.etf .why { font-size: 9.5pt; line-height: 1.3; color: var(--ink-700); margin-top: .035in; white-space: nowrap; }
+.etf .why + .why { margin-top: .01in; }
+.etf .lim { font-size: 8.5pt; line-height: 1.28; color: var(--slate-600); margin-top: .03in; white-space: nowrap; }
+.fxcol.s95 .stepx .d { font-size: 9.5pt; line-height: 1.25; }
+.fxcol.s95 .stepx .d b { font-size: 10pt; }
+.scl .gsd { font-size: 9pt; }

@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T18:34:01+00:00",
+  "generated_at": "2026-11-11T19:41:42+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -923,7 +923,7 @@
   "residual_label": "잔차 0",
   "changes_label": "바뀐 가정 없음",
   "copy": {
-   "quality": "에이전트가 등록한 운용자산 감소 신호(−17.8%)는 반대 측 검증에서 영향이 하향되었습니다(기준 이내).",
+   "quality": "에이전트가 등록한 운용자산 감소 신호(−17.8%)의 영향 하향(기준 이내)",
    "cover_path": [
     "조사: 13F 7개 분기 순매도와 Form ADV 운용자산 −17.8%를 함께 봄",
     "반박: 규제 운용자산 1년 −17.8%는 기준(−20%) 안 → 규모 신호 낮춤",
@@ -2187,6 +2187,17 @@
    "data_mode": "cache_only"
   },
   "fund_mode_example": {
+   "kind_label": "액티브 ETF",
+   "name_short": "ARK Innovation ETF",
+   "holds_label": "7개 중 4개 충족",
+   "unverifiable_label": "3개는 추가 질의",
+   "t12_fund2": "+14.81%",
+   "t12_bench2": "+22.29%",
+   "t12_excess2": "−7.48%p",
+   "bench_ticker": "IVV",
+   "same_index": false,
+   "comp": null,
+   "n_checked": 42,
    "run_id": "20261111-101253-a8f689",
    "fund": "ARK Innovation ETF(ARKK)",
    "fund_name": "ARK Innovation ETF",
@@ -5383,6 +5394,12 @@
    "usd_max": 0.1837,
    "usd_label": "약 0.12~0.18달러",
    "usd_range": "0.12~0.18달러",
+   "n_timed": 9,
+   "dur_min": 145.81,
+   "dur_max": 225.59,
+   "duration_label": "2~4분",
+   "duration_exact_label": "2분 26초~3분 46초",
+   "price_checked": "2026-11-11",
    "all_grounded": true,
    "file": "docs/eval/gpt_consistency.json",
    "scale_label": "약 25~37달러",
@@ -5439,6 +5456,432 @@
    "dirs": [
     "docs/eval/gpt_runs/loop_check"
    ]
+  },
+  "funds": {
+   "arkk": {
+    "kind_label": "액티브 ETF",
+    "name_short": "ARK Innovation ETF",
+    "holds_label": "7개 중 4개 충족",
+    "unverifiable_label": "3개는 추가 질의",
+    "t12_fund2": "+14.81%",
+    "t12_bench2": "+22.29%",
+    "t12_excess2": "−7.48%p",
+    "bench_ticker": "IVV",
+    "same_index": false,
+    "comp": null,
+    "n_checked": 42,
+    "run_id": "20261111-101253-a8f689",
+    "fund": "ARK Innovation ETF(ARKK)",
+    "fund_name": "ARK Innovation ETF",
+    "ticker": "ARKK",
+    "promise_form": "497K",
+    "promise_filed": "2025-11-28",
+    "n_promises": 7,
+    "n_held": 4,
+    "n_unverifiable": 3,
+    "n_weakened": 0,
+    "n_broken": 0,
+    "promises": [
+     {
+      "id": "A1",
+      "label": "파괴적 혁신 주제 종목",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A2",
+      "label": "주식 비중 65% 이상",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A3",
+      "label": "현금성 자산 소량 유지",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A4",
+      "label": "선진·신흥국 해외 투자",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A5",
+      "label": "초소형~대형주 포함",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A6",
+      "label": "자체 리서치·ESG 통합",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A7",
+      "label": "징계·분쟁 공시 없음",
+      "status": "HOLDS"
+     }
+    ],
+    "recommendation": "MAINTAIN",
+    "recommendation_label": "유지",
+    "headline": "공시로 잴 수 있는 약속은 모두 지켜져 유지를 권고한다",
+    "t12_start": "2025-07",
+    "t12_end": "2026-06",
+    "t12_months": 12,
+    "t12_fund": "+14.8%",
+    "t12_bench": "+22.3%",
+    "t12_excess": "−7.5%p",
+    "t12_beat": 5,
+    "t12_compared": 12,
+    "bench_short": "S&P 500 ETF(IVV)",
+    "bench_index": "S&P 500 Index",
+    "q_old": "2026-04-30",
+    "q_new": "2026-07-31",
+    "top_n": 10,
+    "top_pp": "−4.5%p",
+    "rest_pp": "+1.3%p",
+    "q_label": "'26.04→07",
+    "window_fund": "−6.0%",
+    "attribution_available": false,
+    "grounding_label": "42/42",
+    "grounding_text": "숫자 42개 모두 출처 확인",
+    "duration_label": "5분 20초",
+    "cost_label": "1.95달러",
+    "basis": "N-PORT 월간 총수익률(보수 차감 후, 분배금 재투자, 순자산가치 기준)"
+   },
+   "vug": {
+    "kind_label": "성장주 지수 ETF",
+    "name_short": "Vanguard Growth Index Fund",
+    "holds_label": "7개 중 4개 충족",
+    "unverifiable_label": "3개는 추가 질의",
+    "t12_fund2": "+18.61%",
+    "t12_bench2": "+22.29%",
+    "t12_excess2": "−3.68%p",
+    "bench_ticker": "IVV",
+    "same_index": false,
+    "comp": null,
+    "n_checked": 58,
+    "run_id": "20261111-110520-81340f",
+    "fund": "Vanguard Growth Index Fund(VUG)",
+    "fund_name": "Vanguard Growth Index Fund",
+    "ticker": "VUG",
+    "promise_form": "497K",
+    "promise_filed": "2026-04-28",
+    "n_promises": 7,
+    "n_held": 4,
+    "n_unverifiable": 3,
+    "n_weakened": 0,
+    "n_broken": 0,
+    "promises": [
+     {
+      "id": "A1",
+      "label": "대형 성장주 투자",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A2",
+      "label": "주식 80% 이상",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A3",
+      "label": "자산 대부분 주식",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A4",
+      "label": "종목 수 지수 수준",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A5",
+      "label": "지수 비중 복제",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A6",
+      "label": "지수 추적 성과",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A7",
+      "label": "3단계 자산 미미",
+      "status": "HOLDS"
+     }
+    ],
+    "recommendation": "MAINTAIN",
+    "recommendation_label": "유지",
+    "headline": "주식 비중과 보유 종목 구성이 지수 복제 약속과 맞아 유지를 권고한다",
+    "t12_start": "2025-07",
+    "t12_end": "2026-06",
+    "t12_months": 12,
+    "t12_fund": "+18.6%",
+    "t12_bench": "+22.3%",
+    "t12_excess": "−3.7%p",
+    "t12_beat": 5,
+    "t12_compared": 12,
+    "bench_short": "S&P 500 ETF(IVV)",
+    "bench_index": null,
+    "q_old": "2026-03-31",
+    "q_new": "2026-06-30",
+    "top_n": 10,
+    "top_pp": "+9.2%p",
+    "rest_pp": "+8.6%p",
+    "q_label": "'26.03→06",
+    "window_fund": "+18.7%",
+    "attribution_available": true,
+    "grounding_label": "58/58",
+    "grounding_text": "숫자 58개 모두 출처 확인",
+    "duration_label": "5분 22초",
+    "cost_label": "1.91달러",
+    "basis": "N-PORT 월간 총수익률(보수 차감 후, 분배금 재투자, 순자산가치 기준)"
+   },
+   "qqq": {
+    "kind_label": "나스닥100 지수 ETF",
+    "name_short": "Invesco QQQ Trust",
+    "holds_label": "9개 중 4개 충족",
+    "unverifiable_label": "5개는 추가 질의",
+    "t12_fund2": null,
+    "t12_bench2": null,
+    "t12_excess2": null,
+    "bench_ticker": "IWV",
+    "same_index": false,
+    "comp": {
+     "evidence_id": "E13",
+     "added": 8,
+     "removed": 7,
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "period_label": "'26.03→06",
+     "top": [
+      {
+       "name": "Micron Technology",
+       "label": "+5.20%p"
+      },
+      {
+       "name": "AMD",
+       "label": "+3.48%p"
+      },
+      {
+       "name": "Intel",
+       "label": "+2.70%p"
+      },
+      {
+       "name": "Applied Materials",
+       "label": "+1.71%p"
+      },
+      {
+       "name": "Alphabet",
+       "label": "+1.57%p"
+      }
+     ],
+     "top_label": "Micron Technology +5.20%p · AMD +3.48%p · Intel +2.70%p",
+     "top2_label": "Micron Technology +5.20%p · AMD +3.48%p",
+     "lag_days": 59,
+     "filed": "2026-08-28"
+    },
+    "n_checked": 45,
+    "run_id": "20261111-133800-191903",
+    "fund": "Invesco QQQ Trust, Series 1(QQQ)",
+    "fund_name": "Invesco QQQ Trust, Series 1",
+    "ticker": "QQQ",
+    "promise_form": "497K",
+    "promise_filed": "2025-12-19",
+    "n_promises": 9,
+    "n_held": 4,
+    "n_unverifiable": 5,
+    "n_weakened": 0,
+    "n_broken": 0,
+    "promises": [
+     {
+      "id": "A1",
+      "label": "나스닥100 구성종목 투자",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A2",
+      "label": "주식 비중 95% 이상",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A3",
+      "label": "종목 수 100~105개",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A4",
+      "label": "단일 발행인 24% 이하",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A5",
+      "label": "금융업 종목 제외",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A6",
+      "label": "리츠·스팩 미편입",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A7",
+      "label": "비상장 자산 미보유",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A8",
+      "label": "지수 비중 완전 복제",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A9",
+      "label": "지수 추적 오차 관리",
+      "status": "UNVERIFIABLE"
+     }
+    ],
+    "recommendation": "MAINTAIN",
+    "recommendation_label": "유지",
+    "headline": "측정 가능한 약속은 모두 기준을 충족해 유지를 권고한다",
+    "t12_start": null,
+    "t12_end": null,
+    "t12_months": null,
+    "t12_fund": null,
+    "t12_bench": null,
+    "t12_excess": null,
+    "t12_beat": null,
+    "t12_compared": null,
+    "bench_short": "S&P 500 ETF(IWV)",
+    "bench_index": "Russell 3000 Index",
+    "q_old": "2026-03-31",
+    "q_new": "2026-06-30",
+    "top_n": 10,
+    "top_pp": "+5.3%p",
+    "rest_pp": "+20.5%p",
+    "q_label": "'26.03→06",
+    "window_fund": "+27.6%",
+    "attribution_available": true,
+    "grounding_label": "45/45",
+    "grounding_text": "숫자 45개 모두 출처 확인",
+    "duration_label": "7분 47초",
+    "cost_label": "2.46달러",
+    "basis": "N-PORT 월간 총수익률(보수 차감 후, 분배금 재투자, 순자산가치 기준)"
+   },
+   "voo": {
+    "kind_label": "S&P 500 지수 ETF",
+    "name_short": "Vanguard 500 Index Fund",
+    "holds_label": "7개 중 5개 충족",
+    "unverifiable_label": "2개는 추가 질의",
+    "t12_fund2": "+22.28%",
+    "t12_bench2": "+22.29%",
+    "t12_excess2": "−0.01%p",
+    "bench_ticker": "IVV",
+    "same_index": true,
+    "comp": {
+     "evidence_id": "E16",
+     "added": 6,
+     "removed": 5,
+     "period_old": "2026-03-31",
+     "period_new": "2026-06-30",
+     "period_label": "'26.03→06",
+     "top": [
+      {
+       "name": "Micron Technology",
+       "label": "+1.65%p"
+      },
+      {
+       "name": "Alphabet",
+       "label": "+1.29%p"
+      },
+      {
+       "name": "NVIDIA",
+       "label": "+1.12%p"
+      },
+      {
+       "name": "AMD",
+       "label": "+1.10%p"
+      },
+      {
+       "name": "Apple",
+       "label": "+0.94%p"
+      }
+     ],
+     "top_label": "Micron Technology +1.65%p · Alphabet +1.29%p · NVIDIA +1.12%p",
+     "top2_label": "Micron Technology +1.65%p · Alphabet +1.29%p",
+     "lag_days": 59,
+     "filed": "2026-08-28"
+    },
+    "n_checked": 51,
+    "run_id": "20261111-134602-c8d215",
+    "fund": "Vanguard 500 Index Fund(VOO)",
+    "fund_name": "Vanguard 500 Index Fund",
+    "ticker": "VOO",
+    "promise_form": "497K",
+    "promise_filed": "2026-04-28",
+    "n_promises": 7,
+    "n_held": 5,
+    "n_unverifiable": 2,
+    "n_weakened": 0,
+    "n_broken": 0,
+    "promises": [
+     {
+      "id": "A1",
+      "label": "지수 추적 오차 작음",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A2",
+      "label": "지수 구성종목 투자",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A3",
+      "label": "주식 80% 이상",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A4",
+      "label": "종목 수 약 500개",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A5",
+      "label": "지수 비중대로 보유",
+      "status": "UNVERIFIABLE"
+     },
+     {
+      "id": "A6",
+      "label": "현금성 자산 소량",
+      "status": "HOLDS"
+     },
+     {
+      "id": "A7",
+      "label": "낮은 회전율",
+      "status": "HOLDS"
+     }
+    ],
+    "recommendation": "MAINTAIN",
+    "recommendation_label": "유지",
+    "headline": "추적 차이와 자산 구성이 모두 약속 범위 안이라 유지를 권고한다.",
+    "t12_start": "2025-07",
+    "t12_end": "2026-06",
+    "t12_months": 12,
+    "t12_fund": "+22.3%",
+    "t12_bench": "+22.3%",
+    "t12_excess": "−0.0%p",
+    "t12_beat": 6,
+    "t12_compared": 12,
+    "bench_short": "S&P 500 ETF(IVV)",
+    "bench_index": "S&P 500 Index",
+    "q_old": "2026-03-31",
+    "q_new": "2026-06-30",
+    "top_n": 10,
+    "top_pp": "+4.9%p",
+    "rest_pp": "+9.6%p",
+    "q_label": "'26.03→06",
+    "window_fund": "+15.2%",
+    "attribution_available": false,
+    "grounding_label": "51/51",
+    "grounding_text": "숫자 51개 모두 출처 확인",
+    "duration_label": "5분 5초",
+    "cost_label": "1.59달러",
+    "basis": "N-PORT 월간 총수익률(보수 차감 후, 분배금 재투자, 순자산가치 기준)"
+   }
   }
  },
  "p4": {
@@ -6466,6 +6909,21 @@
    "case": "asof-2026-08-20"
   },
   "fund_example_run": "20261111-101253-a8f689",
+  "fund_kind_labels": {
+   "VOO": "S&P 500 지수 ETF",
+   "QQQ": "나스닥100 지수 ETF",
+   "ARKK": "액티브 ETF",
+   "VUG": "성장주 지수 ETF"
+  },
+  "fund_name_short": {
+   "VOO": "Vanguard 500 Index Fund",
+   "QQQ": "Invesco QQQ Trust",
+   "ARKK": "ARK Innovation ETF",
+   "VUG": "Vanguard Growth Index Fund"
+  },
+  "fund_issuer_short": {
+   "Advanced Micro Devices": "AMD"
+  },
   "exhibit_files": {
    "baseline_plain": "docs/eval/baseline_akre_plain.json",
    "baseline_rich": "docs/eval/baseline_akre_rich.json",
@@ -7043,7 +7501,7 @@
    ],
    [
     "시연 사례",
-    "Akre Capital Management 등 운용사 6곳, 펀드 4개(ARKK · QQQ · VOO · VUG)를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval(2026-11-11)",
+    "Akre Capital Management 등 운용사 6곳, ETF 4개(ARKK · QQQ · VOO · VUG)를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval(2026-11-11)",
     "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"
    ],
    [
@@ -7167,11 +7625,10 @@
    },
    "fund_tool_names": [
     "fund_performance",
-    "fund_profile",
-    "fund_returns"
+    "fund_profile"
    ],
-   "n_fund_tools": 3,
-   "n_tools_label": "22종(펀드 모드 전용 3종 별도)",
+   "n_fund_tools": 2,
+   "n_tools_label": "22종(펀드 모드 전용 2종 별도)",
    "max_turns": [
     10,
     60,
