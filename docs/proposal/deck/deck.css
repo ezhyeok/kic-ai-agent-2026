@@ -407,7 +407,7 @@ table.t.b3 th .t { font-size: 12pt; font-weight: 700; color: var(--slate-600); }
 table.t.b3 th .s { font-size: 9.5pt; font-weight: 400; color: var(--slate-500); margin-top: .02in; }
 table.t.b3 th.us { background: var(--mist); padding-left: .12in; }
 table.t.b3 th.us .t { color: var(--ink-900); }
-table.t.b3 td { padding: .045in .14in .045in 0; height: .34in; color: var(--slate-600); text-wrap: pretty; }
+table.t.b3 td { padding: .04in .14in .04in 0; height: .32in; color: var(--slate-600); text-wrap: pretty; }
 table.t.b3 td.k { font-size: 10.5pt; color: var(--slate-500); font-weight: 600; }
 table.t.b3 td.us { background: var(--mist); color: var(--ink-900); font-weight: 600; padding-left: .12in; }
 
@@ -493,7 +493,7 @@ table.t.apx td .cond2 { font-size: 9pt; color: var(--slate-600); margin-top: .02
 /* ---- 2026-11 개정 2: 표지 판단 머리, 요약 비교 줄, 6쪽 되돌림 */
 .cover .p-reason { font-size: 12pt; font-weight: 600; color: var(--on-dark-2); letter-spacing: -.01em; }
 .cover .p-title .j { display: block; font-size: 17.5pt; line-height: 1.32; margin-top: .06in; text-wrap: balance; }
-.vs1 { font-size: 10.5pt; line-height: 1.3; color: var(--accent-dark); font-weight: 600; white-space: nowrap; }
+.vs1 { font-size: 10.5pt; line-height: 1.28; color: var(--accent-dark); font-weight: 600; text-wrap: pretty; }
 .vs1 b { font-weight: 800; }
 .loop-l { text-align: right; }
 .loop-l .t { font-size: 10.5pt; font-weight: 700; color: var(--accent-dark); line-height: 1.25; }
@@ -514,3 +514,4 @@ table.t.apx td .cond2 { font-size: 9pt; color: var(--slate-600); margin-top: .02
 .policy.wide .qt { font-size: 12pt; margin-top: .03in; }
 .policy.wide .d { font-size: 10.5pt; margin-top: .04in; }
 .lede11 { font-size: 10.5pt; color: var(--ink-700); line-height: 1.3; white-space: nowrap; }
+table.t.b3 th.cap { font-size: 9pt; font-weight: 600; color: var(--accent-dark); line-height: 1.25; text-wrap: pretty; vertical-align: bottom; }

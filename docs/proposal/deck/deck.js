@@ -317,7 +317,7 @@
       ['(나) 단일 LLM 호출', `DiliGent가 13F 원문 ${D.run.evidence.filing}건으로 만든 추이·IAPD·Form ADV와 같은 해석 규칙을 사람이 붙여 줌`],
       ['(다) DiliGent', '운용사명·선정 논리·가이드라인 입력, 나머지는 에이전트가'],
     ];
-    let h = '<table class="t b3"><colgroup><col style="width:1.18in"><col style="width:3.05in"><col style="width:3.6in"><col></colgroup><tr><th></th>' +
+    let h = '<table class="t b3"><colgroup><col style="width:1.18in"><col style="width:3.05in"><col style="width:3.6in"><col></colgroup><tr><th class="cap">권고·판정은 시연용 가상 선정 논리 기준</th>' +
       head.map((x, i) => `<th class="${i === 2 ? 'us' : ''}"><div class="t">${esc(x[0])}</div><div class="s">${esc(x[1])}</div></th>`).join('') + '</tr>';
     b.rows.forEach((r) => {
       h += `<tr><td class="k">${esc(r.label)}</td><td>${esc(r.plain)}</td><td>${esc(r.rich)}</td><td class="us">${esc(r.ours)}</td></tr>`;

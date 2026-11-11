@@ -1808,7 +1808,45 @@ def baseline_file(rel_path: str | None) -> dict | None:
         "f13_change": find(r"([\d.]+)% 줄었"),
         "turnover_ttm": find(r"최근 4개 분기 회전율(?: 추정치)?[^\d\n]{0,8}([\d.]+)%"),
         "raum_change": find(r"운용자산[^\n|]{0,40}?[−-]([\d.]+)%"),
-        "numbers_checked": nv.get("numbers_checked"), "numbers_unmatched": nv.get("numbers_unmatched"),
+        # 옛 검사기 수치(실행의 근거 저장소 전체와 ±1.5% 대조). '붙여 준 자료에 없는 숫자'가 아니므로 기획서에 쓰지 않는다
+        # (docs/eval/README_baseline_audit.md). 기획서는 baseline_audit() 의 다시 계산한 결과를 쓴다
+        "numbers_checked": nv.get("numbers_checked"), "legacy_storewide_unmatched": nv.get("numbers_unmatched"),
+    }
+
+
+def baseline_audit(rel_path: str | None, main_manager: str | None) -> dict | None:
+    """단일 호출 (나) 숫자 감사(docs/eval/baseline_audit.json): 붙여 준 자료로 다시 계산한 결과.
+    틀린 숫자 = 집계 안 incorrect + 집계 밖 incorrect_outside_count. 권고 일치 = 기준선 권고와 DiliGent 권고가 같은지."""
+    if not rel_path or not (ROOT / rel_path).exists():
+        return None
+    d = load_json(ROOT / rel_path)
+    rows = d.get("summary_table") or []
+    if not rows:
+        return None
+    per = [{"manager": r["manager"], "numbers": r.get("numbers_total"),
+            "errors": (r.get("incorrect") or 0) + (r.get("incorrect_outside_count") or 0), "match": bool(r.get("match"))} for r in rows]
+    n, n_match = len(per), sum(1 for x in per if x["match"])
+    errs = [x for x in per if x["errors"]]
+    main = next((x for x in per if x["manager"] == main_manager), per[0])
+    same = "권고는 같았지만" if n_match == n else f"권고는 {n_match}곳에서 같았고"
+    if not errs:
+        err_clause = "다시 계산하니 틀린 숫자는 없었습니다"
+        err_short = "틀린 숫자 없음"
+    elif len(errs) == 1:
+        err_clause = f"1곳에서는 틀린 숫자 {errs[0]['errors']}개가 섞였습니다"
+        err_short = f"1곳은 틀린 숫자 {errs[0]['errors']}개"
+    else:
+        err_clause = f"{len(errs)}곳에서 틀린 숫자가 섞였습니다(" + "·".join(str(x["errors"]) for x in errs) + "개)"
+        err_short = f"{len(errs)}곳은 틀린 숫자가 섞임"
+    return {
+        "n": n, "n_match": n_match, "errors_by_manager": "·".join(str(x["errors"]) for x in per),
+        "n_err_managers": len(errs), "main_numbers": main["numbers"], "main_errors": main["errors"],
+        "main_recount": "다시 계산하니 모두 맞음" if not main["errors"] else f"다시 계산하니 틀린 숫자 {main['errors']}개",
+        "lede": f"같은 자료를 받은 단일 호출(운용사 {n}곳)도 {same} 숫자에 출처가 없어 기계로 대조할 수 없었고, {err_clause}. "
+                "DiliGent는 숫자마다 근거 ID를 붙여 코드가 대조합니다.",
+        "p2": f"같은 모델 단일 호출과 실측 비교(운용사 {n}곳): {same.replace('같았지만', '같았지만')} 숫자에 출처가 없어 대조 불가, {err_short}",
+        "cell_extra": f"운용사 {n}곳: 권고 {n_match}/{n} 일치, 틀린 숫자 " + "·".join(str(x["errors"]) for x in per) + "개",
+        "file": rel_path,
     }
 
 
@@ -1831,6 +1869,7 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     plain, rich = baseline_file(files.get("baseline_plain")), baseline_file(files.get("baseline_rich"))
     if plain and rich:
         ex["baseline3"] = {"plain": plain, "rich": rich, "rows_tpl": facts.get("baseline3_rows") or []}
+    ex["baseline_audit"] = baseline_audit(files.get("baseline_audit"), main.get("manager"))
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}

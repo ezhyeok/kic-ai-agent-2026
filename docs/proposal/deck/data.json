@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T06:33:41+00:00",
+  "generated_at": "2026-11-11T06:43:43+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -2265,7 +2265,7 @@
     "turnover_ttm": null,
     "raum_change": null,
     "numbers_checked": null,
-    "numbers_unmatched": null
+    "legacy_storewide_unmatched": null
    },
    "rich": {
     "file": "docs/eval/baseline_akre_rich.json",
@@ -2290,7 +2290,7 @@
     "turnover_ttm": "20.54",
     "raum_change": "17.78",
     "numbers_checked": 156,
-    "numbers_unmatched": 23
+    "legacy_storewide_unmatched": 23
    },
    "rows": [
     {
@@ -2320,7 +2320,7 @@
     {
      "label": "숫자 추적",
      "plain": "대조 수단 없음",
-     "rich": "숫자 156개 중 23개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님",
+     "rich": "숫자 156개, 출처 표시 없음. 다시 계산하니 모두 맞음(운용사 3곳: 권고 3/3 일치, 틀린 숫자 0·0·3개)",
      "ours": "숫자 35개 모두 그 항목이 인용한 근거 안의 값(코드 대조). 브리프 수치 대조는 첫 제출에 통과"
     },
     {
@@ -5247,6 +5247,19 @@
    "accounts_label": "245 → 218",
    "employees": null,
    "employees_investment": null
+  },
+  "baseline_audit": {
+   "n": 3,
+   "n_match": 3,
+   "errors_by_manager": "0·0·3",
+   "n_err_managers": 1,
+   "main_numbers": 156,
+   "main_errors": 0,
+   "main_recount": "다시 계산하니 모두 맞음",
+   "lede": "같은 자료를 받은 단일 호출(운용사 3곳)도 권고는 같았지만 숫자에 출처가 없어 기계로 대조할 수 없었고, 1곳에서는 틀린 숫자 3개가 섞였습니다. DiliGent는 숫자마다 근거 ID를 붙여 코드가 대조합니다.",
+   "p2": "같은 모델 단일 호출과 실측 비교(운용사 3곳): 권고는 같았지만 숫자에 출처가 없어 대조 불가, 1곳은 틀린 숫자 3개",
+   "cell_extra": "운용사 3곳: 권고 3/3 일치, 틀린 숫자 0·0·3개",
+   "file": "docs/eval/baseline_audit.json"
   }
  },
  "p4": {
@@ -6250,6 +6263,7 @@
   "exhibit_files": {
    "baseline_plain": "docs/eval/baseline_akre_plain.json",
    "baseline_rich": "docs/eval/baseline_akre_rich.json",
+   "baseline_audit": "docs/eval/baseline_audit.json",
    "finos": "docs/governance/finos_mapping.json",
    "oss": "docs/governance/oss_adoptions.json"
   },
@@ -6298,7 +6312,7 @@
    {
     "label": "숫자 추적",
     "plain": "대조 수단 없음",
-    "rich": "숫자 {exhibits.baseline3.rich.numbers_checked}개 중 {exhibits.baseline3.rich.numbers_unmatched}개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님",
+    "rich": "숫자 {exhibits.baseline_audit.main_numbers}개, 출처 표시 없음. {exhibits.baseline_audit.main_recount}({exhibits.baseline_audit.cell_extra})",
     "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). {run.grounding.retry_label}"
    },
    {
@@ -6904,7 +6918,7 @@
    "screen_drop": -0.25,
    "redteam_checks": 9,
    "default_model": "claude-opus-5-5",
-   "n_tests": 685
+   "n_tests": 692
   },
   "tool_families_present": [
    {

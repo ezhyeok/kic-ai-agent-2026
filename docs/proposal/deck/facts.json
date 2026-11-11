@@ -20,6 +20,7 @@
   "exhibit_files": {
     "baseline_plain": "docs/eval/baseline_akre_plain.json",
     "baseline_rich": "docs/eval/baseline_akre_rich.json",
+    "baseline_audit": "docs/eval/baseline_audit.json",
     "finos": "docs/governance/finos_mapping.json",
     "oss": "docs/governance/oss_adoptions.json"
   },
@@ -37,7 +38,7 @@
     {"label": "회전율", "plain": "분기 {exhibits.baseline3.plain.q_turnover}%로 ‘{exhibits.baseline3.plain.status.2}’(매도 쏠림 지적)", "rich": "최근 4개 분기 {exhibits.baseline3.rich.turnover_ttm}%로 ‘{exhibits.baseline3.rich.status.2}’", "ours": "최근 4개 분기 {run.by_metric.turnover_ttm.value_text}로 ‘{run.by_metric.turnover_ttm.status_ko}’"},
     {"label": "운용 규모", "plain": "13F −{exhibits.baseline3.plain.f13_change}%로 ‘{exhibits.baseline3.plain.status.3}’", "rich": "Form ADV −{exhibits.baseline3.rich.raum_change}%로 ‘{exhibits.baseline3.rich.status.3}’", "ours": "Form ADV {run.by_metric.raum_change_pct.value_text}로 ‘{run.by_metric.raum_change_pct.status_ko}’. 13F 감소는 따로 등록, 반대 측이 낮춤"},
     {"label": "옵션 · 차입", "plain": "콜옵션으로 ‘{exhibits.baseline3.plain.status.4}’. 차입은 확인 불가", "rich": "콜옵션·별도 계좌 차입으로 ‘{exhibits.baseline3.rich.status.4}’", "ours": "옵션과 별도 계좌 차입을 각각 판정: ‘{run.by_metric.option_rows.status_ko}’ · ‘{run.by_metric.adv_sma_borrowings.status_ko}’"},
-    {"label": "숫자 추적", "plain": "대조 수단 없음", "rich": "숫자 {exhibits.baseline3.rich.numbers_checked}개 중 {exhibits.baseline3.rich.numbers_unmatched}개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님", "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). {run.grounding.retry_label}"},
+    {"label": "숫자 추적", "plain": "대조 수단 없음", "rich": "숫자 {exhibits.baseline_audit.main_numbers}개, 출처 표시 없음. {exhibits.baseline_audit.main_recount}({exhibits.baseline_audit.cell_extra})", "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). {run.grounding.retry_label}"},
     {"label": "반대 측 검증", "plain": "없음", "rich": "없음", "ours": "별도 컨텍스트에서 {run.verdicts.total}건 재검토({run.verdicts_label}). 버린 신호 {run.discarded.n}건도 다시 확인"},
     {"label": "분기 간 비교", "plain": "자유 서술 브리프", "rich": "자유 서술 브리프", "ours": "같은 가정·상태·질의 구조. 지난 점검 대비 {run.changes_label}"},
     {"label": "비용 · 시간", "plain": "{exhibits.baseline3.plain.cost_label} · {exhibits.baseline3.plain.duration_label}", "rich": "{exhibits.baseline3.rich.cost_label} · {exhibits.baseline3.rich.duration_label}", "ours": "{run.cost_label} · {run.duration_label}. 운용사 모드 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"}
