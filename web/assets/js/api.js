@@ -1,5 +1,20 @@
 // 서버 API. 화면은 이 모듈만 통해 서버와 이야기한다.
 import { READONLY } from './mode.js';
+import { accessToken, withAccess, isCodeRequired, accessDenied } from './access.js';
+
+/** 이 모듈의 모든 API 요청이 거치는 곳. 접근 코드(access.js)를 머리글 x-dg-access 로 붙이고(읽기 전용 데모에서는 붙이지 않는다),
+ *  서버가 접근 코드를 요구하면(401, code_required) 화면에 알린다(app.js 가 접근 안내로 바꾼다).
+ *  이름을 fetch 로 둔 것은 아래 호출들을 고치지 않으려는 것이다(tests/test_readonly_site.py 가 fetch 호출에서 API 경로를 모은다). */
+async function fetch(url, init = {}) {
+  const token = accessToken();
+  const res = await globalThis.fetch(url, withAccess(init, token));
+  if (res.status === 401 && !READONLY) {
+    let body = null;
+    try { body = await res.clone().json(); } catch { /* 본문 없음 */ }
+    if (isCodeRequired(res.status, body)) accessDenied(token);
+  }
+  return res;
+}
 
 /** 읽기 전용 데모(정적 사본)에는 없는 경로: 서버에 쓰거나 공시를 새로 조회하는 요청. 그 데모에서는 보내지 않고 바로 실패시킨다
  *  (그 기능을 쓰는 화면은 숨겨 두므로 닿지 않는 것이 정상이다). 평소에는 받은 함수를 그대로 돌려준다. */
@@ -9,6 +24,7 @@ const live = fn => (READONLY
 
 /** 서버가 한국어 문장을 주지 않은 실패(앞단 프록시의 영문 응답, 본문 없음)에 대신 보여 줄 말. 상태 번호·영문 낱말은 보이지 않는다. */
 function fallbackMessage(status) {
+  if (status === 401) return '접근 코드가 필요합니다.';
   if (status === 403) return '이 주소에서는 이 기능을 쓸 수 없습니다.';
   if (status === 404) return '찾는 기록이 없습니다.';
   if (status === 429) return '요청이 많아 지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.';
@@ -103,7 +119,11 @@ export const saveReview = live((id, decisions) => {
   }).then(json);
 });
 
-/** 실행 기록 실시간 구독. 연결이 끊기면 브라우저가 마지막 번호 다음부터 다시 받는다. 반환값을 호출하면 구독을 끝낸다. */
+/** 내려받기 파일(점검 메모 Word·표 Excel)의 응답 그대로(views/download.js 가 저장한다). 읽기 전용 데모도 같은 경로에 사본이 있다. */
+export const fetchExport = (id, kind) => fetch(`/api/runs/${encodeURIComponent(id)}/export.${kind}`);
+
+/** 실행 기록 실시간 구독. 연결이 끊기면 브라우저가 마지막 번호 다음부터 다시 받는다. 반환값을 호출하면 구독을 끝낸다.
+ *  EventSource 는 머리글을 달 수 없어 접근 코드는 쿠키(dg_access, access.js)로 간다. */
 export function followRun(id, { onEvent, onEnd, onError }) {
   const saved = replayDocs.get(id);
   if (REPLAY_SPEED && saved && saved !== 'done') {

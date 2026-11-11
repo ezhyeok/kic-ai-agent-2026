@@ -12,6 +12,9 @@
 - DILIGENT_PUBLIC_RUNS_PER_IP(기본 2): 같은 접속 위치에서 하루에 시작할 수 있는 실행 수. 0 이하이면 제한하지 않는다.
 - DILIGENT_PUBLIC_RUN_CODE(기본 없음): 정하면 공개용 포트에서 실행을 시작할 때 이 접근 코드가 있어야 한다
   (요청 본문 access_code 또는 헤더 x-diligent-run-code).
+  사이트 전체의 접근 코드(DILIGENT_ACCESS_TOKEN, diligent/server.py)를 쓰면 이 코드는 겹친다: 그 코드 없이는 공개 주소의 어떤
+  API 에도 닿지 못하므로 실행 시작도 이미 막힌다. 그때는 비워 둔다(둘 다 정하면 화면이 '접근 코드'를 두 번 묻는다).
+  둘러보기는 열어 두고 실행만 막고 싶을 때만 이 코드를 쓴다. 위의 하루 한도·접속 위치별 한도는 어느 경우에도 그대로 적용한다.
 """
 
 from __future__ import annotations

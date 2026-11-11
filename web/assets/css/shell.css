@@ -90,11 +90,42 @@ html.is-readonly .asm-row { scroll-margin-top: calc(var(--ro-h) + 64px); }
 /* 브리프의 검토 저장 띠 자리(검토 기능을 꺼 두었다는 안내) */
 .bf-savebar-off { background: var(--surface-sunken); border-style: dashed; box-shadow: none; }
 
+/* 접근 안내(views/gate.js): 공개 사이트가 접근 코드를 요구하면 화면 전체를 대신한다. 소개 화면 첫 구역의 점 무늬를 밝은 바탕에 옅게 깐다. */
+.gate { position: relative; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: var(--s-10) var(--s-4); background: var(--bg); overflow: hidden; }
+.gate::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--n-400) 42%, transparent) 1px, transparent 1.4px); background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 42%, var(--ink) 0%, transparent 74%);
+  mask-image: radial-gradient(ellipse 62% 58% at 50% 42%, var(--ink) 0%, transparent 74%);
+}
+.gate-inner { position: relative; width: min(100%, 420px); display: flex; flex-direction: column; align-items: center; gap: var(--s-6); }
+.gate-brand .logo-mark { width: 30px; height: 30px; }
+.gate-brand .logo-word { font-size: 20px; }
+.gate-card { width: 100%; padding: var(--s-8); box-shadow: var(--shadow-md); animation: gate-in .32s var(--ease) both; }
+.gate-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-lg); background: var(--n-100); color: var(--text); }
+.gate-title { margin-top: var(--s-4); font-size: var(--fs-20); font-weight: 800; letter-spacing: -.03em; line-height: 1.35; text-wrap: balance; }
+.gate-text { margin-top: var(--s-2); font-size: var(--fs-14); line-height: 1.7; color: var(--text-2); text-wrap: pretty; }
+.gate-text > span { display: block; }      /* 두 문장을 한 줄씩(문장 가운데에서 줄이 바뀌지 않게) */
+.gate-form { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-6); }
+.gate-input { height: 44px; font-family: var(--font-mono); font-size: var(--fs-15); letter-spacing: .02em; }
+.gate-input[aria-invalid="true"] { border-color: var(--bad-solid); }
+.gate-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-bg); }
+.gate-error { display: flex; align-items: flex-start; gap: 6px; font-size: var(--fs-13); line-height: 1.5; color: var(--bad-fg); }
+.gate-error .icon { margin-top: 2px; }
+.gate-submit { width: 100%; margin-top: var(--s-2); }
+.gate-foot { font-size: var(--fs-12); color: var(--text-3); text-align: center; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* 접근 코드 없이 연 주소에서 첫 응답을 기다리는 동안(app.js): 빈 바탕. 늦어지면 표식이 옅게 나타난다 */
+.boot { min-height: 100vh; display: grid; place-items: center; background: var(--bg); }
+.boot > * { animation: fade .3s ease-out .6s both; }
+
 @media (max-width: 960px) {
   .ro-banner { position: static; padding: 8px var(--s-4); }
   .ro-banner-text { display: contents; }      /* 좁은 화면: 표식과 두 문장이 따로 줄을 바꾼다(가운뎃점은 뺀다) */
   .ro-banner-sep { display: none; }
   .ro-card { margin-top: 0; padding: var(--s-6); }
+  .gate { padding-top: var(--s-8); padding-bottom: var(--s-8); }
+  .gate-card { padding: var(--s-6); }
   .shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: var(--s-3) var(--s-4); border-right: 0; border-bottom: 1px solid var(--border); }
   .sidebar-brand { padding: 0; margin-right: auto; }

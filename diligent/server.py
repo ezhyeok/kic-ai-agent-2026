@@ -15,11 +15,13 @@ import uuid
 from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
+from urllib.parse import unquote
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.requests import cookie_parser
 
 from . import nport, reuse
 from .backends import make_backend
@@ -42,10 +44,44 @@ ACTIVE: dict[str, Recorder] = {}
 log = logging.getLogger("diligent.server")
 
 ORIGIN_HEADER = b"x-origin-secret"
+# 공개 사이트의 접근 코드(DILIGENT_ACCESS_TOKEN). 기획서의 링크(?k=…)로 연 화면이 API 요청마다 머리글로 보내고, 머리글을 달 수 없는
+# 실행 기록 스트림(EventSource)을 위해 같은 값을 쿠키로도 둔다(web/assets/js/access.js). 둘 중 하나만 맞으면 된다.
+ACCESS_HEADER = b"x-dg-access"
+ACCESS_COOKIE = "dg_access"
+ACCESS_REQUIRED = {"detail": "접근 코드가 필요합니다", "code_required": True}
+
+
+def _has_access(headers, token: str) -> bool:
+    """머리글 x-dg-access 나 쿠키 dg_access(화면이 퍼센트 인코딩해 둔 값을 되돌린다)가 접근 코드와 같은지. 상수 시간으로 비교한다."""
+    want = token.encode()
+    header, cookies = b"", []
+    for name, value in headers:
+        if name == ACCESS_HEADER:
+            header = value.strip()
+        elif name == b"cookie":
+            cookies.append(value.decode("latin-1"))
+    cookie = unquote(cookie_parser("; ".join(cookies)).get(ACCESS_COOKIE, "")).strip().encode()
+    by_header = hmac.compare_digest(header, want)
+    by_cookie = hmac.compare_digest(cookie, want)
+    return by_header or by_cookie
+
+
+def _access_ok(scope, public: bool) -> bool:
+    """접근 코드 검사. DILIGENT_ACCESS_TOKEN 을 정했을 때 공개용 포트로 온 요청만 본다(로컬 포트는 열어 둔다). DILIGENT_ACCESS_ALL_PORTS=1
+    이면 로컬 포트도 본다(화면에서 접근 안내를 미리 확인하는 용도). 화면 파일(/, /assets/…)은 보지 않는다: Vercel 이 누구에게나 내주는
+    같은 파일이고, 이것까지 막으면 접근 안내 화면을 그릴 수 없다. 공개용 포트에서는 그 파일도 비밀 헤더가 있어야 한다(OriginGate)."""
+    token = os.environ.get("DILIGENT_ACCESS_TOKEN", "").strip()
+    if not token or not (public or os.environ.get("DILIGENT_ACCESS_ALL_PORTS") == "1"):
+        return True
+    path = scope.get("path", "")
+    if scope["type"] == "http" and (path == "/" or path.startswith("/assets/")):
+        return True
+    return _has_access(scope.get("headers") or [], token)
 
 
 class OriginGate:
     """공개용 포트로 들어온 요청은 비밀 헤더가 맞아야 통과시킨다(프런트 프록시만 호출하도록).
+    접근 코드(DILIGENT_ACCESS_TOKEN)를 정했으면 그 다음에 접근 코드도 본다(_access_ok, 없거나 틀리면 401).
 
     어느 포트로 들어왔는지는 요청 헤더가 아니라 연결이 수락된 소켓 주소(scope["server"])로 판단하므로
     호출자가 꾸밀 수 없다. 공개용 포트가 설정됐는데 비밀값이 없으면 전부 거부한다.
@@ -57,7 +93,8 @@ class OriginGate:
     async def __call__(self, scope, receive, send):
         port = int(os.environ.get("DILIGENT_PUBLIC_PORT", "0") or 0)
         server = scope.get("server")
-        if port and scope["type"] in ("http", "websocket") and server and server[1] == port:
+        public = bool(port and server and server[1] == port)
+        if public and scope["type"] in ("http", "websocket"):
             secret = os.environ.get("DILIGENT_ORIGIN_SECRET", "").encode()
             got = dict(scope.get("headers") or []).get(ORIGIN_HEADER, b"")
             if not secret or not hmac.compare_digest(got, secret):
@@ -66,6 +103,12 @@ class OriginGate:
                 else:
                     await JSONResponse({"detail": "forbidden"}, status_code=403)(scope, receive, send)
                 return
+        if scope["type"] in ("http", "websocket") and not _access_ok(scope, public):
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 1008})
+            else:  # 화면은 code_required 를 보고 접근 안내를 띄운다(web/assets/js/access.js)
+                await JSONResponse(ACCESS_REQUIRED, status_code=401, headers={"cache-control": "no-store"})(scope, receive, send)
+            return
         path = scope.get("path", "") if scope["type"] == "http" else ""
         if path.startswith("/api/") or path.startswith("/assets/") or path == "/":
             # API 응답은 앞단 프록시·CDN이 저장하지 못하게 하고, 화면 파일은 매번 최신인지 확인하게 한다

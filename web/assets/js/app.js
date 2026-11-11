@@ -4,7 +4,9 @@ import { html, render, useState, useEffect, useRef, useMemo, useCallback } from 
 import * as api from './api.js';
 import { buildModel } from './model.js';
 import { parseHash, runPath } from './routes.js';
-import { Shell } from './views/shell.js';
+import { accessToken, onAccessDenied, saveToken } from './access.js';
+import { Shell, Logo } from './views/shell.js';
+import { AccessGate } from './views/gate.js';
 import { Home } from './views/home.js';
 import { NewRun } from './views/newrun.js';
 import { RunView } from './views/run.js';
@@ -53,6 +55,12 @@ function App() {
   const [review, setReview] = useState({});
   const [toast, setToast] = useState(null);
   const [anchor, setAnchor] = useState(null);      // { id, seq } 탭을 옮기며 가리킨 자리
+  // 접근 코드(access.js): 서버가 요구하면 화면 전체를 접근 안내로 바꾼다. null | 'missing'(코드 없음) | 'wrong'(코드가 맞지 않음).
+  const [gate, setGate] = useState(null);
+  // 코드 없이 연 주소는 첫 응답(실행 목록)을 받은 뒤에 그린다: 코드가 필요한 공개 주소에서 소개 화면이 잠깐 보였다 바뀌지 않게.
+  // 코드가 있거나(링크로 들어옴) 읽기 전용 데모면 바로 그린다.
+  const [booted, setBooted] = useState(() => READONLY || Boolean(accessToken()));
+  const [epoch, setEpoch] = useState(0);           // 접근 안내에서 코드를 넣어 들어오면 늘려, 지금 화면의 자료를 다시 불러온다
   const stopFollow = useRef(null);
   const docRef = useRef(null);
   docRef.current = doc;
@@ -62,13 +70,30 @@ function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  useEffect(() => (READONLY ? undefined : onAccessDenied(setGate)), []);
 
-  const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])), []);
+  const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])).finally(() => setBooted(true)), []);
   useEffect(() => { refreshRuns(); }, []);
   // 공개 주소인지와 오늘 남은 실행 수. 새 점검 화면이 열릴 때와 시작이 거절됐을 때 다시 묻는다. 읽지 못하면 지난 값을 둔다.
   const refreshLimits = useCallback(() => (READONLY ? Promise.resolve(null)
     : api.getLimits().then(b => { const next = b && typeof b === 'object' ? b : null; setLimits(next); return next; }).catch(() => null)), []);
-  useEffect(() => { refreshLimits(); }, []);
+  useEffect(() => { refreshLimits(); }, [epoch]);
+
+  /** 접근 안내에서 코드를 넣었을 때: 저장하고 실행 목록을 다시 받아 본다. 들어가면 null, 아니면 'wrong'(코드가 틀림) 또는 보여 줄 문장. */
+  const unlock = useCallback(async code => {
+    saveToken(code);
+    try {
+      const rows = await api.listRuns();
+      setRuns(rows);
+      setGate(null);
+      setBooted(true);
+      setEpoch(n => n + 1);
+      return null;
+    } catch (e) {
+      if (e?.status === 401) return 'wrong';
+      return typeof e?.status === 'number' && e.message ? e.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.';
+    }
+  }, []);
 
   const notify = useCallback((text, tone = 'neutral') => {
     setToast({ text, tone, at: Date.now() });
@@ -104,7 +129,7 @@ function App() {
     }).catch(err => { if (alive) setLoadError(err.message || '실행을 불러오지 못했습니다'); });
     load();
     return () => { alive = false; if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; } };
-  }, [runId]);
+  }, [runId, epoch]);
 
   const model = useMemo(() => (doc ? buildModel(doc) : null), [doc]);
 
@@ -172,6 +197,9 @@ function App() {
       return r;
     }),
   }), [route, runs, review, runId, anchor, limits, reused]);
+
+  if (gate && !READONLY) return html`<${AccessGate} reason=${gate} onSubmit=${unlock} />`;
+  if (!booted) return html`<div class="boot" aria-busy="true"><${Logo} /></div>`;
 
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;
