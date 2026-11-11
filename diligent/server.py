@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
-from . import nport, reuse, runstore
+from . import nport, resolve, reuse, runstore
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
@@ -197,6 +197,8 @@ def _list_item(doc: dict, demo: bool) -> dict:
             "manager": r["input"]["manager"], "as_of": r["input"]["as_of"],
             "mode": r["input"].get("mode") or "manager",  # 펀드 모드면 manager 자리에 펀드 이름(티커)이 있다
             "cik": target.get("cik"), "crd": target.get("crd"), "series_id": target.get("series_id"),
+            # 판정에 쓴 13F 제출 법인의 이름(EDGAR). 담당자가 적은 이름과 다를 때만(예: '브리지워터' → 'Bridgewater Associates, LP')
+            "legal_name": resolve.shown_legal_name(r),
             "synthetic": r["source"]["synthetic"], "demo": demo,
             "recommendation": overall.get("recommendation"),
             "headline": overall.get("headline"),
@@ -231,11 +233,19 @@ def list_runs(versions: bool = False):
         out.insert(0, {"run_id": rid, "status": "running", "manager": rec.meta["manager"], "created_at": rec.meta["created_at"],
                        "as_of": rec.meta["as_of"], "mode": rec.meta.get("mode", "manager"),
                        "cik": (rec.meta.get("manager_hint") or {}).get("cik"), "crd": (rec.meta.get("manager_hint") or {}).get("crd"),
+                       "legal_name": _active_legal_name(rec.meta),
                        "series_id": (rec.meta.get("fund") or {}).get("series_id"),
                        "synthetic": rec.meta["synthetic"], "demo": False, "recommendation": None,
                        "headline": None, "counts": None, "duration_s": rec.events[-1]["t"] if rec.events else None,
                        **({"rev": None, "v": None} if versions else {})})
     return out
+
+
+def _active_legal_name(meta: dict) -> str | None:
+    """진행 중인 실행의 법인명: 서버가 이름으로 정한 법인(manager_hint.name)이 담당자가 적은 이름과 다를 때만."""
+    return resolve.shown_legal_name({"input": {"mode": meta.get("mode") or "manager", "manager": meta.get("manager"),
+                                               "manager_hint": meta.get("manager_hint") or {}},
+                                     "focus": {"cik": (meta.get("manager_hint") or {}).get("cik")}})
 
 
 # 근거 종류(type)가 없던 때 저장된 실행: 출처 구분과 제목으로 종류를 채워 화면이 한 가지 모양만 다루게 한다.
@@ -244,6 +254,12 @@ _LEGACY_TITLE_TYPES = (("분해한 가정", "assumptions"), ("분기 목록", "q
 
 
 def _fill_legacy_fields(doc: dict) -> dict:
+    r = doc.get("result") or {}
+    focus = r.get("focus")
+    if isinstance(focus, dict) and focus.get("cik") and not focus.get("name"):  # 법인명(focus.name)이 없던 때의 실행: 근거에서
+        name = resolve.legal_name(r)
+        if name:
+            focus["name"] = name
     for e in (doc.get("result") or {}).get("evidence") or []:
         if e.get("type"):
             continue
@@ -289,7 +305,8 @@ STORE = runstore.RunStore(
     transform=lambda doc, exists: _served_doc(doc, exists),
     exists=lambda run_id: _run_exists(run_id),
     split=(lambda doc, run_id, rev: _snapshot.split(doc, run_id=run_id, rev=rev, base="/api/runs/")) if _snapshot else None,
-    code=(_list_item, _fill_legacy_fields, _mark_previous_review, _served_doc, *((_snapshot,) if _snapshot else ())))
+    code=(_list_item, _active_legal_name, _fill_legacy_fields, _mark_previous_review, _served_doc, resolve,
+          *((_snapshot,) if _snapshot else ())))
 _EVIDENCE_ID = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 
 
@@ -363,6 +380,34 @@ async def _reusable(inv, backend) -> dict | None:
         return None
 
 
+def _name_refusal(name: str, res: dict) -> JSONResponse | None:
+    """이름으로 법인을 정하지 못했을 때의 응답(정했으면 None). detail 은 화면이 그대로 보이는 한국어 문장이고, code·candidates 는 화면이
+    고를 후보를 다시 보일 때 쓴다(409 의 candidates 는 GET /api/managers/search 의 후보와 같은 모양, 최대 5곳).
+    - 409 manager_ambiguous: 이름이 맞는 13F 제출 법인이 여럿(또는 이름 앞부분만 맞음)
+    - 422 manager_not_found: 이름이 맞는 최근 13F 제출 법인이 없음(영문이 아닌 이름 포함)
+    - 503 manager_index_pending: 운용사 목록을 준비하는 중 / 검색 오류는 그 상태(400 은 422 로)"""
+    status = res.get("status")
+    if status == "resolved":
+        return None
+    shown = " ".join(str(name or "").split())
+    if status == "ambiguous":
+        cands = [resolve.choice(c) for c in res.get("candidates") or []]
+        names = " · ".join(str(c.get("name")) for c in cands if c.get("name")).rstrip(".")
+        return JSONResponse({"detail": f"{res['message']} 후보: {names}." if names else res["message"], "code": "manager_ambiguous",
+                             "query": shown, "candidates": cands}, status_code=409)
+    if status == "none":
+        english = not re.search(r"[A-Za-z0-9]", shown)
+        detail = res["message"] if english else f"‘{shown}’ 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다. " + \
+            "운용사의 영문 법인명으로 찾아 목록에서 골라 주십시오."
+        return JSONResponse({"detail": detail, "code": "manager_not_found", "query": shown, "candidates": []}, status_code=422)
+    if status == "pending":
+        return JSONResponse({"detail": res["message"], "code": "manager_index_pending", "query": shown, "candidates": []},
+                            status_code=503, headers={"retry-after": "5"})
+    code = int(res.get("http_status") or 503)  # 검색 오류: 이름이 너무 짧거나 길면 422, SEC 검색 서버 문제는 그 상태 그대로
+    return JSONResponse({"detail": res.get("message") or resolve.MESSAGES["pending"], "code": "manager_search_failed",
+                         "query": shown, "candidates": []}, status_code=422 if code == 400 else code)
+
+
 @app.post("/api/runs")
 async def start_run(req: RunRequest, request: Request):
     public = _from_public_port(request)
@@ -396,10 +441,18 @@ async def start_run(req: RunRequest, request: Request):
     else:
         if not req.manager.strip() or not req.thesis.strip():
             raise HTTPException(422, "운용사 모드에는 운용사명(manager)과 선정 논리(thesis)가 필요합니다.")
+        hint = {k: v for k, v in (("cik", req.manager_cik), ("crd", req.manager_crd)) if v}
+        if req.source != "fixture" and not req.manager_cik:
+            # 목록에서 고르지 않고 이름만 적은 실데이터 점검: 시작하기 전에 13F 제출 법인 하나로 정한다(diligent/resolve.py). 여럿이면
+            # 담당자가 고르게(409), 없으면 영문 법인명으로 찾게(422) 돌려보내고 실행하지 않는다(조사 에이전트가 대신 고르지 않게)
+            gate = await asyncio.to_thread(resolve.resolve_for_start, req.manager)
+            refused = _name_refusal(req.manager, gate)
+            if refused is not None:
+                return refused
+            hint = {**({"crd": req.manager_crd} if req.manager_crd else {}), **(resolve.hint_of(gate) or {})}
         source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
         inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate,
-                            runs_dirs=(RUNS, DEMO_RUNS),
-                            manager_hint={k: v for k, v in (("cik", req.manager_cik), ("crd", req.manager_crd)) if v})
+                            runs_dirs=(RUNS, DEMO_RUNS), manager_hint=hint)
     if req.assumptions is not None:  # 확정 가정은 모델을 부르기 전에 submit_assumptions 와 같은 검증을 거친다
         try:
             load_confirmed(inv, parse_confirmed(req.assumptions))
@@ -490,7 +543,8 @@ def save_review(run_id: str, review: Review):
 def managers_search(q: str = "", limit: str = "8"):
     """후보 목록 + resolution: 목록에서 고르지 않고 이 이름으로 시작했을 때 서버가 정할 법인(diligent/resolve.py).
     resolved(최근 13F 제출 법인 하나 → candidate 를 고른 것처럼 manager_cik·manager_crd 로 보낸다) | ambiguous(candidates 가운데
-    담당자가 고른다) | none(맞는 최근 13F 제출 법인 없음) | pending(색인 준비 중)."""
+    담당자가 고른다) | none(맞는 최근 13F 제출 법인 없음 → 시작하지 않는다) | pending(색인 준비 중). POST /api/runs 가 같은 규칙으로
+    다시 확인한다(_name_refusal)."""
     from . import resolve
 
     try:

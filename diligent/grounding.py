@@ -398,8 +398,8 @@ def _side_ok(key: str, op, side) -> bool:
     if side == "hi":
         return key == "threshold_high" if op in (None, "between") else key == "threshold"
     if side == "upper":
-        return (op == "between" and key == "threshold_high") or (op == "<=" and key == "threshold")
-    return (op == "between" and key == "threshold") or (op == ">=" and key == "threshold")
+        return (op == "between" and key == "threshold_high") or (op in ("<=", "<") and key == "threshold")
+    return (op == "between" and key == "threshold") or (op in (">=", ">") and key == "threshold")
 
 
 class _Leaf:
@@ -904,8 +904,12 @@ def _violates(value, op, lo, hi) -> bool | None:
         return None
     if op == "<=":
         return value > lo
+    if op == "<":
+        return value >= lo
     if op == ">=":
         return value < lo
+    if op == ">":
+        return value <= lo
     if op == "==":
         return abs(value - lo) > 1e-9
     if op == "between":

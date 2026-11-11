@@ -2,6 +2,7 @@
 import { READONLY } from './mode.js';
 import { accessToken, withAccess, isCodeRequired, accessDenied } from './access.js';
 import { fetchSnapshot, fetchPart, loadAllParts } from './runload.js';
+import { parseHash } from './routes.js';
 
 /** 이 모듈의 모든 API 요청이 거치는 곳. 접근 코드(access.js)를 머리글 x-dg-access 로 붙이고(읽기 전용 데모에서는 붙이지 않는다),
  *  서버가 접근 코드를 요구하면(401, code_required) 화면에 알린다(app.js 가 접근 안내로 바꾼다).
@@ -33,13 +34,14 @@ function fallbackMessage(status) {
   return '요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.';
 }
 
-/** 응답 → 본문. 실패하면 오류를 던진다: message(화면에 보일 한국어 문장), status, detail(서버가 준 한국어 문장, 없으면 '') */
+/** 응답 → 본문. 실패하면 오류를 던진다: message(화면에 보일 한국어 문장), status, detail(서버가 준 한국어 문장, 없으면 ''),
+ *  body(서버가 준 본문 객체. 예: 이름으로 법인을 정하지 못했을 때의 code·candidates. 없으면 null) */
 async function json(res) {
   let body = null;
   try { body = await res.json(); } catch { /* 본문 없음 */ }
   if (!res.ok) {
     const detail = typeof body?.detail === 'string' && /[가-힣]/.test(body.detail) ? body.detail : '';
-    throw Object.assign(new Error(detail || fallbackMessage(res.status)), { status: res.status, detail });
+    throw Object.assign(new Error(detail || fallbackMessage(res.status)), { status: res.status, detail, body: body && typeof body === 'object' ? body : null });
   }
   return body;
 }
@@ -62,12 +64,76 @@ export async function listRuns() {
   return [...seen.values()];
 }
 
-// 다시 보기: 주소에 ?replay=배속(예: ?replay=20)을 붙이면 저장된 실행을 방금 시작한 것처럼 실시간으로 다시 흘려 보낸다.
-// 모델을 다시 부르지 않으므로 비용이 들지 않는다(시연과 화면 점검용).
-export const REPLAY_SPEED = Number(new URLSearchParams(location.search).get('replay')) || 0;
-const replayDocs = new Map();   // 실행 번호 → 저장된 전체 문서(다시 보기가 끝나기 전까지)
+/* ───────── 다시 보기 ─────────
+   저장된 실행 하나의 기록을 방금 시작한 것처럼 배속으로 다시 흘려 보낸다. 모델을 다시 부르지 않는다(시연과 화면 점검용).
+   - 소개 화면의 '조사 과정 다시 보기'는 앱 안에서 startReplay(실행 번호, 배속)를 부른다(주소에 ?replay 가 붙지 않는다).
+   - 주소로 열 때(새 탭으로 연 링크): ?replay=배속#/runs/<실행 번호>. 그 주소가 가리키는 실행 하나만 다시 보여 준다.
+   - 다시 보기가 끝나거나 다른 화면으로 옮기면 끝낸다(endReplay): 주소에서 ?replay 를 지우고(#… 화면 주소와 다른 쿼리는 그대로),
+     그 뒤로는 어느 실행이든 저장된 결과를 바로 연다. 끝낸 실행을 다시 열어도 다시 보기를 되풀이하지 않는다. */
+const REPLAY_MAX = 1000;
 
-/** 저장된 실행 문서 그대로(다시 보기 주소에서도 '실행 중'으로 꾸미지 않는다). 소개 화면처럼 결과만 필요한 곳에서도 쓴다.
+/** 주소 → 다시 보기 계획 { speed, target }. ?replay 가 없으면 null. 배속이 이상하거나 실행 화면 주소가 아니면 speed 0 · target null. */
+export function replayPlan(href) {
+  let url;
+  try { url = new URL(href); } catch { return null; }
+  if (!url.searchParams.has('replay')) return null;
+  const speed = Number(url.searchParams.get('replay'));
+  const route = parseHash(url.hash);
+  const ok = Number.isFinite(speed) && speed > 0 && route.name === 'run';
+  return { speed: ok ? Math.min(speed, REPLAY_MAX) : 0, target: ok ? route.id : null };
+}
+
+/** 주소 → ?replay 를 뺀 주소(경로 + 나머지 쿼리 + 해시). 뺄 것이 없으면 null. 접근 코드(k)는 access.js 가 먼저 지운다. */
+export function withoutReplay(href) {
+  let url;
+  try { url = new URL(href); } catch { return null; }
+  if (!url.searchParams.has('replay')) return null;
+  url.searchParams.delete('replay');
+  return url.pathname + url.search + url.hash;
+}
+
+// 다시 보기 상태. state: 'off'(다시 보기 없음) | 'pending'(아직 열지 않음) | 'playing' | 'done'(끝남: 저장본을 바로 연다)
+const replay = { speed: 0, target: null, state: 'off', doc: null, startedAt: 0, total: null, createdAt: null };
+
+function clearReplayParam() {
+  if (typeof location === 'undefined' || typeof history === 'undefined') return;
+  const clean = withoutReplay(location.href);
+  if (clean === null) return;
+  try { history.replaceState(history.state, '', clean); } catch { /* 주소를 못 바꿔도 화면은 그대로 열린다 */ }
+}
+
+/** 실행 하나를 다시 보기로 연다(소개 화면의 링크). 이어서 그 실행의 조사 과정 주소로 옮기면 된다. */
+export function startReplay(id, speed) {
+  const s = Number(speed);
+  if (!id || !Number.isFinite(s) || s <= 0) return;
+  const keep = replay.target === id ? replay.doc : null;     // 같은 실행을 다시 보면 받아 둔 문서를 쓴다
+  Object.assign(replay, { speed: Math.min(s, REPLAY_MAX), target: id, state: 'pending', doc: keep, startedAt: 0, total: null });
+}
+
+/** 다시 보기를 끝낸다(끝까지 흘렸거나, 다른 실행·화면으로 옮겼거나, '결과 바로 보기'). 주소의 ?replay 도 지운다. */
+export function endReplay() {
+  if (replay.state === 'pending' || replay.state === 'playing') replay.state = 'done';
+  clearReplayParam();
+}
+
+/** 이 실행을 지금 다시 보기로 흘리고 있으면 { speed, startedAt(다시 보기를 시작한 ms), total(원래 걸린 초 | null), createdAt(원래 실행 시각) },
+ *  아니면 null */
+export function replayInfo(id) {
+  return id && replay.target === id && replay.state === 'playing'
+    ? { speed: replay.speed, startedAt: replay.startedAt, total: replay.total, createdAt: replay.createdAt } : null;
+}
+
+/** 이 실행의 다시 보기가 방금 끝났는지(끝난 뒤 안내 문구를 고를 때) */
+export const replayEnded = id => Boolean(id) && replay.target === id && replay.state === 'done';
+
+// 주소로 연 다시 보기: 실행 화면 주소가 함께 있을 때만 그 실행을 다시 보고, 아니면 ?replay 를 바로 지운다
+{
+  const plan = typeof location !== 'undefined' ? replayPlan(location.href) : null;
+  if (plan?.target) startReplay(plan.target, plan.speed);
+  else if (plan) clearReplayParam();
+}
+
+/** 저장된 실행 문서 그대로(다시 보기 중에도 '실행 중'으로 꾸미지 않는다). 소개 화면처럼 결과만 필요한 곳에서도 쓴다.
  *  배포한 화면은 끝난 실행의 정적 사본(첫 화면용 가벼운 문서, runload.js)을 먼저 읽고, 없으면 서버에 묻는다.
  *  full: 남은 부분(실행 기록 전체, 근거 표시)까지 받아 합친다. 부분을 받지 못하면 서버의 전체 문서로 바꾼다. */
 export async function getSavedRun(id, { full = false } = {}) {
@@ -84,12 +150,27 @@ export const getServerRun = (id, { fresh = false, light = false } = {}) =>
 /** 가벼운 문서의 남은 부분 하나('events' | 'evidence', runload.js). 받은 본문을 돌려준다(합치기는 runload.mergePart). */
 export const getRunPart = (doc, name) => fetchPart(doc, name, { apiFetch: fetch });
 
+/** 실행 화면이 여는 문서. 다시 보기 중인 실행이면 '실행 중' 문서(기록은 followRun 이 배속으로 흘린다)를, 아니면 저장본을 준다.
+ *  다른 실행을 열면 다시 보기를 끝낸다(주소의 ?replay 를 지우고, 그 실행은 기다리지 않고 바로 열린다). */
 export async function getRun(id) {
-  const d = await getSavedRun(id, { full: REPLAY_SPEED > 0 });   // 다시 보기는 실행 기록 전체를 흘려 보낸다
-  if (!REPLAY_SPEED || d.result.status === 'running' || replayDocs.get(id) === 'done') return d;
-  replayDocs.set(id, d);
-  return { result: { run_id: id, status: 'running',
-    input: { ...d.result.input, synthetic: d.result.source?.synthetic, created_at: new Date().toISOString() } }, events: [] };
+  if (replay.target && replay.target !== id) endReplay();
+  if (replay.target !== id || replay.state === 'off') return getSavedRun(id);
+  if (replay.state === 'done') {                                   // 방금 끝난 다시 보기: 받아 둔 저장본을 한 번 쓰고 놓는다
+    const saved = replay.doc;
+    replay.doc = null;
+    return saved || getSavedRun(id);
+  }
+  const d = replay.doc || await getSavedRun(id, { full: true });   // 다시 보기는 실행 기록 전체를 흘려 보낸다
+  if (replay.target !== id || replay.state === 'done') return d;  // 받는 사이 다른 화면으로 옮겼다
+  replay.doc = d;
+  if (d?.result?.status === 'running') { endReplay(); return d; }  // 진행 중인 실행은 다시 보기 대상이 아니다
+  replay.state = 'playing';
+  replay.createdAt = d.result.created_at || d.result.input?.created_at || null;
+  // '실행 중' 문서의 시작 시각은 지금이다(조사 과정의 흐르는 시간이 기록의 시각을 따라가게). 원래 실행 시각과 걸린 시간은
+  // replayInfo 가 알려 주고, 실행 화면 머리는 그것으로 '다시 보기 · 20배속'과 원래 실행 시각을 적는다
+  const now = new Date().toISOString();
+  return { result: { run_id: id, status: 'running', created_at: now,
+    input: { ...d.result.input, synthetic: d.result.source?.synthetic, created_at: now } }, events: [] };
 }
 /** 점검 시작. 같은 입력·같은 공시로 이미 끝난 점검이 있으면 서버가 새로 돌리지 않고 그 점검을 돌려준다:
  *  { run_id, reused: true, reason, created_at, basis }. payload.force=true 면 그래도 새로 돌린다('다시 점검', 로컬 주소에서만).
@@ -144,12 +225,14 @@ export const fetchExport = (id, kind) => fetch(`/api/runs/${encodeURIComponent(i
 /** 실행 기록 실시간 구독. 연결이 끊기면 브라우저가 마지막 번호 다음부터 다시 받는다. 반환값을 호출하면 구독을 끝낸다.
  *  EventSource 는 머리글을 달 수 없어 접근 코드는 쿠키(dg_access, access.js)로 간다. */
 export function followRun(id, { onEvent, onEnd, onError }) {
-  const saved = replayDocs.get(id);
-  if (REPLAY_SPEED && saved && saved !== 'done') {
-    const events = saved.events || [];
-    const timers = events.map(e => setTimeout(() => onEvent(e), ((e.t || 0) * 1000) / REPLAY_SPEED));
-    const last = events.at(-1)?.t || 0;
-    timers.push(setTimeout(() => { replayDocs.set(id, 'done'); onEnd && onEnd(); }, (last * 1000) / REPLAY_SPEED + 600));
+  if (replay.target === id && replay.state === 'playing' && replay.doc) {
+    const events = Array.isArray(replay.doc.events) ? replay.doc.events : [];
+    const speed = replay.speed;
+    const last = Number(events.at(-1)?.t) || 0;
+    replay.startedAt = Date.now();
+    replay.total = last > 0 ? last : null;
+    const timers = events.map(e => setTimeout(() => onEvent(e), ((Number(e?.t) || 0) * 1000) / speed));
+    timers.push(setTimeout(() => { endReplay(); onEnd && onEnd(); }, (last * 1000) / speed + 600));
     return () => timers.forEach(clearTimeout);
   }
   const es = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);

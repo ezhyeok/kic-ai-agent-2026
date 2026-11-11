@@ -352,7 +352,12 @@ def review_inputs(doc: dict) -> dict:
     from_prospectus = fund_mode and (inp.get("thesis_source") or {}).get("kind") != "user"
     if not thesis and not from_prospectus:
         raise BatchInputError(NO_THESIS)
+    focus = r.get("focus") or {}
+    # 운용사 모드: 지난 점검이 판정에 쓴 13F 제출 법인(CIK·CRD)을 그대로 점검한다(이름만으로 다시 찾으면 같은 이름의 법인이 여럿일 때
+    # 조사 에이전트가 고르지 않고 멈춘다)
+    hint = {k: int(focus[k]) for k in ("cik", "crd") if str(focus.get(k) or "").isdigit()} if not fund_mode else {}
     return {"manager": inp.get("manager") or "", "thesis": thesis, "mandate": inp.get("mandate") or {},
+            "manager_hint": hint,
             "synthetic": bool((r.get("source") or {}).get("synthetic")),
             "assumptions": [a for a in r.get("assumptions") or [] if isinstance(a, dict)], "from_run": r.get("run_id"),
             "review_mode": "fund" if fund_mode else "manager", "fund": fund_id,
@@ -428,7 +433,8 @@ async def real_run(inputs: dict, doc: dict, on_start, *, active: dict, runs_dir:
                                    backend_factory=backend_factory)
     source = FixtureSource(fixture_dir) if inputs["synthetic"] else SecSource()
     inv = Investigation(source=source, manager_query=inputs["manager"], thesis=inputs["thesis"], as_of=None,
-                        mandate=inputs["mandate"], runs_dirs=(runs_dir, demo_dir))
+                        mandate=inputs["mandate"], runs_dirs=(runs_dir, demo_dir),
+                        manager_hint=dict(inputs.get("manager_hint") or {}) if not inputs["synthetic"] else {})
     mode, note = "thesis_only", None
     if inputs["assumptions"] and confirmed_supported():
         try:  # 모델을 부르기 전에 submit_assumptions 와 같은 검증을 거친다

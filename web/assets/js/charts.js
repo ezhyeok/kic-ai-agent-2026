@@ -132,7 +132,7 @@ export function BulletBar({ value, threshold, thresholdHigh, operator, tone = 'n
   lo -= lo < 0 ? padv : 0; hi += padv;
   const H = 30, pad = 4, x = v => pad + ((v - lo) / (hi - lo)) * (width - pad * 2);
   let okFrom = lo, okTo = hi;
-  if (operator === '<=') okTo = threshold; else if (operator === '>=') okFrom = threshold;
+  if (operator === '<=' || operator === '<') okTo = threshold; else if (operator === '>=' || operator === '>') okFrom = threshold;
   else if (operator === 'between') { okFrom = threshold; okTo = thresholdHigh; }
   else if (operator === '==') { okFrom = threshold; okTo = threshold; }
   const marks = operator === 'between' ? [threshold, thresholdHigh] : [threshold];

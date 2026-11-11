@@ -14,7 +14,7 @@ import { DEMO_THESIS, runsLeft, startFailure } from '../wording.js';
 import { runPath } from '../routes.js';
 import * as api from '../api.js';
 import { pickShowcase } from './home.js';
-import { ManagerPicker, SelectedLine, managerName, sameName, statusLine } from './newrun-picker.js';
+import { ManagerPicker, SelectedLine, managerName, sameName, statusLine, freshFor } from './newrun-picker.js';
 import { ThesisHelper } from './newrun-helper.js';
 import { FundPicker, FundSelectedLine, fundName, fundTarget } from './newrun-fund.js';
 
@@ -79,11 +79,27 @@ export function thesisProblem(text) {
 }
 
 /** 목록에서 고르지 않고 적은 이름을 서버가 어떻게 정할지(GET /api/managers/search 의 resolution, diligent/resolve.py):
- *  resolved(최근 13F 제출 법인 하나 → 고른 것처럼 보낸다) | ambiguous(여럿 → 담당자가 고른다) | none | pending. 묻지 못하면 null */
+ *  resolved(최근 13F 제출 법인 하나 → 고른 것처럼 보낸다) | ambiguous(여럿 → 담당자가 고른다) | none(시작하지 않는다) | pending.
+ *  묻지 못하면 null(그때는 서버가 시작할 때 같은 규칙으로 다시 확인한다: 여럿이면 409, 없으면 422) */
 async function resolveTyped(q, lastRes) {
-  const same = lastRes?.resolution && String(lastRes.query || '').trim().toLowerCase() === q.toLowerCase();
-  if (same && lastRes.resolution.status !== 'pending') return lastRes.resolution;
+  if (lastRes?.resolution && freshFor(lastRes, q) && lastRes.resolution.status !== 'pending') return lastRes.resolution;
   try { return (await api.searchManagers(q))?.resolution || null; } catch { return null; }
+}
+const PENDING_TRIES = 6, PENDING_MS = 1200;   // 서버가 운용사 목록을 준비하는 중(pending)이면 이만큼 다시 묻고, 그래도 준비 중이면 시작하지 않는다
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** 자동완성 목록이 영문이 아닌 이름에 보이는 문장(newrun-picker.js, diligent/resolve.py 의 ENGLISH)과 같다 */
+export const ENGLISH_ONLY = '영문 이름으로 찾아 주십시오. SEC 공시는 영문 이름만 씁니다.';
+const notFound = q => `‘${q}’ 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다. 영문 법인명의 앞부분으로 찾아 목록에서 골라 주십시오. 예: Dodge & Cox → dodge`;
+
+/** 목록에서 고르지 않고 이름만 적었을 때 점검을 시작할 수 없는 까닭(괜찮으면 null): 영문 글자가 없는 이름(예: '브리지워터'), 지금 적은
+ *  이름으로 받은 resolution 이 none(맞는 최근 13F 제출 법인이 없다). 여럿(ambiguous)·확인 중(pending)은 시작할 때 고르게 하거나 기다린다. */
+export function typedNameProblem(text, lastRes) {
+  const q = String(text || '').trim();
+  if (!q) return null;
+  if (!/[A-Za-z]/.test(q)) return `${ENGLISH_ONLY} 예: Bridgewater, Dodge & Cox`;
+  if (freshFor(lastRes, q) && lastRes?.resolution?.status === 'none') return notFound(q);
+  return null;
 }
 /** 고를 후보 한 줄의 사실: 13F 건수·최근 분기, IAPD 등록 */
 const choiceFacts = c => [c.filings_13f > 0 ? `13F ${num(c.filings_13f)}건` : '최근 13F 제출 법인',
@@ -108,9 +124,11 @@ export function validate(f, sel, lastRes, fsel = null) {
     return e;
   }
   const blocked = blockedBy(f.manager, sel, lastRes);
+  const typed = !sel && !(DEV && f.source === 'fixture') ? typedNameProblem(manager, lastRes) : null;   // 가상 데이터는 찾지 않는다
   if (!manager) e.manager = '운용사를 찾아 고르거나 영문 이름을 적어 주십시오.';
   else if (manager.length < 2) e.manager = '운용사 이름을 두 글자 이상 적어 주십시오.';
   else if (blocked) e.manager = `${managerName(blocked)}: ${statusLine(blocked)}. 목록에서 13F를 내는 운용사를 고르십시오.`;
+  else if (typed) e.manager = typed;
   if (!thesis) e.thesis = '선정 논리를 적어 주십시오.';
   else if (thesisProblem(thesis)) e.thesis = thesis.length < THESIS_MIN ? `${thesisProblem(thesis)} 한두 문장이면 됩니다.` : thesisProblem(thesis);
   if (limit && !(Number(limit) > 0 && Number(limit) <= 100)) e.limit = '0보다 크고 100 이하인 숫자로 적어 주십시오.';
@@ -176,6 +194,7 @@ export function NewRun({ ctx, initialMode = null }) {
   const [inserted, setInserted] = useState(() => draft?.inserted || '');   // 도우미가 넣은 글(고치지 않았는지 보려고)
   const [lastRes, setLastRes] = useState(null);                      // 가장 최근 검색 응답(이름만 적은 경우 검사용)
   const [choices, setChoices] = useState(null);   // 이름만 적고 시작했는데 맞는 13F 제출 법인이 여럿일 때 { message, candidates }
+  const [nameErr, setNameErr] = useState(null);   // 시작할 때 이름으로 법인을 정하지 못한 까닭(맞는 법인 없음, 목록 준비 중, 서버의 422)
   const [before, setBefore] = useState(null);     // 예시로 덮어쓰기 전 내용(되돌리기용)
   const [touched, setTouched] = useState({});
   const [tried, setTried] = useState(false);
@@ -203,6 +222,7 @@ export function NewRun({ ctx, initialMode = null }) {
   const set = patch => { setF(prev => ({ ...prev, ...patch })); setFail(null); };
   const touch = name => () => setTouched(t => ({ ...t, [name]: true }));
   const errors = validate(f, sel, lastRes, fsel);
+  if (!fundMode && !errors.manager && nameErr) errors.manager = nameErr;
   const err = name => ((tried || touched[name]) ? errors[name] : null);
   const field = name => ({ id: 'nr-' + name, 'aria-invalid': err(name) ? 'true' : undefined, 'aria-describedby': err(name) ? `nr-${name}-err` : undefined, onBlur: touch(name) });
   const errLine = name => err(name) && html`<p class="nr-err" id=${`nr-${name}-err`} role="alert"><${Icon} name="alert" size=${13} />${err(name)}</p>`;
@@ -239,11 +259,13 @@ export function NewRun({ ctx, initialMode = null }) {
     setF(prev => ({ ...prev, manager: v }));
     setFail(null);
     setChoices(null);
+    setNameErr(null);
     setSel(s => (s && managerName(s) !== v ? null : s));            // 고른 뒤에 글을 고치면 고른 것을 푼다
   }, []);
   const onSelect = useCallback(c => {
     setSel(c);
     setChoices(null);
+    setNameErr(null);
     setF(prev => ({ ...prev, manager: managerName(c) }));
     setTouched(t => ({ ...t, manager: true }));
     setFail(null);
@@ -278,10 +300,17 @@ export function NewRun({ ctx, initialMode = null }) {
     const first = (fundMode ? ['fund', 'thesis', 'asOf'] : ['manager', 'thesis', 'limit', 'asOf']).find(k => errors[k]);
     if (first) { document.getElementById('nr-' + first)?.focus(); return; }
     setBusy(true); setFail(null); setCodeErr(null);
-    // 목록에서 고르지 않고 이름만 적었으면 서버의 운용사 찾기로 정한다: 하나면 고른 것처럼 보내고, 여럿이면 고르게 한다
+    // 목록에서 고르지 않고 이름만 적었으면 서버의 운용사 찾기로 정한다: 하나면 고른 것처럼 보내고, 여럿이면 고르게 하고, 없으면
+    // 시작하지 않는다(맞는 법인이 없는 이름으로 시작하면 조사 에이전트가 법인을 대신 고르게 된다). 목록을 준비하는 중이면 잠시 기다린다.
     let pick = sel, form = f;
+    const refuse = text => {
+      setNameErr(text); setBusy(false);
+      setTimeout(() => { const el = document.getElementById('nr-manager'); el?.focus(); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 30);
+    };
     if (!fundMode && !sel && !fixture) {
-      const r = await resolveTyped(f.manager.trim(), lastRes);
+      const name = f.manager.trim();
+      let r = await resolveTyped(name, lastRes);
+      for (let i = 0; r?.status === 'pending' && i < PENDING_TRIES; i += 1) { await sleep(PENDING_MS); r = await resolveTyped(name, null); }
       if (r?.status === 'resolved' && r.candidate?.cik) {
         pick = r.candidate; form = { ...f, manager: managerName(pick) };
         onSelect(pick);
@@ -290,12 +319,29 @@ export function NewRun({ ctx, initialMode = null }) {
         setBusy(false);
         setTimeout(() => document.getElementById('nr-choices')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
         return;
+      } else if (r?.status === 'none') {
+        refuse(/[A-Za-z]/.test(name) ? notFound(name) : `${ENGLISH_ONLY} 예: Bridgewater, Dodge & Cox`);
+        return;
+      } else if (r?.status === 'pending') {
+        refuse(r.message || '운용사 목록을 준비하고 있습니다. 잠시 뒤 다시 시도해 주십시오.');
+        return;
       }
     }
     try {
       await ctx.startRun(toPayload(form, pick, fsel), needCode && code.trim() ? { code: code.trim() } : {});
       draft = null;                                   // 성공하면 그 점검의 조사 과정 화면으로 넘어간다
     } catch (ex) {
+      // 서버가 이름으로 법인을 정하지 못해 돌려보냄(POST /api/runs: 409 여럿, 422 없음). 응답의 후보가 있으면 고르게 한다
+      const body = ex?.body && typeof ex.body === 'object' ? ex.body : {};
+      const nameCode = String(body.code || '').startsWith('manager_') ? body.code
+        : !fundMode && [409, 422].includes(ex?.status) && /13F 제출 법인|영문 이름/.test(ex?.detail || '') ? (ex.status === 409 ? 'manager_ambiguous' : 'manager_not_found') : null;
+      if (!fundMode && nameCode === 'manager_ambiguous' && Array.isArray(body.candidates) && body.candidates.length) {
+        setChoices({ message: ex.detail || '이 이름과 맞는 13F 제출 법인이 여러 곳입니다. 점검할 법인을 골라 주십시오.', candidates: body.candidates });
+        setBusy(false);
+        setTimeout(() => document.getElementById('nr-choices')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+        return;
+      }
+      if (!fundMode && (nameCode === 'manager_ambiguous' || nameCode === 'manager_not_found') && ex?.detail) { refuse(ex.detail); return; }
       const fx = startFailure(ex, { perIp: pub?.per_ip_limit ?? null });
       setFail(fx);
       if (fx.field === 'code') {                      // 접근 코드 칸을 보이고 짚는다
@@ -399,7 +445,7 @@ export function NewRun({ ctx, initialMode = null }) {
                         <span class="mgr-opt-meta">${choiceFacts(c).map(t => html`<span>${t}</span>`)}</span></span>
                       <span class="nr-choice-go">고르기</span></button>`)}</div>
                   </div>`
-                : freeText ? html`<p class="nr-hint nr-free" id="nr-manager-free"><${Icon} name="info" size=${13} />목록에서 고르지 않았습니다. 점검을 시작하면 이 이름과 맞는 최근 13F 제출 법인을 찾아 정하고, 여러 곳이 맞으면 고르도록 묻습니다. 맞는 법인이 없으면 끝까지 찾지 못할 수 있습니다.</p>` : null}
+                : freeText ? html`<p class="nr-hint nr-free" id="nr-manager-free"><${Icon} name="info" size=${13} />목록에서 고르지 않았습니다. 점검을 시작하면 이 이름과 맞는 최근 13F 제출 법인을 찾아 정하고, 여러 곳이 맞으면 고르도록 묻습니다. 맞는 법인이 없으면 점검을 시작하지 않습니다.</p>` : null}
             <//>`}
             <${Row} title="선정 논리" optional=${fundMode} desc=${fundMode
               ? '비워 두면 펀드의 요약 투자설명서(497K)에 적힌 투자목적·주요 투자전략을 약속으로 써서 점검합니다. 이 펀드를 고른 이유가 따로 있으면 적으십시오.'
@@ -505,6 +551,7 @@ export function NewRun({ ctx, initialMode = null }) {
             ${left === 0 && !fail && html`<p class="nr-quota-out"><${Icon} name="info" size=${14} />
               <span>오늘 공개 시연에서 시작할 수 있는 실행을 모두 썼습니다. 새 점검은 내일 시작할 수 있고, 입력과 공시가 같은 점검이 이미 끝났으면 저장된 결과를 엽니다.
                 ${demo && html` <a href=${runPath(demo.run_id)}>저장된 점검 결과 보기<${Icon} name="arrowRight" size=${13} /></a>`}</span></p>`}
+            ${ctx.PublicNotice && html`<${ctx.PublicNotice} limits=${ctx.limits} />`}
           </footer>
         </form>
         <aside class="nr-side">

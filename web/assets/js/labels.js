@@ -22,12 +22,28 @@ export const CHECK_STATUS = {
   NOT_MEASURABLE: { label: '공시로 측정 불가', tone: 'neutral' },
 };
 
+/** 신호가 선정 논리에 주는 방향. short 는 개수를 나눠 적을 때의 짧은 이름("어긋남 4 · 판단 보류 1"). */
 export const DIRECTION = {
-  CONTRADICTS: { label: '선정 논리와 어긋남', tone: 'bad' },
-  SUPPORTS: { label: '선정 논리를 뒷받침', tone: 'good' },
-  UNCERTAIN: { label: '판단 보류', tone: 'warn' },
-  IRRELEVANT: { label: '선정 논리와 무관', tone: 'neutral' },
+  CONTRADICTS: { label: '선정 논리와 어긋남', short: '어긋남', tone: 'bad' },
+  SUPPORTS: { label: '선정 논리를 뒷받침', short: '뒷받침', tone: 'good' },
+  UNCERTAIN: { label: '판단 보류', short: '판단 보류', tone: 'warn' },
+  IRRELEVANT: { label: '선정 논리와 무관', short: '무관', tone: 'neutral' },
 };
+/** 나눠 적는 순서: 어긋남 → 판단 보류 → 뒷받침 → 무관 */
+export const DIRECTION_ORDER = ['CONTRADICTS', 'UNCERTAIN', 'SUPPORTS', 'IRRELEVANT'];
+
+/** 브리프에 남은 신호(반대 측 검증을 거친 신호)를 부르는 이름. 어긋나는 신호만 세는 것이 아니다(뒷받침·판단 보류도 남는다).
+ *  화면 타일·브리프 머리·Word·Excel 이 같은 이름을 쓴다(diligent/labels.py REMAINING_SIGNALS). */
+export const REMAINING_SIGNALS = '반대 측 검증을 거쳐 남은 신호';
+
+/** 남은 신호의 방향별 개수: [{ key, label, tone, count }] (0인 방향과 방향이 없는 신호는 뺀다). signals 는 direction 을 가진 항목들. */
+export function directionSplit(signals) {
+  const n = {};
+  for (const s of Array.isArray(signals) ? signals : []) if (s && DIRECTION[s.direction]) n[s.direction] = (n[s.direction] || 0) + 1;
+  return DIRECTION_ORDER.filter(k => n[k]).map(k => ({ key: k, label: DIRECTION[k].short, tone: DIRECTION[k].tone, count: n[k] }));
+}
+/** "어긋남 4 · 판단 보류 1" (나눌 방향이 없으면 '') */
+export const directionSplitText = signals => directionSplit(signals).map(p => `${p.label} ${p.count}`).join(' · ');
 
 export const REDTEAM = {
   UPHOLD: { label: '반박 실패 · 신호 유지', short: '유지', tone: 'bad', blurb: '반대 측이 다른 설명을 찾지 못했습니다.' },
@@ -102,7 +118,7 @@ export const metricLabel = m => METRICS[m]?.label || m;
 /** 좁은 칸용 지표 이름. 모르는 지표는 일반 이름으로 바꾼다(내부 이름을 내보이지 않는다). */
 export const metricShort = m => METRICS[m]?.short || METRICS[m]?.label || '기타 지표';
 
-export const OPERATORS = { '<=': '이하', '>=': '이상', '==': '', between: '범위', none: '' };
+export const OPERATORS = { '<=': '이하', '>=': '이상', '<': '미만', '>': '초과', '==': '', between: '범위', none: '' };
 
 /** 위탁 가이드라인 조항: 이름과 그 조항이 가리키는 지표. kind 는 값 표기 방식(format.mandateItems). */
 export const MANDATE_RULES = {
@@ -383,6 +399,20 @@ export const toolDef = (name, mode) => wording('TOOLS', name, mode);
 export const evidenceTypeDef = (type, mode) => wording('EVIDENCE_TYPES', type, mode);
 export const redteamCheck = (code, mode) => wording('REDTEAM_CHECKS', code, mode);
 export const signalKindOf = (code, mode) => wording('SIGNAL_CODES', code, mode) || null;
+
+/** 신호 종류의 중립 이름: 신호가 선정 논리를 뒷받침하거나 수치가 기준을 충족했을 때 쓴다. "단일 종목 비중 높음"이 "기준 이내 · 기준 충족"
+ *  카드 위에 붙지 않게. 여기 없는 종류는 이름이 이미 중립이다(diligent/labels.py SIGNAL_CATEGORY 와 같은 값). */
+export const SIGNAL_CATEGORY = {
+  ASSUMPTION_CHECK_FAIL: '가정 수치 점검', AUM_DROP: '보유액 변화', AUM_SURGE: '보유액 변화', CONCENTRATION_UP: '상위 종목 집중도',
+  SINGLE_NAME_HEAVY: '단일 종목 비중', TURNOVER_HIGH: '회전율', POSITION_COUNT_SHIFT: '보유 종목 수 변화', LARGE_NEW_POSITION: '신규 편입',
+  LARGE_EXIT: '전량 매도', LATE_FILING: '13F 제출 시기', ADV_DISCLOSURES: '징계·분쟁 공시', NOT_SEC_REGISTERED: 'SEC 등록 여부',
+  ADV_STALE: '등록 서류 갱신', FUND_LATE_FILING: 'N-PORT 제출 시기', FUND_ASSET_MIX_SHIFT: '자산 구성', FUND_CASH_HIGH: '현금성 자산 비중',
+  FUND_NET_OUTFLOW: '자금 흐름', FUND_NET_INFLOW: '자금 흐름', FUND_UNDERPERFORMANCE: '벤치마크 대비 수익률',
+};
+const SIGNAL_CATEGORY_FUND = { LATE_FILING: 'N-PORT 제출 시기' };
+/** 신호 종류 이름. neutral 이면(뒷받침하는 신호, 기준을 충족한 수치) 문제를 단정하지 않는 이름을 쓴다. */
+export const signalKindLabel = (code, mode, neutral = false) =>
+  (neutral && ((mode === 'fund' && SIGNAL_CATEGORY_FUND[code]) || SIGNAL_CATEGORY[code])) || signalKindOf(code, mode);
 
 /** 가정을 깨는 관측을 무엇으로 확인하는지(가정의 falsifiable_by) */
 export const FALSIFIABLE_BY = {

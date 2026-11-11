@@ -35,6 +35,18 @@ export function keepOrder(prev, next) {
   return { ...next, candidates };
 }
 
+/** 검색어 비교용(대소문자·겹친 빈칸 무시). 서버 응답의 query 는 겹친 빈칸만 줄인 검색어다(diligent/search.py _query_text). */
+const normQuery = s => String(s || '').split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+
+/** 이 응답이 지금 입력칸의 검색어로 받은 것인지. 글을 고친 뒤 새 응답이 오기 전(0.2~0.4초)에는 지난 검색어의 후보가 보이므로,
+ *  그동안에는 후보를 고를 수 없게 한다(빠르게 Enter 를 눌러 엉뚱한 법인을 고르지 않게). */
+export function freshFor(res, q) {
+  return Boolean(res) && normQuery(res.query) === normQuery(q);
+}
+
+/** 지금 고를 수 있는 후보인지: 13F 보유내역이 있고(selectable), 지금 검색어로 받은 응답의 후보다(stale 이 아니다). */
+export const pickable = (c, stale = false) => Boolean(c?.selectable) && !stale;
+
 /** 후보 묶음: 13F 제출 법인 → SEC 등록 자문사 → 그 밖(서버의 group). 예전 방식 응답이면 고를 수 있는지·확인 중인지로 묶는다. */
 export function candidateGroups(cs) {
   if (cs.length && cs.every(c => c.group)) {
@@ -120,15 +132,16 @@ const optId = (base, c) => `${base}-opt-${String(c.key).replace(/[^\w-]/g, '-')}
 
 const aumTitle = c => `규제 기준 운용자산(Form ADV Item 5.F) ${usdExact(c.aum_usd)}${c.aum_date ? ` · ${c.aum_date} 제출분` : ''}`;
 
-function Option({ c, id, q, active, onHover, onChoose }) {
+function Option({ c, id, q, active, stale, onHover, onChoose }) {
   const st = MANAGER_STATUS[c.status] || MANAGER_STATUS.pending;
   const rec = c.recommendation && RECOMMENDATION[c.recommendation];   // 최근 점검한 운용사(권고가 있다)
   const why = rec || c.status === 'pending' ? '' : statusLine(c);   // 확인 중은 묶음 이름과 돌아가는 표시로 충분하다
   const meta = rec ? [c.cik && `CIK ${c.cik}`, c.crd && `CRD ${c.crd}`, c.aum_usd && `운용자산 ${usd(c.aum_usd)}`].filter(Boolean) : metaParts(c);
   if (c.alias) meta.push(`다른 이름 ${issuerFull(c.alias)}`);
+  const ok = pickable(c, stale);
   return html`
-    <div role="option" id=${id} aria-selected=${active ? 'true' : 'false'} aria-disabled=${c.selectable ? undefined : 'true'}
-      class=${cx('mgr-opt', active && 'is-active', !c.selectable && 'is-disabled')}
+    <div role="option" id=${id} aria-selected=${active ? 'true' : 'false'} aria-disabled=${ok ? undefined : 'true'}
+      class=${cx('mgr-opt', active && 'is-active', !ok && 'is-disabled', stale && 'is-stale')}
       onMouseMove=${onHover} onClick=${onChoose}>
       <span class="mgr-mono" aria-hidden="true">${c.status === 'pending' ? html`<span class="mgr-spin mgr-spin-sm"></span>` : monogram(managerName(c))}</span>
       <span class="mgr-opt-main">
@@ -231,14 +244,18 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
     return candidateGroups(res.candidates || []);
   }, [mode, sugs, res, error]);
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
-  const activeIndex = flat.findIndex(c => c.key === activeKey);
+  // 지난 검색어의 응답이 아직 보이는 동안(글을 고친 직후 새 응답이 오기 전): 목록은 그대로 두되 고를 수 없게 한다
+  const stale = mode === 'search' && Boolean(res) && !freshFor(res, q);
+  const activeIndex = stale ? -1 : flat.findIndex(c => c.key === activeKey);
 
   // 목록이 바뀌면 고를 수 있는 첫 후보를 강조한다(Enter 로 바로 고를 수 있게). 이미 강조한 후보가 남아 있으면 그대로 둔다.
+  // 지난 검색어의 응답이면 아무것도 강조하지 않는다.
   useEffect(() => {
+    if (stale) { if (activeKey !== null) setActiveKey(null); return; }
     if (activeIndex >= 0) return;
     const first = flat.find(c => c.selectable) || null;
     setActiveKey(mode === 'search' && first ? first.key : null);
-  }, [flat]);
+  }, [flat, stale]);
   useEffect(() => {
     if (!open || activeIndex < 0) return;
     document.getElementById(optId(id, flat[activeIndex]))?.scrollIntoView({ block: 'nearest' });
@@ -259,16 +276,16 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
   const popup = open && (hasList || message || showSkeleton);
 
   const live = mode === 'search'
-    ? (loading && !res ? '찾는 중' : error ? error : res ? (res.candidates?.length ? `후보 ${res.candidates.length}곳, 고를 수 있는 운용사 ${res.candidates.filter(c => c.selectable).length}곳` : '맞는 운용사가 없습니다') : '')
+    ? ((loading && !res) || stale ? '찾는 중' : error ? error : res ? (res.candidates?.length ? `후보 ${res.candidates.length}곳, 고를 수 있는 운용사 ${res.candidates.filter(c => c.selectable).length}곳` : '맞는 운용사가 없습니다') : '')
     : mode === 'recent' && open && sugs?.length ? `최근 점검한 운용사 ${sugs.length}곳` : '';
 
   const choose = c => {
-    if (!c || !c.selectable) return;
+    if (!c || !pickable(c, stale)) return;
     onSelect(c);
     setOpen(false);
   };
   const move = dir => {
-    if (!flat.length) return;
+    if (!flat.length || stale) return;
     const i = activeIndex < 0 ? (dir > 0 ? 0 : flat.length - 1) : (activeIndex + dir + flat.length) % flat.length;
     setActiveKey(flat[i].key);
   };
@@ -279,6 +296,7 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
       if (!open) { setOpen(true); if (mode === 'recent') loadRecent(); return; }
       move(e.key === 'ArrowDown' ? 1 : -1);
     } else if (e.key === 'Enter') {
+      if (open && hasList && stale) { e.preventDefault(); return; }   // 새 검색어의 후보가 오기 전: 지난 후보를 고르지 않는다
       if (open && hasList && activeIndex >= 0) { e.preventDefault(); choose(flat[activeIndex]); }
     } else if (e.key === 'Escape') {
       if (open) { e.preventDefault(); setOpen(false); }
@@ -318,7 +336,7 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
       </div>
       ${popup && html`
         <div class="mgr-pop" onMouseDown=${e => e.preventDefault()}>
-          ${loading && res && html`<div class="mgr-progress" aria-hidden="true"></div>`}
+          ${(loading || stale) && res && html`<div class="mgr-progress" aria-hidden="true"></div>`}
           ${hasList && html`
             <div id=${listId} role="listbox" aria-label="운용사 후보" class="mgr-list" ref=${listRef}>
               ${groups.map(g => html`
@@ -326,7 +344,8 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
                   <div class="mgr-group" id=${`${listId}-${g.id}`} role="presentation">
                     <span>${g.label}</span><span class="mgr-group-n num">${num(g.items.length)}</span></div>
                   ${g.items.map(c => html`<${Option} key=${c.key} c=${c} id=${optId(id, c)} q=${mode === 'search' ? q : ''}
-                      active=${c.key === activeKey} onHover=${() => activeKey !== c.key && setActiveKey(c.key)} onChoose=${() => choose(c)} />`)}
+                      active=${!stale && c.key === activeKey} stale=${stale}
+                      onHover=${() => !stale && activeKey !== c.key && setActiveKey(c.key)} onChoose=${() => choose(c)} />`)}
                 </div>`)}
             </div>`}
           ${showSkeleton && html`

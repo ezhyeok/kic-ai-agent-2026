@@ -73,7 +73,7 @@ function trendMark(a) {
   const { operator: op, threshold: t, threshold_high: hi } = a;
   if (!isNum(t)) return null;
   if (op === 'between' && isNum(hi)) return { band: { low: t, high: hi }, key: `기준 ${criterionText(a)}` };
-  if (op === '<=' || op === '>=') return { line: { value: t }, key: `기준 ${fmt(a, t)}` };
+  if (['<=', '>=', '<', '>'].includes(op)) return { line: { value: t }, key: `기준 ${fmt(a, t)}` };
   return null;
 }
 
@@ -194,6 +194,27 @@ function BiasCheck({ flags, marks, onQuote }) {
 
 /* ───────── 담당자가 입력한 선정 논리 ───────── */
 
+/** 투자설명서 원문은 투자 목표·주요 투자전략까지만 보인다. 뒤의 주요 위험 설명(Principal Risks)은 제목과 맞지 않고 몇 쪽을 차지한다
+ *  (Word 메모 report.py 와 같은 규칙: 위험 설명이 앞쪽 200자 안에서 시작하면 자르지 않는다). 반환: { text, cut(잘랐는지) } */
+export function prospectusText(text) {
+  const src = String(text || '');
+  const m = /\b(?:Summary\s+of\s+(?:the\s+)?)?Principal\s+Risks\b/i.exec(src);
+  return m && m.index > 200 ? { text: src.slice(0, m.index).trimEnd(), cut: true } : { text: src, cut: false };
+}
+
+/** 가정 문장에서 투자설명서 영문 인용을 떼어 낸다: 한국어 문장 + "영문 원문" (+ 덧붙인 말). 한국어 문장이 없거나 인용이 영문이 아니면 null.
+ *  펀드 점검의 가정은 같은 영문 문장을 여러 가정이 되풀이해 인용한다. 화면은 한국어 문장을 보이고 원문은 '원문 보기' 안에 둔다. */
+export function splitQuote(statement) {
+  const src = String(statement || '');
+  const m = /\s*"([^"]{24,})"\s*/.exec(src) || /\s*“([^“”]{24,})”\s*/.exec(src);
+  if (!m) return null;
+  const quote = m[1].trim();
+  const latin = (quote.match(/[A-Za-z]/g) || []).length;
+  if (latin < quote.length * 0.5) return null;                                   // 한국어 인용(예: 담당자 문장의 따옴표)은 그대로 둔다
+  const text = `${src.slice(0, m.index)} ${src.slice(m.index + m[0].length)}`.replace(/\s+([.,)])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  return /[가-힣]/.test(text) ? { text, quote } : null;
+}
+
 /** 실행 번호(20261111-081952-…) → "2026-11-11 08:19" */
 const runTime = id => { const x = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(String(id || '')); return x ? `${x[1]}-${x[2]}-${x[3]} ${x[4]}:${x[5]}` : ''; };
 
@@ -207,7 +228,8 @@ function Source({ m, ctx }) {
   const ts = m.thesisSource;
   const prospectus = m.mode === 'fund' && ts?.kind === 'prospectus';
   const heading = prospectus ? `투자설명서에 적힌 투자 목표·전략(${ts.form || '497K'})` : '담당자가 입력한 선정 논리';
-  const long = prospectus ? thesis.split('\n').length > 4 || thesis.length > 360 : thesis.split('\n').length > 10 || thesis.length > 700;
+  const shown = prospectus ? prospectusText(thesis) : { text: thesis, cut: false };      // 투자설명서는 주요 위험 설명 앞까지만
+  const long = prospectus ? shown.text.split('\n').length > 4 || shown.text.length > 360 : thesis.split('\n').length > 10 || thesis.length > 700;
   const items = mandateItems(m.mandate);
   const n = m.assumptions.length;
   const listId = m.evidenceList.find(e => e.type === 'assumptions')?.id;
@@ -226,7 +248,8 @@ function Source({ m, ctx }) {
           ${/^https:\/\/www\.sec\.gov\//.test(ts.source_url || '') && html`<a class="asm-source-link" href=${ts.source_url} target="_blank" rel="noopener noreferrer">SEC EDGAR 원문<${Icon} name="arrowUpRight" size=${12} /></a>`}
         </p>`}
         ${thesis
-          ? html`<p class=${cx('asm-thesis', prospectus && 'is-filing', long && !open && 'is-clamped')} lang=${prospectus ? 'en' : undefined}><${ThesisText} text=${thesis} marks=${marks} flags=${flags || []} onMark=${toItem} /></p>`
+          ? html`<p class=${cx('asm-thesis', prospectus && 'is-filing', long && !open && 'is-clamped')} lang=${prospectus ? 'en' : undefined}><${ThesisText} text=${shown.text} marks=${shown.cut ? marks.filter(r => r.end <= shown.text.length) : marks} flags=${flags || []} onMark=${toItem} /></p>
+            ${shown.cut && (open || !long) && html`<p class="asm-source-cut">이하 주요 위험 설명은 싣지 않았습니다. 전문은 SEC EDGAR 원문에 있습니다.</p>`}`
           : html`<p class="asm-thesis faint">입력된 선정 논리가 없습니다.</p>`}
         ${long && html`<button type="button" class="asm-more" aria-expanded=${open} onClick=${() => setOpen(o => !o)}>
           ${open ? '접기' : '전체 보기'}<${Icon} name="chevronDown" class=${open ? 'is-up' : ''} /></button>`}
@@ -361,7 +384,7 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
   const [name, qual] = splitName(c?.metric_label || (a.metricDef ? a.metricLabel : '측정 지표'));
   const help = a.metricDef?.help || definitionText(c?.metric_definition);
   const tone = c?.status === 'FAIL' ? 'bad' : c?.status === 'PASS' ? 'good' : 'neutral';
-  const canBullet = BULLET_UNITS.has(a.metricDef?.unit) && ['<=', '>=', 'between'].includes(a.operator)
+  const canBullet = BULLET_UNITS.has(a.metricDef?.unit) && ['<=', '>=', '<', '>', 'between'].includes(a.operator)
     && isNum(a.threshold) && (a.operator !== 'between' || isNum(a.threshold_high));
   const series = trendSeries(m, a);
   const trend = series ? trendView(a, series) : null;
@@ -430,9 +453,17 @@ function FinalZone({ a, m, ctx, richCtx, questions }) {
     </div>`;
 }
 
+/** 투자설명서 영문 인용: 한국어 문장 아래 '원문 보기'로 접어 둔다 */
+const QuoteToggle = ({ quote }) => html`
+  <details class="asm-quote">
+    <summary><${Icon} name="chevronRight" size=${12} />원문 보기</summary>
+    <p lang="en">${quote}</p>
+  </details>`;
+
 function Row({ a, m, ctx, richCtx, checksId }) {
   const questions = m.ddq.filter(q => q.assumption_id === a.id).length;
-  const statement = plain(a.statement);
+  const split = splitQuote(plain(a.statement));                 // 펀드 점검: 한국어 문장과 투자설명서 영문 인용을 나눈다
+  const statement = split ? split.text : plain(a.statement);
   // 예전 실행은 짧은 이름이 없어 문장 앞부분을 잘라 쓴다. 그럴 때는 문장 자체를 제목으로 쓴다.
   // 모르는 지표면 모델이 지표 코드값을 이름으로 넣는다. 그때도 문장을 제목으로 쓴다.
   const cut = /…$/.test(a.label || '') && statement.startsWith(a.label.slice(0, -1));
@@ -443,6 +474,7 @@ function Row({ a, m, ctx, richCtx, checksId }) {
         <div class="asm-zone-hd"><span class="asm-no">${a.id}</span><${Importance} n=${a.importance} /></div>
         ${useStatement ? html`<h3 class="asm-title is-long">${statement}</h3>`
           : html`<h3 class="asm-title">${a.label}</h3>${statement && html`<p class="asm-statement">${statement}</p>`}`}
+        ${split && html`<${QuoteToggle} quote=${split.quote} />`}
         <${Falsifier} a=${a} />
       </div>
       <${MeasureZone} a=${a} m=${m} ctx=${ctx} checksId=${checksId} questions=${questions} />

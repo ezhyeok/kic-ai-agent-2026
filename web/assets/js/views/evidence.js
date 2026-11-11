@@ -752,7 +752,7 @@ function ChecksBody({ e, m, compact, onOpen }) {
       ${by('NOT_MEASURABLE') > 0 && html`<span class="evb-lead-sub">${by('NOT_MEASURABLE')}개는 공시로 잴 수 없는 정성 항목입니다.</span>`}</p>
     <ul class="evb-checks">${items.map(r => {
       const { c, a, q, st, t } = r;
-      const bullet = !q && ['<=', '>=', 'between'].includes(c.operator) && isNum(c.value) && isNum(c.threshold);
+      const bullet = !q && ['<=', '>=', '<', '>', 'between'].includes(c.operator) && isNum(c.value) && isNum(c.threshold);
       const refs = list(c.evidence_ids).filter(id => id && id !== e.id);
       return html`<li class=${cx('evb-check', 'tone-' + st.tone)} key=${c.assumption_id}>
         <div class="evb-check-top">${nameOf(r)}<${Chip} def=${st} dot /></div>
@@ -779,7 +779,7 @@ function ChecksBody({ e, m, compact, onOpen }) {
 
 /** 가정에 이 지표의 수치 기준이 있으면 차트 기준선으로 쓴다 */
 function thresholdOf(m, metric) {
-  const a = list(m?.assumptions).find(x => x.metric === metric && isNum(x.threshold) && (x.operator === '<=' || x.operator === '>='));
+  const a = list(m?.assumptions).find(x => x.metric === metric && isNum(x.threshold) && ['<=', '>=', '<', '>'].includes(x.operator));
   if (!a) return null;
   const whole = Number.isInteger(Math.round(a.threshold * 1e6) / 1e4);
   return { value: a.threshold, op: a.operator, label: `기준 ${pct(a.threshold, { digits: whole ? 0 : 1, signed: METRICS[metric]?.unit === 'pct_signed' })}` };

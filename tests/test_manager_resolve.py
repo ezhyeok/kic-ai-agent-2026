@@ -33,7 +33,7 @@ def test_resolution_rules():
                 cand(1008925, "DUQUESNE CAPITAL MANAGEMENT L L C", "other", 1, status="stale"))
     r = resolve.from_search(one)
     assert r["status"] == "resolved" and r["candidate"]["cik"] == 1536411
-    assert resolve.hint_of(r) == {"cik": 1536411, "by": "name"}
+    assert resolve.hint_of(r) == {"cik": 1536411, "by": "name", "name": "Duquesne Family Office LLC"}
     two = found(cand(1540358, "a16z Capital Management, L.L.C.", "filer", 1, crd=160489),
                 cand(2009275, "a16z Perennial Management, L.P.", "filer", 1, crd=324429))
     r = resolve.from_search(two)
@@ -41,7 +41,7 @@ def test_resolution_rules():
     assert r["candidate"] is None and resolve.hint_of(r) is None and "여러 곳" in r["message"]
     exact = found(cand(1569205, "Fundsmith LLP", "filer", 0, crd=160365),
                   cand(1868537, "FUNDSMITH INVESTMENT SERVICES LTD.", "filer", 1, crd=310498))
-    assert resolve.hint_of(resolve.from_search(exact)) == {"cik": 1569205, "crd": 160365, "by": "name"}
+    assert resolve.hint_of(resolve.from_search(exact)) == {"cik": 1569205, "crd": 160365, "by": "name", "name": "Fundsmith LLP"}
     partial = found(cand(1536411, "Duquesne Family Office LLC", "filer", 2))  # 'duq': 글자 앞부분만 맞는다
     r = resolve.from_search(partial)
     assert r["status"] == "ambiguous" and "앞부분만" in r["message"]
@@ -74,8 +74,8 @@ def test_server_resolves_a_free_typed_name_before_the_run(monkeypatch):
     monkeypatch.setattr(resolve, "resolve_manager", fake)
     inv = Investigation(source=SecSource(client=object()), manager_query="Duquesne", thesis="t")
     asyncio.run(run.resolve_by_name(inv))
-    assert inv.manager_hint == {"cik": 1536411, "by": "name"} and calls == ["Duquesne"]
-    assert "[이름으로 정한 법인] CIK 1536411" in agents._manager_hint(inv)
+    assert inv.manager_hint == {"cik": 1536411, "by": "name", "name": "Duquesne Family Office LLC"} and calls == ["Duquesne"]
+    assert "[이름으로 정한 법인] Duquesne Family Office LLC (CIK 1536411)" in agents._manager_hint(inv)
     picked = Investigation(source=SecSource(client=object()), manager_query="Akre", thesis="t", manager_hint={"cik": 1112520})
     asyncio.run(run.resolve_by_name(picked))  # 목록에서 고른 번호는 그대로
     assert picked.manager_hint == {"cik": 1112520} and calls == ["Duquesne"]

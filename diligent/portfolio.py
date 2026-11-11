@@ -83,6 +83,8 @@ def summarize(doc: dict) -> dict | None:
     return {
         "run_id": r["run_id"], "created_at": r.get("created_at"), "status": r.get("status"),
         "manager": inp.get("manager") or "", "as_of": inp.get("as_of"),
+        # 점검한 13F 제출 법인의 정식 이름(실행이 focus.name 을 남겼을 때만. 입력한 이름이 한국어·약칭일 수 있다). 펀드 점검은 없음
+        "legal_name": (str(focus.get("name")).strip() or None) if not is_fund and isinstance(focus.get("name"), str) else None,
         "synthetic": bool(src.get("synthetic")),
         "mode": "fund" if is_fund else "manager",
         "series_id": str(series_id) if series_id else None,
@@ -616,8 +618,15 @@ def _signal(s: dict) -> dict:
     return {"id": s.get("id"), "headline": s.get("headline"), "redteam": s.get("redteam"), "direction": s.get("direction")}
 
 
-def _top_signal(signals: list[dict]) -> dict | None:
-    """가장 중요한 신호: 반대 측 반박에도 유지된 첫 신호, 없으면 브리프의 첫 신호."""
+def _top_signal(signals: list[dict], recommendation: str | None = None) -> dict | None:
+    """가장 중요한 신호. 관찰대상·심층 점검 권고면 선정 논리와 어긋나는 신호 가운데 반대 측 반박에도 유지된 첫 신호(없으면 첫 어긋나는
+    신호): 권고의 까닭을 보여 줄 자리에 뒷받침·판단 보류 신호가 오지 않게(화면 portfolio.js keySignal 과 같은 규칙).
+    그 밖에는 반대 측 반박에도 유지된 첫 신호, 없으면 브리프의 첫 신호."""
+    if recommendation in ("WATCH", "REVIEW"):
+        contra = [s for s in signals if s.get("direction") == "CONTRADICTS"]
+        pick = next((s for s in contra if s.get("redteam") == "UPHOLD"), contra[0] if contra else None)
+        if pick:
+            return pick
     return next((s for s in signals if s.get("redteam") == "UPHOLD"), signals[0] if signals else None)
 
 
@@ -663,10 +672,11 @@ def build_row(key: str, runs: list[dict], fallback_estimate: float) -> dict:
     if change["basis"] == "not_comparable":
         previous = None  # 견주지 않은 점검은 '비교 대상'이 아니다(change.skipped 에 남긴다)
     signals = latest.get("signals") or []
-    top = _top_signal(signals)
+    top = _top_signal(signals, latest.get("recommendation"))
     return {
         "key": key,
         "manager": latest.get("manager") or "",
+        "legal_name": latest.get("legal_name"),
         "cik": latest.get("cik"), "crd": latest.get("crd"),
         # 펀드 모드 점검이면 mode='fund', 시리즈 ID, 펀드 이름·티커(cik 는 None, crd 는 N-CEN 의 투자자문사)
         "mode": latest.get("mode") or "manager", "series_id": latest.get("series_id"), "fund": latest.get("fund"),

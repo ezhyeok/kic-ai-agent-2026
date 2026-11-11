@@ -6,6 +6,16 @@
 .run-meta div { display: flex; gap: 8px; }
 .run-meta dt { color: var(--text-3); }
 .run-meta dd { margin: 0; font-weight: 600; color: var(--text); }
+/* 입력한 이름과 점검한 13F 제출 법인의 정식 이름이 다를 때(views/run.js legalName): "입력한 이름 브리지워터 → Bridgewater Associates, LP" */
+.run-alias { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 0; font-size: var(--fs-13); color: var(--text-2); }
+.run-alias-k { color: var(--text-3); }
+.run-alias-typed { font-weight: 600; color: var(--text); }
+.run-alias .icon { color: var(--text-3); }
+.run-alias-id { color: var(--text-3); font-size: var(--fs-12); }
+/* 다시 보기(저장된 기록을 배속으로): 진행 카드 아래 안내와 '결과 바로 보기' */
+.run-replay-note { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.run-replay-note > p { flex: 1 1 320px; margin: 0; }
+.run-replay-note > .btn { flex: none; margin-left: auto; }
 .page-run > .notice { margin-bottom: var(--s-4); }
 /* 같은 입력·같은 공시로 이미 끝난 점검을 연 경우(views/run.js ReusedNotice) */
 .page-run > .notice > div:has(> .reuse-note) { flex: 1; }

@@ -119,7 +119,7 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "assumptions": inv.assumptions,
         "thesis_bias_flags": inv.thesis_bias_flags,
         "checks": inv.checks,
-        "focus": inv.focus,
+        "focus": _focus(inv),
         "plans": inv.plans,
         "signals": [{k: v for k, v in s.items() if k != "_key"} for s in inv.signals.values()],
         "assessment": inv.assessment,
@@ -137,6 +137,14 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "composition": _composition_section(inv),
         "evidence": inv.store.all(),
     }
+
+
+def _focus(inv: Investigation) -> dict:
+    """판정에 쓴 대상(focus). 운용사 모드는 13F 제출 법인의 EDGAR 이름(name)을 함께 남긴다(화면의 '입력한 이름 → 법인명')."""
+    focus = dict(inv.focus or {})
+    if focus.get("cik") and mode_of(inv) == "manager" and not focus.get("name") and callable(getattr(inv, "filer_name", None)):
+        focus["name"] = _safe(lambda: inv.filer_name(int(focus["cik"])))
+    return focus
 
 
 def _composition_section(inv: Investigation) -> dict | None:
@@ -171,6 +179,8 @@ def session_models(events: list[dict]) -> dict:
 FAILURES = {
     "manager_not_found": "운용사의 13F 제출 법인을 찾지 못해 점검을 멈췄습니다. 새 점검에서 운용사 이름을 입력한 뒤 목록에서 법인을 골라 "
                          "다시 시작해 주십시오.",
+    "manager_ambiguous": "이 이름과 맞는 13F 제출 법인이 여러 곳이라 하나를 골라 점검하지 않고 멈췄습니다. 새 점검에서 운용사 이름을 "
+                         "입력한 뒤 목록에서 점검할 법인을 골라 다시 시작해 주십시오.",
     "decompose_failed": "선정 논리를 점검할 가정으로 나누지 못해 점검을 멈췄습니다. 선정 이유를 항목별로 조금 더 구체적으로 적어 다시 "
                         "시작해 주십시오.",
     "investigation_incomplete": "조사 에이전트가 판정을 내지 못하고 멈췄습니다. 잠시 뒤 같은 입력으로 다시 시작해 주십시오.",
@@ -219,6 +229,8 @@ def failure_code(e: BaseException, inv: Investigation) -> str:
     if isinstance(e, RuntimeError) and str(e) == "가정 분해 실패":
         return "decompose_failed"
     if isinstance(e, RuntimeError) and str(e) == "조사·판정 단계가 제출 없이 끝남":
+        if getattr(inv, "entity_choice", None) and not (getattr(inv, "manager_hint", None) or {}).get("cik"):
+            return "manager_ambiguous"  # 이름이 맞는 최근 13F 제출 법인이 여럿이라 에이전트가 고르지 않고 멈췄다(tools._require_entity)
         read = getattr(inv, "focus", None) or any(x.get("type") in ("quarter_list", "filing", "compare")
                                                   for x in inv.store.all())
         return "investigation_incomplete" if read else "manager_not_found"
@@ -234,8 +246,9 @@ def failure_code(e: BaseException, inv: Investigation) -> str:
 
 async def resolve_by_name(inv: Investigation) -> None:
     """목록에서 고르지 않고 운용사 이름만 적은 실데이터 점검: 그 이름과 맞는 최근 13F 제출 법인이 하나뿐이면 자동완성에서 고른 것처럼
-    manager_hint 로 넘긴다(by='name', diligent/resolve.py). 여럿이거나 없으면 그대로 둔다(조사 에이전트가 운용사 검색으로 찾는다).
-    이름 찾기가 실패해도 점검은 그대로 시작한다."""
+    manager_hint 로 넘긴다(by='name', diligent/resolve.py). 여럿이거나 없으면 그대로 둔다(조사 에이전트가 운용사 검색으로 찾되, 이름이
+    맞는 최근 13F 제출 법인이 여럿이면 하나를 고르지 않고 멈춘다: tools.Investigation._require_entity). 화면에서 시작한 점검은 서버가
+    시작 전에 정한다(POST /api/runs: 여럿이면 409, 없으면 422). 이름 찾기가 실패해도 점검은 그대로 시작한다."""
     if mode_of(inv) != "manager" or getattr(inv, "manager_hint", None) or not isinstance(inv.source, SecSource):
         return
     from . import resolve
@@ -377,6 +390,9 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     ap.add_argument("--fund", help="펀드 모드의 대상: 티커, 시리즈 ID(S…), 클래스 ID(C…). 선정 논리를 주지 않으면 투자설명서의 "
                                    "투자목적·주요 투자전략 문구를 쓴다")
     ap.add_argument("--manager", help="운용사 모드의 대상 운용사명(운용사 모드에서 필수)")
+    ap.add_argument("--manager-cik", type=int, help="점검할 13F 제출 법인의 CIK(화면에서 목록으로 고른 것과 같다). 이름과 맞는 최근 "
+                                                     "13F 제출 법인이 여럿이면 이것으로 정한다")
+    ap.add_argument("--manager-crd", type=int, help="그 법인의 투자자문사 등록 번호(CRD, 있으면)")
     ap.add_argument("--thesis")
     ap.add_argument("--thesis-file")
     ap.add_argument("--as-of", help="YYYY-MM-DD (과거 시점 분석)")
@@ -416,12 +432,25 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
         inv = Investigation(source=source, manager_query=a.manager, thesis=thesis,
                             as_of=date.fromisoformat(a.as_of) if a.as_of else None,
                             mandate=json.loads(a.mandate) if a.mandate else {},
-                            runs_dirs=(Path(a.out), DEMO_RUNS))
+                            runs_dirs=(Path(a.out), DEMO_RUNS),
+                            manager_hint={k: v for k, v in (("cik", a.manager_cik), ("crd", a.manager_crd)) if v})
     if confirmed is not None:
         try:
             load_confirmed(inv, confirmed)  # 모델을 부르기 전에 검증한다
         except ToolInputError as e:
             ap.error(str(e))
+    if a.mode != "fund" and isinstance(inv.source, SecSource) and not inv.manager_hint:
+        # 이름만 준 실데이터 점검: 서버(POST /api/runs)처럼 시작 전에 13F 제출 법인을 정한다. 여럿이면 고르게 하고(--manager-cik),
+        # 하나면 그 법인으로, 찾지 못하면 조사 에이전트가 찾는다(이름이 맞는 최근 13F 제출 법인이 여럿이면 에이전트도 고르지 않는다)
+        from . import resolve
+
+        res = _safe(lambda: resolve.resolve_manager(a.manager)) or {}
+        if res.get("status") == "ambiguous":
+            names = "; ".join(f"{c.get('name')} (--manager-cik {c['cik']})" for c in res.get("candidates") or [])
+            ap.error(f"{res['message']} 후보: {names}")
+        hint = resolve.hint_of(res) if res else None
+        if hint:
+            inv.manager_hint = hint
     if backend is None:
         backend = make_backend()  # DILIGENT_BACKEND(기본 codex, claude 도 고를 수 있다)
     if not a.fresh:  # 같은 입력·같은 공시로 끝난 점검(숫자 대조 통과)이 있으면 모델을 부르지 않고 그 결과를 돌려준다

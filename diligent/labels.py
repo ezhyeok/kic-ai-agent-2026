@@ -38,11 +38,29 @@ CHECK_STATUS = {
 
 # 신호가 선정 논리에 주는 방향
 DIRECTION = {
-    'CONTRADICTS': {'label': '선정 논리와 어긋남', 'tone': 'bad'},
-    'SUPPORTS': {'label': '선정 논리를 뒷받침', 'tone': 'good'},
-    'UNCERTAIN': {'label': '판단 보류', 'tone': 'warn'},
-    'IRRELEVANT': {'label': '선정 논리와 무관', 'tone': 'neutral'},
+    'CONTRADICTS': {'label': '선정 논리와 어긋남', 'short': '어긋남', 'tone': 'bad'},
+    'SUPPORTS': {'label': '선정 논리를 뒷받침', 'short': '뒷받침', 'tone': 'good'},
+    'UNCERTAIN': {'label': '판단 보류', 'short': '판단 보류', 'tone': 'warn'},
+    'IRRELEVANT': {'label': '선정 논리와 무관', 'short': '무관', 'tone': 'neutral'},
 }
+DIRECTION_ORDER = ("CONTRADICTS", "UNCERTAIN", "SUPPORTS", "IRRELEVANT")
+
+# 브리프에 남은 신호(반대 측 검증을 거친 신호)를 부르는 이름. 어긋나는 신호만이 아니라 뒷받침·판단 보류 신호도 남는다(labels.js 와 같다)
+REMAINING_SIGNALS = "반대 측 검증을 거쳐 남은 신호"
+
+
+def direction_split(directions) -> list[tuple[str, int]]:
+    """남은 신호의 방향 코드 목록 → [(짧은 이름, 개수)] (0인 방향과 모르는 코드는 뺀다. labels.js directionSplit)."""
+    n: dict[str, int] = {}
+    for d in directions or []:
+        if d in DIRECTION:
+            n[d] = n.get(d, 0) + 1
+    return [(DIRECTION[k]['short'], n[k]) for k in DIRECTION_ORDER if n.get(k)]
+
+
+def direction_split_text(directions) -> str:
+    """"어긋남 4 · 판단 보류 1" (나눌 방향이 없으면 '')"""
+    return " · ".join(f"{name} {count}" for name, count in direction_split(directions))
 
 # 반대 측 판정
 REDTEAM = {
@@ -138,6 +156,8 @@ METRICS = {
 OPERATORS = {
     '<=': '이하',
     '>=': '이상',
+    '<': '미만',
+    '>': '초과',
     '==': '',
     'between': '범위',
     'none': '',
@@ -240,6 +260,36 @@ SIGNAL_CODES = {
     'FUND_NET_INFLOW': '자금 순유입',
     'FUND_UNDERPERFORMANCE': '벤치마크 대비 낮은 수익률',
 }
+
+# 신호 종류가 가리키는 지표(labels.js SIGNAL_METRIC, 서버 tools.SIGNAL_METRICS 의 첫 지표)
+SIGNAL_METRIC = {
+    'POSITION_COUNT_SHIFT': 'n_equity_positions', 'CONCENTRATION_UP': 'top10_weight', 'SINGLE_NAME_HEAVY': 'max_position_weight',
+    'TURNOVER_HIGH': 'annualized_turnover', 'AUM_DROP': 'equity_value_change_pct', 'AUM_SURGE': 'equity_value_change_pct',
+    'OPTIONS_USAGE': 'option_rows', 'LATE_FILING': 'filing_lag_days', 'ADV_DISCLOSURES': 'adv_disclosures', 'NOT_SEC_REGISTERED': 'sec_registered',
+    'FUND_NET_OUTFLOW': 'fund_net_flow_ratio', 'FUND_NET_INFLOW': 'fund_net_flow_ratio', 'FUND_ASSET_MIX_SHIFT': 'fund_equity_share',
+    'FUND_CASH_HIGH': 'fund_cash_share', 'FUND_DERIVATIVES': 'fund_derivative_positions', 'FUND_LEVEL3': 'fund_level3_share',
+    'FUND_UNDERPERFORMANCE': 'fund_excess_return_12m',
+}
+
+# 신호 종류의 중립 이름: 신호가 선정 논리를 뒷받침하거나 수치가 기준을 충족했을 때 쓴다(labels.js SIGNAL_CATEGORY 와 같은 값)
+SIGNAL_CATEGORY = {
+    'ASSUMPTION_CHECK_FAIL': '가정 수치 점검', 'AUM_DROP': '보유액 변화', 'AUM_SURGE': '보유액 변화', 'CONCENTRATION_UP': '상위 종목 집중도',
+    'SINGLE_NAME_HEAVY': '단일 종목 비중', 'TURNOVER_HIGH': '회전율', 'POSITION_COUNT_SHIFT': '보유 종목 수 변화', 'LARGE_NEW_POSITION': '신규 편입',
+    'LARGE_EXIT': '전량 매도', 'LATE_FILING': '13F 제출 시기', 'ADV_DISCLOSURES': '징계·분쟁 공시', 'NOT_SEC_REGISTERED': 'SEC 등록 여부',
+    'ADV_STALE': '등록 서류 갱신', 'FUND_LATE_FILING': 'N-PORT 제출 시기', 'FUND_ASSET_MIX_SHIFT': '자산 구성', 'FUND_CASH_HIGH': '현금성 자산 비중',
+    'FUND_NET_OUTFLOW': '자금 흐름', 'FUND_NET_INFLOW': '자금 흐름', 'FUND_UNDERPERFORMANCE': '벤치마크 대비 수익률',
+}
+_SIGNAL_CATEGORY_FUND = {'LATE_FILING': 'N-PORT 제출 시기'}
+
+
+def signal_kind_label(code, mode: str | None = None, neutral: bool = False) -> str | None:
+    """신호 종류 이름. neutral 이면(뒷받침하는 신호, 기준을 충족한 수치) 문제를 단정하지 않는 이름(labels.js signalKindLabel)."""
+    if neutral:
+        name = (_SIGNAL_CATEGORY_FUND.get(code) if mode == "fund" else None) or SIGNAL_CATEGORY.get(code)
+        if name:
+            return name
+    return wording("SIGNAL_CODES", code, mode)
+
 
 # 펀드 모드(등록 펀드·ETF 한 개, N-PORT 기준)에서 바꿔 읽는 말: 13F·운용사 전체를 가리키는 이름만 바꾼다(labels.js FUND_WORDING)
 FUND_WORDING = {
@@ -434,6 +484,10 @@ def criterion_text(c: dict, precise: bool = False) -> str | None:
         return f"{v(lo)} 이하"
     if op == ">=":
         return f"{v(lo)} 이상"
+    if op == "<":  # 선정 논리가 '미만'·'초과'라고 적은 기준(경계값은 포함하지 않는다)
+        return f"{v(lo)} 미만"
+    if op == ">":
+        return f"{v(lo)} 초과"
     if op == "==":
         return f"정확히 {v(lo)}"
     if op == "between":

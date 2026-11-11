@@ -3,17 +3,18 @@ import { html, cx, useState, useEffect } from '../lib.js';
 import { Icon, Chip, Stat, Empty, Notice, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { SegmentBar } from '../charts.js';
-import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES } from '../labels.js';
-import { periodLabel, dateTime, duration, num } from '../format.js';
+import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES, REMAINING_SIGNALS, directionSplit } from '../labels.js';
+import { periodLabel, dateTime, duration, num, issuerFull } from '../format.js';
 import { failureText } from '../wording.js';
 import { READONLY, canOpenRun } from '../mode.js';
-import { Brief } from './brief.js';
+import { Brief, SignalSplit } from './brief.js';
 import { Assumptions } from './assumptions.js';
 import { Activity } from './activity.js';
 import { EvidenceList } from './evidence.js';
 import { Questions } from './questions.js';
 import { DownloadMenu } from './download.js';
 import { GroundingStat } from './grounding.js';   // '브리프 숫자, 근거와 일치' 타일 + 숫자별 대조 서랍
+import { nameKey } from './shell.js';
 
 const TAB_DEFS = [
   { key: 'brief', label: '브리프', icon: 'flag', count: m => m.topSignals.length || null },
@@ -29,6 +30,15 @@ function Elapsed({ since }) {
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t); }, []);
   const start = since ? new Date(since).getTime() : NaN;
   return Number.isNaN(start) ? null : html`<span class="num">${duration(Math.max(0, (Date.now() - start) / 1000))} 경과</span>`;
+}
+
+/** 다시 보기의 위치: 원래 기록의 몇 분 몇 초 지점인지(배속을 곱한 값)와 원래 걸린 시간 */
+function ReplayClock({ info }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick(x => x + 1), 500); return () => clearInterval(t); }, []);
+  const at = info.startedAt ? ((Date.now() - info.startedAt) / 1000) * info.speed : 0;
+  const pos = info.total ? Math.min(at, info.total) : at;
+  return html`<span class="num">${duration(pos)}${info.total ? ` / ${duration(info.total)}` : ''}</span>`;
 }
 
 function PhaseSteps({ m }) {
@@ -72,31 +82,47 @@ function Verdict({ m, ctx }) {
           <div class="stat-label">가정 ${m.assumptions.length}개의 상태</div>
           <${SegmentBar} segments=${segs} />
         </div>
-        <${Stat} value=${m.topSignals.length} label="선정 논리와 어긋나는 신호" class="verdict-kpi" />
+        <${Stat} value=${m.topSignals.length} label=${REMAINING_SIGNALS} sub=${directionSplit(m.topSignals).length ? html`<${SignalSplit} signals=${m.topSignals} />` : null} class="verdict-kpi verdict-kpi-sig" />
         <${GroundingStat} m=${m} ctx=${ctx} />
         <${Stat} value=${m.ddq.length} label=${m.mode === 'fund' ? '투자자문사에 물을 추가 질의' : '운용사에 물을 추가 질의'} class="verdict-kpi" />
       </div>
     </section>`;
 }
 
+/** 법인명: 실행이 점검한 13F 제출 법인의 정식 이름(result.focus.name)이 입력한 이름과 다를 때만. 펀드 점검·예전 실행은 null. */
+export function legalName(m) {
+  const raw = typeof m?.focus?.name === 'string' ? m.focus.name.trim() : '';
+  if (!raw || m?.mode === 'fund') return null;
+  const legal = issuerFull(raw) || raw;                     // EDGAR 의 대문자 표기("BRIDGEWATER ASSOCIATES, LP")를 읽기 좋게
+  return nameKey(legal) === nameKey(m.manager) ? null : legal;
+}
+
 function RunHeader({ m, ctx }) {
   const st = RUN_STATUS[m.status] || RUN_STATUS.incomplete;
   const s = m.stats;
+  const replay = m.running && ctx.replayOf ? ctx.replayOf(m.id) : null;   // 저장된 기록을 배속으로 다시 보는 중
+  const legal = legalName(m);
   return html`
     <header class="run-head">
       <div class="run-head-eyebrow">
         <span class="eyebrow">${m.mode === 'fund' ? '펀드·ETF 정기 점검' : '위탁운용사 정기 점검'}</span>
         ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || (m.mode === 'fund' ? 'SEC EDGAR N-PORT·N-CEN' : 'SEC EDGAR / IAPD')} 공개 공시</${Chip}>`}
-        ${m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
+        ${replay ? html`<${Chip} tone="accent" dot class="chip-live chip-replay" title="저장된 점검 기록을 배속으로 다시 보여 줍니다. 모델을 다시 부르지 않습니다.">다시 보기 · ${num(replay.speed)}배속</${Chip}>`
+          : m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
         <${DownloadMenu} m=${m} ctx=${ctx} />
       </div>
-      <h1 class="run-title">${m.manager || '이름 없는 점검'}</h1>
+      ${legal
+        ? html`<h1 class="run-title">${legal}</h1>
+          <p class="run-alias"><span class="run-alias-k">입력한 이름</span><span class="run-alias-typed">${m.manager}</span><${Icon} name="arrowRight" size=${13} /><span>${legal}</span>
+            ${m.focus?.cik && html`<span class="run-alias-id num">SEC CIK ${m.focus.cik}</span>`}</p>`
+        : html`<h1 class="run-title">${m.manager || '이름 없는 점검'}</h1>`}
       <dl class="run-meta">
         ${m.focus?.period_new && html`<div><dt>${m.mode === 'fund' ? '비교 공시' : '비교 분기'}</dt><dd>${periodLabel(m.focus.period_old)} → ${periodLabel(m.focus.period_new)}</dd></div>`}
         ${m.mode === 'fund' && m.fund?.series_id && html`<div><dt>시리즈 ID</dt><dd class="num">${m.fund.series_id}</dd></div>`}
         <div><dt>기준 시점</dt><dd>${m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
-        ${m.createdAt && html`<div><dt>실행</dt><dd class="num">${dateTime(m.createdAt)}</dd></div>`}
-        ${m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
+        ${(replay?.createdAt || m.createdAt) && html`<div><dt>실행</dt><dd class="num">${dateTime(replay?.createdAt || m.createdAt)}</dd></div>`}
+        ${replay ? html`<div><dt>다시 보기</dt><dd><${ReplayClock} info=${replay} /></dd></div>`
+          : m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
           : s.durationSec != null && html`<div><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`}
         ${!m.running && s.lookups > 0 && html`<div><dt>에이전트 조회</dt><dd class="num">${s.lookups}회</dd></div>`}
         ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${m.assumptionsSource.fromRun && canOpenRun(m.assumptionsSource.fromRun, ctx.runs)
@@ -158,6 +184,7 @@ export function RunView({ m, tab, error, ctx }) {
     : tab === 'questions' ? html`<${Questions} m=${m} ctx=${ctx} />`
     : html`<${Brief} m=${m} ctx=${ctx} />`;
   const reusedInfo = !m.running && ctx.reusedInfo ? ctx.reusedInfo(m.id) : null;
+  const replay = m.running && ctx.replayOf ? ctx.replayOf(m.id) : null;   // 저장된 기록을 배속으로 다시 보는 중
   return html`
     <div class="page page-run">
       <${RunHeader} m=${m} ctx=${ctx} />
@@ -165,7 +192,11 @@ export function RunView({ m, tab, error, ctx }) {
       ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
       ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
       ${m.running ? html`<section class="card run-progress"><${PhaseSteps} m=${m} />
-          <p class="muted">에이전트가 공시를 조사하고 있습니다. 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p></section>`
+          ${replay ? html`<div class="run-replay-note">
+              <p class="muted">저장된 점검 기록을 ${num(replay.speed)}배속으로 다시 보여 주고 있습니다. 모델을 다시 부르지 않으며, 끝나면 브리프가 열립니다.</p>
+              <button type="button" class="btn btn-sm" onClick=${() => ctx.endReplay && ctx.endReplay()}>결과 바로 보기<${Icon} name="arrowRight" size=${14} /></button>
+            </div>`
+          : html`<p class="muted">에이전트가 공시를 조사하고 있습니다. 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p>`}</section>`
         : html`<${Verdict} m=${m} ctx=${ctx} />`}
       <nav class="tabs" role="tablist" aria-label="점검 결과">
         ${TAB_DEFS.map(t => html`<button type="button" role="tab" aria-selected=${tab === t.key} class=${cx('tab', tab === t.key && 'is-active')} onClick=${() => ctx.setTab(t.key)}>

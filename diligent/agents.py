@@ -245,11 +245,15 @@ def _manager_hint(inv: Investigation) -> str:
     """담당자가 운용사 자동완성 후보에서 고른 법인 번호(있으면). 검색 결과로 확인한 번호만 도구에 쓸 수 있다."""
     h = getattr(inv, "manager_hint", None) or {}
     ids = " · ".join(f"{k.upper()} {h[k]}" for k in ("cik", "crd") if h.get(k))
-    if ids and h.get("by") == "name":  # 담당자는 이름만 적었고, 그 이름과 맞는 최근 13F 제출 법인이 하나뿐이라 서버가 정했다(run.resolve_by_name)
+    if ids and h.get("name"):
+        ids = f"{h['name']} ({ids})"
+    if ids and h.get("by") == "name":  # 담당자는 이름만 적었고, 그 이름과 맞는 최근 13F 제출 법인이 하나뿐이라 서버가 정했다(resolve)
         return (f"\n[이름으로 정한 법인] {ids} (담당자가 목록에서 고르지 않고 이름만 적었다. 그 이름과 맞는 최근 13F 제출 법인이 이 법인 "
                 "하나뿐이다. 운용사 검색 결과에서 같은 번호를 확인한 뒤 그 법인으로 점검한다. 검색 결과에 없으면 그 사실을 밝힌다)")
     return (f"\n[담당자가 고른 법인] {ids} (운용사 후보 목록에서 선택. 운용사 검색 결과에서 같은 번호를 확인한 뒤 그 법인으로 점검한다. "
-            f"검색 결과에 없으면 그 사실을 밝힌다)") if ids else ""
+            f"검색 결과에 없으면 그 사실을 밝힌다)") if ids else (
+        "\n[법인] 담당자가 정하지 않았다(목록에서 고르지 않았고 이름으로도 하나로 정해지지 않았다). 운용사 검색에서 이름이 맞는 최근 13F "
+        "제출 법인이 하나뿐일 때만 그 법인으로 점검한다. 여럿이면 하나를 고르지 않고 후보를 밝힌 뒤 멈춘다")
 
 
 def prompt_investigate(inv: Investigation) -> Prompt:

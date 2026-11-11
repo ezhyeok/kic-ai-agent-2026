@@ -7,7 +7,7 @@ import { readDraft, writeDraft, clearDraft, withDraft, hasChanges } from './draf
 import { buildModel } from './model.js';
 import { parseHash, runPath } from './routes.js';
 import { accessToken, onAccessDenied, saveToken } from './access.js';
-import { Shell, Logo } from './views/shell.js';
+import { Shell, Logo, PublicRunNotice } from './views/shell.js';
 import { AccessGate } from './views/gate.js';
 import { Home } from './views/home.js';
 import { NewRun } from './views/newrun.js';
@@ -63,6 +63,7 @@ function App() {
   // 코드가 있거나(링크로 들어옴) 읽기 전용 데모면 바로 그린다.
   const [booted, setBooted] = useState(() => READONLY || Boolean(accessToken()));
   const [epoch, setEpoch] = useState(0);           // 접근 안내에서 코드를 넣어 들어오면 늘려, 지금 화면의 자료를 다시 불러온다
+  const [replayCut, setReplayCut] = useState(0);   // '결과 바로 보기'로 다시 보기를 끝내면 늘려, 저장된 결과를 다시 연다
   const stopFollow = useRef(null);
   const docRef = useRef(null);
   docRef.current = doc;
@@ -114,7 +115,7 @@ function App() {
     setEvidenceId(null);
     setAnchor(null);
     synced.current = null;
-    if (!runId) { setDoc(null); setLoadError(null); return; }
+    if (!runId) { api.endReplay(); setDoc(null); setLoadError(null); return; }   // 다른 화면으로 옮기면 다시 보기는 끝난다
     let alive = true;
     setDoc(d => (d?.result?.run_id === runId ? d : null));
     setLoadError(null);
@@ -129,7 +130,7 @@ function App() {
         if (ended && d.result.status === 'completed' && d.result.brief && now.name === 'run' && now.id === runId && now.tab !== 'brief') {
           location.hash = runPath(runId);
           requestAnimationFrame(() => window.scrollTo({ top: 0 }));   // 조사 과정에서 내려가 있던 자리 대신 권고부터 보이게
-          notify('점검이 끝나 브리프를 열었습니다', 'good');
+          notify(api.replayEnded(runId) ? '다시 보기가 끝나 브리프를 열었습니다' : '점검이 끝나 브리프를 열었습니다', 'good');
         }
         return;
       }
@@ -148,7 +149,7 @@ function App() {
     }).catch(err => { if (alive) setLoadError(err.message || '실행을 불러오지 못했습니다'); });
     load();
     return () => { alive = false; if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; } };
-  }, [runId, epoch]);
+  }, [runId, epoch, replayCut]);
 
   /** 서버가 준 같은 실행의 문서로 바꾼다(정적 사본이 지금 것과 다르거나 사본의 부분을 받지 못했을 때). 담당자가 아직 손대지 않은
    *  검토는 서버에 저장된 값으로 맞추고, 손대고 있던 검토는 그대로 둔다. */
@@ -232,6 +233,14 @@ function App() {
       location.hash = runPath(runId, tab);
       setAnchor(anchorId ? { id: anchorId, seq: Date.now() } : null);
     },
+    /** 다시 보기 중인 실행이면 { speed, startedAt, total }(api.replayInfo). 화면이 그릴 때마다 지금 상태를 읽는다. */
+    replayOf: id => api.replayInfo(id),
+    /** 다시 보기를 끝내고 저장된 결과(브리프)를 바로 연다 */
+    endReplay: () => {
+      api.endReplay();
+      if (runId) location.hash = runPath(runId);
+      setReplayCut(n => n + 1);
+    },
     openEvidence: id => setEvidenceId(id),
     closeEvidence: () => setEvidenceId(null),
     review,
@@ -276,6 +285,8 @@ function App() {
     },
     local,
     limits, refreshLimits,
+    /** 공개 시연 사이트 안내(views/shell.js). 새 점검 화면이 시작 단추 근처에 그린다: <${ctx.PublicNotice} limits=${ctx.limits} /> */
+    PublicNotice: PublicRunNotice,
     /** 이 실행이 재사용한 점검이면 { reason, basis, payload } */
     reusedInfo: id => (id ? reused[id] || null : null),
     /** '다시 점검': 같은 입력으로 새로 실행한다(로컬 주소에서만. 서버도 공개 주소에서는 받지 않는다) */

@@ -241,8 +241,12 @@ def criterion_text(metric: str, operator: str, lo, hi=None, digits: int = 1) -> 
     a = _fmt_count(lo, "일") if metric == "filing_days_late" else metric_text(metric, lo, digits)
     if operator == "<=":
         return f"{a} 이하"
+    if operator == "<":
+        return f"{a} 미만"
     if operator == ">=":
         return f"{a} 이상"
+    if operator == ">":
+        return f"{a} 초과"
     if operator == "between":
         if hi is None:
             return f"{a} 이상"
@@ -252,13 +256,17 @@ def criterion_text(metric: str, operator: str, lo, hi=None, digits: int = 1) -> 
     return a  # ==
 
 
+NEAR_EDGE = 0.001  # 비율 지표: 측정값이 기준에서 0.1%p 안이면 소수 둘째 자리까지 쓴다(반올림이 판정을 가리지 않게)
+
+
 def check_wording(metric: str, operator: str, value, lo, hi=None) -> tuple[str, str]:
-    """(측정값, 기준) 표현. 소수 첫째 자리에서 값과 기준이 같아 보이면(예: 20.01% vs 20%) 둘째 자리까지 쓴다."""
+    """(측정값, 기준) 표현. 비율 지표의 값이 기준에 가까우면(0.1%p 안, 예: 40.05% vs 40%, 20.01% vs 20%) 둘째 자리까지 쓴다:
+    첫째 자리로 반올림하면 '40.1% · 기준 40.0% 이하'처럼 본문의 '40.05%'와 다르게 보이거나 판정과 어긋나 보인다."""
     v, c = metric_text(metric, value), criterion_text(metric, operator, lo, hi)
     ratio = metric not in _FLAG_WORDS and metric not in _COUNT_UNITS
-    if ratio and value is not None and operator in ("<=", ">=", "between"):
+    if ratio and value is not None and operator in ("<=", "<", ">=", ">", "between"):
         edges = [x for x in (lo, hi) if x is not None]
-        if any(metric_text(metric, e) == v and e != value for e in edges):
+        if any(e != value and (abs(value - e) < NEAR_EDGE - 1e-12 or metric_text(metric, e) == v) for e in edges):
             v, c = metric_text(metric, value, 2), criterion_text(metric, operator, lo, hi, 2)
     return v, c
 

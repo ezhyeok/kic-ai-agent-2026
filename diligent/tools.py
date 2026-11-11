@@ -42,8 +42,53 @@ _UNIT_HINT = {"%": "비율(0~1 소수)", "개": "개수", "건": "건수", "일"
 METRICS = {key: f"{spec['label']} — {_UNIT_HINT[spec['unit']]}. {spec['definition']}"
            for key, spec in METRIC_SPECS.items()
            if spec.get("selectable", True) and "manager" in spec.get("modes", ("manager",))}  # 펀드 모드 지표는 fund_review 가 고른다
-OPS = ("<=", ">=", "between", "==", "none")
+# 비교 방식. '<'(미만)·'>'(초과)는 선정 논리가 그렇게 적었을 때만 쓴다('40% 미만'을 '40% 이하'로 바꾸면 40.0%가 충족이 된다)
+OPS = ("<=", "<", ">=", ">", "between", "==", "none")
 MAX_TREND_QUARTERS = 16
+
+
+def judge(op: str, value, lo, hi=None) -> str:
+    """측정값과 기준 → PASS / FAIL / NOT_MEASURABLE(기준·값이 없거나 비교 방식 none)."""
+    if op == "none" or value is None or lo is None:
+        return "NOT_MEASURABLE"
+    if op == "<=":
+        ok = value <= lo
+    elif op == "<":
+        ok = value < lo
+    elif op == ">=":
+        ok = value >= lo
+    elif op == ">":
+        ok = value > lo
+    elif op == "==":
+        ok = abs(value - lo) < 1e-9
+    else:  # between
+        ok = hi is not None and lo <= value <= hi
+    return "PASS" if ok else "FAIL"
+
+
+# 한 전략·위탁 계약의 운용 방식을 말하는 지표(종목 수, 집중도, 회전율, 보유 기간). 13F 는 운용사의 모든 전략·계좌를 합친 값이라
+# 여러 전략을 운용하는 운용사에서는 이 값으로 한 전략의 약속을 판정할 수 없다(스킬의 '전략 단위 약속' 규칙).
+STRATEGY_METRICS = ("n_equity_positions", "top10_weight", "max_position_weight", "turnover_ttm", "annualized_turnover",
+                    "quarterly_turnover", "holding_age_quarters", "held_4q_share", "held_8q_share")
+FAR_OUTSIDE = 2.0  # 운용사 전체 값이 기준의 이 배수 밖이면(상한의 2배 이상, 하한의 절반 이하) '크게 벗어남'으로 알린다
+
+
+def far_outside(op: str, value, lo, hi=None) -> bool:
+    """운용사 전체 13F 값이 기준에서 크게 벗어났는가(상한의 FAR_OUTSIDE 배 이상, 또는 하한의 1/FAR_OUTSIDE 이하)."""
+    if value is None or lo is None:
+        return False
+    upper = hi if op == "between" else lo if op in ("<=", "<") else None
+    lower = lo if op in (">=", ">", "between") else None
+    if upper is not None and upper > 0 and value >= upper * FAR_OUTSIDE:
+        return True
+    return lower is not None and lower > 0 and value <= lower / FAR_OUTSIDE
+
+
+SCOPE_NOTE = ("운용사 전체 13F 값이 기준에서 크게 벗어났다(상한의 두 배 이상이거나 하한의 절반 이하). 13F 는 운용사의 모든 전략·계좌를 "
+              "합친 값이고, 이만큼 벗어난 값은 여러 전략이 합쳐졌다는 표시일 가능성이 크다. 이 가정이 한 전략이나 위탁 계약의 약속(종목 수, "
+              "집중도, 회전율, 보유 기간)이면 이 값만으로는 그 약속을 판정할 수 없다. 가정을 '약화' 또는 '공개 자료로 확인 불가'로 두고 영향 "
+              "크기를 낮추며, 이유를 밝히고 수탁은행 보유내역과 운용사 추가 질의로 넘긴다. 이 값 하나로 심층 점검을 권고하지 않는다. 브로셔에 "
+              "전략이 하나뿐이라는 근거가 있으면 그대로 판정한다.")
 
 # 가정 label(화면의 짧은 이름): 공백 포함 최대 LABEL_MAX 자. 14자 상한은 GPT 가 '1년 이상 보유 80% 이상'(15자) 같은 이름을 자주 넘겨
 # 피할 수 있는 반려를 낳았다(2026-11-12). 화면의 이름표는 20자까지 한 줄에 들어가고(좁은 칸은 말줄임), 권하는 길이는 LABEL_TARGET 자 안팎이다.
@@ -165,7 +210,16 @@ MANAGER_SEARCH_HINT = (
     "낸 법인 가운데 담당자가 적은 이름에 맞는 법인을 고른다. 이름만 비슷한 개인·상장사·펀드나 최근 13F가 없는 법인(other_entities, "
     "latest_13f_period가 오래됨)은 고르지 않는다. best_match가 있으면 이름이 맞는 최근 13F 제출 법인이 하나뿐이라는 뜻이다. iapd_firms는 "
     "그 13F 제출 법인과 이어진 SEC 등록 투자자문사(cik가 같은 회사)이고, other_firms는 이름만 비슷한 다른 자문사다(같은 회사라는 근거가 "
-    "없으면 쓰지 않는다). iapd_firms가 비어 있으면 그 13F 제출 법인과 이어진 등록 투자자문사를 찾지 못한 것이다.")
+    "없으면 쓰지 않는다). iapd_firms가 비어 있으면 그 13F 제출 법인과 이어진 등록 투자자문사를 찾지 못한 것이다. filings_13f는 원본 "
+    "13F 보유내역 보고(13F-HR) 건수다(정정·통지는 세지 않는다).")
+# 담당자가 법인을 정하지 않았는데(목록에서 고르지 않았고 이름으로도 하나로 정해지지 않음) 이름이 맞는 최근 13F 제출 법인이 여럿일 때
+ENTITY_CHOICE_HINT = (
+    "이름이 맞는 최근 13F 제출 법인이 여럿이고 담당자는 그 가운데 어느 법인인지 정하지 않았다. 하나를 골라 점검하지 않는다. 검색어를 바꿔 "
+    "하나로 좁히는 것도 고르는 것이다. 후보 법인의 이름과 CIK를 한 문장으로 밝히고 조사를 멈춘다(판정을 내지 않는다). 담당자가 목록에서 "
+    "법인을 골라 다시 시작해야 한다. 가정 수치 점검과 후보 신호 선별은 이 상태에서 받지 않는다.")
+ENTITY_CHOICE_REFUSAL = (
+    "담당자가 점검할 법인을 정하지 않았고, 이름이 맞는 최근 13F 제출 법인이 여럿입니다({names}). 하나를 골라 점검할 수 없습니다. 후보를 "
+    "밝히고 조사를 멈추십시오(판정을 내지 않습니다). 담당자가 새 점검에서 목록에서 법인을 골라 다시 시작합니다.")
 
 
 def _signal_metrics(sig: dict) -> tuple:
@@ -271,6 +325,25 @@ def _number_in_text(v: float, unit: str, nums: list[tuple[float, str]]) -> bool:
     return False
 
 
+# 선정 논리에서 기준 숫자 바로 뒤의 비교 낱말 → 비교 방식. '넘지 않는다'·'이내'·'까지'는 이하, '아래'는 미만으로 읽는다.
+_OP_WORDS = (("<", r"미만|아래"), (">", r"초과"), ("<=", r"이하|이내|까지|넘지\s*않|넘기지\s*않"), (">=", r"이상"))
+_OP_NAMES = {"<": "미만", ">": "초과", "<=": "이하", ">=": "이상"}
+_STATED = re.compile(r"(\d+(?:\.\d+)?)\s*(%|퍼센트|프로|개|종목|건|일|분기|년)?\s*(?:를|을|이|가|은|는|로|으로|에|의)?\s*"
+                     r"(" + "|".join(w for _, w in _OP_WORDS) + r")")
+
+
+def stated_operator(text, v: float, unit: str) -> str | None:
+    """선정 논리 글이 기준값 v(지표 단위 unit) 바로 뒤에 붙인 비교 낱말의 비교 방식('<', '<=', '>', '>='). 그 숫자에 비교 낱말이
+    없거나 서로 다른 낱말이 붙어 있으면 None."""
+    found = set()
+    for m in _STATED.finditer(str(text or "")):
+        n, u, word = float(m.group(1)), m.group(2) or "", m.group(3)
+        if not _number_in_text(v, unit, [(n, u)]) and not (unit in ("개", "건", "일") and u == "" and abs(v - n) < 1e-9):
+            continue
+        found.add(next(op for op, pat in _OP_WORDS if re.fullmatch(pat, word)))
+    return found.pop() if len(found) == 1 else None
+
+
 def _same_criterion(asm: dict, previous: list[dict]) -> dict | None:
     """지난 점검의 가정 가운데 이번 가정과 같은 기준(같은 지표·비교 방식·기준값, 측정 불가면 같은 이름)인 것."""
     for p in previous:
@@ -365,6 +438,8 @@ class Investigation:
     _followup_known: set = field(default_factory=set)  # 추가 조사 단계를 시작할 때 이미 있던 근거 ID
     _known_ids: dict = field(default_factory=lambda: {"cik": set(), "crd": set()})  # 이번 실행에서 도구가 돌려준 법인 번호
     _previous_cache: dict = field(default_factory=dict)
+    # 담당자가 법인을 정하지 않았는데 운용사 검색에서 이름이 맞는 최근 13F 제출 법인이 여럿 나왔으면 그 후보 [{cik, name}]
+    entity_choice: list = field(default_factory=list)
 
     def __post_init__(self):
         if self.store is None:
@@ -598,8 +673,8 @@ class Investigation:
         if ranked is None:  # 가상 데이터·시험용 소스: 소스의 이름 검색 첫 쪽(예전 방식)
             ents = []
             for e in self.source.search_entities(name)[:6]:
-                n13f = len(edgar.filter_as_of(self.source.list_13f_filings(e.cik), self.as_of))
-                ents.append({"cik": e.cik, "name": e.name, "filings_13f": n13f})
+                fs = edgar.filter_as_of(self.source.list_13f_filings(e.cik), self.as_of)
+                ents.append({"cik": e.cik, "name": e.name, "filings_13f": sum(1 for f in fs if f.form == "13F-HR")})
             firms = [{"crd": f.crd, "name": f.name, "sec_number": f.sec_number, "scope": f.scope}
                      for f in self.source.search_firms(name)[:5]]
             data = {"edgar_entities": ents, "iapd_firms": firms}
@@ -607,7 +682,51 @@ class Investigation:
         else:
             data, hint = self._ranked_view(name, ranked), MANAGER_SEARCH_HINT
         eid = self.store.add("search", f"운용사 검색: {name}", data, type="manager_search", key=f"search:{name.lower()}")
-        return {"evidence_id": eid, **data, "hint": hint}
+        out = {"evidence_id": eid, **data, "hint": hint}
+        if ranked is not None and not (self.manager_hint or {}).get("cik") and self._ambiguous(ranked, data):
+            # 담당자가 법인을 정하지 않았고 이름이 맞는 최근 13F 제출 법인이 여럿: 에이전트가 하나를 고르지 않는다(근거에는 남기지 않는다)
+            recent = [{"cik": r["cik"], "name": r["name"]} for r in data["edgar_entities"] if r.get("recent_13f_filer")]
+            for r in recent:
+                if all(x["cik"] != r["cik"] for x in self.entity_choice):
+                    self.entity_choice.append(r)
+            out["entity_choice_required"] = True
+            out["hint"] = ENTITY_CHOICE_HINT + " " + hint
+        return out
+
+    @staticmethod
+    def _ambiguous(ranked: dict, data: dict) -> bool:
+        """이름이 맞는 최근 13F 제출 법인이 둘 이상이고 하나로 정해지지 않았는가(diligent/resolve.py 의 ambiguous 와 같은 규칙)."""
+        from . import resolve as _resolve
+
+        recent = [r for r in data.get("edgar_entities") or [] if r.get("recent_13f_filer")]
+        return len(recent) >= 2 and "best_match" not in data and _resolve.from_search(ranked)["status"] == "ambiguous"
+
+    def _require_entity(self, cik: int) -> None:
+        """담당자가 법인을 정하지 않았는데 이름이 맞는 최근 13F 제출 법인이 여럿이면 판정에 쓰는 도구를 받지 않는다."""
+        if self.entity_choice and not (self.manager_hint or {}).get("cik"):
+            names = " · ".join(f"{x['name']}(CIK {x['cik']})" for x in self.entity_choice[:5])
+            raise ToolInputError(ENTITY_CHOICE_REFUSAL.format(names=names))
+
+    def filer_name(self, cik: int) -> str | None:
+        """13F 제출 법인의 이름(EDGAR): 이번 실행의 운용사 검색 결과 → 이름으로 정한 법인 → 소스의 공시 목록. 모르면 None."""
+        for e in list(self.store._items.values()):  # store.all() 은 근거 전체를 복사한다(보유내역이 크다)
+            if e.type != "manager_search" or not isinstance(e.data, dict):
+                continue
+            d = e.data
+            for r in [d.get("best_match") or {}, *(d.get("edgar_entities") or []), *(d.get("other_entities") or [])]:
+                if isinstance(r, dict) and str(r.get("cik")) == str(cik) and r.get("name"):
+                    return " ".join(str(r["name"]).split())
+        hint = self.manager_hint or {}
+        if str(hint.get("cik")) == str(cik) and hint.get("name"):
+            return str(hint["name"])
+        client = getattr(self.source, "client", None)
+        if client is not None and hasattr(client, "get"):
+            try:
+                name = edgar.get_submissions(client, int(cik)).get("name")
+                return " ".join(str(name).split()) if name else None
+            except Exception:  # noqa: BLE001 - 이름은 화면용 부가 정보다
+                return None
+        return None
 
     def _ranked_search(self, name: str) -> dict | None:
         """새 점검 화면의 자동완성과 같은 순서로 찾은 후보(diligent/search.py: 최근 13F 제출 법인 → SEC 등록 투자자문사 → 그 밖, 묶음
@@ -645,7 +764,10 @@ class Investigation:
                 fs = None  # 공시 목록을 받지 못함: 건수 미확인
             periods = sorted(f.period for f in fs or [] if f.form == "13F-HR" and f.period)
             latest = periods[-1] if periods else None
-            row = {"cik": cik, "name": c.get("name"), "filings_13f": len(fs) if fs is not None else None,
+            # 원본 보유내역 보고(13F-HR)만 센다: 새 점검 화면의 '13F N건'(search.summarize_13f)과 같은 기준. 정정(13F-HR/A)·통지·
+            # 기밀 처리 보고를 함께 세면 같은 운용사가 화면에서 83건, 조사 과정에서 100건으로 보였다(2026-11-12)
+            row = {"cik": cik, "name": c.get("name"),
+                   "filings_13f": sum(1 for f in fs if f.form == "13F-HR") if fs is not None else None,
                    "latest_13f_period": latest,
                    "recent_13f_filer": bool(latest) and quarters_between(latest, due) < STALE_QUARTERS,
                    "crd": c.get("crd"), "name_match": NAME_MATCH.get(c.get("match"), NAME_MATCH[5])}
@@ -729,6 +851,9 @@ class Investigation:
         c, _, ceid = self._compare(int(a["cik"]), a["period_old"], a["period_new"])
         r = position_detail(c, a["query"])
         if r is None:
+            if getattr(self, "mode", "manager") == "fund":  # 펀드 모드: N-PORT 공시 두 개를 비교한다(채권·파생상품은 자산 구성에)
+                raise ToolInputError(f"'{a['query']}'에 해당하는 주식 종목이 비교한 두 N-PORT 공시 모두에 없습니다. 채권·현금성 자산·"
+                                     "파생상품은 종목 조회에 나오지 않고 각 공시의 자산 구성(asset_mix)에 있습니다.")
             raise ToolInputError(f"'{a['query']}'에 해당하는 주식 종목이 두 분기 모두에 없습니다. "
                                  "옵션 포지션은 분기 비교 결과의 옵션 포지션 목록에 있습니다.")
         data = {"period_old": a["period_old"], "period_new": a["period_new"]}
@@ -975,6 +1100,7 @@ class Investigation:
             raise ToolInputError("먼저 확정된 가정이 있어야 합니다.")
         cik, old, new = int(a["cik"]), a["period_old"], a["period_new"]
         crd = a.get("crd")
+        self._require_entity(cik)
         _, view, ceid = self._compare(cik, old, new)
         derived = [ceid] + ([self._profile(int(crd))[2]] if crd else [])
         self.checks = []
@@ -985,16 +1111,7 @@ class Investigation:
                                                                      used)
             derived += [e for e in used if e not in derived]
             lo, hi = asm.get("threshold"), asm.get("threshold_high")
-            if metric == "qualitative" or op == "none" or value is None or lo is None:
-                status = "NOT_MEASURABLE"
-            elif op == "<=":
-                status = "PASS" if value <= lo else "FAIL"
-            elif op == ">=":
-                status = "PASS" if value >= lo else "FAIL"
-            elif op == "==":
-                status = "PASS" if abs(value - lo) < 1e-9 else "FAIL"
-            else:  # between
-                status = "PASS" if (hi is not None and lo <= value <= hi) else "FAIL"
+            status = "NOT_MEASURABLE" if metric == "qualitative" else judge(op, value, lo, hi)
             value_text, criterion = check_wording(metric, op, value, lo, hi)
             self.checks.append({"assumption_id": asm["id"], "label": asm.get("label"), "metric": metric,
                                 "operator": op, "threshold": lo, "threshold_high": hi, "value": _r(value),
@@ -1007,13 +1124,27 @@ class Investigation:
                                 "evidence_ids": [ceid] + [e for e in dict.fromkeys(used) if e != ceid]})
         eid = self.store.add("computed", "가정 수치 점검", {"period_old": old, "period_new": new, "checks": self.checks},
                              type="checks", derived_from=derived, key=f"checks:{cik}:{old}:{new}:{crd}")
-        return {"evidence_id": eid, "checks": self.checks}
+        out = {"evidence_id": eid, "checks": self.checks}
+        wide = self._scope_gaps()
+        if wide:  # 근거에는 남기지 않고 이번 응답에만 붙인다(판단은 에이전트가 한다)
+            out["firm_wide_scope"] = {"assumption_ids": wide, "note": SCOPE_NOTE}
+        return out
+
+    def _scope_gaps(self) -> list[str]:
+        """운용사 전체 13F 값이 전략 단위 지표의 기준에서 크게 벗어난 가정 id(운용사 모드만. 펀드 모드의 N-PORT 는 펀드 한 개의 값이다)."""
+        if getattr(self, "mode", "manager") == "fund":
+            return []
+        return [c["assumption_id"] for c in self.checks
+                if c["metric"] in STRATEGY_METRICS and c["status"] == "FAIL"
+                and far_outside(c["operator"], c["value"], c["threshold"], c["threshold_high"])]
 
     def screen_signals(self, a: dict) -> dict:
         cik, old, new = int(a["cik"]), a["period_old"], a["period_new"]
         crd = a.get("crd")
+        self._require_entity(cik)
         c, view, ceid = self._compare(cik, old, new)
-        self.focus = {"cik": cik, "period_old": old, "period_new": new, "crd": crd}
+        # name: 판정에 쓴 13F 제출 법인의 EDGAR 이름(화면이 '입력한 이름 → 법인명'으로 보인다)
+        self.focus = {"cik": cik, "period_old": old, "period_new": new, "crd": crd, "name": self.filer_name(cik)}
         q = self._quarters(cik)
         prof = self._profile(int(crd)) if crd else None
         (ho, eo), (hn, en) = self._holdings_ev(cik, old), self._holdings_ev(cik, new)
@@ -1051,11 +1182,17 @@ class Investigation:
                                   "assumption_id": asm["id"], "assumption_label": asm.get("label")},
                                  list(dict.fromkeys(chk.get("evidence_ids", []) + eids)), origin="assumption",
                                  key=f"ASSUMPTION_CHECK_FAIL|{asm['id']}")
-        return {"signals": [{k: v for k, v in s.items() if k != "_key"} for s in self.signals.values()],
-                "thresholds": THRESHOLDS,
-"note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요. "
-                        "13F 수치는 운용사 전체 기준입니다(재량권을 가진 모든 계좌 합산). 위탁 계좌의 가이드라인 준수 여부는 "
-                        "수탁은행 보유내역과 운용사 확인으로 확정합니다."}
+        out = {"signals": [{k: v for k, v in s.items() if k != "_key"} for s in self.signals.values()],
+               "thresholds": THRESHOLDS,
+               "note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요. "
+                       "13F 수치는 운용사 전체 기준입니다(재량권을 가진 모든 계좌 합산). 위탁 계좌의 가이드라인 준수 여부는 "
+                       "수탁은행 보유내역과 운용사 확인으로 확정합니다."}
+        wide = set(self._scope_gaps())
+        sids = [sid for sid, s in self.signals.items()
+                if s["facts"].get("assumption_id") in wide or wide & set(s["facts"].get("breached_assumptions") or [])]
+        if sids:  # 근거·신호에는 남기지 않고 이번 응답에만 붙인다(판단은 에이전트가 한다)
+            out["firm_wide_scope"] = {"signal_ids": sids, "assumption_ids": sorted(wide), "note": SCOPE_NOTE}
+        return out
 
     def _add_signal(self, code, title, hint, facts, eids, origin, key):
         for s in self.signals.values():
@@ -1075,7 +1212,22 @@ class Investigation:
 
     def submit_assumptions(self, a: dict) -> dict:
         items, flags = self.validate_assumptions(a.get("assumptions"), a.get("thesis_bias_flags"))
+        self._check_operators(items)
         return self._accept_assumptions(items, flags, "선정 논리에서 분해한 가정")
+
+    def _check_operators(self, items: list[dict]) -> None:
+        """선정 논리가 '40% 미만'이라고 적었는데 '<='(이하)로 낸 가정처럼, 기준의 경계를 바꾼 비교 방식을 반려한다(경계값이 충족·이탈로
+        뒤바뀐다). 담당자가 확정한 가정(load_confirmed_assumptions)에는 쓰지 않는다."""
+        for x in items:
+            op, lo = x.get("operator"), x.get("threshold")
+            if x.get("metric") == "qualitative" or op not in _OP_NAMES or not isinstance(lo, (int, float)) or isinstance(lo, bool):
+                continue
+            unit = metric_spec(x["metric"])["unit"]
+            stated = stated_operator(self.thesis, float(lo), unit)
+            if stated and stated != op and stated[0] == op[0]:  # 같은 쪽(상한·하한)인데 경계 포함 여부만 다르다
+                raise ToolInputError(f"{x['id']}: 선정 논리는 이 기준을 '{_OP_NAMES[stated]}'(으)로 적었습니다. 비교 방식(operator)을 "
+                                     f"'{stated}'({_OP_NAMES[stated]})로 두고 label과 statement에도 '{_OP_NAMES[stated]}'을(를) "
+                                     f"그대로 쓰세요. '{_OP_NAMES[op]}'(으)로 바꾸면 기준값과 같은 값의 판정이 달라집니다.")
 
     def load_confirmed_assumptions(self, items, flags=None, from_run: str | None = None) -> dict:
         """담당자가 확정한 가정(앞선 점검의 가정 등)을 분해 단계 없이 쓴다. submit_assumptions 와 같은 검증을 거친다.

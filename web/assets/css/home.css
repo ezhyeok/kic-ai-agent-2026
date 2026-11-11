@@ -522,6 +522,8 @@
 .mgr-opt.is-active { background: var(--brand-soft); }
 .mgr-opt.is-disabled { cursor: default; }
 .mgr-opt.is-disabled.is-active { background: var(--n-50); }
+/* 새 이름을 치는 동안 남아 있는 이전 검색 결과: 고를 수 없다는 것이 보이게 흐리게 */
+.mgr-opt.is-stale { opacity: .45; pointer-events: none; }
 .mgr-mono { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--n-100); color: var(--n-700); font-size: var(--fs-12); font-weight: 700; letter-spacing: .01em; }
 .mgr-opt.is-active:not(.is-disabled) .mgr-mono { background: var(--surface); color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand-border); }
 .mgr-opt.is-disabled .mgr-mono { background: var(--n-50); color: var(--n-400); box-shadow: inset 0 0 0 1px var(--n-100); }

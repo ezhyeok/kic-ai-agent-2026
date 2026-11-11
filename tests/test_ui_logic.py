@@ -125,3 +125,31 @@ def test_manager_picker_keeps_shown_candidates_in_place_while_statuses_fill_in()
     assert got["groups"] == [["filer", "13F를 내는 운용사", 2], ["adviser", "SEC 등록 투자자문사(최근 13F 없음)", 1],
                              ["other", "그 밖의 법인·개인", 1]]
     assert got["byName"] == [["ok", ["c"]], ["wait", ["b"]], ["no", ["a"]]]  # 예전 방식 응답(group 없음)은 상태로 묶는다
+
+
+def test_manager_picker_stale_options_and_typed_names_that_cannot_start():
+    """운용사 찾기: 글을 고친 뒤 새 응답이 오기 전에는 지난 검색어의 후보를 고를 수 없다(빠른 Enter 로 엉뚱한 법인을 고르지 않게).
+    새 점검: 목록에서 고르지 않은 이름이 영문 글자가 없거나 맞는 최근 13F 제출 법인이 없으면(resolution none) 시작하지 않는다."""
+    got = _node(f"""
+      globalThis.location = new URL('http://127.0.0.1/');
+      const P = await import({json.dumps((JS / 'views' / 'newrun-picker.js').as_uri())});
+      const N = await import({json.dumps((JS / 'views' / 'newrun.js').as_uri())});
+      const weitz = {{ query: 'Weitz', candidates: [{{ key: 'cik:1', selectable: true }}] }};
+      const form = {{ mode: 'manager', manager: '', thesis: '소수의 우량 성장주를 오래 보유하는 운용사라서 선정했다.', limit: '', asOf: '', source: 'sec' }};
+      const none = {{ query: 'Sequoia  Heritage', candidates: [], resolution: {{ status: 'none' }} }};
+      console.log(JSON.stringify({{
+        fresh: [P.freshFor(weitz, 'weitz'), P.freshFor(weitz, ' WEITZ '), P.freshFor(weitz, 'gardner'), P.freshFor(null, 'x')],
+        pickable: [P.pickable(weitz.candidates[0]), P.pickable(weitz.candidates[0], true), P.pickable({{ selectable: false }})],
+        korean: N.validate({{ ...form, manager: '브리지워터' }}, null, null).manager || null,
+        none: N.validate({{ ...form, manager: 'Sequoia Heritage' }}, null, none).manager || null,
+        noneOtherQuery: N.validate({{ ...form, manager: 'Sequoia Heritage Fund' }}, null, none).manager || null,
+        picked: N.validate({{ ...form, manager: '브리지워터' }}, {{ cik: 1, name: 'X' }}, null).manager || null,
+        pending: N.typedNameProblem('Bridgewater', {{ query: 'Bridgewater', resolution: {{ status: 'pending' }} }}),
+        english: N.ENGLISH_ONLY,
+      }}));""")
+    assert got["fresh"] == [True, True, False, False]
+    assert got["pickable"] == [True, False, False]
+    assert got["korean"].startswith("영문 이름으로 찾아 주십시오. SEC 공시는 영문 이름만 씁니다.")
+    assert got["english"] == server.resolve.ENGLISH                          # 서버의 422 문구와 같은 문장
+    assert "‘Sequoia Heritage’ 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다" in got["none"]
+    assert got["noneOtherQuery"] is None and got["picked"] is None and got["pending"] is None

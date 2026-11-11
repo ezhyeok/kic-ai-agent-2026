@@ -493,8 +493,25 @@ def signal_title(raw: dict | None, labels: dict[str, str], mode: str = "manager"
     return "후보 신호"
 
 
-def _signal_kind(raw: dict | None, mode: str = "manager") -> str:
-    return L.wording("SIGNAL_CODES", _dict(raw).get("code"), mode) or ""
+def _signal_kind(raw: dict | None, mode: str = "manager", neutral: bool = False) -> str:
+    """신호 종류 이름. neutral 이면(선정 논리를 뒷받침하는 신호, 신호가 가리키는 수치가 기준을 충족) 문제를 단정하지 않는 이름
+    ("단일 종목 비중 높음" 대신 "단일 종목 비중", 화면 brief.js signalKind 와 같은 규칙)."""
+    return L.signal_kind_label(_dict(raw).get("code"), mode, neutral) or ""
+
+
+def _kind_is_neutral(raw: dict | None, direction, linked: list[str], r: dict) -> bool:
+    """신호 종류를 중립 이름으로 부를지: 선정 논리를 뒷받침하는 신호이거나, 신호가 가리키는 지표를 잰 관련 가정의 수치 점검이 기준 충족."""
+    if direction == "SUPPORTS":
+        return True
+    raw = _dict(raw)
+    f = _dict(raw.get("facts"))
+    own = {x for x in (f.get("metric"), _dict(L.MANDATE_RULES.get(f.get("rule"))).get("metric"), L.SIGNAL_METRIC.get(raw.get("code"))) if x}
+    if not own:
+        return False
+    metric_of = {a.get("id"): a.get("metric") for a in _list(r.get("assumptions")) if isinstance(a, dict)}
+    checks = _by(r.get("checks"), "assumption_id")
+    ids = [x for x in [f.get("assumption_id"), *linked] if isinstance(x, str)]
+    return any(metric_of.get(a) in own and _dict(checks.get(a)).get("status") == "PASS" for a in ids)
 
 
 def _review(doc: dict, sid: str) -> dict:
@@ -522,7 +539,8 @@ def _signals(doc: dict, r: dict, brief: dict, refs: _Refs, asm: dict) -> tuple[l
         ids = [a for a in _list(t.get("assumption_ids")) if isinstance(a, str)]
         top.append({
             "rank": rank, "id": sid, "headline": refs.prose(t.get("headline")) or signal_title(raw.get(sid), asm, mode),
-            "kind": _signal_kind(raw.get(sid), mode),
+            "kind": _signal_kind(raw.get(sid), mode, _kind_is_neutral(raw.get(sid), t.get("direction"), ids, r)),
+            "direction_code": t.get("direction") if t.get("direction") in L.DIRECTION else None,
             "direction": L.label_of(L.DIRECTION, t.get("direction")),
             "direction_tone": L.label_of(L.DIRECTION, t.get("direction"), "tone", "neutral"),
             "assumptions": [asm[a] for a in ids if a in asm],
@@ -607,6 +625,28 @@ def _next_steps(brief: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- 보기(두 파일이 함께 쓰는 정리된 내용)
+_LEGAL_TAIL = {"llc", "lp", "llp", "inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "the"}
+
+
+def _name_key(name) -> str:
+    """이름 비교용 열쇠: 대소문자·문장부호·끝의 법인 형태를 무시한다(화면 shell.js nameKey)."""
+    words = re.sub(r"[()\[\]/]", " ", re.sub(r"[.,'’\"]", "", str(name or "").lower())).split()
+    while len(words) > 1 and words[-1] in _LEGAL_TAIL:
+        words.pop()
+    return " ".join(words)
+
+
+def legal_name(r: dict) -> str:
+    """운용사 점검이 남긴 13F 제출 법인의 정식 이름(result.focus.name, 대문자 표기는 읽기 좋게). 입력한 이름과 같거나, 펀드 점검이거나,
+    예전 실행이라 없으면 ''(화면 run.js legalName 과 같은 규칙)."""
+    r = _dict(r)
+    raw = _dict(r.get("focus")).get("name")
+    if not isinstance(raw, str) or not raw.strip() or _mode(r) == "fund":
+        return ""
+    name = L.issuer_full(raw.strip()) or raw.strip()
+    return "" if _name_key(name) == _name_key(_dict(r.get("input")).get("manager")) else name
+
+
 def build_view(doc: dict) -> dict:
     """실행 문서 → 문서에 그릴 내용. 모든 글은 사람이 읽는 말로 정리돼 있고, 숫자는 숫자 그대로 함께 둔다."""
     r = _dict(_dict(doc).get("result"))
@@ -615,7 +655,9 @@ def build_view(doc: dict) -> dict:
     overall = _dict(brief.get("overall"))
     source = _dict(r.get("source"))
     synthetic = bool(source.get("synthetic") or inp.get("synthetic"))
-    manager = str(inp.get("manager") or "").strip()
+    typed = str(inp.get("manager") or "").strip()
+    legal = legal_name(r)  # 점검한 13F 제출 법인의 정식 이름(입력한 이름과 다를 때만, 화면 run.js legalName)
+    manager = legal or typed
     thesis = str(inp.get("thesis") or "").strip()
     finals = _by(brief.get("assumption_status"), "assumption_id")
     mode = _mode(r)  # 펀드 모드: 대상은 등록 펀드·ETF 한 개, 자료는 N-PORT(focus.cik 자리의 숫자는 시리즈 번호라 CIK 로 쓰지 않는다)
@@ -687,7 +729,7 @@ def build_view(doc: dict) -> dict:
         performance["movers_below"] = bool(composition and composition["has_contributors"])
     return {
         "run_id": r.get("run_id") or "", "status": status, "status_label": L.label_of(L.RUN_STATUS, status),
-        "has_brief": bool(brief), "manager": manager or "운용사", "synthetic": synthetic,
+        "has_brief": bool(brief), "manager": manager or "운용사", "typed_name": typed if legal else "", "synthetic": synthetic,
         "hypothetical": hypothetical,
         "thesis": thesis, "thesis_label": thesis_label, "thesis_note": thesis_note, "thesis_from_prospectus": from_prospectus,
         "mandate": _mandate(inp.get("mandate")),
@@ -707,12 +749,13 @@ def build_view(doc: dict) -> dict:
         "recommendation_blurb": rec.get("blurb", ""), "headline": headline, "summary": summary,
         "assumptions": assumptions, "counts": counts,
         "top_signals": top, "discarded": discarded, "questions": questions,
+        "signal_split": L.direction_split_text([t["direction_code"] for t in top]),
         "changes": changes, "previous": ({"date": prev.get("reviewed_on"), "run_id": prev.get("run_id"),
                                           "recommendation": L.label_of(L.RECOMMENDATION, prev.get("recommendation"), "memo")}
                                          if prev.get("found") else None),
         "next_steps": [refs.prose(s) for s in _next_steps(brief)],
         "evidence": evidence, "grounding": grounding,
-        "limits": (_fund_limits(grounding, bool(inp.get("as_of"))) if fund_mode
+        "limits": (_fund_limits(grounding, bool(inp.get("as_of")), bool(performance and performance.get("same_index"))) if fund_mode
                    else _limits(grounding, has_adv, metrics_used, bool(inp.get("as_of")))),
         "disclaimer": _disclaimer(synthetic, hypothetical),
     }
@@ -738,15 +781,17 @@ def _limits(grounding: dict | None, has_adv: bool, metrics: set, past: bool) -> 
     return out
 
 
-def _fund_limits(grounding: dict | None, past: bool) -> list[str]:
-    """펀드 모드(N-PORT 기준) 점검의 방법과 한계."""
+def _fund_limits(grounding: dict | None, past: bool, same_index: bool = False) -> list[str]:
+    """펀드 모드(N-PORT 기준) 점검의 방법과 한계. same_index: 벤치마크가 같은 지수를 따르는 ETF(차이는 추적 차이)."""
+    compare = ("같은 지수를 따르는 다른 ETF와 견준 차이는 보수·운용 방식에서 생기는 추적 차이이며, 과거 수익률은 앞날을 뜻하지 않습니다."
+               if same_index else "시장 비교이며 투자설명서의 약속이 아니고, 과거 수익률은 앞날을 뜻하지 않습니다.")
     out = [
         "N-PORT 보유내역은 이 펀드 한 개의 회계 분기 셋째 달 말 기준이며, 분기말 뒤 60일 안에 공개됩니다. 지금의 포트폴리오보다 "
         "늦고, 분기 중에 사고판 거래는 보이지 않습니다. 위탁 계좌가 가이드라인을 지켰는지는 수탁 자료로 확인해야 합니다.",
         "판매·환매(자금 흐름)는 펀드 전체 값입니다. ETF의 판매·환매는 지정 참가회사의 설정·환매이며 투자자가 거래소에서 사고판 "
         "금액이 아닙니다. 클래스가 여럿인 펀드는 모든 클래스를 합친 값입니다.",
         "수익률은 N-PORT에 공시된 월간 총수익률(보수 차감 후, 분배금 재투자)이고, 벤치마크는 지수 자체가 아니라 지수 ETF의 공시 "
-        "수익률입니다. 시장 비교이며 투자설명서의 약속이 아니고, 과거 수익률은 앞날을 뜻하지 않습니다.",
+        "수익률입니다. " + compare,
         "성과 요인(종목별 기여도, 업종 배분·종목 선택 효과)은 두 공시 분기말 보유 종목으로 추정한 값입니다. 보수·배당·분기 중 매매·"
         "현금·파생상품은 반영하지 않습니다.",
         "투자자문사는 Form N-CEN에 적힌 CRD로만 찾았습니다. IAPD는 조회한 날의 현재 정보만 보여 주므로"
@@ -793,12 +838,112 @@ def _performance_view(r: dict, brief: dict, refs: _Refs) -> dict | None:
     bench, f = _dict(d.get("benchmark")), _dict(d.get("fund"))
     texts = [(name, refs.prose(interp.get(key))) for key, name in
              (("summary", "성과 요약"), ("drivers", "성과 요인"), ("promise_link", "약속과의 연결")) if interp.get(key)]
+    label = bench.get("label") or "벤치마크"
+    tk = re.search(r"\(([A-Z][A-Z.]{0,6})\)\s*$", label)
+    index = re.sub(r"\s*Index$", " 지수", str(bench.get("index") or ""), flags=re.I).strip()
     return {"evidence_id": str(perf.get("evidence_id") or ""), "fund": f.get("ticker") or f.get("name") or "펀드",
-            "benchmark": bench.get("label") or "벤치마크", "selection": str(bench.get("selection") or ""),
+            "benchmark": label, "selection": str(bench.get("selection") or ""),
+            # 벤치마크가 이 펀드와 같은 지수를 따르는 ETF(예: IVV 와 VOO): 차이는 이기고 진 것이 아니라 추적 차이(화면 performance.js)
+            "same_index": bool(bench.get("same_index")), "bench_short": tk.group(1) if tk else label,
+            "index": index or "같은 지수", "tracking": _dict(rt.get("tracking")) or None, "history": _dict(d.get("history")) or None,
             "t12": _dict(rt.get("trailing_12m")) or None, "window": _dict(rt.get("window")) or None,
             "quarters_beat": rt.get("quarters_beat"), "quarters_compared": rt.get("quarters_compared"),
             "texts": texts, "top": movers("top_contributors"), "bottom": movers("top_detractors"), "factors": factors,
             "caveats": [str(x) for x in _list(d.get("caveats")) if x]}
+
+
+def _prospectus_body(text: str) -> str:
+    """투자설명서 원문은 투자 목표·주요 투자전략까지만 싣는다. 뒤의 주요 위험 설명("Summary of Principal Risks")은 제목과 맞지 않고
+    몇 쪽을 차지한다. 위험 설명이 앞쪽 200자 안에서 시작하면 자르지 않는다(화면 assumptions.js prospectusText 와 같은 규칙)."""
+    cut = re.search(r"\b(?:Summary\s+of\s+(?:the\s+)?)?Principal\s+Risks\b", text, re.I)
+    if cut and cut.start() > 200:
+        return text[:cut.start()].rstrip() + "\n(이하 주요 위험 설명은 싣지 않았습니다. 전문은 SEC EDGAR 원문에 있습니다.)"
+    return text
+
+
+def _month_text(m) -> str:
+    """'2025-07' → '2025년 7월'(화면 performance.js monthText)"""
+    m = str(m or "")
+    return f"{m[:4]}년 {int(m[5:7])}월" if re.match(r"^\d{4}-\d{2}", m) else DASH
+
+
+def _month_range(a, b) -> str:
+    return (_month_text(a) if a == b else f"{_month_text(a)}~{_month_text(b)}") if a and b else DASH
+
+
+def _signed_pct(v) -> str:
+    """소수 첫째 자리에서 0이 되는 값은 부호 없이(화면 performance.js signedPct)"""
+    return "0.0%" if _isnum(v) and abs(v) < 0.0005 else L.pct(v, signed=True)
+
+
+def _pp1(v) -> str:
+    return "0.0%p" if _isnum(v) and abs(v) < 0.0005 else L.pp(v)
+
+
+def _pp_2(v) -> str:
+    """같은 지수를 따르는 두 ETF 의 작은 차이: 소수 둘째 자리 %p(화면 performance.js pp2)"""
+    return "0.00%p" if _isnum(v) and abs(v) < 0.00005 else L.pp(v, 2)
+
+
+def _pp_abs2(v) -> str:
+    return f"{abs(v * 100):.2f}%p" if _isnum(v) else DASH
+
+
+def fund_kpis(p: dict) -> dict:
+    """펀드 성과의 숫자 칸 네 개(화면 performance.js 의 칸과 같은 이름·값). 최근 1년이 없으면(공시 이력이 짧은 펀드, 예: 새 시리즈로 바뀐
+    QQQ) 점검 구간 값을 그 이름으로 쓴다. 같은 지수를 따르는 ETF 와 견줄 때는 '추적 차이'로 부르고 이기고 진 달 수는 세지 않는다.
+    반환: { period_label, use_window, k(쓴 구간 값), kpis[(label, value, sub, tone)], same_index }"""
+    t12, win, hist = p.get("t12") or {}, p.get("window") or {}, p.get("history") or {}
+    same, fund = bool(p.get("same_index")), p["fund"]
+    use_win = not t12 and _isnum(win.get("fund_return_pct"))
+    k = t12 or (win if use_win else {})
+    period = "최근 1년" if t12 else "점검 구간"
+    if hist.get("short"):
+        n = L.num(hist.get("nport_filings"))
+        why = (f"공개 공시 {n}건뿐이라 1년 비교 없음" if use_win
+               else f"공개 공시 {n}건({L.period_label(hist.get('first_period'))}부터)뿐이라 1년 비교 없음")
+    else:
+        why = "비교할 12개월이 없음"
+    rng = _month_range(k.get("start_month"), k.get("end_month")) if k else ""
+    ex = k.get("excess_return_pct")
+    kpis = [(f"{period} {fund}", _signed_pct(k.get("fund_return_pct")) if k else DASH,
+             (f"{rng} · {why}" if use_win else rng) if k else why, None),
+            (f"같은 기간 {p['bench_short']}" if same else "같은 기간 벤치마크",
+             _signed_pct(k.get("benchmark_return_pct")) if _isnum(k.get("benchmark_return_pct")) else DASH, p["benchmark"], None)]
+    if same:
+        trk = p.get("tracking") or {}
+        kpis.append(("두 ETF의 차이(추적 차이)", _pp_2(ex) if _isnum(ex) else DASH, f"같은 {p['index']} · 보수·운용 방식 차이", None))
+        kpis.append(("달별 차이가 가장 컸던 달", _pp_abs2(trk.get("max_abs_monthly_difference_pct")) if trk else DASH,
+                     (f"{_month_text(trk.get('max_month'))} · {L.num(trk.get('months_compared'))}개월 평균 "
+                      f"{_pp_abs2(trk.get('mean_abs_monthly_difference_pct'))}") if trk else "", None))
+    else:
+        kpis.append(("벤치마크 대비 차이", _pp1(ex) if _isnum(ex) else DASH, "시장 비교 · 투자설명서의 약속이 아님",
+                     ("good" if ex >= 0 else "bad") if _isnum(ex) else None))
+        mc = k.get("months_compared")
+        kpis.append(("벤치마크보다 높았던 기간", f"{L.num(mc)}개월 중 {L.num(k.get('months_beat') or 0)}개월" if _isnum(mc) else DASH,
+                     f"공시 분기 {L.num(p['quarters_compared'])}개 중 {L.num(p.get('quarters_beat') or 0)}개"
+                     if p.get("quarters_compared") else "", None))
+    return {"period_label": period, "use_window": use_win, "k": k, "kpis": kpis, "same_index": same, "why": why}
+
+
+def fund_window_text(p: dict) -> str:
+    """점검 구간 한 줄(화면 performance.js 의 '점검 구간 …' 문장과 같은 표기). 점검 구간이 없으면 ''."""
+    win, fund = p.get("window") or {}, p["fund"]
+    if not win.get("start_month"):
+        return ""
+    same, short = bool(p.get("same_index")), p["bench_short"]
+    head = f"점검 구간 {_month_range(win['start_month'], win.get('end_month'))}: {fund} {_signed_pct(win.get('fund_return_pct'))}"
+    common = win.get("common") or {}
+    if _isnum(win.get("benchmark_return_pct")):
+        if same:
+            return (f"{head}, {short} {_signed_pct(win['benchmark_return_pct'])}"
+                    f"(차이 {_pp_2(win.get('excess_return_pct'))}, 같은 지수를 따르는 두 ETF의 추적 차이).")
+        return f"{head}, 벤치마크 {_signed_pct(win['benchmark_return_pct'])}(차이 {_pp1(win.get('excess_return_pct'))})."
+    if common.get("start_month"):
+        diff = _pp_2(common.get("excess_return_pct")) if same else _pp1(common.get("excess_return_pct"))
+        return (f"{head}. 벤치마크 수익률이 공개된 {_month_range(common['start_month'], common.get('end_month'))}만 견주면 {fund} "
+                f"{_signed_pct(common.get('fund_return_pct'))}, 벤치마크 {_signed_pct(common.get('benchmark_return_pct'))}(차이 {diff}).")
+    return f"{head}, 벤치마크 수익률은 아직 공개되지 않음."
 
 
 # ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 브리프의 같은 이름 구획)
@@ -948,7 +1093,7 @@ def _disclaimer(synthetic: bool, hypothetical: bool) -> str:
 def export_filename(doc: dict, kind: str) -> tuple[str, str]:
     """(한국어 파일 이름, ASCII 대체 이름). 예: 점검메모_Akre_Capital_Management_2026-11-11.docx"""
     r = _dict(_dict(doc).get("result"))
-    manager = str(_dict(r.get("input")).get("manager") or "").strip()
+    manager = legal_name(r) or str(_dict(r.get("input")).get("manager") or "").strip()
     safe = re.sub(r"\s+", "_", re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "", manager)).strip("._") or "운용사"
     created = _local(r.get("created_at"))
     day = (created.date() if created else datetime.now(KST).date()).isoformat()
@@ -1406,6 +1551,8 @@ class _Memo:
             self.row(t, [lambda cell, a=a: self._run(cell.paragraphs[0], a, color=TEXT3), b,
                          lambda cell, c=c: self._run(cell.paragraphs[0], c, color=TEXT3), d])
         extra = [("위탁 가이드라인", " · ".join(v["mandate"]) or "입력 없음")]
+        if v.get("typed_name"):
+            extra.insert(0, ("입력한 이름", f"{v['typed_name']} → {v['manager']}(점검한 13F 제출 법인)"))
         if ids:
             extra.append(("식별 번호", ids))
         for a, b in extra:
@@ -1450,17 +1597,19 @@ class _Memo:
         self.spacer(8)
         c, top, g = v["counts"], v["top_signals"], v["grounding"]
         kpis = [(f"{len(v['assumptions'])}개", "가정의 최종 판정"),
-                (f"{len(top)}건", "반대 측 검증을 거쳐 남은 신호"),
+                (f"{len(top)}건", L.REMAINING_SIGNALS),
                 _grounding_kpi(g),
                 (f"{len(v['questions'])}건", "투자자문사에 물을 추가 질의" if v.get("mode") == "fund" else "운용사에 물을 추가 질의")]
         t = self.table([5.6, 3.6, 3.8, 3.6], rules=True, inner=False, pad=(70, 110))
 
-        def kpi(value, label, tally=False):
+        def kpi(value, label, tally=False, sub=""):
             def draw(cell):
                 p = cell.paragraphs[0]
                 self._run(p, value, size=13, bold=True, color=INK)
                 q = cell.add_paragraph(style="표 본문")
                 self._run(q, label, size=7.5, color=TEXT3)
+                if sub:  # 남은 신호의 방향별 개수(화면 권고 카드 타일과 같은 표기)
+                    self._run(cell.add_paragraph(style="표 본문"), sub, size=7.5, color=TEXT2)
                 if tally:  # 상태별 개수: 0이 아닌 나쁜 상태만 색으로
                     q = cell.add_paragraph(style="표 본문")
                     for i, k in enumerate(L.ASSUMPTION_STATUS_ORDER):
@@ -1471,44 +1620,30 @@ class _Memo:
                         self._run(q, f"{st['label']} {c[k]}", size=7.5, color=TONE[st["tone"]][0] if hot else TEXT2, bold=hot)
             return draw
 
-        self.row(t, [kpi(*kpis[0], tally=True)] + [kpi(a, b) for a, b in kpis[1:]])
+        self.row(t, [kpi(*kpis[0], tally=True), kpi(*kpis[1], sub=v.get("signal_split") or "")] + [kpi(a, b) for a, b in kpis[2:]])
 
     def _performance(self) -> None:
-        """펀드 모드: 코드가 만든 성과(최근 1년·점검 구간, 벤치마크 대비)와 요인, 에이전트의 해석."""
+        """펀드 모드: 코드가 만든 성과(최근 1년, 없으면 점검 구간 · 벤치마크 대비)와 요인, 에이전트의 해석. 숫자 칸은 화면 performance.js 와
+        같은 이름·값이다(fund_kpis): 최근 1년이 없는 펀드는 점검 구간으로, 같은 지수를 따르는 ETF 와 견주면 추적 차이로 적는다."""
         p = self.v["performance"]
-        t12, win = p["t12"] or {}, p["window"] or {}
-        span = f" ({t12['start_month']}~{t12['end_month']})" if t12.get("start_month") else ""
-        # 분수(7/12) 대신 말로: "12개월 중 7개월", "공시 분기 3개 중 2개"(화면 performance.js 와 같은 표기)
-        beat = (f"{L.num(t12['months_compared'])}개월 중 {L.num(t12.get('months_beat') or 0)}개월"
-                if _isnum(t12.get("months_compared")) else DASH)
-        qtr = (f" · 공시 분기 {L.num(p['quarters_compared'])}개 중 {L.num(p.get('quarters_beat') or 0)}개"
-               if p.get("quarters_compared") else "")
-        ex = t12.get("excess_return_pct")
+        fk = fund_kpis(p)
         t = self.table([4.15, 4.15, 4.15, 4.15], rules=True, inner=False, pad=(70, 110))
 
-        def kpi(value, label, tone=None):
+        def kpi(label, value, sub, tone):
             def draw(cell):
                 self._run(cell.paragraphs[0], value, size=13, bold=True, color=TONE[tone][0] if tone else INK)
                 self._run(cell.add_paragraph(style="표 본문"), label, size=7.5, color=TEXT3)
+                if sub:
+                    self._run(cell.add_paragraph(style="표 본문"), sub, size=7, color=TEXT3)
             return draw
 
-        self.row(t, [kpi(L.pct(t12.get("fund_return_pct"), signed=True), f"최근 1년 {p['fund']}{span}"),
-                     kpi(L.pct(t12.get("benchmark_return_pct"), signed=True), f"같은 기간 {p['benchmark']}"),
-                     kpi(L.pp(ex), "벤치마크 대비 차이(시장 비교)", ("good" if ex >= 0 else "bad") if _isnum(ex) else None),
-                     kpi(beat, "벤치마크보다 높았던 달" + qtr)])
-        if win.get("start_month"):
-            head = f"점검 구간 {win['start_month']}~{win['end_month']}: {p['fund']} {L.pct(win.get('fund_return_pct'), signed=True)}"
-            common = win.get("common") or {}
-            if _isnum(win.get("benchmark_return_pct")):
-                text = (f"{head}, 벤치마크 {L.pct(win['benchmark_return_pct'], signed=True)}"
-                        f"(차이 {L.pp(win.get('excess_return_pct'))}).")
-            elif common.get("start_month"):
-                text = (f"{head}. 벤치마크 수익률이 공개된 {common['start_month']}~{common['end_month']}만 견주면 {p['fund']} "
-                        f"{L.pct(common.get('fund_return_pct'), signed=True)}, 벤치마크 "
-                        f"{L.pct(common.get('benchmark_return_pct'), signed=True)}(차이 {L.pp(common.get('excess_return_pct'))}).")
-            else:
-                text = f"{head}. 벤치마크 수익률은 아직 공개되지 않았습니다."
-            self.para(text, size=9, color=TEXT2, before=6, after=1)
+        self.row(t, [kpi(*x) for x in fk["kpis"]])
+        basis = (f"{p['fund']} · 같은 {p['index']}를 따르는 {p['bench_short']}와 비교" if fk["same_index"]
+                 else f"{p['fund']} · {p['benchmark']}와 비교") + " · 보수 차감 후 총수익률"
+        self.para(basis, "주석", before=3)
+        line = fund_window_text(p)
+        if line:
+            self.para(line, size=9, color=TEXT2, before=6, after=1)
         if p["selection"]:
             self.para(f"벤치마크를 고른 이유: {p['selection']}.", "주석")
         if p["texts"]:
@@ -1620,11 +1755,7 @@ class _Memo:
                     self._run(p, f"   {v['thesis_note']}", size=7.5, color=TEXT3)
                 if v["hypothetical"]:
                     self._run(p, "   시연용 가상 작성", size=7.5, bold=True, color=TONE["warn"][0])
-                body = v["thesis"]
-                # 투자설명서 원문은 투자 목표·주요 투자전략까지만 싣는다(뒤의 주요 위험 설명은 제목과 맞지 않고 몇 쪽을 차지한다)
-                cut = re.search(r"\bPrincipal\s+Risks\b", body, re.I) if v.get("thesis_from_prospectus") else None
-                if cut and cut.start() > 200:
-                    body = body[:cut.start()].rstrip() + "\n(이하 주요 위험 설명은 싣지 않았습니다. 전문은 SEC EDGAR 원문에 있습니다.)"
+                body = _prospectus_body(v["thesis"]) if v.get("thesis_from_prospectus") else v["thesis"]
                 for line in [x for x in body.splitlines() if x.strip()]:
                     q = cell.add_paragraph(style="표 본문")
                     q.paragraph_format.space_after = Pt(1)
@@ -1688,8 +1819,10 @@ class _Memo:
             self.para("반대 측 검증을 거쳐 남은 신호가 없습니다. 가정별 판정은 2장에 있습니다.", color=TEXT2)
             return
         limit = "N-PORT의 한계" if v.get("mode") == "fund" else "13F의 한계"
+        split = f"({v['signal_split']})" if v.get("signal_split") else ""
         self.para(f"반대 측 에이전트가 판정마다 다른 설명(주가 효과, 분할, 정정 공시, {limit}, 일시 현상 등)을 따져 본 뒤 남은 "
-                  "신호입니다. 영향이 큰 순서로 놓았습니다.", size=9, color=TEXT2, after=4)
+                  f"신호 {len(v['top_signals'])}건입니다{split}. 어긋나는 신호뿐 아니라 뒷받침하거나 판단을 보류한 신호도 방향과 함께 "
+                  "남깁니다. 영향이 큰 순서로 놓았습니다.", size=9, color=TEXT2, after=4)
         for s in v["top_signals"]:
             p = self.para(keep=True, before=8, after=1)
             self._run(p, f"{s['rank']}  ", size=11, bold=True, color=TEXT3)
@@ -1956,6 +2089,7 @@ def workbook_xlsx(view: dict) -> bytes:
     rows = [
         ("문서", v["doc_title"].replace(" 메모", " 결과"), None),
         ("펀드" if v["mode"] == "fund" else "운용사", v["manager"], None),
+        *([("입력한 이름", v["typed_name"], None)] if v.get("typed_name") else []),
         *([("시리즈 ID", v["series_id"], None)] if v.get("series_id") else []),
         ("비교 공시" if v["mode"] == "fund" else "비교 분기", v["quarters"] or "확인되지 않음", None),
         ("앞 보고 기준일" if v["mode"] == "fund" else "앞 분기말", _day(v["period_old"]), "yyyy-mm-dd"),
@@ -1971,7 +2105,8 @@ def workbook_xlsx(view: dict) -> bytes:
         ("요약", v["summary"], None),
         ("가정 수", len(v["assumptions"]), '0"개"'),
         *[(f"최종 판정: {L.ASSUMPTION_STATUS[k]['label']}", c[k], '0"개"') for k in L.ASSUMPTION_STATUS_ORDER],
-        ("남은 신호", len(v["top_signals"]), '0"건"'),
+        (L.REMAINING_SIGNALS, len(v["top_signals"]), '0"건"'),
+        *([("남은 신호의 방향", v["signal_split"], None)] if v.get("signal_split") else []),
         ("버린 신호", len(v["discarded"]), '0"건"'),
         ("추가 질의", len(v["questions"]), '0"건"'),
         ("브리프 숫자(대조한 수)", g["checked"] if g else None, '0"개"'),
@@ -1990,18 +2125,39 @@ def workbook_xlsx(view: dict) -> bytes:
     p = v.get("performance")
     if p:
         pct_f, pp_f = '+0.0%;-0.0%;0.0%', '+0.0%"p";-0.0%"p";0.0%"p"'
-        t12, win = p["t12"] or {}, p["window"] or {}
+        pp2_f, abs2_f = '+0.00%"p";-0.00%"p";0.00%"p"', '0.00%"p"'
+        win = p["window"] or {}
+        fk = fund_kpis(p)  # 화면·Word 와 같은 칸: 최근 1년이 없으면 점검 구간, 같은 지수 ETF 와 견주면 추적 차이
+        k, period, same = fk["k"], fk["period_label"], fk["same_index"]
+        trk = p.get("tracking") or {}
+        rng = _month_range(k.get("start_month"), k.get("end_month")) if k else ""
         s = _Sheet(wb.create_sheet("성과"), [("항목", 30), ("값", 16), ("설명", 90)])
+        rows = [
+            (f"{period} {p['fund']} 수익률", k.get("fund_return_pct"), pct_f,
+             " · ".join(x for x in (rng, fk["why"] if fk["use_window"] or not k else "",
+                                    "보수 차감 후 총수익률(N-PORT 월간 수익률을 이어 붙임)") if x)),
+            (f"같은 기간 {p['bench_short']} 수익률" if same else "같은 기간 벤치마크 수익률", k.get("benchmark_return_pct"), pct_f, p["benchmark"]),
+        ]
+        if same:
+            rows += [("두 ETF의 차이(추적 차이)", k.get("excess_return_pct"), pp2_f, f"같은 {p['index']} · 보수·운용 방식 차이"),
+                     ("달별 차이가 가장 컸던 달", abs(trk["max_abs_monthly_difference_pct"]) if _isnum(trk.get("max_abs_monthly_difference_pct")) else None,
+                      abs2_f, (f"{_month_text(trk.get('max_month'))} · {L.num(trk.get('months_compared'))}개월 평균 "
+                               f"{_pp_abs2(trk.get('mean_abs_monthly_difference_pct'))}") if trk else "")]
+        else:
+            rows.append(("벤치마크 대비 차이", k.get("excess_return_pct"), pp_f, "시장 비교 · 투자설명서의 약속이 아님"))
+            if _isnum(k.get("months_compared")):
+                rows.append(("벤치마크보다 높았던 달", k.get("months_beat") or 0, '0"개월"', f"비교한 달 {L.num(k['months_compared'])}개"))
+            if p.get("quarters_compared"):
+                rows.append(("공시 분기 비교에서 높았던 분기", p.get("quarters_beat") or 0, '0"개"', f"비교한 공시 분기 {L.num(p['quarters_compared'])}개"))
+        if win.get("start_month") and not fk["use_window"]:  # 숫자 칸이 이미 점검 구간이면 되풀이하지 않는다
+            rows += [(f"점검 구간 {p['fund']} 수익률", win.get("fund_return_pct"), pct_f, _month_range(win["start_month"], win.get("end_month"))),
+                     (f"점검 구간 {p['bench_short']} 수익률" if same else "점검 구간 벤치마크 수익률", win.get("benchmark_return_pct"), pct_f,
+                      p["benchmark"] if _isnum(win.get("benchmark_return_pct")) else "벤치마크의 일부 달이 아직 공개되지 않음")]
+            if _isnum(win.get("excess_return_pct")):
+                rows.append(("점검 구간 추적 차이", win["excess_return_pct"], pp2_f, "같은 지수를 따르는 두 ETF의 차이") if same
+                            else ("점검 구간 벤치마크 대비 차이", win["excess_return_pct"], pp_f, "시장 비교 · 투자설명서의 약속이 아님"))
         for label, value, fmt, note in [
-            (f"최근 1년 {p['fund']} 수익률", t12.get("fund_return_pct"), pct_f,
-             f"{t12.get('start_month', '')}~{t12.get('end_month', '')} · 보수 차감 후 총수익률(N-PORT 월간 수익률을 이어 붙임)"),
-            ("같은 기간 벤치마크 수익률", t12.get("benchmark_return_pct"), pct_f, p["benchmark"]),
-            ("벤치마크 대비 차이", t12.get("excess_return_pct"), pp_f, "시장 비교 · 투자설명서의 약속이 아님"),
-            ("벤치마크보다 높았던 달", t12.get("months_beat"), '0"개월"', f"비교한 달 {t12.get('months_compared')}개"),
-            ("공시 분기 비교에서 높았던 분기", p.get("quarters_beat"), '0"개"', f"비교한 공시 분기 {p.get('quarters_compared')}개"),
-            (f"점검 구간 {p['fund']} 수익률", win.get("fund_return_pct"), pct_f, f"{win.get('start_month', '')}~{win.get('end_month', '')}"),
-            ("점검 구간 벤치마크 수익률", win.get("benchmark_return_pct"), pct_f,
-             "" if _isnum(win.get("benchmark_return_pct")) else "벤치마크의 일부 달이 아직 공개되지 않음"),
+            *rows,
             ("벤치마크를 고른 이유", None, None, p["selection"]),
             *[(name, None, None, text) for name, text in p["texts"]],
             *[("성과 요인(코드 계산)", None, None, f) for f in p["factors"]],

@@ -1124,7 +1124,7 @@ export function Activity({ m, ctx }) {
         <${Segmented} label="에이전트로 걸러 보기" value=${agent} options=${AGENT_OPTIONS} onChange=${setAgent} />
         <${Segmented} label="기록 종류로 걸러 보기" value=${kind} options=${KIND_OPTIONS} onChange=${setKind} />
         <span class="act-toolbar-end">
-          ${live && html`<span class="act-live"><span class="dot dot-live tone-info"></span>실시간</span>`}
+          ${live && html`<span class="act-live"><span class="dot dot-live tone-info"></span>${ctx.replayOf?.(m.id) ? `다시 보기 · ${ctx.replayOf(m.id).speed}배속` : '실시간'}</span>`}
           <button type="button" class="btn btn-ghost btn-sm" onClick=${() => setClosed(allClosed ? new Set() : new Set(visible.map(p => p.key)))}>
             ${allClosed ? '모두 펼치기' : '모두 접기'}</button>
         </span>

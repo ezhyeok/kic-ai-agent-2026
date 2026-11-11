@@ -8,6 +8,7 @@ import { Icon, Chip, Skeleton } from '../ui.js';
 import { SegmentBar } from '../charts.js';
 import { inline, plain } from '../rich.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, REDTEAM_CHECKS, AGENTS, PHASES, STAGES, TOOLS, agentName, magnitudeWord } from '../labels.js';
+import { REMAINING_SIGNALS, directionSplitText } from '../labels.js';
 import { num, quarter, duration, dateOnly, metricValue, usdCents, isNum } from '../format.js';
 import { DEMO_THESIS } from '../wording.js';
 import { runPath } from '../routes.js';
@@ -16,7 +17,6 @@ import { showcaseHint } from '../runload.js';
 import { byReference } from './shell.js';
 
 const DEMO_REPLAY_SPEED = 20;                 // '조사 과정 다시 보기' 링크의 배속
-const IN_REPLAY = api.REPLAY_SPEED > 0;      // 지금 주소가 다시 보기 주소인지
 const models = new Map();   // 실행 번호 → 화면 모델. 소개 화면으로 돌아올 때 다시 받지 않는다.
 
 /** 소개 화면에 쓸 실행: 끝난 SEC 실데이터 실행 가운데 시연용으로 지정된 것, 없으면 가장 최근 점검.
@@ -69,11 +69,12 @@ function useShowcase(runs) {
   return { state, id: state === 'none' ? null : id, m: state === 'ready' ? m : null, hypothetical };
 }
 
-const savedHref = (id, tab) => (IN_REPLAY ? location.pathname : '') + runPath(id, tab);
+const savedHref = (id, tab) => runPath(id, tab);
+// 새 탭으로 열 때 쓰는 주소. 평범하게 누르면 주소에 ?replay 를 붙이지 않고 앱 안에서 다시 보기를 시작한다(api.startReplay)
 const replayHref = id => `${location.pathname}?replay=${DEMO_REPLAY_SPEED}${runPath(id, 'activity')}`;
 /** 링크를 평범하게 누르면 앱 안에서 이동하고, 새 탭 열기 등은 브라우저에 맡긴다 */
 const inApp = go => e => {
-  if (IN_REPLAY || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault();
   go();
 };
@@ -134,8 +135,8 @@ function Preview({ m, href, onOpen, rc }) {
           <${SegmentBar} segments=${segs} height=${8} />
         </div>`}
         <div class="pv-sec">
-          <div class="pv-k"><span>선정 논리와 어긋나는 신호</span>
-            ${m.topSignals.length > top.length && html`<span class="pv-k-n">${num(m.topSignals.length)}건 중 ${top.length}건</span>`}</div>
+          <div class="pv-k"><span>${REMAINING_SIGNALS}${m.topSignals.length ? ` ${num(m.topSignals.length)}건` : ''}</span>
+            ${directionSplitText(m.topSignals) && html`<span class="pv-k-n">${directionSplitText(m.topSignals)}</span>`}</div>
           ${top.length ? html`<ol class="pv-signals">${top.map(s => {
             const rt = REDTEAM[s.redteam];
             return html`<li class=${'pv-signal tone-' + (rt?.tone || 'neutral')}>
@@ -214,7 +215,8 @@ function Hero({ show, ctx }) {
               <a class=${cx('btn btn-lg lp-btn-solid', !id && 'is-pending')} href=${id ? savedHref(id) : undefined} onClick=${id ? open : undefined} aria-disabled=${id ? undefined : 'true'}>시연 결과 보기<${Icon} name="arrowRight" /></a>
               ${!READONLY && html`<a class="btn btn-lg lp-btn-line" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작</a>`}
             </div>
-            <a class=${cx('lp-replay', !id && 'is-pending')} href=${id ? replayHref(id) : undefined} aria-hidden=${id ? undefined : 'true'} tabindex=${id ? undefined : -1}>
+            <a class=${cx('lp-replay', !id && 'is-pending')} href=${id ? replayHref(id) : undefined} aria-hidden=${id ? undefined : 'true'} tabindex=${id ? undefined : -1}
+              onClick=${id ? inApp(() => { api.startReplay(id, DEMO_REPLAY_SPEED); ctx.openRun(id, 'activity'); }) : undefined}>
               <span class="lp-replay-icon"><${Icon} name="play" size=${10} /></span>조사 과정 다시 보기
               <span class="lp-replay-sub">${m && isNum(m.stats.durationSec) ? `실제 기록 ${duration(m.stats.durationSec)} · ` : ''}${DEMO_REPLAY_SPEED}배속</span>
             </a>`}

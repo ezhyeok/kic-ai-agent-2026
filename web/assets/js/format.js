@@ -150,6 +150,8 @@ export function criterionText(c, { precise = false } = {}) {
   }
   if (op === '<=') return `${v(lo)} 이하`;
   if (op === '>=') return `${v(lo)} 이상`;
+  if (op === '<') return `${v(lo)} 미만`;      // 선정 논리가 '미만'·'초과'라고 적은 기준(경계값은 포함하지 않는다)
+  if (op === '>') return `${v(lo)} 초과`;
   if (op === '==') return `정확히 ${v(lo)}`;
   if (op === 'between') {
     if (!isNum(hi)) return `${v(lo)} 이상`;
@@ -165,6 +167,8 @@ export function passes(c, value = c?.value) {
   const { operator: op, threshold: lo, threshold_high: hi } = c;
   if (op === '<=') return value <= lo;
   if (op === '>=') return value >= lo;
+  if (op === '<') return value < lo;
+  if (op === '>') return value > lo;
   if (op === '==') return Math.abs(value - lo) < 1e-9;
   if (op === 'between') return isNum(hi) ? value >= lo && value <= hi : value >= lo;
   return null;

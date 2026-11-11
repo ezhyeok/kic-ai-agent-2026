@@ -6,8 +6,8 @@ import { html, cx, useState, useEffect, useMemo, useRef, useCallback } from '../
 import * as api from '../api.js';
 import { Icon, Chip, Dot, Skeleton } from '../ui.js';
 import { SegmentBar } from '../charts.js';
-import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, BATCH_STATUS, metricShort } from '../labels.js';
-import { num, quarter, periodLabel, periodRange, duration, dateTime, isNum } from '../format.js';
+import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, BATCH_STATUS, DIRECTION, metricShort } from '../labels.js';
+import { num, quarter, periodLabel, periodRange, duration, dateTime, isNum, issuerFull } from '../format.js';
 import { plain } from '../rich.js';
 import { runPath } from '../routes.js';
 
@@ -73,7 +73,7 @@ const reviewDate = r => r?.latest?.as_of || String(r?.latest?.created_at || '').
 const severity = r => (isNum(r.severity) ? r.severity : 0);
 const changeRank = r => DIR_RANK[r.change?.direction] ?? 0;
 const changeCount = r => (r.change?.assumptions || []).length;
-const byName = (a, b) => a.manager.localeCompare(b.manager, 'ko');
+const byName = (a, b) => rowName(a).localeCompare(rowName(b), 'ko');
 
 function sortRows(rows, sort) {
   const out = rows.slice();
@@ -267,7 +267,8 @@ function NameCell({ row, job, open, onHistory }) {
   const running = row.running || job?.status === 'running';
   return html`
     <div class="pf-c pf-c-name" role="cell">
-      <a class="pf-name" href=${runPath(row.latest.run_id)} onClick=${stop} title=${`${row.manager} 최근 점검 열기`}>${row.manager || '이름 없는 운용사'}</a>
+      <a class="pf-name" href=${runPath(row.latest.run_id)} onClick=${stop}
+        title=${rowName(row) !== row.manager && row.manager ? `${rowName(row)} 최근 점검 열기\n입력한 이름: ${row.manager}` : `${rowName(row)} 최근 점검 열기`}>${rowName(row) || '이름 없는 운용사'}</a>
       <div class="pf-meta">
         ${isFund(row) && html`<span class="pf-tag is-fund" title=${`펀드 모드 점검(N-PORT 기준) · 시리즈 ID ${row.series_id}`}>펀드·ETF</span>`}
         ${row.synthetic && html`<span class="pf-tag">가상 데이터</span>`}
@@ -307,16 +308,38 @@ function AsmCell({ latest }) {
     </div>`;
 }
 
+/** 표의 핵심 신호. 관찰대상·심층 점검 권고면 선정 논리와 어긋나는 신호(반대 측 반박에도 유지된 것이 먼저)를 고른다: 권고의 까닭을
+ *  보여 줄 자리에 뒷받침·판단 보류 신호가 오지 않게. 서버(diligent/portfolio.py _top_signal)도 같은 규칙이고, 예전 서버가 준 값도 여기서 바로잡는다.
+ *  어긋나는 신호가 없거나 유지 권고면 서버가 고른 신호. */
+export function keySignal(latest) {
+  const list = (Array.isArray(latest?.signals) ? latest.signals : []).filter(s => s && s.id);
+  const top = latest?.top_signal || null;
+  if ((latest?.recommendation === 'WATCH' || latest?.recommendation === 'REVIEW') && top?.direction !== 'CONTRADICTS') {
+    const contra = list.filter(s => s.direction === 'CONTRADICTS');
+    const pick = contra.find(s => s.redteam === 'UPHOLD') || contra[0];
+    if (pick) return pick;
+  }
+  return top || list[0] || null;
+}
+
+/** 행 이름: 점검한 13F 제출 법인의 정식 이름(서버가 주면, EDGAR 의 대문자 표기는 읽기 좋게), 없으면 입력한 이름 */
+export function rowName(row) {
+  const legal = row?.mode !== 'fund' ? String(row?.legal_name || row?.latest?.legal_name || '').trim() : '';
+  return legal ? issuerFull(legal) || legal : String(row?.manager || '').trim();
+}
+
 function SignalCell({ latest }) {
-  const s = latest.top_signal;
-  if (!s) return html`<div class="pf-c pf-c-sig" role="cell"><span class="pf-muted">선정 논리와 어긋나는 신호 없음</span></div>`;
+  const s = keySignal(latest);
+  if (!s) return html`<div class="pf-c pf-c-sig" role="cell"><span class="pf-muted">남은 신호 없음</span></div>`;
   const rt = REDTEAM[s.redteam];
+  const dir = s.direction && s.direction !== 'CONTRADICTS' ? DIRECTION[s.direction] : null;   // 어긋나는 신호가 아니면 그렇다고 적는다
   const text = cleanHeadline(s.headline) || '신호';
   const more = (latest.signals_total || 0) - 1;
   return html`
     <div class="pf-c pf-c-sig" role="cell">
       <p class="pf-sig-h" title=${text}>${text}</p>
       <p class="pf-sig-m">
+        ${dir && html`<span class=${'pf-dir tone-' + dir.tone} title=${dir.label}><span class="dot"></span>${dir.short}</span>`}
         ${rt && html`<span class=${'pf-rt tone-' + rt.tone} title=${`반대 측 검증: ${rt.label}`}><${Icon} name="swords" size=${12} />${RT_SHORT[s.redteam] || rt.short}</span>`}
         ${more > 0 && html`<span class="pf-sig-more">신호 ${num(more)}건 더</span>`}
       </p>
@@ -474,7 +497,7 @@ function Row({ row, f, job, selected, onSelect, open, onHistory, ctx }) {
     <div class=${cx('pf-group', open && 'is-open')} role="rowgroup">
       <div class=${cx('pf-tr pf-row', selected && 'is-selected', busy && 'is-busy')} role="row" onClick=${openRun}>
         <div class="pf-c pf-c-cb" role="cell">
-          <${Check} checked=${selected} disabled=${busy} onChange=${() => onSelect(row.key)} label=${`${row.manager} 고르기`}
+          <${Check} checked=${selected} disabled=${busy} onChange=${() => onSelect(row.key)} label=${`${rowName(row)} 고르기`}
             title=${busy ? '이미 다시 점검 대기열에 있습니다' : '다시 점검할 운용사로 고르기'} />
         </div>
         <${NameCell} row=${row} job=${job} open=${open} onHistory=${onHistory} />
@@ -561,7 +584,7 @@ function ConfirmSheet({ rows, policy, canForce, onClose, onConfirm }) {
           <ol class="pf-sheet-list">${rows.map((r, i) => html`
             <li key=${r.key}>
               <span class="pf-sheet-n num">${i + 1}</span>
-              <div class="pf-sheet-m"><b>${r.manager}</b>
+              <div class="pf-sheet-m"><b>${rowName(r)}</b>
                 <span>${[confirmed && r.latest.assumptions ? `가정 ${num(r.latest.assumptions)}개` : null, reviewWhen(r.latest),
                   RECOMMENDATION[r.latest.recommendation]?.label].filter(Boolean).join(' · ')}</span></div>
               <span class="pf-sheet-est num">${about(r.estimate_s)}</span>
@@ -750,7 +773,7 @@ export function Portfolio({ ctx }) {
     if (filter.only === 'changed') out = out.filter(r => r.change?.changed);
     if (filter.only === 'fresh') out = out.filter(r => fresh[r.key]?.new_filing);
     const s = q.trim().toLowerCase();
-    if (s) out = out.filter(r => r.manager.toLowerCase().includes(s) || String(r.cik || '').includes(s)
+    if (s) out = out.filter(r => r.manager.toLowerCase().includes(s) || rowName(r).toLowerCase().includes(s) || String(r.cik || '').includes(s)
       || String(r.series_id || '').toLowerCase().includes(s) || String(r.fund?.ticker || '').toLowerCase().includes(s));
     return sortRows(out, sort);
   }, [scoped, filter, q, sort, fresh]);

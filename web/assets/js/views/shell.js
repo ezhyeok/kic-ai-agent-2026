@@ -5,7 +5,7 @@ import { html, cx } from '../lib.js';
 import { Icon, Dot } from '../ui.js';
 import { RECOMMENDATION, RUN_STATUS } from '../labels.js';
 import { plain } from '../rich.js';
-import { dateTime, dateOnly, duration, isNum } from '../format.js';
+import { dateTime, dateOnly, duration, isNum, issuerFull } from '../format.js';
 import { runPath } from '../routes.js';
 import { READONLY } from '../mode.js';
 
@@ -67,11 +67,21 @@ export function groupByManager(runs) {
     .sort((a, b) => live(b) - live(a) || byReference(a[0], b[0]));
 }
 
+/** 운용사 점검의 법인명: 서버가 실행 목록에 점검한 13F 제출 법인의 정식 이름(legal_name)을 실어 주면 그것(대문자 표기는 읽기 좋게).
+ *  입력한 이름과 같거나, 펀드 점검이거나, 예전 서버·예전 실행이라 없으면 null. */
+export function legalNameOf(r) {
+  const raw = typeof r?.legal_name === 'string' ? r.legal_name.trim() : '';
+  if (!raw || r?.mode === 'fund') return null;
+  const legal = issuerFull(raw) || raw;
+  return nameKey(legal) === nameKey(r.manager) ? null : legal;
+}
+
 /** 목록에 보일 이름: 펀드는 끝의 "(티커)"를 떼어 따로(아랫줄에 적는다), 운용사는 끝의 법인 형태를 뗀다(정식 이름은 툴팁과 실행 화면에).
+ *  운용사 점검에 법인명(legalNameOf)이 있으면 입력한 이름 대신 그것을 쓴다("브리지워터" → "Bridgewater Associates").
  *  "Invesco QQQ Trust, Series 1(QQQ)" → { name: "Invesco QQQ Trust, Series 1", ticker: "QQQ" },
  *  "Duquesne Family Office LLC" → { name: "Duquesne Family Office", ticker: null } */
 export function listName(r) {
-  const full = String(r?.manager || '').trim();
+  const full = String(legalNameOf(r) || r?.manager || '').trim();
   if (r?.mode === 'fund') {
     const m = /^(.*\S)\s*\(([A-Z][A-Z0-9.]{0,9})\)$/.exec(full);
     return m ? { name: m[1], ticker: m[2] } : { name: full, ticker: null };
@@ -92,7 +102,8 @@ function RunItem({ r, active, compact, class: cls }) {
   const stamp = past ? `${referenceDate(r)} 기준` : when.slice(5);
   const verdict = running ? '실행 중' : rec?.label || st.label;
   // 서버가 한 줄 결론·걸린 시간을 주면 툴팁에 보탠다(예전 서버는 주지 않는다)
-  const tip = [r.manager, r.headline && plain(r.headline), past && `기준 시점 ${referenceDate(r)}(과거 시점 점검)`, when && `${when} 실행`,
+  const legal = legalNameOf(r);
+  const tip = [legal ? `${legal}\n입력한 이름: ${r.manager}` : r.manager, r.headline && plain(r.headline), past && `기준 시점 ${referenceDate(r)}(과거 시점 점검)`, when && `${when} 실행`,
     !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
   const dot = running ? html`<${Dot} tone="info" live />` : html`<${Dot} tone=${rec?.tone || st.tone} />`;
   const shown = listName(r);
@@ -123,6 +134,14 @@ function RunGroup({ runs, currentRunId }) {
         </details>`}
       ${activeOlder && html`<${RunItem} r=${activeOlder} active class="run-mobile-only" />`}
     </div>`;
+}
+
+/** 공개 시연 사이트 안내(새 점검 화면의 시작 단추 근처). 공개 주소(GET /api/limits 의 public: true)에서만 그린다.
+ *  입력한 선정 논리와 점검 결과는 접근 코드를 가진 다른 방문자도 볼 수 있으므로, 실제 내부 문서의 문장을 넣지 않게 알린다. */
+export function PublicRunNotice({ limits }) {
+  if (READONLY || limits?.public !== true) return null;
+  return html`<p class="public-note" role="note"><${Icon} name="info" size=${14} />
+    <span>공개 시연 사이트입니다. 입력한 선정 논리와 점검 결과는 접근 코드를 가진 다른 방문자도 볼 수 있습니다. 실제 내부 문서의 문장은 넣지 마십시오.</span></p>`;
 }
 
 export function Shell({ ctx, currentRunId, children }) {

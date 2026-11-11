@@ -156,6 +156,8 @@
 }
 .pf-sig-m { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: var(--fs-12); color: var(--text-3); }
 .pf-rt { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--tone-fg); white-space: nowrap; }
+/* 핵심 신호가 선정 논리와 어긋나는 신호가 아닐 때(유지 권고의 판단 보류·뒷받침 신호): 방향을 함께 적는다 */
+.pf-dir { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--tone-fg); white-space: nowrap; }
 .pf-rt .icon { color: var(--accent-solid); }
 .pf-sig-more { white-space: nowrap; }
 

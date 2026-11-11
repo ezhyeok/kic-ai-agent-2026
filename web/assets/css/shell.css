@@ -145,3 +145,8 @@ html.is-readonly .asm-row { scroll-margin-top: calc(var(--ro-h) + 64px); }
   .run-item { min-width: 190px; max-width: 232px; margin: 0; }
   .page { padding: var(--s-6) var(--s-4) var(--s-12); }
 }
+
+/* 공개 시연 사이트 안내(views/shell.js PublicRunNotice): 새 점검 화면의 시작 단추 아래 한 줄 */
+.public-note { display: flex; align-items: flex-start; gap: 7px; margin: var(--s-3) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--n-100);
+  font-size: var(--fs-13); line-height: 1.6; color: var(--text-2); }
+.public-note .icon { flex: none; margin-top: 3px; color: var(--text-3); }
