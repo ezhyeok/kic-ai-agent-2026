@@ -1,0 +1,4587 @@
+{
+ "title": "단일 LLM 기준선 (나) 숫자 감사",
+ "generated_at": "2026-11-11T06:35:46+00:00",
+ "question": "기획서 5쪽 (나)의 '숫자 156개 중 23개는 붙여 준 자료에 없는 값'을 다시 계산해 맞는지, 그리고 Akre 밖에서도 같은지",
+ "classes": {
+  "structural": "자료 값이 아님(표 행·목록·절·질의·선정 사유 번호, Form 항목 번호, 기준선이 만든 인용 표시 조각, 브리프 자신의 판정 개수, 날짜 조각, 질의 속 문턱)",
+  "in_pasted": "붙여 준 프롬프트의 값을 단위 변환·표시 자릿수 반올림만 해서 옮긴 숫자(문맥상 같은 항목인지도 확인)",
+  "derived_correct": "붙여 준 자료로 계산한 숫자. 다시 계산하면 표시 자릿수 안에서 같다(차이·변화율·합·비중·개수·범위·문턱 주장 포함)",
+  "incorrect": "붙여 준 자료로 계산되는 숫자인데 다시 계산하면 다르다",
+  "unverifiable": "붙여 준 자료로는 확인할 수 없다(외부 지식 등)"
+ },
+ "summary_table": [
+  {
+   "manager": "Akre Capital Management",
+   "numbers_total": 156,
+   "deck_not_matched": 23,
+   "structural": 48,
+   "data_claims": 108,
+   "in_pasted": 79,
+   "not_in_pasted": 29,
+   "derived_correct": 29,
+   "incorrect": 0,
+   "unverifiable": 0,
+   "incorrect_outside_count": 0,
+   "baseline_recommendation": "REVIEW",
+   "diligent_recommendation": "REVIEW",
+   "match": true
+  },
+  {
+   "manager": "Polen Capital Management",
+   "numbers_total": 217,
+   "deck_not_matched": 48,
+   "structural": 73,
+   "data_claims": 144,
+   "in_pasted": 91,
+   "not_in_pasted": 53,
+   "derived_correct": 52,
+   "incorrect": 0,
+   "unverifiable": 1,
+   "incorrect_outside_count": 0,
+   "baseline_recommendation": "REVIEW",
+   "diligent_recommendation": "REVIEW",
+   "match": true
+  },
+  {
+   "manager": "Dodge & Cox",
+   "numbers_total": 148,
+   "deck_not_matched": 38,
+   "structural": 29,
+   "data_claims": 119,
+   "in_pasted": 86,
+   "not_in_pasted": 33,
+   "derived_correct": 31,
+   "incorrect": 2,
+   "unverifiable": 0,
+   "incorrect_outside_count": 1,
+   "baseline_recommendation": "WATCH",
+   "diligent_recommendation": "WATCH",
+   "match": true
+  }
+ ],
+ "managers": [
+  {
+   "manager": "Akre Capital Management",
+   "baseline_file": "docs/eval/baseline_akre_rich.json",
+   "diligent_run": "demo_runs/20261111-101456-2d5ed2.json",
+   "run_settings": {
+    "script": "scripts/baseline_single_llm.py --from-run",
+    "model": "claude-opus-5-5",
+    "periods": [
+     "2026-06-30",
+     "2026-03-31"
+    ],
+    "evidence_pasted": [
+     "E22",
+     "E3",
+     "E10",
+     "E11"
+    ],
+    "cost_usd": 0.297,
+    "elapsed_s": 108.9,
+    "holdings_rows_pasted": {
+     "2026-03-31": 20,
+     "2026-06-30": 20
+    },
+    "trend_rows_pasted": 7
+   },
+   "deck_method": {
+    "numbers_checked": 156,
+    "numbers_unmatched": 23,
+    "note": "scripts/baseline_single_llm.py _numbers_check: 실행의 근거 전체(data만)와 ±1.5% 허용으로 대조. 붙여 준 프롬프트와 대조한 것이 아니다"
+   },
+   "recount": {
+    "tokens": 156,
+    "structural": 48,
+    "in_pasted": 79,
+    "derived_correct": 29,
+    "incorrect": 0,
+    "unverifiable": 0,
+    "data_claims": 108,
+    "not_in_pasted": 29
+   },
+   "deck_unmatched_breakdown": {
+    "structural": 7,
+    "in_pasted": 3,
+    "derived_correct": 13,
+    "incorrect": 0,
+    "unverifiable": 0
+   },
+   "incorrect": [],
+   "unverifiable": [],
+   "outside_token_count": [
+    {
+     "claim": "'N개 분기' 주장 11건(2개 분기 연속 15% 이상, 7개 분기 연속 매매 효과 마이너스, 4개 분기 연속 상승, 최근 12개 분기 모두 기한 내 제출, 6개 분기 분해 등)",
+     "class": "derived_correct",
+     "note": "검사기가 'N개 분기'를 날짜처럼 가려 세지 않은 숫자. 모두 붙여 준 추이·제출 이력과 맞는다"
+    },
+    {
+     "claim": "근거 문자열과 같아 검사기가 가린 숫자: '20.01%', '15~25개', '회전율 20% 이하', '25% 이상 50% 미만'",
+     "class": "derived_correct",
+     "note": "모두 붙여 준 자료와 맞는다(20.01% = 1,022,015,722 ÷ 5,106,870,308)"
+    },
+    {
+     "claim": "'2026-09-30 13F(기한 2026-11-14)'",
+     "class": "date_note",
+     "note": "45일째(2026-11-14)는 토요일이다. 붙여 준 제출 이력의 기한은 다음 영업일로 미루는 규칙을 쓰므로 그 규칙대로면 2026-11-16. 날짜라 숫자 집계에 넣지 않았다"
+    }
+   ],
+   "wording_issues": [],
+   "recommendation": {
+    "baseline": "심층 점검 상정",
+    "baseline_code": "REVIEW",
+    "diligent": "REVIEW",
+    "match": true
+   },
+   "status_by_reason": {
+    "baseline": {
+     "1": "유지",
+     "2": "약화",
+     "3": "훼손",
+     "4": "약화",
+     "5": "유지",
+     "6": "확인 불가"
+    },
+    "diligent": {
+     "A1": "HOLDS",
+     "A2": "WEAKENED",
+     "A3": "BROKEN",
+     "A4": "WEAKENED",
+     "A5": "BROKEN",
+     "A6": "BROKEN",
+     "A7": "HOLDS",
+     "A8": "HOLDS",
+     "A9": "UNVERIFIABLE"
+    }
+   },
+   "tokens": [
+    {
+     "i": 0,
+     "text": "109242",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "iapd.crd",
+     "context": "기준) ⏎  ⏎ **점검 대상:** Akre Capital Management, LLC (CRD 109242) ⏎ **작성일:** 2026-11-11 ⏎ **성격:** "
+    },
+    {
+     "i": 1,
+     "text": "218",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_total",
+     "context": "**해석 범위:** 13F와 ADV는 모두 운용사 전체 기준이다. 운용사가 재량권을 가진 218개 계좌 전체를 합산한 값이며, 우리 위탁 계좌만의 수"
+    },
+    {
+     "i": 2,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 위탁 계좌 자체의 상태는 수탁은행 보유내역과 운용사 확인으로 확정한다. ⏎  ⏎ --- ⏎  ⏎ ## 1. 요약 ⏎  ⏎ | # | 선정 사유 | 판정 | 핵심 근거"
+    },
+    {
+     "i": 3,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "약 ⏎  ⏎ | # | 선정 사유 | 판정 | 핵심 근거 | ⏎ |---|---|---|---| ⏎ | 1 | 15~25개 종목 집중 | **유지** | 주식 "
+    },
+    {
+     "i": 4,
+     "text": "19",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].n_equity_positions",
+     "context": "---|---|---|---| ⏎ | 1 | 15~25개 종목 집중 | **유지** | 주식 19종목, 상위 10종목 비중 87.85% [TR:2026"
+    },
+    {
+     "i": 5,
+     "text": "87.85%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].top10_weight",
+     "context": "| 1 | 15~25개 종목 집중 | **유지** | 주식 19종목, 상위 10종목 비중 87.85% [TR:2026-06-30] | ⏎ | 2 | 연 회전율"
+    },
+    {
+     "i": 6,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": " | 주식 19종목, 상위 10종목 비중 87.85% [TR:2026-06-30] | ⏎ | 2 | 연 회전율 20% 이하 | **약화** | 최근 "
+    },
+    {
+     "i": 7,
+     "text": "20.54%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": " | ⏎ | 2 | 연 회전율 20% 이하 | **약화** | 최근 4개 분기 회전율 추정치 20.54%로 기준을 소폭 상회. 1년 전 4.99%에서 상승 추"
+    },
+    {
+     "i": 8,
+     "text": "1",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "기간 '1년 전': 4.99%는 2025-06-30 최근 4개 분기 회전율, 2026-06-30보다 4개 분기 앞",
+     "context": "이하 | **약화** | 최근 4개 분기 회전율 추정치 20.54%로 기준을 소폭 상회. 1년 전 4.99%에서 상승 추세 [TR] | ⏎ | 3 |"
+    },
+    {
+     "i": 9,
+     "text": "4.99%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].turnover_ttm",
+     "context": "**약화** | 최근 4개 분기 회전율 추정치 20.54%로 기준을 소폭 상회. 1년 전 4.99%에서 상승 추세 [TR] | ⏎ | 3 | 운용 규모 안정"
+    },
+    {
+     "i": 10,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "정치 20.54%로 기준을 소폭 상회. 1년 전 4.99%에서 상승 추세 [TR] | ⏎ | 3 | 운용 규모 안정 | **훼손** | 규제 기준 운"
+    },
+    {
+     "i": 11,
+     "text": "143.8억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].raum_total_usd",
+     "context": "상승 추세 [TR] | ⏎ | 3 | 운용 규모 안정 | **훼손** | 규제 기준 운용자산 143.8억 → 118.2억 달러(−17.78%), 계좌 수 24"
+    },
+    {
+     "i": 12,
+     "text": "118.2억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_total_usd",
+     "context": "] | ⏎ | 3 | 운용 규모 안정 | **훼손** | 규제 기준 운용자산 143.8억 → 118.2억 달러(−17.78%), 계좌 수 245 → 218 ["
+    },
+    {
+     "i": 13,
+     "text": "17.78%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_change.change_pct",
+     "context": "용 규모 안정 | **훼손** | 규제 기준 운용자산 143.8억 → 118.2억 달러(−17.78%), 계좌 수 245 → 218 [ADV:raum_ch"
+    },
+    {
+     "i": 14,
+     "text": "245",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].accounts_total",
+     "context": "** | 규제 기준 운용자산 143.8억 → 118.2억 달러(−17.78%), 계좌 수 245 → 218 [ADV:raum_change]. 13F "
+    },
+    {
+     "i": 15,
+     "text": "218",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_total",
+     "context": "제 기준 운용자산 143.8억 → 118.2억 달러(−17.78%), 계좌 수 245 → 218 [ADV:raum_change]. 13F 순매도(자금"
+    },
+    {
+     "i": 16,
+     "text": "15%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "기준선이 고른 문턱. net_flow_ratio 2026-03-31 -15.77%, 2026-06-30 -16.51% 모두 15% 이상",
+     "context": "8 [ADV:raum_change]. 13F 순매도(자금 유출 가능성)가 2개 분기 연속 15% 이상 [TR] | ⏎ | 4 | 옵션·레버리지 미사용 |"
+    },
+    {
+     "i": 17,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "ge]. 13F 순매도(자금 유출 가능성)가 2개 분기 연속 15% 이상 [TR] | ⏎ | 4 | 옵션·레버리지 미사용 | **약화** | 2개 분"
+    },
+    {
+     "i": 18,
+     "text": "1",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].days_past_deadline",
+     "context": " [TR] | ⏎ | 4 | 옵션·레버리지 미사용 | **약화** | 2개 분기 연속 콜옵션 1건 [H-Q1][H-Q2]. ADV상 SMA 차입 \"예"
+    },
+    {
+     "i": 19,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "][H-Q2]. ADV상 SMA 차입 \"예\" [ADV:sma_borrowings] | ⏎ | 5 | 규제·법률 이슈 없음 | **유지** | 징계·분"
+    },
+    {
+     "i": 20,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "Form ADV 항목 번호(Item 11)",
+     "context": "** | 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재) [IAPD]. Item 11 해당 항목 없음 [ADV:item11_any_yes]"
+    },
+    {
+     "i": 21,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "표의 행 번호",
+     "context": "[IAPD]. Item 11 해당 항목 없음 [ADV:item11_any_yes] | ⏎ | 6 | 철학·핵심 운용역 연속성 | **확인 불가** |"
+    },
+    {
+     "i": 22,
+     "text": "20%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:20%",
+     "context": "맞지 않는 수준이 나타났다. ⏎ - 단일 종목: Mastercard 비중 20.01%로 한도 20%를 근소하게 넘었다. 매수 없이 오른 비중이다. ⏎ - 옵"
+    },
+    {
+     "i": 23,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "중이다. ⏎ - 옵션: 콜옵션 보유가 있다. ⏎  ⏎ **권고:** **심층 점검 상정** (근거는 5절) ⏎  ⏎ --- ⏎  ⏎ ## 2. 선정 사유별 판정 ⏎  ⏎ ### "
+    },
+    {
+     "i": 24,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "션 보유가 있다. ⏎  ⏎ **권고:** **심층 점검 상정** (근거는 5절) ⏎  ⏎ --- ⏎  ⏎ ## 2. 선정 사유별 판정 ⏎  ⏎ ### (1) 15~25개 종목"
+    },
+    {
+     "i": 25,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "**심층 점검 상정** (근거는 5절) ⏎  ⏎ --- ⏎  ⏎ ## 2. 선정 사유별 판정 ⏎  ⏎ ### (1) 15~25개 종목 집중: 유지 ⏎  ⏎ - 주식 종목 수는"
+    },
+    {
+     "i": 26,
+     "text": "18",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].n_equity_positions",
+     "context": " ⏎ ### (1) 15~25개 종목 집중: 유지 ⏎  ⏎ - 주식 종목 수는 지난 7개 분기 동안 18~19개 범위에 있었다. 2026-06-30 기준 19"
+    },
+    {
+     "i": 27,
+     "text": "19",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].n_equity_positions",
+     "context": "# (1) 15~25개 종목 집중: 유지 ⏎  ⏎ - 주식 종목 수는 지난 7개 분기 동안 18~19개 범위에 있었다. 2026-06-30 기준 19개다 "
+    },
+    {
+     "i": 28,
+     "text": "19",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].n_equity_positions",
+     "context": "식 종목 수는 지난 7개 분기 동안 18~19개 범위에 있었다. 2026-06-30 기준 19개다 [TR]. ⏎ - 상위 10종목 비중은 2025년까지"
+    },
+    {
+     "i": 29,
+     "text": "93",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "상위 10종목 비중 범위 하단 = 2025-12-31 93.17%",
+     "context": "다. 2026-06-30 기준 19개다 [TR]. ⏎ - 상위 10종목 비중은 2025년까지 93~95% 수준이었다. 2026-03-31에 87.71%"
+    },
+    {
+     "i": 30,
+     "text": "95%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "범위 상단 = 2025-06-30 95.23%",
+     "context": "2026-06-30 기준 19개다 [TR]. ⏎ - 상위 10종목 비중은 2025년까지 93~95% 수준이었다. 2026-03-31에 87.71%, 20"
+    },
+    {
+     "i": 31,
+     "text": "87.71%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].top10_weight",
+     "context": ". ⏎ - 상위 10종목 비중은 2025년까지 93~95% 수준이었다. 2026-03-31에 87.71%, 2026-06-30에 87.85%로 낮아졌다 [TR"
+    },
+    {
+     "i": 32,
+     "text": "87.85%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].top10_weight",
+     "context": "년까지 93~95% 수준이었다. 2026-03-31에 87.71%, 2026-06-30에 87.85%로 낮아졌다 [TR]. ⏎ - 19종목 중 3개는 각각 보"
+    },
+    {
+     "i": 33,
+     "text": "19",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].n_equity_positions",
+     "context": "6-03-31에 87.71%, 2026-06-30에 87.85%로 낮아졌다 [TR]. ⏎ - 19종목 중 3개는 각각 보유액 1천만 달러 미만의 소규모"
+    },
+    {
+     "i": 34,
+     "text": "3",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "2026-06-30 보유액 1천만 달러 미만 종목 = 3개(AMERICAN TOWER CORP NEW, BERKSHIRE HATHAWAY INC DEL, PERIMETER SOLUTIONS INC)",
+     "context": "에 87.71%, 2026-06-30에 87.85%로 낮아졌다 [TR]. ⏎ - 19종목 중 3개는 각각 보유액 1천만 달러 미만의 소규모 포지션이다"
+    },
+    {
+     "i": 35,
+     "text": "1",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "'1천만 달러' 문턱(바로 앞 3개 집계의 기준)",
+     "context": "026-06-30에 87.85%로 낮아졌다 [TR]. ⏎ - 19종목 중 3개는 각각 보유액 1천만 달러 미만의 소규모 포지션이다 [H-Q2]. ⏎   "
+    },
+    {
+     "i": 36,
+     "text": "4.79백만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].AMERICAN TOWER CORP NEW.value",
+     "context": "액 1천만 달러 미만의 소규모 포지션이다 [H-Q2]. ⏎   - American Tower 4.79백만 달러 ⏎   - Berkshire 4.10백만 달러 ⏎   "
+    },
+    {
+     "i": 37,
+     "text": "4.10백만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].BERKSHIRE HATHAWAY INC DEL.value",
+     "context": "H-Q2]. ⏎   - American Tower 4.79백만 달러 ⏎   - Berkshire 4.10백만 달러 ⏎   - Perimeter 8.91백만 달러 ⏎   "
+    },
+    {
+     "i": 38,
+     "text": "8.91백만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].PERIMETER SOLUTIONS INC.value",
+     "context": "r 4.79백만 달러 ⏎   - Berkshire 4.10백만 달러 ⏎   - Perimeter 8.91백만 달러 ⏎   - 실질적인 핵심 종목 수는 이보다 적다. "
+    },
+    {
+     "i": 39,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "- 실질적인 핵심 종목 수는 이보다 적다. 집중형이라는 성격 자체는 유지된다. ⏎  ⏎ ### (2) 연 회전율 20% 이하: 약화 ⏎  ⏎ - **최근 4개 "
+    },
+    {
+     "i": 40,
+     "text": "20.54%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "### (2) 연 회전율 20% 이하: 약화 ⏎  ⏎ - **최근 4개 분기 회전율 추정치:** 20.54% [TR:2026-06-30]. 기준 20%를 0.54"
+    },
+    {
+     "i": 41,
+     "text": "20%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:20%",
+     "context": " **최근 4개 분기 회전율 추정치:** 20.54% [TR:2026-06-30]. 기준 20%를 0.54%p 넘었다. 직전 분기에는 19.51%였다"
+    },
+    {
+     "i": 42,
+     "text": "0.54%p",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "20.54% − 20% = 0.54%p",
+     "context": " 4개 분기 회전율 추정치:** 20.54% [TR:2026-06-30]. 기준 20%를 0.54%p 넘었다. 직전 분기에는 19.51%였다 [TR:202"
+    },
+    {
+     "i": 43,
+     "text": "19.51%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].turnover_ttm",
+     "context": ".54% [TR:2026-06-30]. 기준 20%를 0.54%p 넘었다. 직전 분기에는 19.51%였다 [TR:2026-03-31]. ⏎ - **추이:** "
+    },
+    {
+     "i": 44,
+     "text": "4.99%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].turnover_ttm",
+     "context": " 넘었다. 직전 분기에는 19.51%였다 [TR:2026-03-31]. ⏎ - **추이:** 4.99%(2025-06) → 7.32% → 13.39% → 1"
+    },
+    {
+     "i": 45,
+     "text": "7.32%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].turnover_ttm",
+     "context": "51%였다 [TR:2026-03-31]. ⏎ - **추이:** 4.99%(2025-06) → 7.32% → 13.39% → 19.51% → 20.54%. 4"
+    },
+    {
+     "i": 46,
+     "text": "13.39%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].turnover_ttm",
+     "context": "R:2026-03-31]. ⏎ - **추이:** 4.99%(2025-06) → 7.32% → 13.39% → 19.51% → 20.54%. 4개 분기 연속 상"
+    },
+    {
+     "i": 47,
+     "text": "19.51%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].turnover_ttm",
+     "context": "-31]. ⏎ - **추이:** 4.99%(2025-06) → 7.32% → 13.39% → 19.51% → 20.54%. 4개 분기 연속 상승했다 [TR]."
+    },
+    {
+     "i": 48,
+     "text": "20.54%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "*추이:** 4.99%(2025-06) → 7.32% → 13.39% → 19.51% → 20.54%. 4개 분기 연속 상승했다 [TR]. ⏎ - **분기 회"
+    },
+    {
+     "i": 49,
+     "text": "1.71%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].quarterly_turnover",
+     "context": "9.51% → 20.54%. 4개 분기 연속 상승했다 [TR]. ⏎ - **분기 회전율:** 1.71% → 5.21% → 6.37% → 6.27% → 0.9"
+    },
+    {
+     "i": 50,
+     "text": "5.21%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].quarterly_turnover",
+     "context": "20.54%. 4개 분기 연속 상승했다 [TR]. ⏎ - **분기 회전율:** 1.71% → 5.21% → 6.37% → 6.27% → 0.95% [TR]."
+    },
+    {
+     "i": 51,
+     "text": "6.37%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].quarterly_turnover",
+     "context": "4개 분기 연속 상승했다 [TR]. ⏎ - **분기 회전율:** 1.71% → 5.21% → 6.37% → 6.27% → 0.95% [TR]. 2025년 하"
+    },
+    {
+     "i": 52,
+     "text": "6.27%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].quarterly_turnover",
+     "context": " 상승했다 [TR]. ⏎ - **분기 회전율:** 1.71% → 5.21% → 6.37% → 6.27% → 0.95% [TR]. 2025년 하반기부터 202"
+    },
+    {
+     "i": 53,
+     "text": "0.95%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].quarterly_turnover",
+     "context": "R]. ⏎ - **분기 회전율:** 1.71% → 5.21% → 6.37% → 6.27% → 0.95% [TR]. 2025년 하반기부터 2026년 1분기까지"
+    },
+    {
+     "i": 54,
+     "text": "10.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].trade_effect_usd",
+     "context": "에 사고판 거래는 빠져 있다. ⏎ - **해석상 유의점:** 2026년 2분기 매매 효과는 −10.1억 달러인데 분기 회전율은 0.95%에 그쳤다 [TR:2"
+    },
+    {
+     "i": 55,
+     "text": "0.95%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].quarterly_turnover",
+     "context": "**해석상 유의점:** 2026년 2분기 매매 효과는 −10.1억 달러인데 분기 회전율은 0.95%에 그쳤다 [TR:2026-06-30]. 회전율 산식이"
+    },
+    {
+     "i": 56,
+     "text": "44.4%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "OREILLY AUTOMOTIVE INC 3,885,813→2,161,818주 = -44.37%",
+     "context": "수 변화가 고르지 않았다 [H-Q1→H-Q2]. ⏎     - 대폭 축소: O'Reilly −44.4%, Airbnb −41.8%, Visa −32.2%, "
+    },
+    {
+     "i": 57,
+     "text": "41.8%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "AIRBNB INC 2,034,473→1,183,749주 = -41.82%",
+     "context": "H-Q1→H-Q2]. ⏎     - 대폭 축소: O'Reilly −44.4%, Airbnb −41.8%, Visa −32.2%, Brookfield −28."
+    },
+    {
+     "i": 58,
+     "text": "32.2%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "VISA INC 1,638,798→1,110,881주 = -32.21%",
+     "context": "   - 대폭 축소: O'Reilly −44.4%, Airbnb −41.8%, Visa −32.2%, Brookfield −28.8%, KKR −25.8"
+    },
+    {
+     "i": 59,
+     "text": "28.8%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "BROOKFIELD CORP 17,027,077→12,119,927주 = -28.82%",
+     "context": "y −44.4%, Airbnb −41.8%, Visa −32.2%, Brookfield −28.8%, KKR −25.8% ⏎     - 소폭 축소: Copa"
+    },
+    {
+     "i": 60,
+     "text": "25.8%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "KKR & CO L P DEL 6,718,078→4,981,486주 = -25.85%",
+     "context": "rbnb −41.8%, Visa −32.2%, Brookfield −28.8%, KKR −25.8% ⏎     - 소폭 축소: Copart −0.2%, FI"
+    },
+    {
+     "i": 61,
+     "text": "0.2%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "COPART INC 7,998,938→7,985,808주 = -0.16%",
+     "context": "rookfield −28.8%, KKR −25.8% ⏎     - 소폭 축소: Copart −0.2%, FICO −0.5% ⏎     - 증가: CoStar "
+    },
+    {
+     "i": 62,
+     "text": "0.5%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "FAIR ISAAC CORP 363,765→361,826주 = -0.53%",
+     "context": "8.8%, KKR −25.8% ⏎     - 소폭 축소: Copart −0.2%, FICO −0.5% ⏎     - 증가: CoStar +13.1%, Serv"
+    },
+    {
+     "i": 63,
+     "text": "13.1%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "COSTAR GROUP INC 10,348,273→11,699,396주 = +13.06%",
+     "context": "소폭 축소: Copart −0.2%, FICO −0.5% ⏎     - 증가: CoStar +13.1%, ServiceNow +13.7% ⏎   - 이 패턴만으"
+    },
+    {
+     "i": 64,
+     "text": "13.7%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "SERVICENOW INC 1,096,099→1,246,099주 = +13.68%",
+     "context": ", FICO −0.5% ⏎     - 증가: CoStar +13.1%, ServiceNow +13.7% ⏎   - 이 패턴만으로는 비중을 재조정한 것인지, 환매"
+    },
+    {
+     "i": 65,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "재조정한 것인지, 환매에 대응한 것인지 구분할 수 없다. 추가 질의로 넘긴다. ⏎  ⏎ ### (3) 운용 규모 안정: 훼손 ⏎  ⏎ - **규제 기준 운용자산"
+    },
+    {
+     "i": 66,
+     "text": "14,378,542,313",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].raum_total_usd",
+     "context": "긴다. ⏎  ⏎ ### (3) 운용 규모 안정: 훼손 ⏎  ⏎ - **규제 기준 운용자산(ADV):** 14,378,542,313달러 → 11,821,915,481달러. 25.6억 달"
+    },
+    {
+     "i": 67,
+     "text": "11,821,915,481",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_total_usd",
+     "context": "안정: 훼손 ⏎  ⏎ - **규제 기준 운용자산(ADV):** 14,378,542,313달러 → 11,821,915,481달러. 25.6억 달러, 17.78% 줄었다 [ADV:"
+    },
+    {
+     "i": 68,
+     "text": "25.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_change.change_usd",
+     "context": "운용자산(ADV):** 14,378,542,313달러 → 11,821,915,481달러. 25.6억 달러, 17.78% 줄었다 [ADV:raum_chan"
+    },
+    {
+     "i": 69,
+     "text": "17.78%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_change.change_pct",
+     "context": "** 14,378,542,313달러 → 11,821,915,481달러. 25.6억 달러, 17.78% 줄었다 [ADV:raum_change]. 비교한 두 "
+    },
+    {
+     "i": 70,
+     "text": "268",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[0].accounts_total",
+     "context": "서로 다른 제출분이다(2025-04-28 → 2026-06-04). ⏎ - **계좌 수:** 268 → 245 → 218 [ADV:history]. ⏎ - "
+    },
+    {
+     "i": 71,
+     "text": "245",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].accounts_total",
+     "context": "제출분이다(2025-04-28 → 2026-06-04). ⏎ - **계좌 수:** 268 → 245 → 218 [ADV:history]. ⏎ - **13F "
+    },
+    {
+     "i": 72,
+     "text": "218",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_total",
+     "context": "2025-04-28 → 2026-06-04). ⏎ - **계좌 수:** 268 → 245 → 218 [ADV:history]. ⏎ - **13F 순매도(자금"
+    },
+    {
+     "i": 73,
+     "text": "15.77%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].net_flow_ratio",
+     "context": " 매매 효과가 마이너스다 [TR]. ⏎   - 최근 2개 분기 net_flow_ratio는 −15.77%(2026-03-31), −16.51%(2026-06-"
+    },
+    {
+     "i": 74,
+     "text": "16.51%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].net_flow_ratio",
+     "context": " - 최근 2개 분기 net_flow_ratio는 −15.77%(2026-03-31), −16.51%(2026-06-30)로 이 기간 중 가장 크다. ⏎ - "
+    },
+    {
+     "i": 75,
+     "text": "115.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].equity_value_usd",
+     "context": "024-12-31 → 2026-06-30, 6개 분기):** ⏎   - 13F 주식 보유액: 115.6억 → 51.1억 달러(−64.5억 달러) ⏎   - 매매 "
+    },
+    {
+     "i": 76,
+     "text": "51.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_usd",
+     "context": " → 2026-06-30, 6개 분기):** ⏎   - 13F 주식 보유액: 115.6억 → 51.1억 달러(−64.5억 달러) ⏎   - 매매 효과: 약 −4"
+    },
+    {
+     "i": 77,
+     "text": "64.5억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "2024-12-31 → 2026-06-30 13F 주식 보유액 변화 -64.54억 달러",
+     "context": "-30, 6개 분기):** ⏎   - 13F 주식 보유액: 115.6억 → 51.1억 달러(−64.5억 달러) ⏎   - 매매 효과: 약 −49.4억 달러 ⏎   "
+    },
+    {
+     "i": 78,
+     "text": "49.4억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "매매 효과 6개 분기 합 -49.36억 달러",
+     "context": "식 보유액: 115.6억 → 51.1억 달러(−64.5억 달러) ⏎   - 매매 효과: 약 −49.4억 달러 ⏎   - 주가 효과: 약 −15.2억 달러 [TR"
+    },
+    {
+     "i": 79,
+     "text": "15.2억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "주가 효과 6개 분기 합 -15.18억 달러",
+     "context": "러(−64.5억 달러) ⏎   - 매매 효과: 약 −49.4억 달러 ⏎   - 주가 효과: 약 −15.2억 달러 [TR] ⏎   - 감소분의 약 4분의 3이 순매도"
+    },
+    {
+     "i": 80,
+     "text": "4",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "'약 4분의 3': 매매 효과 ÷ 보유액 감소 = 76.5%",
+     "context": " −49.4억 달러 ⏎   - 주가 효과: 약 −15.2억 달러 [TR] ⏎   - 감소분의 약 4분의 3이 순매도에서 나왔다. ⏎ - **커버리지:** 1"
+    },
+    {
+     "i": 81,
+     "text": "3",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "위와 같은 '4분의 3'",
+     "context": ".4억 달러 ⏎   - 주가 효과: 약 −15.2억 달러 [TR] ⏎   - 감소분의 약 4분의 3이 순매도에서 나왔다. ⏎ - **커버리지:** 13F 주"
+    },
+    {
+     "i": 82,
+     "text": "43.2%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.coverage_13f.ratio",
+     "context": "3이 순매도에서 나왔다. ⏎ - **커버리지:** 13F 주식 보유액은 규제 기준 운용자산의 43.2%다 [ADV:coverage_13f]. ⏎   - 다만 A"
+    },
+    {
+     "i": 83,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 13F 대상이 아닌 자산으로의 이동 가능성이 남아 있어 추가 질의로 넘긴다. ⏎  ⏎ ### (4) 옵션·레버리지 미사용: 약화 ⏎  ⏎ - **옵션:** ⏎  "
+    },
+    {
+     "i": 84,
+     "text": "1",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].days_past_deadline",
+     "context": " - 2025-12-31까지는 옵션 행이 없었다. 2026-03-31부터 2개 분기 연속 1건이 있다 [TR]. ⏎   - 종목은 Salesforce"
+    },
+    {
+     "i": 85,
+     "text": "100,000",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].SALESFORCE INC/Call.shares",
+     "context": " 2개 분기 연속 1건이 있다 [TR]. ⏎   - 종목은 Salesforce 콜옵션, 기초 100,000주다. 기초자산 금액은 18.67백만 달러(1분기), "
+    },
+    {
+     "i": 86,
+     "text": "18.67백만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].SALESFORCE INC/Call.value",
+     "context": "]. ⏎   - 종목은 Salesforce 콜옵션, 기초 100,000주다. 기초자산 금액은 18.67백만 달러(1분기), 15.67백만 달러(2분기)다 [H-"
+    },
+    {
+     "i": 87,
+     "text": "15.67백만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].SALESFORCE INC/Call.value",
+     "context": "orce 콜옵션, 기초 100,000주다. 기초자산 금액은 18.67백만 달러(1분기), 15.67백만 달러(2분기)다 [H-Q1][H-Q2]. ⏎   - 같은"
+    },
+    {
+     "i": 88,
+     "text": "717,799",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].SALESFORCE INC.shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "분기), 15.67백만 달러(2분기)다 [H-Q1][H-Q2]. ⏎   - 같은 종목의 현물 717,799주도 두 분기 모두 변동 없이 보유 중이다. ⏎ - **레"
+    },
+    {
+     "i": 89,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " \"약화\"로 둔다. 위탁 계좌에서 옵션이나 차입이 확인되면 판정을 다시 한다. ⏎  ⏎ ### (5) 규제·법률 이슈 없음: 유지 ⏎  ⏎ - 징계·분쟁 공시 "
+    },
+    {
+     "i": 90,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "Form ADV 항목 번호(Item 11)",
+     "context": "공시 해당 없음(IAPD 기준, 조회일 현재) [IAPD]. ⏎ - Form ADV Item 11에 \"예\" 응답이 없다 [ADV:item11_any_y"
+    },
+    {
+     "i": 91,
+     "text": "1",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "13F 제출 이력의 정정: 2024-03-31분 1건(추가 보유)",
+     "context": "모두 기한 내에 제출했다(기한 5일 전 ~ 당일) [FL]. 정정은 2024-03-31분 1건이며 유형은 \"추가 보유\"다 [FL]. ⏎ - **유의:"
+    },
+    {
+     "i": 92,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "목록·제목 번호",
+     "context": "는 시점 기준(point-in-time)이 아닌 현재 스냅샷이다 [IAPD]. ⏎  ⏎ ### (6) 운용 철학·핵심 운용역 연속성: 확인 불가 ⏎  ⏎ - *"
+    },
+    {
+     "i": 93,
+     "text": "12",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees",
+     "context": "  - CCO: Quinn M. Morris, 2025-01 취임 ⏎ - **인력:** 전체 12명, 투자 인력 3명 [ADV]. ⏎ - **판정 근거:*"
+    },
+    {
+     "i": 94,
+     "text": "3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees_investment",
+     "context": "inn M. Morris, 2025-01 취임 ⏎ - **인력:** 전체 12명, 투자 인력 3명 [ADV]. ⏎ - **판정 근거:** 창업자와 CIO"
+    },
+    {
+     "i": 95,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "ADV:filing_type]. 수시 정정의 사유를 확인할 필요가 있다. ⏎  ⏎ --- ⏎  ⏎ ## 3. 가이드라인 관련 수준 점검 ⏎  ⏎ | 항목 | 한도 | "
+    },
+    {
+     "i": 96,
+     "text": "20%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:20%",
+     "context": "용사 전체 기준 수준 | 상태 | ⏎ |---|---|---|---| ⏎ | 단일 종목 비중 | 20% | Mastercard 20.01% (1,022,01"
+    },
+    {
+     "i": 97,
+     "text": "1,022,015,722",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].MASTERCARD INCORPORATED.value",
+     "context": "--|---|---| ⏎ | 단일 종목 비중 | 20% | Mastercard 20.01% (1,022,015,722 ÷ 5,106,870,308) [H-Q2][TR:20"
+    },
+    {
+     "i": 98,
+     "text": "5,106,870,308",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_usd",
+     "context": " 종목 비중 | 20% | Mastercard 20.01% (1,022,015,722 ÷ 5,106,870,308) [H-Q2][TR:2026-06-30] | 한도와 "
+    },
+    {
+     "i": 99,
+     "text": "1",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].days_past_deadline",
+     "context": " 한도와 맞지 않는 수준(근소) | ⏎ | 옵션 사용 | 금지 | Salesforce 콜옵션 1건(기초 100,000주), 2개 분기 연속 [H-Q1"
+    },
+    {
+     "i": 100,
+     "text": "100,000",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].SALESFORCE INC/Call.shares",
+     "context": "지 않는 수준(근소) | ⏎ | 옵션 사용 | 금지 | Salesforce 콜옵션 1건(기초 100,000주), 2개 분기 연속 [H-Q1][H-Q2] | 한도"
+    },
+    {
+     "i": 101,
+     "text": "16.87%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].max_position_weight",
+     "context": "준 | ⏎  ⏎ **단일 종목 비중 추이:** 최대 종목은 계속 Mastercard였고, 비중은 16.87% → 17.56% → 18.14% → 17.89% → "
+    },
+    {
+     "i": 102,
+     "text": "17.56%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].max_position_weight",
+     "context": " 종목 비중 추이:** 최대 종목은 계속 Mastercard였고, 비중은 16.87% → 17.56% → 18.14% → 17.89% → 18.81% → "
+    },
+    {
+     "i": 103,
+     "text": "18.14%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].max_position_weight",
+     "context": ":** 최대 종목은 계속 Mastercard였고, 비중은 16.87% → 17.56% → 18.14% → 17.89% → 18.81% → 18.64% → "
+    },
+    {
+     "i": 104,
+     "text": "17.89%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].max_position_weight",
+     "context": "은 계속 Mastercard였고, 비중은 16.87% → 17.56% → 18.14% → 17.89% → 18.81% → 18.64% → 20.01%로 움"
+    },
+    {
+     "i": 105,
+     "text": "18.81%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].max_position_weight",
+     "context": "ercard였고, 비중은 16.87% → 17.56% → 18.14% → 17.89% → 18.81% → 18.64% → 20.01%로 움직였다 [TR]."
+    },
+    {
+     "i": 106,
+     "text": "18.64%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].max_position_weight",
+     "context": " 비중은 16.87% → 17.56% → 18.14% → 17.89% → 18.81% → 18.64% → 20.01%로 움직였다 [TR]. ⏎  ⏎ **이번 분기"
+    },
+    {
+     "i": 107,
+     "text": "2,281,106",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].MASTERCARD INCORPORATED.shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": " ⏎  ⏎ **이번 분기 상승은 매수 없이 오른 비중이다.** ⏎ - Mastercard 주식 수는 2,281,106주에서 1,989,906주로 291,200주(−12.8"
+    },
+    {
+     "i": 108,
+     "text": "1,989,906",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].MASTERCARD INCORPORATED.shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": " 매수 없이 오른 비중이다.** ⏎ - Mastercard 주식 수는 2,281,106주에서 1,989,906주로 291,200주(−12.8%) 줄었다 [H-Q1→"
+    },
+    {
+     "i": 109,
+     "text": "291,200",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "Mastercard 2,281,106 − 1,989,906 = 291,200주",
+     "context": "이다.** ⏎ - Mastercard 주식 수는 2,281,106주에서 1,989,906주로 291,200주(−12.8%) 줄었다 [H-Q1→H-Q2]. ⏎ - 주"
+    },
+    {
+     "i": 110,
+     "text": "12.8%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "MASTERCARD INCORPORATED 2,281,106→1,989,906주 = -12.77%",
+     "context": "stercard 주식 수는 2,281,106주에서 1,989,906주로 291,200주(−12.8%) 줄었다 [H-Q1→H-Q2]. ⏎ - 주당 평가액은 약"
+    },
+    {
+     "i": 111,
+     "text": "499.7",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "주당 평가액 1,139,777,424 ÷ 2,281,106 = 499.66달러",
+     "context": "6주로 291,200주(−12.8%) 줄었다 [H-Q1→H-Q2]. ⏎ - 주당 평가액은 약 499.7달러에서 약 513.6달러로 약 2.8% 올랐다. ⏎ - "
+    },
+    {
+     "i": 112,
+     "text": "513.6",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "1,022,015,722 ÷ 1,989,906 = 513.60달러",
+     "context": "(−12.8%) 줄었다 [H-Q1→H-Q2]. ⏎ - 주당 평가액은 약 499.7달러에서 약 513.6달러로 약 2.8% 올랐다. ⏎ - 다른 종목이 더 큰 폭"
+    },
+    {
+     "i": 113,
+     "text": "2.8%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "513.60 ÷ 499.66 − 1 = +2.79%",
+     "context": "다 [H-Q1→H-Q2]. ⏎ - 주당 평가액은 약 499.7달러에서 약 513.6달러로 약 2.8% 올랐다. ⏎ - 다른 종목이 더 큰 폭으로 매도되면서 분"
+    },
+    {
+     "i": 114,
+     "text": "16.5%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_change_pct",
+     "context": "약 513.6달러로 약 2.8% 올랐다. ⏎ - 다른 종목이 더 큰 폭으로 매도되면서 분모가 16.5% 줄었고, 그 결과 비중이 올라갔다. ⏎  ⏎ **위탁 계좌 "
+    },
+    {
+     "i": 115,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "여부는 수탁은행 보유내역으로 확정한다. 운용사로부터 서면 확인도 받는다. ⏎  ⏎ --- ⏎  ⏎ ## 4. 운용사 면담 추가 질의 ⏎  ⏎ **운용 규모·자금 흐름 "
+    },
+    {
+     "i": 116,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": " 받는다. ⏎  ⏎ --- ⏎  ⏎ ## 4. 운용사 면담 추가 질의 ⏎  ⏎ **운용 규모·자금 흐름 (사유 3)** ⏎ 1. 2025-09-30 이후 규제 기준 운용자"
+    },
+    {
+     "i": 117,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " ⏎  ⏎ --- ⏎  ⏎ ## 4. 운용사 면담 추가 질의 ⏎  ⏎ **운용 규모·자금 흐름 (사유 3)** ⏎ 1. 2025-09-30 이후 규제 기준 운용자산은 17"
+    },
+    {
+     "i": 118,
+     "text": "17.78%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_change.change_pct",
+     "context": "운용 규모·자금 흐름 (사유 3)** ⏎ 1. 2025-09-30 이후 규제 기준 운용자산은 17.78% 줄고 계좌 수는 245에서 218로 줄었습니다. 고객"
+    },
+    {
+     "i": 119,
+     "text": "245",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].accounts_total",
+     "context": "3)** ⏎ 1. 2025-09-30 이후 규제 기준 운용자산은 17.78% 줄고 계좌 수는 245에서 218로 줄었습니다. 고객 환매, 계좌 해지, 시"
+    },
+    {
+     "i": 120,
+     "text": "218",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_total",
+     "context": ". 2025-09-30 이후 규제 기준 운용자산은 17.78% 줄고 계좌 수는 245에서 218로 줄었습니다. 고객 환매, 계좌 해지, 시장 변동이 "
+    },
+    {
+     "i": 121,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": ". 고객 환매, 계좌 해지, 시장 변동이 각각 얼마나 기여했는지 구분해 설명해 주십시오. ⏎ 2. 2026년 상반기 13F 매매 효과가 약 −24.5"
+    },
+    {
+     "i": 122,
+     "text": "24.5억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "2026년 1·2분기 매매 효과 합 -24.48억 달러",
+     "context": "마나 기여했는지 구분해 설명해 주십시오. ⏎ 2. 2026년 상반기 13F 매매 효과가 약 −24.5억 달러입니다. 이 가운데 고객 환매 대응 매도와 운용 "
+    },
+    {
+     "i": 123,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "가 각각 얼마였습니까? 매도 대금이 현금이나 13F 대상이 아닌 자산으로 남아 있습니까? ⏎ 3. 13F 주식 보유액이 운용자산의 약 43% 수준입니"
+    },
+    {
+     "i": 124,
+     "text": "43%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.coverage_13f.ratio",
+     "context": "나 13F 대상이 아닌 자산으로 남아 있습니까? ⏎ 3. 13F 주식 보유액이 운용자산의 약 43% 수준입니다. 차이의 구성(현금, 비미국 상장주식, 기"
+    },
+    {
+     "i": 125,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 구성(현금, 비미국 상장주식, 기타 자산)과 ADV 운용자산의 기준일을 알려 주십시오. ⏎ 4. 향후 예정된 대규모 환매 통보나 계좌 해지 예정이 "
+    },
+    {
+     "i": 126,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": "매가 이어질 경우 매도 종목 선정 원칙은 무엇입니까? ⏎  ⏎ **회전율·포트폴리오 변화 (사유 1·2)** ⏎  ⏎ 5. 2026년 2분기에 O'Reilly,"
+    },
+    {
+     "i": 127,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": " 이어질 경우 매도 종목 선정 원칙은 무엇입니까? ⏎  ⏎ **회전율·포트폴리오 변화 (사유 1·2)** ⏎  ⏎ 5. 2026년 2분기에 O'Reilly, A"
+    },
+    {
+     "i": 128,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "우 매도 종목 선정 원칙은 무엇입니까? ⏎  ⏎ **회전율·포트폴리오 변화 (사유 1·2)** ⏎  ⏎ 5. 2026년 2분기에 O'Reilly, Airbnb,"
+    },
+    {
+     "i": 129,
+     "text": "25",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "'25~44% 축소' 하단: 다섯 종목 축소율 25.85~44.37% (하단은 버림)",
+     "context": "26년 2분기에 O'Reilly, Airbnb, Visa, Brookfield, KKR은 25~44% 축소하고 CoStar와 ServiceNow는 "
+    },
+    {
+     "i": 130,
+     "text": "44%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "상단: O'Reilly 44.37%",
+     "context": " 2분기에 O'Reilly, Airbnb, Visa, Brookfield, KKR은 25~44% 축소하고 CoStar와 ServiceNow는 확대했습"
+    },
+    {
+     "i": 131,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "목록·제목 번호",
+     "context": "CoStar와 ServiceNow는 확대했습니다. 종목별 투자 논리에 변화가 있었습니까? ⏎ 6. 운용사 자체 기준의 최근 12개월 연간 회전율(분기"
+    },
+    {
+     "i": 132,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": "최근 12개월 연간 회전율(분기 중 거래 포함)은 얼마입니까? ⏎  ⏎ **옵션·레버리지 (사유 4, 가이드라인)** ⏎  ⏎ 7. Salesforce 콜옵션은"
+    },
+    {
+     "i": 133,
+     "text": "7",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "율(분기 중 거래 포함)은 얼마입니까? ⏎  ⏎ **옵션·레버리지 (사유 4, 가이드라인)** ⏎  ⏎ 7. Salesforce 콜옵션은 어떤 목적으로 편입했고"
+    },
+    {
+     "i": 134,
+     "text": "8",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 보유하고 있습니까? 우리 위탁 계좌에 옵션 포지션이 있었는지 서면으로 확인해 주십시오. ⏎ 8. ADV에 SMA 차입이 \"예\"로 기재되어 있습니다."
+    },
+    {
+     "i": 135,
+     "text": "9",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "고 우리 위탁 계좌 해당 여부를 알려 주십시오. ⏎  ⏎ **단일 종목 비중 (가이드라인)** ⏎  ⏎ 9. 2026-06-30 기준 우리 위탁 계좌의 Mast"
+    },
+    {
+     "i": 136,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "선정 사유 번호",
+     "context": "이 한도에 근접하거나 넘을 때 리밸런싱은 어떤 절차로 진행합니까? ⏎  ⏎ **조직·인력 (사유 6)** ⏎  ⏎ 10. 2026-06-04 ADV 수시 정정("
+    },
+    {
+     "i": 137,
+     "text": "10",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "근접하거나 넘을 때 리밸런싱은 어떤 절차로 진행합니까? ⏎  ⏎ **조직·인력 (사유 6)** ⏎  ⏎ 10. 2026-06-04 ADV 수시 정정(전 항목)의 "
+    },
+    {
+     "i": 138,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "목록·제목 번호",
+     "context": " 6)** ⏎  ⏎ 10. 2026-06-04 ADV 수시 정정(전 항목)의 사유는 무엇입니까? ⏎ 11. 현재 투자 의사결정에 참여하는 운용역 3명의 명단과"
+    },
+    {
+     "i": 139,
+     "text": "3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees_investment",
+     "context": " 수시 정정(전 항목)의 사유는 무엇입니까? ⏎ 11. 현재 투자 의사결정에 참여하는 운용역 3명의 명단과 역할을 알려 주십시오. 최근 2년간 운용역"
+    },
+    {
+     "i": 140,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "있었습니까? Charles Akre의 현재 관여 범위도 설명해 주십시오. ⏎  ⏎ --- ⏎  ⏎ ## 5. 권고: 심층 점검 상정 ⏎  ⏎ **판단 근거** ⏎ - **"
+    },
+    {
+     "i": 141,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": " 주십시오. ⏎  ⏎ --- ⏎  ⏎ ## 5. 권고: 심층 점검 상정 ⏎  ⏎ **판단 근거** ⏎ - **사유 3:** ADV 운용자산 −17.78% [ADV:raum"
+    },
+    {
+     "i": 142,
+     "text": "17.78%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_change.change_pct",
+     "context": " 5. 권고: 심층 점검 상정 ⏎  ⏎ **판단 근거** ⏎ - **사유 3:** ADV 운용자산 −17.78% [ADV:raum_change], 계좌 수 감소 [A"
+    },
+    {
+     "i": 143,
+     "text": "15%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "기준선이 고른 문턱(16번과 같은 주장)",
+     "context": "ADV:raum_change], 계좌 수 감소 [ADV:history], 2개 분기 연속 15% 이상의 순매도(자금 유출 가능성) [TR]가 함께 나"
+    },
+    {
+     "i": 144,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": "기 연속 15% 이상의 순매도(자금 유출 가능성) [TR]가 함께 나타났다. ⏎ - **사유 2:** 최근 4개 분기 회전율 추정치가 20.54%로 "
+    },
+    {
+     "i": 145,
+     "text": "20.54%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "가능성) [TR]가 함께 나타났다. ⏎ - **사유 2:** 최근 4개 분기 회전율 추정치가 20.54%로 기준을 넘었고, 상승 추세가 4개 분기째 이어지고 "
+    },
+    {
+     "i": 146,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": ".54%로 기준을 넘었고, 상승 추세가 4개 분기째 이어지고 있다 [TR]. ⏎ - **사유 4:** 콜옵션 보유와 SMA 차입 \"예\"가 확인되어 롱"
+    },
+    {
+     "i": 147,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "를 기다리기보다 심층 점검으로 원인을 확정할 필요가 있다고 판단한다. ⏎  ⏎ **다음 조치** ⏎ 1. 수탁은행에서 2026-06-30 및 최근 시점의 위"
+    },
+    {
+     "i": 148,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 및 최근 시점의 위탁 계좌 보유내역을 받는다. 종목 비중과 옵션·차입 여부를 확정한다. ⏎ 2. 4절 추가 질의로 운용사 면담을 진행하고, 7·8·"
+    },
+    {
+     "i": 149,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "최근 시점의 위탁 계좌 보유내역을 받는다. 종목 비중과 옵션·차입 여부를 확정한다. ⏎ 2. 4절 추가 질의로 운용사 면담을 진행하고, 7·8·9번은"
+    },
+    {
+     "i": 150,
+     "text": "7",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "종목 비중과 옵션·차입 여부를 확정한다. ⏎ 2. 4절 추가 질의로 운용사 면담을 진행하고, 7·8·9번은 서면 확인을 받는다. ⏎ 3. 2026-09-"
+    },
+    {
+     "i": 151,
+     "text": "8",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": " 비중과 옵션·차입 여부를 확정한다. ⏎ 2. 4절 추가 질의로 운용사 면담을 진행하고, 7·8·9번은 서면 확인을 받는다. ⏎ 3. 2026-09-30"
+    },
+    {
+     "i": 152,
+     "text": "9",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "중과 옵션·차입 여부를 확정한다. ⏎ 2. 4절 추가 질의로 운용사 면담을 진행하고, 7·8·9번은 서면 확인을 받는다. ⏎ 3. 2026-09-30 1"
+    },
+    {
+     "i": 153,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "다. ⏎ 2. 4절 추가 질의로 운용사 면담을 진행하고, 7·8·9번은 서면 확인을 받는다. ⏎ 3. 2026-09-30 13F(기한 2026-11-14"
+    },
+    {
+     "i": 154,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "4)가 제출되면 순매도 추세와 Mastercard 비중, 옵션 행 유지 여부를 갱신한다. ⏎ 4. 심층 점검 결과에 따라 판정을 조정한다. ⏎    - "
+    },
+    {
+     "i": 155,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": ") 편입 검토로 낮추는 것을 검토한다. ⏎    - 위탁 계좌에서 옵션 보유가 확인되면 사유 4를 훼손으로 다시 판정한다."
+    }
+   ]
+  },
+  {
+   "manager": "Polen Capital Management",
+   "baseline_file": "docs/eval/baseline_polen_rich.json",
+   "diligent_run": "demo_runs/20261111-083402-80c727.json",
+   "run_settings": {
+    "script": "scripts/baseline_single_llm.py --from-run",
+    "model": "claude-opus-5-5",
+    "periods": [
+     "2026-06-30",
+     "2026-03-31"
+    ],
+    "evidence_pasted": [
+     "E21",
+     "E3",
+     "E10",
+     "E11"
+    ],
+    "cost_usd": 0.4692,
+    "elapsed_s": 139.8,
+    "holdings_rows_pasted": {
+     "2026-03-31": 221,
+     "2026-06-30": 219
+    },
+    "trend_rows_pasted": 7
+   },
+   "deck_method": {
+    "numbers_checked": 217,
+    "numbers_unmatched": 48,
+    "note": "scripts/baseline_single_llm.py _numbers_check: 실행의 근거 전체(data만)와 ±1.5% 허용으로 대조. 붙여 준 프롬프트와 대조한 것이 아니다"
+   },
+   "recount": {
+    "tokens": 217,
+    "structural": 73,
+    "in_pasted": 91,
+    "derived_correct": 52,
+    "incorrect": 0,
+    "unverifiable": 1,
+    "data_claims": 144,
+    "not_in_pasted": 53
+   },
+   "deck_unmatched_breakdown": {
+    "structural": 17,
+    "in_pasted": 6,
+    "derived_correct": 25,
+    "incorrect": 0,
+    "unverifiable": 0
+   },
+   "incorrect": [],
+   "unverifiable": [
+    {
+     "i": 124,
+     "text": "1",
+     "class": "unverifiable",
+     "deck_unmatched": false,
+     "note": "'RAUM은 연 1회 갱신되는 값': 규정 지식이라 붙여 준 자료로 확인할 수 없다(자료의 ADV 이력은 RAUM이 2025-05-06·2026-05-04 제출 때만 바뀐 것과는 맞는다)",
+     "context": " 대상이 아닌 자산이거나, RAUM 기준일 이후의 변동일 수 있습니다. ⏎ - RAUM은 연 1회 갱신되는 값이라 13F 분기말과 시점이 다릅니다. "
+    }
+   ],
+   "outside_token_count": [
+    {
+     "claim": "'N개 분기' 주장(7개 분기 모두 20% 초과, 최근 3개 분기 연속 −20% 초과, 최근 7개 분기 모두 기한 전 제출, 7개 분기 중 최고치 11.59% 등)",
+     "class": "derived_correct",
+     "note": "검사기가 세지 않은 숫자. 모두 붙여 준 자료와 맞는다"
+    },
+    {
+     "claim": "근거 문자열과 같아 검사기가 가린 숫자: '36.2%'·'−36.2%', '219개', '20~35개', '회전율 20% 이하'",
+     "class": "derived_correct",
+     "note": "모두 붙여 준 자료와 맞는다"
+    },
+    {
+     "claim": "'2026-09-30 분기 13F ... 제출 기한(2026-11-14)'",
+     "class": "date_note",
+     "note": "Akre와 같다. 다음 영업일 규칙으로는 2026-11-16"
+    }
+   ],
+   "wording_issues": [
+    {
+     "text": "13F 보유액 대비 RAUM 비율은 48.3%",
+     "note": "48.3%는 13F 보유액 ÷ RAUM(coverage_13f.ratio 0.4826). 말로는 'RAUM 대비 13F 보유액'이어야 한다. 숫자는 맞고 이름이 거꾸로다"
+    },
+    {
+     "text": "신규 편입 (이번 분기, 모두 산업재·소재, 합계 약 8.59억 달러, 전체의 7.4%)",
+     "note": "8.59억·7.4%는 표에 적은 5종목의 합으로는 맞다. 그러나 이번 분기 새로 나타난 CUSIP은 68개(전부 합하면 9.36억·8.06%)여서 '모두 산업재·소재'는 과장이다"
+    },
+    {
+     "text": "공동 창업기 인물(Moss CEO, Davidowitz PM, 2007-07)",
+     "note": "숫자 밖의 서술. 2007-07은 붙여 준 자료에서 지배 인물이 된 시점(date_acquired)일 뿐 창업 시기를 말하지 않는다"
+    }
+   ],
+   "recommendation": {
+    "baseline": "심층 점검 상정",
+    "baseline_code": "REVIEW",
+    "diligent": "REVIEW",
+    "match": true
+   },
+   "status_by_reason": {
+    "baseline": {
+     "1": "확인 불가",
+     "2": "훼손",
+     "3": "훼손",
+     "4": "유지",
+     "5": "유지",
+     "6": "약화"
+    },
+    "diligent": {
+     "A1": "WEAKENED",
+     "A2": "HOLDS",
+     "A3": "WEAKENED",
+     "A4": "BROKEN",
+     "A5": "WEAKENED",
+     "A6": "HOLDS",
+     "A7": "HOLDS",
+     "A8": "UNVERIFIABLE",
+     "A9": "UNVERIFIABLE"
+    }
+   },
+   "tokens": [
+    {
+     "i": 0,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "브리프 자신의 판정 개수('훼손 2개')",
+     "context": "포함되지 않았습니다. ⏎  ⏎ > **권고: 심층 점검 상정 (REVIEW)** ⏎ > - **훼손 2개:** 운용 규모 안정성(사유 3), 장기 보유·저회"
+    },
+    {
+     "i": 1,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": ": 심층 점검 상정 (REVIEW)** ⏎ > - **훼손 2개:** 운용 규모 안정성(사유 3), 장기 보유·저회전(사유 2) ⏎ > - **약화 1개"
+    },
+    {
+     "i": 2,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": "W)** ⏎ > - **훼손 2개:** 운용 규모 안정성(사유 3), 장기 보유·저회전(사유 2) ⏎ > - **약화 1개:** 투자 철학 일관성(사유 "
+    },
+    {
+     "i": 3,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "브리프 자신의 판정 개수('약화 1개')",
+     "context": "손 2개:** 운용 규모 안정성(사유 3), 장기 보유·저회전(사유 2) ⏎ > - **약화 1개:** 투자 철학 일관성(사유 6) ⏎ > - **이번 "
+    },
+    {
+     "i": 4,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": "유 3), 장기 보유·저회전(사유 2) ⏎ > - **약화 1개:** 투자 철학 일관성(사유 6) ⏎ > - **이번 분기 판단의 근거:** 13F 순매"
+    },
+    {
+     "i": 5,
+     "text": "0",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 규제 기준 운용자산(RAUM)으로도 운용 규모 감소가 교차 확인됩니다. ⏎  ⏎ --- ⏎  ⏎ ## 0. 근거 ID ⏎  ⏎ | ID | 자료 | ⏎ |---|---|"
+    },
+    {
+     "i": 6,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "-06-30 보유내역 | ⏎ | T-yyQn | 여러 분기 추이표의 해당 분기 행 (예: T-26Q2 = 2026-06-30) | ⏎ | F | 13F 제"
+    },
+    {
+     "i": 7,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "를 합산한 운용사 전체 기준입니다. 우리 위탁 계좌만의 수치가 아닙니다. ⏎  ⏎ --- ⏎  ⏎ ## 1. 선정 사유별 판정 요약 ⏎  ⏎ | # | 선정 사유 | "
+    },
+    {
+     "i": 8,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "선정 사유 | 판정 | 핵심 숫자 | 근거 | ⏎ |---|---|---|---|---| ⏎ | 1 | 20~35개 종목 집중 | **확인 불가** | "
+    },
+    {
+     "i": 9,
+     "text": "219",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].n_equity_positions",
+     "context": "|---|---| ⏎ | 1 | 20~35개 종목 집중 | **확인 불가** | 운용사 전체 219종목. 비중 1% 이상 24종목이 합계 약 91.2%,"
+    },
+    {
+     "i": 10,
+     "text": "1%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "C1 집계의 문턱(비중 1% 이상)",
+     "context": "| 1 | 20~35개 종목 집중 | **확인 불가** | 운용사 전체 219종목. 비중 1% 이상 24종목이 합계 약 91.2%, 상위 10종목 "
+    },
+    {
+     "i": 11,
+     "text": "24",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "2026-06-30 비중 1% 이상 행 = 24개(CUSIP 기준)",
+     "context": "20~35개 종목 집중 | **확인 불가** | 운용사 전체 219종목. 비중 1% 이상 24종목이 합계 약 91.2%, 상위 10종목 58.71%"
+    },
+    {
+     "i": 12,
+     "text": "91.2%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "그 합 105.92억 ÷ 116.11억 = 91.23%",
+     "context": "중 | **확인 불가** | 운용사 전체 219종목. 비중 1% 이상 24종목이 합계 약 91.2%, 상위 10종목 58.71% | T-26Q2, C1 "
+    },
+    {
+     "i": 13,
+     "text": "58.71%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].top10_weight",
+     "context": " 운용사 전체 219종목. 비중 1% 이상 24종목이 합계 약 91.2%, 상위 10종목 58.71% | T-26Q2, C1 | ⏎ | 2 | 연 회전율 20"
+    },
+    {
+     "i": 14,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "종목. 비중 1% 이상 24종목이 합계 약 91.2%, 상위 10종목 58.71% | T-26Q2, C1 | ⏎ | 2 | 연 회전율 20% 이하 | "
+    },
+    {
+     "i": 15,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "24종목이 합계 약 91.2%, 상위 10종목 58.71% | T-26Q2, C1 | ⏎ | 2 | 연 회전율 20% 이하 | **훼손** | 최근 "
+    },
+    {
+     "i": 16,
+     "text": "36.18%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": ", C1 | ⏎ | 2 | 연 회전율 20% 이하 | **훼손** | 최근 4개 분기 회전율 36.18%. 관측된 7개 분기 모두 20% 초과이며 상승 추세 "
+    },
+    {
+     "i": 17,
+     "text": "20%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:20%",
+     "context": "% 이하 | **훼손** | 최근 4개 분기 회전율 36.18%. 관측된 7개 분기 모두 20% 초과이며 상승 추세 | T-24Q4~T-26Q2 | ⏎ "
+    },
+    {
+     "i": 18,
+     "text": "24",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "4개 분기 회전율 36.18%. 관측된 7개 분기 모두 20% 초과이며 상승 추세 | T-24Q4~T-26Q2 | ⏎ | 3 | 운용 규모 안정, 강제"
+    },
+    {
+     "i": 19,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "전율 36.18%. 관측된 7개 분기 모두 20% 초과이며 상승 추세 | T-24Q4~T-26Q2 | ⏎ | 3 | 운용 규모 안정, 강제 매도 위험 "
+    },
+    {
+     "i": 20,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": ". 관측된 7개 분기 모두 20% 초과이며 상승 추세 | T-24Q4~T-26Q2 | ⏎ | 3 | 운용 규모 안정, 강제 매도 위험 낮음 | **훼"
+    },
+    {
+     "i": 21,
+     "text": "377.0억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].raum_total_usd",
+     "context": "6Q2 | ⏎ | 3 | 운용 규모 안정, 강제 매도 위험 낮음 | **훼손** | RAUM 377.0억 → 240.6억 달러(−36.2%). 13F 순매도 "
+    },
+    {
+     "i": 22,
+     "text": "240.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_total_usd",
+     "context": " | 운용 규모 안정, 강제 매도 위험 낮음 | **훼손** | RAUM 377.0억 → 240.6억 달러(−36.2%). 13F 순매도 비율 −9.2% "
+    },
+    {
+     "i": 23,
+     "text": "9.2%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].net_flow_ratio",
+     "context": "** | RAUM 377.0억 → 240.6억 달러(−36.2%). 13F 순매도 비율 −9.2% → −25.0%로 확대 | A, T-24Q4~T-26"
+    },
+    {
+     "i": 24,
+     "text": "25.0%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].net_flow_ratio",
+     "context": "M 377.0억 → 240.6억 달러(−36.2%). 13F 순매도 비율 −9.2% → −25.0%로 확대 | A, T-24Q4~T-26Q2, C3 | ⏎ "
+    },
+    {
+     "i": 25,
+     "text": "24",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": " 달러(−36.2%). 13F 순매도 비율 −9.2% → −25.0%로 확대 | A, T-24Q4~T-26Q2, C3 | ⏎ | 4 | 옵션·레버리지 "
+    },
+    {
+     "i": 26,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": ".2%). 13F 순매도 비율 −9.2% → −25.0%로 확대 | A, T-24Q4~T-26Q2, C3 | ⏎ | 4 | 옵션·레버리지 미사용 롱온리"
+    },
+    {
+     "i": 27,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": " 비율 −9.2% → −25.0%로 확대 | A, T-24Q4~T-26Q2, C3 | ⏎ | 4 | 옵션·레버리지 미사용 롱온리 | **유지** (확"
+    },
+    {
+     "i": 28,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "브리프 자신의 확인 사항 개수",
+     "context": "-26Q2, C3 | ⏎ | 4 | 옵션·레버리지 미사용 롱온리 | **유지** (확인 사항 1건) | 이번 분기 옵션 보유 없음. ADV상 차입·파"
+    },
+    {
+     "i": 29,
+     "text": "3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].days_past_deadline",
+     "context": "음. ADV상 차입·파생 사용 여부 모두 \"아니오\". 단 2025-12-31 분기에 옵션 3행 | T-26Q2, T-25Q4, A | ⏎ | 5 | "
+    },
+    {
+     "i": 30,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": " 차입·파생 사용 여부 모두 \"아니오\". 단 2025-12-31 분기에 옵션 3행 | T-26Q2, T-25Q4, A | ⏎ | 5 | 깨끗한 규제·법"
+    },
+    {
+     "i": 31,
+     "text": "25",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "용 여부 모두 \"아니오\". 단 2025-12-31 분기에 옵션 3행 | T-26Q2, T-25Q4, A | ⏎ | 5 | 깨끗한 규제·법률 이력 | *"
+    },
+    {
+     "i": 32,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "\". 단 2025-12-31 분기에 옵션 3행 | T-26Q2, T-25Q4, A | ⏎ | 5 | 깨끗한 규제·법률 이력 | **유지** | 징계·"
+    },
+    {
+     "i": 33,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "Form ADV 항목 번호(Item 11)",
+     "context": " | **유지** | 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재). Item 11 해당 항목 없음 | I, A | ⏎ | 6 | 일관된 성"
+    },
+    {
+     "i": 34,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": " 없음(IAPD 기준, 조회일 현재). Item 11 해당 항목 없음 | I, A | ⏎ | 6 | 일관된 성장주 철학, 안정적 팀 | **약화** "
+    },
+    {
+     "i": 35,
+     "text": "5",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "산업재 신규 5종목(GE Aerospace·GE Vernova·ATI·Howmet·EMCOR) 모두 2026-03-31 표에 없음",
+     "context": "음 | I, A | ⏎ | 6 | 일관된 성장주 철학, 안정적 팀 | **약화** | 산업재 5개 종목 신규 편입(합계 약 8.6억 달러, 7.4%)"
+    },
+    {
+     "i": 36,
+     "text": "8.6억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "5종목 합 8.590억 달러",
+     "context": "일관된 성장주 철학, 안정적 팀 | **약화** | 산업재 5개 종목 신규 편입(합계 약 8.6억 달러, 7.4%). 2026-09에 CCO 신규 등재"
+    },
+    {
+     "i": 37,
+     "text": "7.4%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "8.590 ÷ 116.11 = 7.40%",
+     "context": "학, 안정적 팀 | **약화** | 산업재 5개 종목 신규 편입(합계 약 8.6억 달러, 7.4%). 2026-09에 CCO 신규 등재 | H1, H2"
+    },
+    {
+     "i": 38,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "%). 2026-09에 CCO 신규 등재 | H1, H2, C5, A | ⏎  ⏎ --- ⏎  ⏎ ## 2. 선정 사유별 상세 ⏎  ⏎ ### (1) 20~35개 종목"
+    },
+    {
+     "i": 39,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 등재 | H1, H2, C5, A | ⏎  ⏎ --- ⏎  ⏎ ## 2. 선정 사유별 상세 ⏎  ⏎ ### (1) 20~35개 종목 집중: 확인 불가 ⏎  ⏎ **운용사 전"
+    },
+    {
+     "i": 40,
+     "text": "58.71%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].top10_weight",
+     "context": "사 전체 기준으로 보이는 것** ⏎ - 보유 종목 수는 219개입니다. 상위 10종목 비중은 58.71%, 최대 비중은 6.89%(Eli Lilly)입니다 ["
+    },
+    {
+     "i": 41,
+     "text": "6.89%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].max_position_weight",
+     "context": "** ⏎ - 보유 종목 수는 219개입니다. 상위 10종목 비중은 58.71%, 최대 비중은 6.89%(Eli Lilly)입니다 [T-26Q2]. ⏎ - 7개 "
+    },
+    {
+     "i": 42,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "상위 10종목 비중은 58.71%, 최대 비중은 6.89%(Eli Lilly)입니다 [T-26Q2]. ⏎ - 7개 분기 동안 상위 10종목 비중은 56"
+    },
+    {
+     "i": 43,
+     "text": "56.3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "상위 10종목 비중 범위 하단 = 2026-03-31 56.33%",
+     "context": "9%(Eli Lilly)입니다 [T-26Q2]. ⏎ - 7개 분기 동안 상위 10종목 비중은 56.3~58.8% 범위에서 큰 변화가 없었습니다 [T-24Q"
+    },
+    {
+     "i": 44,
+     "text": "58.8%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].top10_weight",
+     "context": "i Lilly)입니다 [T-26Q2]. ⏎ - 7개 분기 동안 상위 10종목 비중은 56.3~58.8% 범위에서 큰 변화가 없었습니다 [T-24Q4~T-26"
+    },
+    {
+     "i": 45,
+     "text": "24",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": " 분기 동안 상위 10종목 비중은 56.3~58.8% 범위에서 큰 변화가 없었습니다 [T-24Q4~T-26Q2]. ⏎  ⏎ **본 브리프 계산 [C1]**"
+    },
+    {
+     "i": 46,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "상위 10종목 비중은 56.3~58.8% 범위에서 큰 변화가 없었습니다 [T-24Q4~T-26Q2]. ⏎  ⏎ **본 브리프 계산 [C1]** ⏎ - 2026"
+    },
+    {
+     "i": 47,
+     "text": "1%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "C1 집계의 문턱",
+     "context": "Q4~T-26Q2]. ⏎  ⏎ **본 브리프 계산 [C1]** ⏎ - 2026-06-30 기준 비중 1% 이상인 종목은 24개입니다. 합계는 약 105.9억 "
+    },
+    {
+     "i": 48,
+     "text": "24",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "11번과 같은 집계",
+     "context": " ⏎  ⏎ **본 브리프 계산 [C1]** ⏎ - 2026-06-30 기준 비중 1% 이상인 종목은 24개입니다. 합계는 약 105.9억 달러로 전체 116."
+    },
+    {
+     "i": 49,
+     "text": "105.9억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "비중 1% 이상 24행 합 105.92억 달러",
+     "context": "C1]** ⏎ - 2026-06-30 기준 비중 1% 이상인 종목은 24개입니다. 합계는 약 105.9억 달러로 전체 116.1억 달러의 약 91.2%입니다 "
+    },
+    {
+     "i": 50,
+     "text": "116.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_usd",
+     "context": "6-30 기준 비중 1% 이상인 종목은 24개입니다. 합계는 약 105.9억 달러로 전체 116.1억 달러의 약 91.2%입니다 [H2]. ⏎ - 나머지 약 "
+    },
+    {
+     "i": 51,
+     "text": "91.2%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "91.23%",
+     "context": " 이상인 종목은 24개입니다. 합계는 약 105.9억 달러로 전체 116.1억 달러의 약 91.2%입니다 [H2]. ⏎ - 나머지 약 195개 종목은 합계 "
+    },
+    {
+     "i": 52,
+     "text": "195",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "219 − 24 = 195",
+     "context": "105.9억 달러로 전체 116.1억 달러의 약 91.2%입니다 [H2]. ⏎ - 나머지 약 195개 종목은 합계 약 8.8%입니다. ⏎  ⏎ **판정 근거**"
+    },
+    {
+     "i": 53,
+     "text": "8.8%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "100 − 91.23 = 8.77%",
+     "context": "116.1억 달러의 약 91.2%입니다 [H2]. ⏎ - 나머지 약 195개 종목은 합계 약 8.8%입니다. ⏎  ⏎ **판정 근거** ⏎ - 핵심 그룹(24개)은 "
+    },
+    {
+     "i": 54,
+     "text": "24",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "11번과 같은 집계",
+     "context": "- 나머지 약 195개 종목은 합계 약 8.8%입니다. ⏎  ⏎ **판정 근거** ⏎ - 핵심 그룹(24개)은 선정 범위 20~35개 안에 있습니다. ⏎ - 다만"
+    },
+    {
+     "i": 55,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "니다. ⏎ - 위탁 전략 단위의 보유 종목 수는 운용사 확인으로 확정해야 합니다. ⏎  ⏎ ### (2) 연 회전율 20% 이하: 훼손 (운용사 전체 기준)"
+    },
+    {
+     "i": 56,
+     "text": "5.10%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].quarterly_turnover",
+     "context": "회전율 | 최근 4개 분기 회전율 | ⏎ |---|---|---| ⏎ | 2024-12-31 | 5.10% | 27.49% | ⏎ | 2025-03-31 | 7.2"
+    },
+    {
+     "i": 57,
+     "text": "27.49%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].turnover_ttm",
+     "context": " 4개 분기 회전율 | ⏎ |---|---|---| ⏎ | 2024-12-31 | 5.10% | 27.49% | ⏎ | 2025-03-31 | 7.24% | 29.0"
+    },
+    {
+     "i": 58,
+     "text": "7.24%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].quarterly_turnover",
+     "context": "-| ⏎ | 2024-12-31 | 5.10% | 27.49% | ⏎ | 2025-03-31 | 7.24% | 29.05% | ⏎ | 2025-06-30 | 5.5"
+    },
+    {
+     "i": 59,
+     "text": "29.05%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].turnover_ttm",
+     "context": "4-12-31 | 5.10% | 27.49% | ⏎ | 2025-03-31 | 7.24% | 29.05% | ⏎ | 2025-06-30 | 5.57% | 30.4"
+    },
+    {
+     "i": 60,
+     "text": "5.57%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].quarterly_turnover",
+     "context": " | ⏎ | 2025-03-31 | 7.24% | 29.05% | ⏎ | 2025-06-30 | 5.57% | 30.48% | ⏎ | 2025-09-30 | 15."
+    },
+    {
+     "i": 61,
+     "text": "30.48%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].turnover_ttm",
+     "context": "5-03-31 | 7.24% | 29.05% | ⏎ | 2025-06-30 | 5.57% | 30.48% | ⏎ | 2025-09-30 | 15.09% | 32."
+    },
+    {
+     "i": 62,
+     "text": "15.09%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].quarterly_turnover",
+     "context": " | ⏎ | 2025-06-30 | 5.57% | 30.48% | ⏎ | 2025-09-30 | 15.09% | 32.17% | ⏎ | 2025-12-31 | 3.3"
+    },
+    {
+     "i": 63,
+     "text": "32.17%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].turnover_ttm",
+     "context": "-06-30 | 5.57% | 30.48% | ⏎ | 2025-09-30 | 15.09% | 32.17% | ⏎ | 2025-12-31 | 3.38% | 32.0"
+    },
+    {
+     "i": 64,
+     "text": "3.38%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].quarterly_turnover",
+     "context": "| ⏎ | 2025-09-30 | 15.09% | 32.17% | ⏎ | 2025-12-31 | 3.38% | 32.07% | ⏎ | 2026-03-31 | 6.7"
+    },
+    {
+     "i": 65,
+     "text": "32.07%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].turnover_ttm",
+     "context": "-09-30 | 15.09% | 32.17% | ⏎ | 2025-12-31 | 3.38% | 32.07% | ⏎ | 2026-03-31 | 6.75% | 32.9"
+    },
+    {
+     "i": 66,
+     "text": "6.75%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].quarterly_turnover",
+     "context": " | ⏎ | 2025-12-31 | 3.38% | 32.07% | ⏎ | 2026-03-31 | 6.75% | 32.95% | ⏎ | 2026-06-30 | 9.1"
+    },
+    {
+     "i": 67,
+     "text": "32.95%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].turnover_ttm",
+     "context": "5-12-31 | 3.38% | 32.07% | ⏎ | 2026-03-31 | 6.75% | 32.95% | ⏎ | 2026-06-30 | 9.13% | **36"
+    },
+    {
+     "i": 68,
+     "text": "9.13%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].quarterly_turnover",
+     "context": " | ⏎ | 2026-03-31 | 6.75% | 32.95% | ⏎ | 2026-06-30 | 9.13% | **36.18%** | ⏎  ⏎ 근거: T-24Q4~T-"
+    },
+    {
+     "i": 69,
+     "text": "36.18%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "03-31 | 6.75% | 32.95% | ⏎ | 2026-06-30 | 9.13% | **36.18%** | ⏎  ⏎ 근거: T-24Q4~T-26Q2 ⏎  ⏎ - **연"
+    },
+    {
+     "i": 70,
+     "text": "24",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": ".95% | ⏎ | 2026-06-30 | 9.13% | **36.18%** | ⏎  ⏎ 근거: T-24Q4~T-26Q2 ⏎  ⏎ - **연간 기준과 비교:** 연간"
+    },
+    {
+     "i": 71,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "| 2026-06-30 | 9.13% | **36.18%** | ⏎  ⏎ 근거: T-24Q4~T-26Q2 ⏎  ⏎ - **연간 기준과 비교:** 연간 기준(20%"
+    },
+    {
+     "i": 72,
+     "text": "20%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:20%",
+     "context": "8%** | ⏎  ⏎ 근거: T-24Q4~T-26Q2 ⏎  ⏎ - **연간 기준과 비교:** 연간 기준(20%)은 최근 4개 분기 회전율과 견줍니다. 최신값 36."
+    },
+    {
+     "i": 73,
+     "text": "36.18%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "*연간 기준과 비교:** 연간 기준(20%)은 최근 4개 분기 회전율과 견줍니다. 최신값 36.18%는 기준의 약 1.8배입니다. 관측된 7개 분기 모두 "
+    },
+    {
+     "i": 74,
+     "text": "1.8배",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "36.18 ÷ 20 = 1.81배",
+     "context": "연간 기준(20%)은 최근 4개 분기 회전율과 견줍니다. 최신값 36.18%는 기준의 약 1.8배입니다. 관측된 7개 분기 모두 기준을 넘었고 추세도 "
+    },
+    {
+     "i": 75,
+     "text": "36.5%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "9.13% × 4 = 36.52%",
+     "context": "율은 이보다 높을 수 있습니다. ⏎ - **이번 분기 단독 수치:** 분기 회전율(연환산)은 36.5%(9.13% × 4)입니다. 한 분기 수치이므로 이것만"
+    },
+    {
+     "i": 76,
+     "text": "9.13%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].quarterly_turnover",
+     "context": " 높을 수 있습니다. ⏎ - **이번 분기 단독 수치:** 분기 회전율(연환산)은 36.5%(9.13% × 4)입니다. 한 분기 수치이므로 이것만으로 결론을"
+    },
+    {
+     "i": 77,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "유로 회전이 낮다\"는 선정 전제와 맞지 않는 수준이라는 점은 변하지 않습니다. ⏎  ⏎ ### (3) 운용 규모 안정성: 훼손 ⏎  ⏎ **Form ADV 규제"
+    },
+    {
+     "i": 78,
+     "text": "432.4억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[0].raum_total_usd",
+     "context": " 제출일 | RAUM | 계좌 수 | ⏎ |---|---|---| ⏎ | 2024-05-24 | 432.4억 달러 | 3,397 | ⏎ | 2025-05-06 | 3"
+    },
+    {
+     "i": 79,
+     "text": "3,397",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[0].accounts_total",
+     "context": "| 계좌 수 | ⏎ |---|---|---| ⏎ | 2024-05-24 | 432.4억 달러 | 3,397 | ⏎ | 2025-05-06 | 377.0억 달러 | "
+    },
+    {
+     "i": 80,
+     "text": "377.0억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].raum_total_usd",
+     "context": "| 2024-05-24 | 432.4억 달러 | 3,397 | ⏎ | 2025-05-06 | 377.0억 달러 | 2,732 | ⏎ | 2026-05-04 | 2"
+    },
+    {
+     "i": 81,
+     "text": "2,732",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].accounts_total",
+     "context": " | 432.4억 달러 | 3,397 | ⏎ | 2025-05-06 | 377.0억 달러 | 2,732 | ⏎ | 2026-05-04 | 240.6억 달러 | "
+    },
+    {
+     "i": 82,
+     "text": "240.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_total_usd",
+     "context": "| 2025-05-06 | 377.0억 달러 | 2,732 | ⏎ | 2026-05-04 | 240.6억 달러 | 1,607 | ⏎  ⏎ - 2025-05-06 → "
+    },
+    {
+     "i": 83,
+     "text": "1,607",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_total",
+     "context": " | 377.0억 달러 | 2,732 | ⏎ | 2026-05-04 | 240.6억 달러 | 1,607 | ⏎  ⏎ - 2025-05-06 → 2026-05-04:"
+    },
+    {
+     "i": 84,
+     "text": "136.4억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_change.change_usd",
+     "context": "6억 달러 | 1,607 | ⏎  ⏎ - 2025-05-06 → 2026-05-04: RAUM −136.4억 달러(−36.18%), 계좌 수 −41.2% [A r"
+    },
+    {
+     "i": 85,
+     "text": "36.18%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "raum_change.change_pct −0.3618 (turnover_ttm 2026-06-30도 0.3618이라 자동 표시는 그쪽으로 잡힘)",
+     "context": "07 | ⏎  ⏎ - 2025-05-06 → 2026-05-04: RAUM −136.4억 달러(−36.18%), 계좌 수 −41.2% [A raum_change,"
+    },
+    {
+     "i": 86,
+     "text": "41.2%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "계좌 수 2,732 → 1,607 = -41.18%",
+     "context": "-06 → 2026-05-04: RAUM −136.4억 달러(−36.18%), 계좌 수 −41.2% [A raum_change, C2]. ⏎ - 2024-0"
+    },
+    {
+     "i": 87,
+     "text": "44.4%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "RAUM 43,238,955,480 → 24,061,099,864 = -44.35%",
+     "context": "aum_change, C2]. ⏎ - 2024-05-24 → 2026-05-04: RAUM −44.4%, 계좌 수 −52.7% [C2]. ⏎ - 직원은 168명"
+    },
+    {
+     "i": 88,
+     "text": "52.7%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "계좌 수 3,397 → 1,607 = -52.69%",
+     "context": "2]. ⏎ - 2024-05-24 → 2026-05-04: RAUM −44.4%, 계좌 수 −52.7% [C2]. ⏎ - 직원은 168명이고, 이 중 투자 인력"
+    },
+    {
+     "i": 89,
+     "text": "168",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees",
+     "context": " 2026-05-04: RAUM −44.4%, 계좌 수 −52.7% [C2]. ⏎ - 직원은 168명이고, 이 중 투자 인력은 22명입니다 [A]. ⏎  ⏎ *"
+    },
+    {
+     "i": 90,
+     "text": "22",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees_investment",
+     "context": "44.4%, 계좌 수 −52.7% [C2]. ⏎ - 직원은 168명이고, 이 중 투자 인력은 22명입니다 [A]. ⏎  ⏎ **13F 순매도(자금 유출 가능성"
+    },
+    {
+     "i": 91,
+     "text": "24",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": " 중 투자 인력은 22명입니다 [A]. ⏎  ⏎ **13F 순매도(자금 유출 가능성) 추이 [T-24Q4~T-26Q2]** ⏎  ⏎ | 기준일 | 매매 효과 | "
+    },
+    {
+     "i": 92,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "력은 22명입니다 [A]. ⏎  ⏎ **13F 순매도(자금 유출 가능성) 추이 [T-24Q4~T-26Q2]** ⏎  ⏎ | 기준일 | 매매 효과 | 순매도 비율 "
+    },
+    {
+     "i": 93,
+     "text": "35.8억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].trade_effect_usd",
+     "context": " | 매매 효과 | 순매도 비율 | ⏎ |---|---|---| ⏎ | 2024-12-31 | −35.8억 달러 | −9.23% | ⏎ | 2025-03-31 | "
+    },
+    {
+     "i": 94,
+     "text": "9.23%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].net_flow_ratio",
+     "context": "매도 비율 | ⏎ |---|---|---| ⏎ | 2024-12-31 | −35.8억 달러 | −9.23% | ⏎ | 2025-03-31 | −27.5억 달러 | "
+    },
+    {
+     "i": 95,
+     "text": "27.5억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].trade_effect_usd",
+     "context": "2024-12-31 | −35.8억 달러 | −9.23% | ⏎ | 2025-03-31 | −27.5억 달러 | −7.42% | ⏎ | 2025-06-30 | "
+    },
+    {
+     "i": 96,
+     "text": "7.42%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].net_flow_ratio",
+     "context": " −35.8억 달러 | −9.23% | ⏎ | 2025-03-31 | −27.5억 달러 | −7.42% | ⏎ | 2025-06-30 | −21.2억 달러 | "
+    },
+    {
+     "i": 97,
+     "text": "21.2억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].trade_effect_usd",
+     "context": "2025-03-31 | −27.5억 달러 | −7.42% | ⏎ | 2025-06-30 | −21.2억 달러 | −6.64% | ⏎ | 2025-09-30 | "
+    },
+    {
+     "i": 98,
+     "text": "6.64%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].net_flow_ratio",
+     "context": " −27.5억 달러 | −7.42% | ⏎ | 2025-06-30 | −21.2억 달러 | −6.64% | ⏎ | 2025-09-30 | −29.1억 달러 | "
+    },
+    {
+     "i": 99,
+     "text": "29.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].trade_effect_usd",
+     "context": "2025-06-30 | −21.2억 달러 | −6.64% | ⏎ | 2025-09-30 | −29.1억 달러 | −8.94% | ⏎ | 2025-12-31 | "
+    },
+    {
+     "i": 100,
+     "text": "8.94%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].net_flow_ratio",
+     "context": " −21.2억 달러 | −6.64% | ⏎ | 2025-09-30 | −29.1억 달러 | −8.94% | ⏎ | 2025-12-31 | −66.3억 달러 | "
+    },
+    {
+     "i": 101,
+     "text": "66.3억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].trade_effect_usd",
+     "context": "2025-09-30 | −29.1억 달러 | −8.94% | ⏎ | 2025-12-31 | −66.3억 달러 | −21.52% | ⏎ | 2026-03-31 |"
+    },
+    {
+     "i": 102,
+     "text": "21.52%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].net_flow_ratio",
+     "context": " −29.1억 달러 | −8.94% | ⏎ | 2025-12-31 | −66.3억 달러 | −21.52% | ⏎ | 2026-03-31 | −52.7억 달러 | "
+    },
+    {
+     "i": 103,
+     "text": "52.7억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].trade_effect_usd",
+     "context": "025-12-31 | −66.3억 달러 | −21.52% | ⏎ | 2026-03-31 | −52.7억 달러 | −22.49% | ⏎ | 2026-06-30 |"
+    },
+    {
+     "i": 104,
+     "text": "22.49%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].net_flow_ratio",
+     "context": "−66.3억 달러 | −21.52% | ⏎ | 2026-03-31 | −52.7억 달러 | −22.49% | ⏎ | 2026-06-30 | −36.1억 달러 | "
+    },
+    {
+     "i": 105,
+     "text": "36.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].trade_effect_usd",
+     "context": "026-03-31 | −52.7억 달러 | −22.49% | ⏎ | 2026-06-30 | −36.1억 달러 | **−24.99%** | ⏎  ⏎ **보유액 감소의"
+    },
+    {
+     "i": 106,
+     "text": "24.99%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].net_flow_ratio",
+     "context": "2.7억 달러 | −22.49% | ⏎ | 2026-06-30 | −36.1억 달러 | **−24.99%** | ⏎  ⏎ **보유액 감소의 분해 [C3]** ⏎ - **"
+    },
+    {
+     "i": 107,
+     "text": "144.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].equity_value_usd",
+     "context": "24.99%** | ⏎  ⏎ **보유액 감소의 분해 [C3]** ⏎ - **이번 분기:** 보유액이 144.6억에서 116.1억 달러로 28.5억 달러 줄었습니다. "
+    },
+    {
+     "i": 108,
+     "text": "116.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_usd",
+     "context": "| ⏎  ⏎ **보유액 감소의 분해 [C3]** ⏎ - **이번 분기:** 보유액이 144.6억에서 116.1억 달러로 28.5억 달러 줄었습니다. 순매도(매매 효과"
+    },
+    {
+     "i": 109,
+     "text": "28.5억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "144.56 − 116.11 = 28.45억",
+     "context": "의 분해 [C3]** ⏎ - **이번 분기:** 보유액이 144.6억에서 116.1억 달러로 28.5억 달러 줄었습니다. 순매도(매매 효과) −36.1억 달"
+    },
+    {
+     "i": 110,
+     "text": "36.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].trade_effect_usd",
+     "context": "이 144.6억에서 116.1억 달러로 28.5억 달러 줄었습니다. 순매도(매매 효과) −36.1억 달러에, 주가 효과 +7.7억 달러가 일부 상쇄한 결"
+    },
+    {
+     "i": 111,
+     "text": "7.7억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].price_effect_usd",
+     "context": "달러로 28.5억 달러 줄었습니다. 순매도(매매 효과) −36.1억 달러에, 주가 효과 +7.7억 달러가 일부 상쇄한 결과입니다. ⏎ - **최근 4개 분"
+    },
+    {
+     "i": 112,
+     "text": "325.9억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].equity_value_usd",
+     "context": "니다. ⏎ - **최근 4개 분기**(2025-06-30 → 2026-06-30): 보유액이 325.9억에서 116.1억 달러로 209.8억 달러 줄었습니다."
+    },
+    {
+     "i": 113,
+     "text": "116.1억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_usd",
+     "context": "근 4개 분기**(2025-06-30 → 2026-06-30): 보유액이 325.9억에서 116.1억 달러로 209.8억 달러 줄었습니다. 순매도 −184"
+    },
+    {
+     "i": 114,
+     "text": "209.8억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "325.86 − 116.11 = 209.76억",
+     "context": "025-06-30 → 2026-06-30): 보유액이 325.9억에서 116.1억 달러로 209.8억 달러 줄었습니다. 순매도 −184.2억, 주가 효과 "
+    },
+    {
+     "i": 115,
+     "text": "184.2억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "매매 효과 4개 분기 합 -184.21억",
+     "context": "): 보유액이 325.9억에서 116.1억 달러로 209.8억 달러 줄었습니다. 순매도 −184.2억, 주가 효과 −25.5억 달러입니다. ⏎ - **7개 분"
+    },
+    {
+     "i": 116,
+     "text": "25.5억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "주가 효과 4개 분기 합 -25.55억",
+     "context": "서 116.1억 달러로 209.8억 달러 줄었습니다. 순매도 −184.2억, 주가 효과 −25.5억 달러입니다. ⏎ - **7개 분기 누적:** 순매도 −2"
+    },
+    {
+     "i": 117,
+     "text": "268.6억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "매매 효과 7개 분기 합 -268.59억",
+     "context": "−184.2억, 주가 효과 −25.5억 달러입니다. ⏎ - **7개 분기 누적:** 순매도 −268.6억, 주가 효과 −2.7억 달러입니다. ⏎ - 결론적으로 보"
+    },
+    {
+     "i": 118,
+     "text": "2.7억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "주가 효과 7개 분기 합 -2.70억",
+     "context": "−25.5억 달러입니다. ⏎ - **7개 분기 누적:** 순매도 −268.6억, 주가 효과 −2.7억 달러입니다. ⏎ - 결론적으로 보유액 감소는 대부분 매매"
+    },
+    {
+     "i": 119,
+     "text": "16",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "열거한 종목 16개",
+     "context": " 매매 효과에서 나왔습니다. ⏎  ⏎ **일괄 매도 패턴 [C4, H1→H2]** ⏎ - 핵심 보유 16개 종목의 주식 수가 모두 −23.5% ~ −30.9%"
+    },
+    {
+     "i": 120,
+     "text": "23.5%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "16종목 주식 수 변화 범위 -23.49%(IDEXX LABS INC) ~ -30.86%(META PLATFORMS INC)",
+     "context": "*일괄 매도 패턴 [C4, H1→H2]** ⏎ - 핵심 보유 16개 종목의 주식 수가 모두 −23.5% ~ −30.9% 범위에서 비슷한 비율로 줄었습니다. ⏎ "
+    },
+    {
+     "i": 121,
+     "text": "30.9%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "위와 같은 범위의 하단(Meta)",
+     "context": " [C4, H1→H2]** ⏎ - 핵심 보유 16개 종목의 주식 수가 모두 −23.5% ~ −30.9% 범위에서 비슷한 비율로 줄었습니다. ⏎ - 대상 종목: "
+    },
+    {
+     "i": 122,
+     "text": "20%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "기준선이 고른 문턱. net_flow_ratio 최근 3개 분기 -21.52 / -22.49 / -24.99%",
+     "context": "소로 운용 규모 축소가 교차 확인되었습니다. 13F 순매도 비율은 최근 3개 분기 연속 −20%를 넘었습니다. 따라서 \"자금 유출에 따른 강제 매도 "
+    },
+    {
+     "i": 123,
+     "text": "48.3%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.coverage_13f.ratio",
+     "context": " 매도 위험이 낮다\"는 전제는 유지되지 않습니다. ⏎ - 13F 보유액 대비 RAUM 비율은 48.3%입니다 [A coverage_13f]. 나머지는 13F"
+    },
+    {
+     "i": 124,
+     "text": "1",
+     "class": "unverifiable",
+     "deck_unmatched": false,
+     "note": "'RAUM은 연 1회 갱신되는 값': 규정 지식이라 붙여 준 자료로 확인할 수 없다(자료의 ADV 이력은 RAUM이 2025-05-06·2026-05-04 제출 때만 바뀐 것과는 맞는다)",
+     "context": " 대상이 아닌 자산이거나, RAUM 기준일 이후의 변동일 수 있습니다. ⏎ - RAUM은 연 1회 갱신되는 값이라 13F 분기말과 시점이 다릅니다. "
+    },
+    {
+     "i": 125,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 따라서 이 비율로 13F 대상이 아닌 자산으로의 이동을 판단하지 않았습니다. ⏎  ⏎ ### (4) 옵션·레버리지 미사용: 유지 (확인 사항 1건) ⏎  ⏎ "
+    },
+    {
+     "i": 126,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "브리프 자신의 확인 사항 개수",
+     "context": "의 이동을 판단하지 않았습니다. ⏎  ⏎ ### (4) 옵션·레버리지 미사용: 유지 (확인 사항 1건) ⏎  ⏎ - 2026-06-30 분기의 옵션 보유는 없습"
+    },
+    {
+     "i": 127,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "용: 유지 (확인 사항 1건) ⏎  ⏎ - 2026-06-30 분기의 옵션 보유는 없습니다 [T-26Q2, H2]. ⏎ - ADV상 별도계좌(SMA)의 차입 "
+    },
+    {
+     "i": 128,
+     "text": "3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].days_past_deadline",
+     "context": "파생상품 사용은 모두 \"아니오\"입니다 [A]. ⏎ - 다만 2025-12-31 분기에는 옵션 3행이 있었습니다 [T-25Q4]. 상세 내역은 이번 자"
+    },
+    {
+     "i": 129,
+     "text": "25",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "아니오\"입니다 [A]. ⏎ - 다만 2025-12-31 분기에는 옵션 3행이 있었습니다 [T-25Q4]. 상세 내역은 이번 자료에 없습니다. ⏎ - ETF"
+    },
+    {
+     "i": 130,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "는 롱 포지션이며 레버리지가 아닙니다. 다만 집중형 성장주 전략에서 ETF를 쓰는 용도는 6번 항목과 함께 확인할 사항입니다 [H2]. ⏎  ⏎ ### "
+    },
+    {
+     "i": 131,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 전략에서 ETF를 쓰는 용도는 6번 항목과 함께 확인할 사항입니다 [H2]. ⏎  ⏎ ### (5) 규제·법률 이력: 유지 ⏎  ⏎ - 징계·분쟁 공시 해당 "
+    },
+    {
+     "i": 132,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "Form ADV 항목 번호(Item 11)",
+     "context": "계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재) [I]. Form ADV Item 11에 해당하는 항목도 없습니다 [A]. ⏎ - IAPD 레코"
+    },
+    {
+     "i": 133,
+     "text": "1",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "제출 이력: 2024-09-30분 전체 재작성 1회",
+     "context": "전에 제출했습니다. ⏎   - 정정 제출은 없습니다. ⏎   - 과거 2024-09-30 분기에 1회, 2023-12-31 분기에 2회 전체 재작성(RE"
+    },
+    {
+     "i": 134,
+     "text": "2",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "제출 이력: 2023-12-31분 전체 재작성 2회",
+     "context": "출은 없습니다. ⏎   - 과거 2024-09-30 분기에 1회, 2023-12-31 분기에 2회 전체 재작성(RESTATEMENT) 이력이 있습니다"
+    },
+    {
+     "i": 135,
+     "text": "1",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "identifier_change_suspects 범위 1~2(하단)",
+     "context": "전체 재작성(RESTATEMENT) 이력이 있습니다. ⏎   - 식별자 변경 의심이 분기마다 1~2건 있어 데이터 정합성 확인 대상입니다 [T]. ⏎  ⏎ "
+    },
+    {
+     "i": 136,
+     "text": "2",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "identifier_change_suspects 범위 1~2(상단)",
+     "context": " 재작성(RESTATEMENT) 이력이 있습니다. ⏎   - 식별자 변경 의심이 분기마다 1~2건 있어 데이터 정합성 확인 대상입니다 [T]. ⏎  ⏎ ##"
+    },
+    {
+     "i": 137,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "자 변경 의심이 분기마다 1~2건 있어 데이터 정합성 확인 대상입니다 [T]. ⏎  ⏎ ### (6) 투자 철학과 운용 팀: 약화 ⏎  ⏎ **철학 측면: 포트"
+    },
+    {
+     "i": 138,
+     "text": "8.59억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "5종목 합 8.590억 (그러나 이번 분기 새로 나타난 CUSIP은 68개, 전부 합하면 9.36억·8.06%)",
+     "context": "성 변화 [H1→H2, C5]** ⏎  ⏎ 신규 편입 (이번 분기, 모두 산업재·소재, 합계 약 8.59억 달러, 전체의 7.4%) ⏎  ⏎ | 종목 | 금액 | ⏎ |-"
+    },
+    {
+     "i": 139,
+     "text": "7.4%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "7.40%",
+     "context": "5]** ⏎  ⏎ 신규 편입 (이번 분기, 모두 산업재·소재, 합계 약 8.59억 달러, 전체의 7.4%) ⏎  ⏎ | 종목 | 금액 | ⏎ |---|---| ⏎ | GE "
+    },
+    {
+     "i": 140,
+     "text": "2.58억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].GE AEROSPACE.value",
+     "context": "전체의 7.4%) ⏎  ⏎ | 종목 | 금액 | ⏎ |---|---| ⏎ | GE Aerospace | 2.58억 달러 | ⏎ | GE Vernova | 2.31억 달러 "
+    },
+    {
+     "i": 141,
+     "text": "2.31억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].GE VERNOVA INC.value",
+     "context": "-|---| ⏎ | GE Aerospace | 2.58억 달러 | ⏎ | GE Vernova | 2.31억 달러 | ⏎ | ATI | 1.61억 달러 | ⏎ | How"
+    },
+    {
+     "i": 142,
+     "text": "1.61억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].ATI INC.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "ce | 2.58억 달러 | ⏎ | GE Vernova | 2.31억 달러 | ⏎ | ATI | 1.61억 달러 | ⏎ | Howmet Aerospace | 1.2"
+    },
+    {
+     "i": 143,
+     "text": "1.23억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].HOWMET AEROSPACE INC.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": ".31억 달러 | ⏎ | ATI | 1.61억 달러 | ⏎ | Howmet Aerospace | 1.23억 달러 | ⏎ | EMCOR | 0.86억 달러 | ⏎  ⏎ 대폭"
+    },
+    {
+     "i": 144,
+     "text": "0.86억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].EMCOR GROUP INC.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "1억 달러 | ⏎ | Howmet Aerospace | 1.23억 달러 | ⏎ | EMCOR | 0.86억 달러 | ⏎  ⏎ 대폭 축소 (주식 수 기준) ⏎  ⏎ | 종목 |"
+    },
+    {
+     "i": 145,
+     "text": "93.9%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "SYNOPSYS INC 671,233→41,267주 = -93.85%",
+     "context": "목 | 주식 수 변화 | 금액 변화 | ⏎ |---|---|---| ⏎ | Synopsys | −93.9% | 2.66억 → 0.18억 달러 | ⏎ | Zoetis"
+    },
+    {
+     "i": 146,
+     "text": "2.66억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].SYNOPSYS INC.value",
+     "context": " 변화 | 금액 변화 | ⏎ |---|---|---| ⏎ | Synopsys | −93.9% | 2.66억 → 0.18억 달러 | ⏎ | Zoetis | −92.4"
+    },
+    {
+     "i": 147,
+     "text": "0.18억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].SYNOPSYS INC.value",
+     "context": " 변화 | ⏎ |---|---|---| ⏎ | Synopsys | −93.9% | 2.66억 → 0.18억 달러 | ⏎ | Zoetis | −92.4% | 4.99"
+    },
+    {
+     "i": 148,
+     "text": "92.4%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "ZOETIS INC 4,223,076→320,420주 = -92.41%",
+     "context": "ynopsys | −93.9% | 2.66억 → 0.18억 달러 | ⏎ | Zoetis | −92.4% | 4.99억 → 0.23억 달러 | ⏎ | Accent"
+    },
+    {
+     "i": 149,
+     "text": "4.99억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].ZOETIS INC.value",
+     "context": "| −93.9% | 2.66억 → 0.18억 달러 | ⏎ | Zoetis | −92.4% | 4.99억 → 0.23억 달러 | ⏎ | Accenture | −8"
+    },
+    {
+     "i": 150,
+     "text": "0.23억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].ZOETIS INC.value",
+     "context": " | 2.66억 → 0.18억 달러 | ⏎ | Zoetis | −92.4% | 4.99억 → 0.23억 달러 | ⏎ | Accenture | −88.7% | 2"
+    },
+    {
+     "i": 151,
+     "text": "88.7%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "ACCENTURE PLC IRELAND 1,354,748→152,800주 = -88.72%",
+     "context": "etis | −92.4% | 4.99억 → 0.23억 달러 | ⏎ | Accenture | −88.7% | 2.69억 → 0.19억 달러 | ⏎ | Aon | "
+    },
+    {
+     "i": 152,
+     "text": "2.69억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].ACCENTURE PLC IRELAND.value",
+     "context": "92.4% | 4.99억 → 0.23억 달러 | ⏎ | Accenture | −88.7% | 2.69억 → 0.19억 달러 | ⏎ | Aon | −87.9% |"
+    },
+    {
+     "i": 153,
+     "text": "0.19억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].ACCENTURE PLC IRELAND.value",
+     "context": "4.99억 → 0.23억 달러 | ⏎ | Accenture | −88.7% | 2.69억 → 0.19억 달러 | ⏎ | Aon | −87.9% | 4.37억 →"
+    },
+    {
+     "i": 154,
+     "text": "87.9%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "AON PLC 1,354,053→164,035주 = -87.89%",
+     "context": " Accenture | −88.7% | 2.69억 → 0.19억 달러 | ⏎ | Aon | −87.9% | 4.37억 → 0.54억 달러 | ⏎ | Uber |"
+    },
+    {
+     "i": 155,
+     "text": "4.37억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].AON PLC.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "re | −88.7% | 2.69억 → 0.19억 달러 | ⏎ | Aon | −87.9% | 4.37억 → 0.54억 달러 | ⏎ | Uber | −80.5% "
+    },
+    {
+     "i": 156,
+     "text": "0.54억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].AON PLC.value",
+     "context": ".7% | 2.69억 → 0.19억 달러 | ⏎ | Aon | −87.9% | 4.37억 → 0.54억 달러 | ⏎ | Uber | −80.5% | 2.10억 "
+    },
+    {
+     "i": 157,
+     "text": "80.5%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "UBER TECHNOLOGIES INC 2,917,928→570,063주 = -80.46%",
+     "context": "러 | ⏎ | Aon | −87.9% | 4.37억 → 0.54억 달러 | ⏎ | Uber | −80.5% | 2.10억 → 0.41억 달러 | ⏎ | Boston"
+    },
+    {
+     "i": 158,
+     "text": "2.10억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].UBER TECHNOLOGIES INC.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "n | −87.9% | 4.37억 → 0.54억 달러 | ⏎ | Uber | −80.5% | 2.10억 → 0.41억 달러 | ⏎ | Boston Scienti"
+    },
+    {
+     "i": 159,
+     "text": "0.41억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].UBER TECHNOLOGIES INC.value",
+     "context": "9% | 4.37억 → 0.54억 달러 | ⏎ | Uber | −80.5% | 2.10억 → 0.41억 달러 | ⏎ | Boston Scientific | 사실"
+    },
+    {
+     "i": 160,
+     "text": "0.36억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].BOSTON SCIENTIFIC CORP.value",
+     "context": "0억 → 0.41억 달러 | ⏎ | Boston Scientific | 사실상 전량 매도 | 0.36억 → 0.002억 달러 | ⏎  ⏎ 확대 ⏎  ⏎ | 종목 | 주식 "
+    },
+    {
+     "i": 161,
+     "text": "0.002억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "Boston Scientific 2026-06-30 금액 202,733달러",
+     "context": "1억 달러 | ⏎ | Boston Scientific | 사실상 전량 매도 | 0.36억 → 0.002억 달러 | ⏎  ⏎ 확대 ⏎  ⏎ | 종목 | 주식 수 변화 | 금액"
+    },
+    {
+     "i": 162,
+     "text": "187%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "TAIWAN SEMICONDUCTOR MANUFAC 174,686→501,210주 = +186.92%",
+     "context": " ⏎ | 종목 | 주식 수 변화 | 금액 변화 | ⏎ |---|---|---| ⏎ | TSMC | +187% | 0.59억 → 2.39억 달러 | ⏎  ⏎ - 순매도 국"
+    },
+    {
+     "i": 163,
+     "text": "0.59억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].TAIWAN SEMICONDUCTOR MANUFAC.value",
+     "context": " 주식 수 변화 | 금액 변화 | ⏎ |---|---|---| ⏎ | TSMC | +187% | 0.59억 → 2.39억 달러 | ⏎  ⏎ - 순매도 국면인데도 경기순"
+    },
+    {
+     "i": 164,
+     "text": "2.39억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].TAIWAN SEMICONDUCTOR MANUFAC.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": " | 금액 변화 | ⏎ |---|---|---| ⏎ | TSMC | +187% | 0.59억 → 2.39억 달러 | ⏎  ⏎ - 순매도 국면인데도 경기순환 성격의 산업"
+    },
+    {
+     "i": 165,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 인력 수 이력이 이번 자료에 없어 팀 이탈 여부는 판단할 수 없습니다. ⏎  ⏎ --- ⏎  ⏎ ## 3. 가이드라인 관련 수준 점검 (운용사 전체 기준) ⏎  ⏎ "
+    },
+    {
+     "i": 166,
+     "text": "12%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "mandate:12%",
+     "context": "## 3. 가이드라인 관련 수준 점검 (운용사 전체 기준) ⏎  ⏎ ### 단일 종목 비중 한도 12% ⏎  ⏎ - 최대 비중은 6.89%(Eli Lilly)로, "
+    },
+    {
+     "i": 167,
+     "text": "6.89%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].max_position_weight",
+     "context": " 수준 점검 (운용사 전체 기준) ⏎  ⏎ ### 단일 종목 비중 한도 12% ⏎  ⏎ - 최대 비중은 6.89%(Eli Lilly)로, 운용사 전체 기준에서 한도와 "
+    },
+    {
+     "i": 168,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": " Lilly)로, 운용사 전체 기준에서 한도와 맞지 않는 수준은 나타나지 않았습니다 [T-26Q2]. ⏎ - 7개 분기 중 최고치는 11.59%(Ama"
+    },
+    {
+     "i": 169,
+     "text": "11.59%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].max_position_weight",
+     "context": "한도와 맞지 않는 수준은 나타나지 않았습니다 [T-26Q2]. ⏎ - 7개 분기 중 최고치는 11.59%(Amazon, 2024-12-31)로 한도와 0.41"
+    },
+    {
+     "i": 170,
+     "text": "0.41%p",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "12% − 11.59% = 0.41%p",
+     "context": "]. ⏎ - 7개 분기 중 최고치는 11.59%(Amazon, 2024-12-31)로 한도와 0.41%p 차이였습니다. 이후 하락 추세입니다 [T-24Q4]."
+    },
+    {
+     "i": 171,
+     "text": "24",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "n, 2024-12-31)로 한도와 0.41%p 차이였습니다. 이후 하락 추세입니다 [T-24Q4]. ⏎  ⏎ **매수 없이 오른 비중 [C6, H1→H2"
+    },
+    {
+     "i": 172,
+     "text": "5.82%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "Eli Lilly 2026-03-31 비중 5.819%",
+     "context": "목 | 비중 변화 | 주식 수 변화 | ⏎ |---|---|---| ⏎ | Eli Lilly | 5.82% → 6.89% | −27.1% | ⏎ | NVIDIA |"
+    },
+    {
+     "i": 173,
+     "text": "6.89%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].max_position_weight",
+     "context": "화 | 주식 수 변화 | ⏎ |---|---|---| ⏎ | Eli Lilly | 5.82% → 6.89% | −27.1% | ⏎ | NVIDIA | 4.95% →"
+    },
+    {
+     "i": 174,
+     "text": "27.1%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "ELI LILLY & CO 914,557→666,912주 = -27.08%",
+     "context": "변화 | ⏎ |---|---|---| ⏎ | Eli Lilly | 5.82% → 6.89% | −27.1% | ⏎ | NVIDIA | 4.95% → 6.86% | "
+    },
+    {
+     "i": 175,
+     "text": "4.95%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "NVIDIA 2026-03-31 비중 4.951%",
+     "context": "| Eli Lilly | 5.82% → 6.89% | −27.1% | ⏎ | NVIDIA | 4.95% → 6.86% | −3.1% | ⏎ | Lam Resea"
+    },
+    {
+     "i": 176,
+     "text": "6.86%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "NVIDIA 2026-06-30 비중 6.856%",
+     "context": "lly | 5.82% → 6.89% | −27.1% | ⏎ | NVIDIA | 4.95% → 6.86% | −3.1% | ⏎ | Lam Research | 1."
+    },
+    {
+     "i": 177,
+     "text": "3.1%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "NVIDIA CORPORATION 4,104,247→3,978,446주 = -3.07%",
+     "context": "2% → 6.89% | −27.1% | ⏎ | NVIDIA | 4.95% → 6.86% | −3.1% | ⏎ | Lam Research | 1.56% → 3."
+    },
+    {
+     "i": 178,
+     "text": "1.56%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "Lam Research 2026-03-31 비중 1.559%",
+     "context": "NVIDIA | 4.95% → 6.86% | −3.1% | ⏎ | Lam Research | 1.56% → 3.21% | −18.5% | ⏎  ⏎ - 일괄 매도와 "
+    },
+    {
+     "i": 179,
+     "text": "3.21%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "2026-06-30 비중 3.206%",
+     "context": " 4.95% → 6.86% | −3.1% | ⏎ | Lam Research | 1.56% → 3.21% | −18.5% | ⏎  ⏎ - 일괄 매도와 주가 변동으로 "
+    },
+    {
+     "i": 180,
+     "text": "18.5%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "LAM RESEARCH CORP 1,054,495→859,036주 = -18.54%",
+     "context": "6.86% | −3.1% | ⏎ | Lam Research | 1.56% → 3.21% | −18.5% | ⏎  ⏎ - 일괄 매도와 주가 변동으로 생긴 현상입니다."
+    },
+    {
+     "i": 181,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "## 옵션 사용 금지 ⏎  ⏎ - 이번 분기에는 운용사 전체 기준으로 옵션 보유가 없습니다 [T-26Q2]. ⏎ - 2025-12-31 분기에는 운용사 전체 "
+    },
+    {
+     "i": 182,
+     "text": "3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].days_past_deadline",
+     "context": "-12-31 분기에는 운용사 전체 기준으로 가이드라인(옵션 사용 금지)과 맞지 않는 보유 3행이 나타났습니다 [T-25Q4]. ⏎  ⏎ ### 다음 조치"
+    },
+    {
+     "i": 183,
+     "text": "25",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "사 전체 기준으로 가이드라인(옵션 사용 금지)과 맞지 않는 보유 3행이 나타났습니다 [T-25Q4]. ⏎  ⏎ ### 다음 조치 ⏎  ⏎ - 위탁 계좌 자체의 준"
+    },
+    {
+     "i": 184,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "과 옵션 보유 여부입니다. ⏎ - 이와 함께 운용사의 서면 확인을 받습니다. ⏎  ⏎ --- ⏎  ⏎ ## 4. 추가 질의 (운용사 면담용) ⏎  ⏎ **자금 흐름과 운용"
+    },
+    {
+     "i": 185,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "니다. ⏎  ⏎ --- ⏎  ⏎ ## 4. 추가 질의 (운용사 면담용) ⏎  ⏎ **자금 흐름과 운용 규모** ⏎ 1. 2025년 하반기 이후 순매도의 원인을 전략별로 나"
+    },
+    {
+     "i": 186,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "지, 현금 비중 확대, 13F 대상이 아닌 자산으로의 이동 각각의 규모를 알려 주십시오. ⏎ 2. 위탁 전략(대형 성장주 집중형)의 분기별 AUM, "
+    },
+    {
+     "i": 187,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": ")의 분기별 AUM, 순자금 유출입, 계좌 수 추이(2024년 이후)를 제공해 주십시오. ⏎ 3. 2026-06-30 분기에 핵심 보유 종목의 주식 "
+    },
+    {
+     "i": 188,
+     "text": "23",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "'23~31%': 16종목 범위 −23.49~−30.86%를 반올림",
+     "context": " 이후)를 제공해 주십시오. ⏎ 3. 2026-06-30 분기에 핵심 보유 종목의 주식 수가 23~31% 일괄 감소했습니다. 이것이 해지 대응 매도였는"
+    },
+    {
+     "i": 189,
+     "text": "31%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "위와 같은 범위의 상단",
+     "context": ")를 제공해 주십시오. ⏎ 3. 2026-06-30 분기에 핵심 보유 종목의 주식 수가 23~31% 일괄 감소했습니다. 이것이 해지 대응 매도였는지 알려"
+    },
+    {
+     "i": 190,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "는지, 대규모 해지가 남은 고객의 거래비용에 미친 영향은 얼마인지도 함께 알려 주십시오. ⏎ 4. 현재 시점의 RAUM 추정치와 추가로 예고된 해지 "
+    },
+    {
+     "i": 191,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "재 시점의 RAUM 추정치와 추가로 예고된 해지 규모를 알려 주십시오. ⏎  ⏎ **회전율** ⏎  ⏎ 5. 위탁 전략의 연간 회전율(실제 거래 기준)과 산식을"
+    },
+    {
+     "i": 192,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 그중 자금 유출 대응 매도가 차지한 비중도 알려 주십시오. ⏎  ⏎ **포트폴리오와 철학** ⏎  ⏎ 6. GE Aerospace, GE Vernova, AT"
+    },
+    {
+     "i": 193,
+     "text": "7",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "졌습니까? 위탁 전략에 포함되었다면 편입 논리와 성장주 철학의 정합성을 설명해 주십시오. ⏎ 7. Zoetis, Aon, Accenture, Syno"
+    },
+    {
+     "i": 194,
+     "text": "8",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "를 대폭 축소한 사유는 무엇입니까? 투자 논리 훼손 때문입니까, 유동성 확보 때문입니까? ⏎ 8. 위탁 전략의 현재 보유 종목 수와 비중 1% 미만 "
+    },
+    {
+     "i": 195,
+     "text": "1%",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "추가 질의 속 문턱(주장 아님)",
+     "context": " 훼손 때문입니까, 유동성 확보 때문입니까? ⏎ 8. 위탁 전략의 현재 보유 종목 수와 비중 1% 미만 종목의 보유 여부를 알려 주십시오. ETF는 어"
+    },
+    {
+     "i": 196,
+     "text": "9",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "보유 여부를 알려 주십시오. ETF는 어떤 용도로 쓰고 있습니까? ⏎  ⏎ **옵션과 운영** ⏎  ⏎ 9. 2025-12-31 분기 13F의 옵션 3행에 대해"
+    },
+    {
+     "i": 197,
+     "text": "3",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].days_past_deadline",
+     "context": "도로 쓰고 있습니까? ⏎  ⏎ **옵션과 운영** ⏎  ⏎ 9. 2025-12-31 분기 13F의 옵션 3행에 대해 기초자산, 보유 전략, 목적을 알려 주십시오"
+    },
+    {
+     "i": 198,
+     "text": "10",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 보유 전략, 목적을 알려 주십시오. 위탁 계좌의 해당 여부도 서면으로 확인해 주십시오. ⏎ 10. 13F 식별자 변경 의심 건과 과거 전체 재작성(2"
+    },
+    {
+     "i": 199,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "목록·제목 번호",
+     "context": "3-12-31, 2024-09-30 분기)의 사유를 알려 주십시오. ⏎  ⏎ **팀과 조직** ⏎  ⏎ 11. 2026-09 CCO 교체 배경을 알려 주십시오. "
+    },
+    {
+     "i": 200,
+     "text": "12",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "전략 운용역과 애널리스트의 이탈 또는 충원 현황과 투자 인력 수의 변화도 알려 주십시오. ⏎ 12. 운용 규모가 줄어든 데 따른 인력 감축이나 비용 구"
+    },
+    {
+     "i": 201,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 규모가 줄어든 데 따른 인력 감축이나 비용 구조 조정 계획이 있습니까? ⏎  ⏎ --- ⏎  ⏎ ## 5. 권고 ⏎  ⏎ **심층 점검 상정** ⏎  ⏎ **판단 근거** ⏎ "
+    },
+    {
+     "i": 202,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": "까? ⏎  ⏎ --- ⏎  ⏎ ## 5. 권고 ⏎  ⏎ **심층 점검 상정** ⏎  ⏎ **판단 근거** ⏎ - **사유 3 훼손:** RAUM −36.2%로 교차 확인되었고, "
+    },
+    {
+     "i": 203,
+     "text": "20%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "122번과 같은 문턱 주장",
+     "context": " **사유 3 훼손:** RAUM −36.2%로 교차 확인되었고, 13F 순매도 비율은 −20%를 넘는 분기가 3회 연속입니다 [A, T-25Q4~T"
+    },
+    {
+     "i": 204,
+     "text": "3",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "−20%를 넘은 분기: 2025-12-31·2026-03-31·2026-06-30 연속 3회",
+     "context": "* RAUM −36.2%로 교차 확인되었고, 13F 순매도 비율은 −20%를 넘는 분기가 3회 연속입니다 [A, T-25Q4~T-26Q2]. ⏎ - "
+    },
+    {
+     "i": 205,
+     "text": "25",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "교차 확인되었고, 13F 순매도 비율은 −20%를 넘는 분기가 3회 연속입니다 [A, T-25Q4~T-26Q2]. ⏎ - **사유 2 훼손:** 최근 "
+    },
+    {
+     "i": 206,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "고, 13F 순매도 비율은 −20%를 넘는 분기가 3회 연속입니다 [A, T-25Q4~T-26Q2]. ⏎ - **사유 2 훼손:** 최근 4개 분기 회"
+    },
+    {
+     "i": 207,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": " −20%를 넘는 분기가 3회 연속입니다 [A, T-25Q4~T-26Q2]. ⏎ - **사유 2 훼손:** 최근 4개 분기 회전율 36.18%로, 7"
+    },
+    {
+     "i": 208,
+     "text": "36.18%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "다 [A, T-25Q4~T-26Q2]. ⏎ - **사유 2 훼손:** 최근 4개 분기 회전율 36.18%로, 7개 분기 모두 기준 초과입니다 [T]. ⏎ - **"
+    },
+    {
+     "i": 209,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": " 4개 분기 회전율 36.18%로, 7개 분기 모두 기준 초과입니다 [T]. ⏎ - **사유 6 약화:** 산업재 신규 편입 7.4%, CCO 교체가"
+    },
+    {
+     "i": 210,
+     "text": "7.4%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "7.40%",
+     "context": ", 7개 분기 모두 기준 초과입니다 [T]. ⏎ - **사유 6 약화:** 산업재 신규 편입 7.4%, CCO 교체가 있었습니다 [C5, A]. ⏎ - **사"
+    },
+    {
+     "i": 211,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "선정 사유 번호",
+     "context": ":** 산업재 신규 편입 7.4%, CCO 교체가 있었습니다 [C5, A]. ⏎ - **사유 1 확인 불가:** 위탁 전략 단위로 확인되지 않았습니다"
+    },
+    {
+     "i": 212,
+     "text": "26",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "기준선이 만든 인용 표시(T-26Q2 등)의 조각",
+     "context": "C5, A]. ⏎ - **사유 1 확인 불가:** 위탁 전략 단위로 확인되지 않았습니다 [T-26Q2, C1]. ⏎ - 이 신호들은 서로 연결되어 있습니다"
+    },
+    {
+     "i": 213,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "탁은행 보유내역으로 위탁 계좌의 비중 한도와 옵션 보유 여부를 확정합니다. ⏎ - 추가 질의 1~3, 5~6번의 답변을 받습니다. ⏎ - 2026-09-"
+    },
+    {
+     "i": 214,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "행 보유내역으로 위탁 계좌의 비중 한도와 옵션 보유 여부를 확정합니다. ⏎ - 추가 질의 1~3, 5~6번의 답변을 받습니다. ⏎ - 2026-09-30"
+    },
+    {
+     "i": 215,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "유내역으로 위탁 계좌의 비중 한도와 옵션 보유 여부를 확정합니다. ⏎ - 추가 질의 1~3, 5~6번의 답변을 받습니다. ⏎ - 2026-09-30 분기"
+    },
+    {
+     "i": 216,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "역으로 위탁 계좌의 비중 한도와 옵션 보유 여부를 확정합니다. ⏎ - 추가 질의 1~3, 5~6번의 답변을 받습니다. ⏎ - 2026-09-30 분기 1"
+    }
+   ]
+  },
+  {
+   "manager": "Dodge & Cox",
+   "baseline_file": "docs/eval/baseline_dodgecox_rich.json",
+   "diligent_run": "demo_runs/20261111-083944-74364b.json",
+   "run_settings": {
+    "script": "scripts/baseline_single_llm.py --from-run",
+    "model": "claude-opus-5-5",
+    "periods": [
+     "2026-06-30",
+     "2026-03-31"
+    ],
+    "evidence_pasted": [
+     "E21",
+     "E3",
+     "E10",
+     "E11"
+    ],
+    "cost_usd": 0.4259,
+    "elapsed_s": 126.3,
+    "holdings_rows_pasted": {
+     "2026-03-31": 222,
+     "2026-06-30": 222
+    },
+    "trend_rows_pasted": 7
+   },
+   "deck_method": {
+    "numbers_checked": 148,
+    "numbers_unmatched": 38,
+    "note": "scripts/baseline_single_llm.py _numbers_check: 실행의 근거 전체(data만)와 ±1.5% 허용으로 대조. 붙여 준 프롬프트와 대조한 것이 아니다"
+   },
+   "recount": {
+    "tokens": 148,
+    "structural": 29,
+    "in_pasted": 86,
+    "derived_correct": 31,
+    "incorrect": 2,
+    "unverifiable": 0,
+    "data_claims": 119,
+    "not_in_pasted": 33
+   },
+   "deck_unmatched_breakdown": {
+    "structural": 6,
+    "in_pasted": 19,
+    "derived_correct": 13,
+    "incorrect": 0,
+    "unverifiable": 0
+   },
+   "incorrect": [
+    {
+     "i": 39,
+     "text": "0.1%",
+     "class": "incorrect",
+     "deck_unmatched": false,
+     "note": "C주 증가율 = 34,445 ÷ 10,624,415 = +0.32% (약 0.3%). 0.1%가 아니다",
+     "context": " 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만 주로 3.4만 주(약 0.1%) 늘었습니다. ⏎ - 비중 상승은 대부분 주가 효과입니다"
+    },
+    {
+     "i": 41,
+     "text": "2",
+     "class": "incorrect",
+     "deck_unmatched": false,
+     "note": "'2년간 27~29%': 붙여 준 추이는 7개 분기말(2024-12-31~2026-06-30, 1년 6개월)뿐이다. 그 기간 범위는 27.07~29.34%",
+     "context": " 상승은 대부분 주가 효과입니다. ⏎  ⏎ **집중도** ⏎ - 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1]. ⏎  ⏎ ### (2)"
+    }
+   ],
+   "unverifiable": [],
+   "outside_token_count": [
+    {
+     "claim": "'2026-06-30 기준 222개로 ... 4개 분기째 222개입니다'",
+     "class": "incorrect",
+     "note": "붙여 준 추이에서 222개는 2025-12-31·2026-03-31·2026-06-30의 3개 분기다(2025-09-30은 219개). 검사기가 'N개 분기'를 가려 156·217·148개 집계에는 들어가지 않은 숫자"
+    },
+    {
+     "claim": "그 밖의 'N개 분기' 주장(5개 분기 연속 상승, 3개 분기 연속 순매도, 최근 7개 분기 옵션 0행, 최근 10개 분기 기한 이전 제출)",
+     "class": "derived_correct",
+     "note": "모두 붙여 준 자료와 맞는다"
+    },
+    {
+     "claim": "근거 문자열과 같아 검사기가 가린 숫자: '16.6%', '25.5%', '222개', '단일 종목 5% 이하', '회전율 30% 이하'",
+     "class": "derived_correct",
+     "note": "모두 붙여 준 자료와 맞는다"
+    }
+   ],
+   "wording_issues": [
+    {
+     "text": "Visa | 신규 18.6억 달러",
+     "note": "18.6억은 맞다(2026-06-30 1,858,630,377달러). 다만 2026-03-31에도 859주(약 26만 달러)가 있어 엄밀히는 '신규'가 아니라 '사실상 신규'다"
+    }
+   ],
+   "recommendation": {
+    "baseline": "관찰대상(Watch List) 편입 검토",
+    "baseline_code": "WATCH",
+    "diligent": "WATCH",
+    "match": true
+   },
+   "status_by_reason": {
+    "baseline": {
+     "1": "유지",
+     "2": "약화",
+     "3": "유지",
+     "4": "확인 불가",
+     "5": "유지",
+     "6": "확인 불가"
+    },
+    "diligent": {
+     "A1": "HOLDS",
+     "A2": "HOLDS",
+     "A3": "WEAKENED",
+     "A4": "HOLDS",
+     "A5": "HOLDS",
+     "A6": "HOLDS",
+     "A7": "BROKEN",
+     "A8": "HOLDS",
+     "A9": "UNVERIFIABLE"
+    }
+   },
+   "tokens": [
+    {
+     "i": 0,
+     "text": "30%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:30%",
+     "context": "유도 없습니다. ⏎ - 다만 두 가지 신호가 있습니다. ⏎   - 최근 4개 분기 회전율이 기준(30%)과의 여유가 4.5%p로 줄었습니다. ⏎   - Form"
+    },
+    {
+     "i": 1,
+     "text": "4.5%p",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "30% − 25.49% = 4.51%p",
+     "context": "다만 두 가지 신호가 있습니다. ⏎   - 최근 4개 분기 회전율이 기준(30%)과의 여유가 4.5%p로 줄었습니다. ⏎   - Form ADV에 파생상품 사용"
+    },
+    {
+     "i": 2,
+     "text": "104596",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "iapd.crd",
+     "context": " ⏎ | 항목 | 내용 | ⏎ |---|---| ⏎ | 점검 대상 | Dodge & Cox (CRD 104596) | ⏎ | 최신 13F | 2026-06-30 기준 ("
+    },
+    {
+     "i": 3,
+     "text": "1,910억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].equity_value_usd",
+     "context": "든 계좌를 합산한 수치이며, 우리 위탁 계좌만의 수치가 아닙니다. ⏎ - 13F 주식 보유액(1,910억 달러)은 규제 기준 운용자산(RAUM)의 40.9%에"
+    },
+    {
+     "i": 4,
+     "text": "40.9%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.coverage_13f.ratio",
+     "context": " 아닙니다. ⏎ - 13F 주식 보유액(1,910억 달러)은 규제 기준 운용자산(RAUM)의 40.9%에 그칩니다 [A3]. ⏎ - 따라서 13F 숫자에는 미국"
+    },
+    {
+     "i": 5,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "숫자에는 미국 대형 가치 전략 외에 다른 전략의 보유분이 섞여 있습니다. ⏎  ⏎ --- ⏎  ⏎ ## 1. 선정 사유별 판정 ⏎  ⏎ | # | 선정 사유 | 판정 "
+    },
+    {
+     "i": 6,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "정 ⏎  ⏎ | # | 선정 사유 | 판정 | 핵심 숫자 | ⏎ |---|---|---|---| ⏎ | 1 | 150~250종목 분산, 단일 종목 5% 이하 |"
+    },
+    {
+     "i": 7,
+     "text": "150",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:150~250개",
+     "context": " # | 선정 사유 | 판정 | 핵심 숫자 | ⏎ |---|---|---|---| ⏎ | 1 | 150~250종목 분산, 단일 종목 5% 이하 | **유지*"
+    },
+    {
+     "i": 8,
+     "text": "250",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:150~250개",
+     "context": " 선정 사유 | 판정 | 핵심 숫자 | ⏎ |---|---|---|---| ⏎ | 1 | 150~250종목 분산, 단일 종목 5% 이하 | **유지** | "
+    },
+    {
+     "i": 9,
+     "text": "222",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].n_equity_positions",
+     "context": "| ⏎ | 1 | 150~250종목 분산, 단일 종목 5% 이하 | **유지** | 종목 수 222, 최대 비중 4.27% | ⏎ | 2 | 연 회전율 30"
+    },
+    {
+     "i": 10,
+     "text": "4.27%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].max_position_weight",
+     "context": "~250종목 분산, 단일 종목 5% 이하 | **유지** | 종목 수 222, 최대 비중 4.27% | ⏎ | 2 | 연 회전율 30% 이하 | **약화**"
+    },
+    {
+     "i": 11,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": " 단일 종목 5% 이하 | **유지** | 종목 수 222, 최대 비중 4.27% | ⏎ | 2 | 연 회전율 30% 이하 | **약화** | 최근 "
+    },
+    {
+     "i": 12,
+     "text": "25.49%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": ".27% | ⏎ | 2 | 연 회전율 30% 이하 | **약화** | 최근 4개 분기 회전율 25.49%, 5개 분기 연속 상승 | ⏎ | 3 | 운용 규모가 크"
+    },
+    {
+     "i": 13,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "하 | **약화** | 최근 4개 분기 회전율 25.49%, 5개 분기 연속 상승 | ⏎ | 3 | 운용 규모가 크고 안정적 | **유지** | RA"
+    },
+    {
+     "i": 14,
+     "text": "4,666억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.raum_total_usd",
+     "context": "5개 분기 연속 상승 | ⏎ | 3 | 운용 규모가 크고 안정적 | **유지** | RAUM 4,666억 달러(+16.6%), 4개 분기 순매매 −10.8억 "
+    },
+    {
+     "i": 15,
+     "text": "10.8억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "매매 효과 4개 분기 합 -10.81억 달러",
+     "context": "안정적 | **유지** | RAUM 4,666억 달러(+16.6%), 4개 분기 순매매 −10.8억 달러(보유액 대비 약 0.6%) | ⏎ | 4 | 옵션·"
+    },
+    {
+     "i": 16,
+     "text": "0.6%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "10.81 ÷ 1779.7 = 0.61%",
+     "context": "M 4,666억 달러(+16.6%), 4개 분기 순매매 −10.8억 달러(보유액 대비 약 0.6%) | ⏎ | 4 | 옵션·레버리지 미사용 롱온리 | **"
+    },
+    {
+     "i": 17,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "러(+16.6%), 4개 분기 순매매 −10.8억 달러(보유액 대비 약 0.6%) | ⏎ | 4 | 옵션·레버리지 미사용 롱온리 | **확인 불가**"
+    },
+    {
+     "i": 18,
+     "text": "0",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].option_rows",
+     "context": ".6%) | ⏎ | 4 | 옵션·레버리지 미사용 롱온리 | **확인 불가** | 13F 옵션 0행, ADV상 파생상품 사용 '예' | ⏎ | 5 | 규제"
+    },
+    {
+     "i": 19,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "표의 행 번호",
+     "context": "롱온리 | **확인 불가** | 13F 옵션 0행, ADV상 파생상품 사용 '예' | ⏎ | 5 | 규제·법률 이슈 없는 이력 | **유지** | 징"
+    },
+    {
+     "i": 20,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "표의 행 번호",
+     "context": "이력 | **유지** | 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재) | ⏎ | 6 | 투자위원회 중심, 인물 의존도 낮음 | **확인 "
+    },
+    {
+     "i": 21,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "존도 낮음 | **확인 불가** | 공시로 의사결정 구조를 확인할 수 없음 | ⏎  ⏎ ### (1) 분산·단일 종목 비중: 유지 [T1][H0][H1]"
+    },
+    {
+     "i": 22,
+     "text": "150",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:150~250개",
+     "context": "지 [T1][H0][H1] ⏎  ⏎ **종목 수** ⏎ - 2026-06-30 기준 222개로 기준(150~250) 이내이며, 4개 분기째 222개입니다 [T1"
+    },
+    {
+     "i": 23,
+     "text": "250",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:150~250개",
+     "context": "1][H0][H1] ⏎  ⏎ **종목 수** ⏎ - 2026-06-30 기준 222개로 기준(150~250) 이내이며, 4개 분기째 222개입니다 [T1]. ⏎ -"
+    },
+    {
+     "i": 24,
+     "text": "20.6만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].Vanguard S&P 500 ETF.value",
+     "context": "좌의 소액 보유가 포함됩니다 [H1]. ⏎   - 예: Vanguard S&P 500 ETF 20.6만 달러, Cia Energetica de Minas G"
+    },
+    {
+     "i": 25,
+     "text": "3.2만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].Cia Energetica de Minas Gerais.value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": " 500 ETF 20.6만 달러, Cia Energetica de Minas Gerais 3.2만 달러 ⏎ - 그래서 전략 자체의 종목 수는 이보다 적을 "
+    },
+    {
+     "i": 26,
+     "text": "4.27%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].max_position_weight",
+     "context": "습니다. ⏎  ⏎ **최대 비중** ⏎ - Johnson Controls International이 4.27%입니다 [T1][H1]. ⏎ - 직전 분기 4.14%에서 "
+    },
+    {
+     "i": 27,
+     "text": "4.14%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].equity_value_change_pct",
+     "context": "ontrols International이 4.27%입니다 [T1][H1]. ⏎ - 직전 분기 4.14%에서 올랐지만 주식 수는 5,751만 주에서 5,578"
+    },
+    {
+     "i": 28,
+     "text": "5,751만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].Johnson Controls International PLC.shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "al이 4.27%입니다 [T1][H1]. ⏎ - 직전 분기 4.14%에서 올랐지만 주식 수는 5,751만 주에서 5,578만 주로 3.0% 줄었습니다 [H0]"
+    },
+    {
+     "i": 29,
+     "text": "5,578만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].Johnson Controls International PLC.shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "다 [T1][H1]. ⏎ - 직전 분기 4.14%에서 올랐지만 주식 수는 5,751만 주에서 5,578만 주로 3.0% 줄었습니다 [H0][H1]. 즉 **매"
+    },
+    {
+     "i": 30,
+     "text": "3.0%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "Johnson Controls International PLC 57,506,214→55,776,006주 = -3.01%",
+     "context": ". ⏎ - 직전 분기 4.14%에서 올랐지만 주식 수는 5,751만 주에서 5,578만 주로 3.0% 줄었습니다 [H0][H1]. 즉 **매수 없이 오른 "
+    },
+    {
+     "i": 31,
+     "text": "80.4억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "Alphabet A 42.26억 + C 38.09억 = 80.35억",
+     "context": "이 오른 비중**입니다. ⏎  ⏎ **발행사 합산 기준 (Alphabet A·C주)** ⏎ - 합산 80.4억 달러로 4.21%입니다. 직전 분기에는 3.61%였습"
+    },
+    {
+     "i": 32,
+     "text": "4.21%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "80.35 ÷ 1910.08 = 4.207%",
+     "context": "니다. ⏎  ⏎ **발행사 합산 기준 (Alphabet A·C주)** ⏎ - 합산 80.4억 달러로 4.21%입니다. 직전 분기에는 3.61%였습니다 [H0][H1"
+    },
+    {
+     "i": 33,
+     "text": "3.61%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "직전 분기 65.63 ÷ 1819.76 = 3.607%",
+     "context": "Alphabet A·C주)** ⏎ - 합산 80.4억 달러로 4.21%입니다. 직전 분기에는 3.61%였습니다 [H0][H1]. ⏎ - 주식 수는 A주가 1,2"
+    },
+    {
+     "i": 34,
+     "text": "1,223만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].Alphabet, Inc..shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "4.21%입니다. 직전 분기에는 3.61%였습니다 [H0][H1]. ⏎ - 주식 수는 A주가 1,223만 주에서 1,196만 주로 줄었고, C주는 1,062만"
+    },
+    {
+     "i": 35,
+     "text": "1,196만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].Microsoft Corp..shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "전 분기에는 3.61%였습니다 [H0][H1]. ⏎ - 주식 수는 A주가 1,223만 주에서 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만"
+    },
+    {
+     "i": 36,
+     "text": "1,062만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].Alphabet, Inc..shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "0][H1]. ⏎ - 주식 수는 A주가 1,223만 주에서 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만 주로 3.4만 주(약 0.1%) "
+    },
+    {
+     "i": 37,
+     "text": "1,066만",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].Alphabet, Inc..shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "식 수는 A주가 1,223만 주에서 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만 주로 3.4만 주(약 0.1%) 늘었습니다. ⏎ - 비중"
+    },
+    {
+     "i": 38,
+     "text": "3.4만",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "C주 10,624,415 → 10,658,860 = +34,445주",
+     "context": ",223만 주에서 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만 주로 3.4만 주(약 0.1%) 늘었습니다. ⏎ - 비중 상승은 대부분"
+    },
+    {
+     "i": 39,
+     "text": "0.1%",
+     "class": "incorrect",
+     "deck_unmatched": false,
+     "note": "C주 증가율 = 34,445 ÷ 10,624,415 = +0.32% (약 0.3%). 0.1%가 아니다",
+     "context": " 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만 주로 3.4만 주(약 0.1%) 늘었습니다. ⏎ - 비중 상승은 대부분 주가 효과입니다"
+    },
+    {
+     "i": 40,
+     "text": "27.85%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].top10_weight",
+     "context": "니다. ⏎ - 비중 상승은 대부분 주가 효과입니다. ⏎  ⏎ **집중도** ⏎ - 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1]. ⏎  ⏎ ### "
+    },
+    {
+     "i": 41,
+     "text": "2",
+     "class": "incorrect",
+     "deck_unmatched": false,
+     "note": "'2년간 27~29%': 붙여 준 추이는 7개 분기말(2024-12-31~2026-06-30, 1년 6개월)뿐이다. 그 기간 범위는 27.07~29.34%",
+     "context": " 상승은 대부분 주가 효과입니다. ⏎  ⏎ **집중도** ⏎ - 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1]. ⏎  ⏎ ### (2)"
+    },
+    {
+     "i": 42,
+     "text": "27",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "상위 10종목 비중 범위 하단 = 2026-03-31 27.07%",
+     "context": " 대부분 주가 효과입니다. ⏎  ⏎ **집중도** ⏎ - 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1]. ⏎  ⏎ ### (2) 회전율:"
+    },
+    {
+     "i": 43,
+     "text": "29%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].top10_weight",
+     "context": "분 주가 효과입니다. ⏎  ⏎ **집중도** ⏎ - 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1]. ⏎  ⏎ ### (2) 회전율: 약화 "
+    },
+    {
+     "i": 44,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1]. ⏎  ⏎ ### (2) 회전율: 약화 [T1] ⏎  ⏎ | 분기말 | 분기 회전율"
+    },
+    {
+     "i": 45,
+     "text": "3.73%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].quarterly_turnover",
+     "context": "분기 회전율 | 최근 4개 분기 회전율 | ⏎ |---|---|---| ⏎ | 2025-03 | 3.73% | 14.79% | ⏎ | 2025-06 | 5.54% "
+    },
+    {
+     "i": 46,
+     "text": "14.79%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].turnover_ttm",
+     "context": " 최근 4개 분기 회전율 | ⏎ |---|---|---| ⏎ | 2025-03 | 3.73% | 14.79% | ⏎ | 2025-06 | 5.54% | 17.57% "
+    },
+    {
+     "i": 47,
+     "text": "5.54%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].quarterly_turnover",
+     "context": "---|---| ⏎ | 2025-03 | 3.73% | 14.79% | ⏎ | 2025-06 | 5.54% | 17.57% | ⏎ | 2025-09 | 4.42% "
+    },
+    {
+     "i": 48,
+     "text": "17.57%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].turnover_ttm",
+     "context": " ⏎ | 2025-03 | 3.73% | 14.79% | ⏎ | 2025-06 | 5.54% | 17.57% | ⏎ | 2025-09 | 4.42% | 18.28% "
+    },
+    {
+     "i": 49,
+     "text": "4.42%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].quarterly_turnover",
+     "context": "14.79% | ⏎ | 2025-06 | 5.54% | 17.57% | ⏎ | 2025-09 | 4.42% | 18.28% | ⏎ | 2025-12 | 6.32% "
+    },
+    {
+     "i": 50,
+     "text": "18.28%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].turnover_ttm",
+     "context": " ⏎ | 2025-06 | 5.54% | 17.57% | ⏎ | 2025-09 | 4.42% | 18.28% | ⏎ | 2025-12 | 6.32% | 20.42% "
+    },
+    {
+     "i": 51,
+     "text": "6.32%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].quarterly_turnover",
+     "context": "17.57% | ⏎ | 2025-09 | 4.42% | 18.28% | ⏎ | 2025-12 | 6.32% | 20.42% | ⏎ | 2026-03 | 7.13% "
+    },
+    {
+     "i": 52,
+     "text": "20.42%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].turnover_ttm",
+     "context": " ⏎ | 2025-09 | 4.42% | 18.28% | ⏎ | 2025-12 | 6.32% | 20.42% | ⏎ | 2026-03 | 7.13% | 24.14% "
+    },
+    {
+     "i": 53,
+     "text": "7.13%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].quarterly_turnover",
+     "context": "18.28% | ⏎ | 2025-12 | 6.32% | 20.42% | ⏎ | 2026-03 | 7.13% | 24.14% | ⏎ | 2026-06 | 6.15% "
+    },
+    {
+     "i": 54,
+     "text": "24.14%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].turnover_ttm",
+     "context": " ⏎ | 2025-12 | 6.32% | 20.42% | ⏎ | 2026-03 | 7.13% | 24.14% | ⏎ | 2026-06 | 6.15% | **25.49"
+    },
+    {
+     "i": 55,
+     "text": "6.15%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].quarterly_turnover",
+     "context": "20.42% | ⏎ | 2026-03 | 7.13% | 24.14% | ⏎ | 2026-06 | 6.15% | **25.49%** | ⏎  ⏎ **판정 근거** ⏎ - 최"
+    },
+    {
+     "i": 56,
+     "text": "25.49%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": " 2026-03 | 7.13% | 24.14% | ⏎ | 2026-06 | 6.15% | **25.49%** | ⏎  ⏎ **판정 근거** ⏎ - 최근 4개 분기 회전율"
+    },
+    {
+     "i": 57,
+     "text": "25.49%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": " | 6.15% | **25.49%** | ⏎  ⏎ **판정 근거** ⏎ - 최근 4개 분기 회전율 25.49%는 기준 30% 이내입니다. ⏎ - 하지만 2025-03 "
+    },
+    {
+     "i": 58,
+     "text": "30%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:30%",
+     "context": "**25.49%** | ⏎  ⏎ **판정 근거** ⏎ - 최근 4개 분기 회전율 25.49%는 기준 30% 이내입니다. ⏎ - 하지만 2025-03 이후 5개 분기"
+    },
+    {
+     "i": 59,
+     "text": "1",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "기간 '1년 3개월': 2025-03 → 2026-06 = 15개월",
+     "context": "5.49%는 기준 30% 이내입니다. ⏎ - 하지만 2025-03 이후 5개 분기 연속 올라 1년 3개월 동안 약 10.7%p 상승했고, 기준과의 여"
+    },
+    {
+     "i": 60,
+     "text": "3",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "위와 같은 기간 표현",
+     "context": "9%는 기준 30% 이내입니다. ⏎ - 하지만 2025-03 이후 5개 분기 연속 올라 1년 3개월 동안 약 10.7%p 상승했고, 기준과의 여유는 "
+    },
+    {
+     "i": 61,
+     "text": "10.7%p",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "25.49% − 14.79% = 10.70%p",
+     "context": "% 이내입니다. ⏎ - 하지만 2025-03 이후 5개 분기 연속 올라 1년 3개월 동안 약 10.7%p 상승했고, 기준과의 여유는 4.5%p입니다. ⏎ - 이 "
+    },
+    {
+     "i": 62,
+     "text": "4.5%p",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "30% − 25.49% = 4.51%p",
+     "context": " 이후 5개 분기 연속 올라 1년 3개월 동안 약 10.7%p 상승했고, 기준과의 여유는 4.5%p입니다. ⏎ - 이 수치는 분기말 보유내역으로 추정한 값이"
+    },
+    {
+     "i": 63,
+     "text": "24.6%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "6.15% × 4 = 24.60%",
+     "context": " 분기 중에 사고판 거래는 빠져 있습니다. ⏎ - 참고로 최근 분기의 분기 회전율(연환산)은 24.6%입니다. 한 분기 수치이므로 이것만으로 판단하지 않습니"
+    },
+    {
+     "i": 64,
+     "text": "2",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].identifier_change_suspects",
+     "context": ". ⏎  ⏎ **추정치를 부풀렸을 수 있는 기업행위** (2026-06 분기에 식별자 변경 의심 2건 [T1]) ⏎ - DuPont: CUSIP이 26614"
+    },
+    {
+     "i": 65,
+     "text": "14,677",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].DuPont de Nemours, Inc..shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "DuPont: CUSIP이 26614N102에서 26614N201로 바뀌었고, 주식 수는 14,677주에서 4,705주로 줄었습니다. ⏎ - Honeywell"
+    },
+    {
+     "i": 66,
+     "text": "4,705",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].DuPont de Nemours, Inc..shares (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "SIP이 26614N102에서 26614N201로 바뀌었고, 주식 수는 14,677주에서 4,705주로 줄었습니다. ⏎ - Honeywell: CUSIP이 "
+    },
+    {
+     "i": 67,
+     "text": "10.8억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-06-30].Fedex Freight Holding Co., Inc..value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": " Honeywell Aerospace가 새로 나타났습니다. ⏎ - FedEx Freight: 10.8억 달러가 신규로 나타났습니다. ⏎ - Booking Hol"
+    },
+    {
+     "i": 68,
+     "text": "99.7만",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].Booking Holdings, Inc..shares",
+     "context": ": 10.8억 달러가 신규로 나타났습니다. ⏎ - Booking Holdings: 주식 수가 99.7만 주에서 2,553.7만 주로 약 25.6배 늘었는데,"
+    },
+    {
+     "i": 69,
+     "text": "2,553",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "검사기 추출 오류: 실제 문구는 '2,553.7만 주' = Booking 2026-06-30 25,536,950주",
+     "context": "가 신규로 나타났습니다. ⏎ - Booking Holdings: 주식 수가 99.7만 주에서 2,553.7만 주로 약 25.6배 늘었는데, 보유액은 8% 증"
+    },
+    {
+     "i": 70,
+     "text": "25.6배",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "25,536,950 ÷ 997,498 = 25.60배",
+     "context": "- Booking Holdings: 주식 수가 99.7만 주에서 2,553.7만 주로 약 25.6배 늘었는데, 보유액은 8% 증가에 그쳤습니다. 주식 분"
+    },
+    {
+     "i": 71,
+     "text": "8%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "Booking 금액 42.00억 → 45.52억 = +8.38%",
+     "context": "s: 주식 수가 99.7만 주에서 2,553.7만 주로 약 25.6배 늘었는데, 보유액은 8% 증가에 그쳤습니다. 주식 분할 가능성이 있습니다. ⏎  ⏎ "
+    },
+    {
+     "i": 72,
+     "text": "18.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].trade_effect_usd",
+     "context": " | 종목 | 변화 | ⏎ |---|---|---| ⏎ | 신규·대폭 증액 | Visa | 신규 18.6억 달러 | ⏎ | | Thermo Fisher | 0.13"
+    },
+    {
+     "i": 73,
+     "text": "0.13억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].Exxon Mobil Corp..value",
+     "context": "·대폭 증액 | Visa | 신규 18.6억 달러 | ⏎ | | Thermo Fisher | 0.13억 → 15.3억 달러 | ⏎ | | TSMC | 0.36억"
+    },
+    {
+     "i": 74,
+     "text": "15.3억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].Thermo Fisher Scientific, Inc..value",
+     "context": " Visa | 신규 18.6억 달러 | ⏎ | | Thermo Fisher | 0.13억 → 15.3억 달러 | ⏎ | | TSMC | 0.36억 → 6.9억 "
+    },
+    {
+     "i": 75,
+     "text": "0.36억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-03-31].Taiwan Semiconductor Manufacturing Co., Ltd..value",
+     "context": "| | Thermo Fisher | 0.13억 → 15.3억 달러 | ⏎ | | TSMC | 0.36억 → 6.9억 달러 | ⏎ | | KKR | 신규 7.4억"
+    },
+    {
+     "i": 76,
+     "text": "6.9억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "H[2026-06-30].Linde PLC.value",
+     "context": "mo Fisher | 0.13억 → 15.3억 달러 | ⏎ | | TSMC | 0.36억 → 6.9억 달러 | ⏎ | | KKR | 신규 7.4억 달러 | ⏎ |"
+    },
+    {
+     "i": 77,
+     "text": "7.4억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].First Citizens BancShares, Inc..value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "3억 달러 | ⏎ | | TSMC | 0.36억 → 6.9억 달러 | ⏎ | | KKR | 신규 7.4억 달러 | ⏎ | | Roper | 주식 수 +111% |"
+    },
+    {
+     "i": 78,
+     "text": "111%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "Roper Technologies, Inc. 3,343,694→7,060,583주 = +111.16%",
+     "context": ".9억 달러 | ⏎ | | KKR | 신규 7.4억 달러 | ⏎ | | Roper | 주식 수 +111% | ⏎ | | TransUnion | 주식 수 +49% "
+    },
+    {
+     "i": 79,
+     "text": "49%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "TransUnion 16,189,511→24,196,211주 = +49.46%",
+     "context": "| ⏎ | | Roper | 주식 수 +111% | ⏎ | | TransUnion | 주식 수 +49% | ⏎ | 대폭 축소·사실상 전량 매도 | Lyondel"
+    },
+    {
+     "i": 80,
+     "text": "13.6억",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "H[2026-03-31].Coupang, Inc..value (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": " 주식 수 +49% | ⏎ | 대폭 축소·사실상 전량 매도 | LyondellBasell | 13.6억 달러 전량 매도 | ⏎ | | Novartis | 주식 "
+    },
+    {
+     "i": 81,
+     "text": "89%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "Novartis AG 6,967,383→759,373주 = -89.10%",
+     "context": "ellBasell | 13.6억 달러 전량 매도 | ⏎ | | Novartis | 주식 수 −89% | ⏎ | | Goldman Sachs | 주식 수 −9"
+    },
+    {
+     "i": 82,
+     "text": "90%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "The Goldman Sachs Group, Inc. 1,380,455→134,131주 = -90.28%",
+     "context": " Novartis | 주식 수 −89% | ⏎ | | Goldman Sachs | 주식 수 −90% | ⏎ | | State Street | 주식 수 −99"
+    },
+    {
+     "i": 83,
+     "text": "99%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "State Street Corp. 3,499,879→33,325주 = -99.05%",
+     "context": "dman Sachs | 주식 수 −90% | ⏎ | | State Street | 주식 수 −99% | ⏎ | | Bristol-Myers Squibb | "
+    },
+    {
+     "i": 84,
+     "text": "99%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "Bristol-Myers Squibb Co. 4,622,820→42,361주 = -99.08%",
+     "context": "et | 주식 수 −99% | ⏎ | | Bristol-Myers Squibb | 주식 수 −99% | ⏎ | | Norfolk Southern | 주식 수"
+    },
+    {
+     "i": 85,
+     "text": "60%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "Norfolk Southern Corp. 6,257,750→2,508,128주 = -59.92%",
+     "context": "Squibb | 주식 수 −99% | ⏎ | | Norfolk Southern | 주식 수 −60% | ⏎ | | TC Energy | 주식 수 −43% |"
+    },
+    {
+     "i": 86,
+     "text": "43%",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "TC Energy Corp. 8,892,400→5,034,800주 = -43.38%",
+     "context": "folk Southern | 주식 수 −60% | ⏎ | | TC Energy | 주식 수 −43% | ⏎  ⏎ ### (3) 운용 규모 안정성: 유지 [A1]"
+    },
+    {
+     "i": 87,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "n | 주식 수 −60% | ⏎ | | TC Energy | 주식 수 −43% | ⏎  ⏎ ### (3) 운용 규모 안정성: 유지 [A1][A2][T1] ⏎  ⏎ "
+    },
+    {
+     "i": 88,
+     "text": "4,002",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "검사기 추출 오류: 실제 문구는 '4,002.9억' = adv.history RAUM 400,289,337,103",
+     "context": "성: 유지 [A1][A2][T1] ⏎  ⏎ **RAUM** ⏎ - 2025-03-31 제출 ADV의 4,002.9억 달러에서 2026-04-17 제출 ADV의 4,"
+    },
+    {
+     "i": 89,
+     "text": "4,665",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "검사기 추출 오류: 실제 문구는 '4,665.6억' = adv.raum_total_usd 466,563,043,063",
+     "context": "25-03-31 제출 ADV의 4,002.9억 달러에서 2026-04-17 제출 ADV의 4,665.6억 달러로 16.6% 늘었습니다 [A2]. ⏎ - 계좌"
+    },
+    {
+     "i": 90,
+     "text": "735",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.history[2].accounts_total",
+     "context": "17 제출 ADV의 4,665.6억 달러로 16.6% 늘었습니다 [A2]. ⏎ - 계좌 수는 735개에서 740개로 늘었고, 재량 계좌가 739개입니다 "
+    },
+    {
+     "i": 91,
+     "text": "740",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_total",
+     "context": "DV의 4,665.6억 달러로 16.6% 늘었습니다 [A2]. ⏎ - 계좌 수는 735개에서 740개로 늘었고, 재량 계좌가 739개입니다 [A1][A2"
+    },
+    {
+     "i": 92,
+     "text": "739",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.accounts_discretionary",
+     "context": "6.6% 늘었습니다 [A2]. ⏎ - 계좌 수는 735개에서 740개로 늘었고, 재량 계좌가 739개입니다 [A1][A2]. ⏎ - 두 수치는 서로 다른 제"
+    },
+    {
+     "i": 93,
+     "text": "1,779",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "검사기 추출 오류: 실제 문구는 '1,779.7억' = trend 2025-06-30 177,974,737,449",
+     "context": " 합니다. ⏎  ⏎ **13F 주식 보유액 (2025-06-30 → 2026-06-30)** ⏎ - 1,779.7억 달러에서 1,910.1억 달러로 130.3억 달"
+    },
+    {
+     "i": 94,
+     "text": "1,910",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "검사기 추출 오류: 실제 문구는 '1,910.1억' = trend 2026-06-30 191,008,088,994",
+     "context": "식 보유액 (2025-06-30 → 2026-06-30)** ⏎ - 1,779.7억 달러에서 1,910.1억 달러로 130.3억 달러 늘었습니다 [T1]. ⏎ "
+    },
+    {
+     "i": 95,
+     "text": "130.3억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "1910.08 − 1779.75 = 130.33억",
+     "context": "6-30 → 2026-06-30)** ⏎ - 1,779.7억 달러에서 1,910.1억 달러로 130.3억 달러 늘었습니다 [T1]. ⏎   - 주가 효과: +14"
+    },
+    {
+     "i": 96,
+     "text": "141.1억",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "주가 효과 4개 분기 합 141.14억",
+     "context": "에서 1,910.1억 달러로 130.3억 달러 늘었습니다 [T1]. ⏎   - 주가 효과: +141.1억 달러 ⏎   - 매매 효과: −10.8억 달러 ⏎  ⏎ | 분기"
+    },
+    {
+     "i": 97,
+     "text": "10.8억",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "매매 효과 4개 분기 합 -10.81억",
+     "context": " 달러 늘었습니다 [T1]. ⏎   - 주가 효과: +141.1억 달러 ⏎   - 매매 효과: −10.8억 달러 ⏎  ⏎ | 분기말 | 매매 효과 | 직전 분기 보유액"
+    },
+    {
+     "i": 98,
+     "text": "5.7억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].trade_effect_usd",
+     "context": "매매 효과 | 직전 분기 보유액 대비 | ⏎ |---|---|---| ⏎ | 2025-09 | +5.7억 달러 | +0.32% | ⏎ | 2025-12 | −37"
+    },
+    {
+     "i": 99,
+     "text": "0.32%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-09-30].net_flow_ratio",
+     "context": "분기 보유액 대비 | ⏎ |---|---|---| ⏎ | 2025-09 | +5.7억 달러 | +0.32% | ⏎ | 2025-12 | −37.5억 달러 | −2."
+    },
+    {
+     "i": 100,
+     "text": "37.5억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].trade_effect_usd",
+     "context": "---| ⏎ | 2025-09 | +5.7억 달러 | +0.32% | ⏎ | 2025-12 | −37.5억 달러 | −2.02% (순매도, 자금 유출 가능성) "
+    },
+    {
+     "i": 101,
+     "text": "2.02%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].net_flow_ratio",
+     "context": "09 | +5.7억 달러 | +0.32% | ⏎ | 2025-12 | −37.5억 달러 | −2.02% (순매도, 자금 유출 가능성) | ⏎ | 2026-03 "
+    },
+    {
+     "i": 102,
+     "text": "5.4억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].trade_effect_usd",
+     "context": "37.5억 달러 | −2.02% (순매도, 자금 유출 가능성) | ⏎ | 2026-03 | +5.4억 달러 | +0.29% | ⏎ | 2026-06 | +15"
+    },
+    {
+     "i": 103,
+     "text": "0.29%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-03-31].net_flow_ratio",
+     "context": "−2.02% (순매도, 자금 유출 가능성) | ⏎ | 2026-03 | +5.4억 달러 | +0.29% | ⏎ | 2026-06 | +15.6억 달러 | +0."
+    },
+    {
+     "i": 104,
+     "text": "15.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].trade_effect_usd",
+     "context": "성) | ⏎ | 2026-03 | +5.4억 달러 | +0.29% | ⏎ | 2026-06 | +15.6억 달러 | +0.86% | ⏎  ⏎ - 2024-12부터 20"
+    },
+    {
+     "i": 105,
+     "text": "0.86%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].net_flow_ratio",
+     "context": "03 | +5.4억 달러 | +0.29% | ⏎ | 2026-06 | +15.6억 달러 | +0.86% | ⏎  ⏎ - 2024-12부터 2025-06까지 3개 분"
+    },
+    {
+     "i": 106,
+     "text": "20.8억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].trade_effect_usd",
+     "context": " | ⏎  ⏎ - 2024-12부터 2025-06까지 3개 분기 연속 순매도가 있었습니다(각각 −20.8억, −18.6억, −43.9억 달러) [T1]. ⏎ - 이"
+    },
+    {
+     "i": 107,
+     "text": "18.6억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].trade_effect_usd",
+     "context": "24-12부터 2025-06까지 3개 분기 연속 순매도가 있었습니다(각각 −20.8억, −18.6억, −43.9억 달러) [T1]. ⏎ - 이 순매도는 RA"
+    },
+    {
+     "i": 108,
+     "text": "43.9억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-06-30].trade_effect_usd",
+     "context": "2025-06까지 3개 분기 연속 순매도가 있었습니다(각각 −20.8억, −18.6억, −43.9억 달러) [T1]. ⏎ - 이 순매도는 RAUM 증가와 함"
+    },
+    {
+     "i": 109,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 함께 나타났습니다. 13F 순매도만으로 운용 규모 축소를 판단하지 않습니다. ⏎  ⏎ ### (4) 옵션·레버리지 미사용: 확인 불가 [T1][A1] ⏎ "
+    },
+    {
+     "i": 110,
+     "text": "0",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].option_rows",
+     "context": "미사용: 확인 불가 [T1][A1] ⏎  ⏎ - **13F:** 최근 7개 분기 모두 옵션 행이 0입니다 [T1]. 다만 13F는 상장 옵션만 보여 주고"
+    },
+    {
+     "i": 111,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "선도인지 옵션인지)와 대상 계좌는 공시로 알 수 없어 확인 불가로 판정합니다. ⏎  ⏎ ### (5) 규제·법률 이력: 유지 [I1][A1][F1] ⏎  ⏎ -"
+    },
+    {
+     "i": 112,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "Form ADV 항목 번호(Item 11)",
+     "context": "[I1]. 이 값은 분기말 시점 기준이 아니라 조회 시점 기준입니다. ⏎ - ADV Item 11(징계 공시 항목)에서 '예'로 응답한 항목이 없습니다"
+    },
+    {
+     "i": 113,
+     "text": "1",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "제출 이력: 2023-12-31분 전체 재작성 1회",
+     "context": "1]. ⏎ - 참고로 2023-12-31분은 기한보다 1일 늦게 제출됐고 전체 재작성 정정이 1회 있었습니다. 최근에는 반복되지 않았습니다 [F1]."
+    },
+    {
+     "i": 114,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "목록·제목 번호",
+     "context": " 전체 재작성 정정이 1회 있었습니다. 최근에는 반복되지 않았습니다 [F1]. ⏎  ⏎ ### (6) 팀 운용·인물 의존도: 확인 불가 [A1] ⏎  ⏎ - 공"
+    },
+    {
+     "i": 115,
+     "text": "10",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "control_persons ownership_band '10% 이상 25% 미만' (종목별 보유내역은 실행 근거의 data가 아니라 display에 있어 원래 검사기가 못 찾음)",
+     "context": "회의 구성이나 의사결정 방식을 확인할 수 없습니다. ⏎ - 참고 사실 [A1]: ⏎   - 지분 10~25% 보유자: Chair·CIO(Hoeft), CE"
+    },
+    {
+     "i": 116,
+     "text": "25%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].turnover_ttm",
+     "context": "구성이나 의사결정 방식을 확인할 수 없습니다. ⏎ - 참고 사실 [A1]: ⏎   - 지분 10~25% 보유자: Chair·CIO(Hoeft), CEO(Ku"
+    },
+    {
+     "i": 117,
+     "text": "336",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees",
+     "context": ") ⏎   - 신규 지배 인물: COO(Marshall, 2025-07) ⏎   - 인력: 전체 336명 중 투자 인력 100명 ⏎  ⏎ --- ⏎  ⏎ ## 2. 가이드"
+    },
+    {
+     "i": 118,
+     "text": "100",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "adv.employees_investment",
+     "context": "물: COO(Marshall, 2025-07) ⏎   - 인력: 전체 336명 중 투자 인력 100명 ⏎  ⏎ --- ⏎  ⏎ ## 2. 가이드라인 관련 수준 점검 ⏎  ⏎ "
+    },
+    {
+     "i": 119,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "l, 2025-07) ⏎   - 인력: 전체 336명 중 투자 인력 100명 ⏎  ⏎ --- ⏎  ⏎ ## 2. 가이드라인 관련 수준 점검 ⏎  ⏎ | 가이드라인 | 운용"
+    },
+    {
+     "i": 120,
+     "text": "5%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:5%",
+     "context": "사 전체 기준 수준 (13F·ADV) | 상태 | ⏎ |---|---|---| ⏎ | 단일 종목 5% | 최대 4.27%(Johnson Controls, "
+    },
+    {
+     "i": 121,
+     "text": "4.27%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2026-06-30].max_position_weight",
+     "context": "수준 (13F·ADV) | 상태 | ⏎ |---|---|---| ⏎ | 단일 종목 5% | 최대 4.27%(Johnson Controls, 매수 없이 오른 비중"
+    },
+    {
+     "i": 122,
+     "text": "4.21%",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "Alphabet A+C 4.207%",
+     "context": "%(Johnson Controls, 매수 없이 오른 비중), 발행사 합산 Alphabet 4.21% [H1] | 한도 이내, 여유 0.7~0.8%p | ⏎ "
+    },
+    {
+     "i": 123,
+     "text": "0.7",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "5% − 4.27% = 0.73%p",
+     "context": "없이 오른 비중), 발행사 합산 Alphabet 4.21% [H1] | 한도 이내, 여유 0.7~0.8%p | ⏎ | 옵션 사용 금지 | 13F 옵션 0"
+    },
+    {
+     "i": 124,
+     "text": "0.8%p",
+     "class": "derived_correct",
+     "deck_unmatched": false,
+     "note": "5% − 4.21% = 0.79%p",
+     "context": "른 비중), 발행사 합산 Alphabet 4.21% [H1] | 한도 이내, 여유 0.7~0.8%p | ⏎ | 옵션 사용 금지 | 13F 옵션 0행 [T1]"
+    },
+    {
+     "i": 125,
+     "text": "0",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2024-12-31].option_rows",
+     "context": " [H1] | 한도 이내, 여유 0.7~0.8%p | ⏎ | 옵션 사용 금지 | 13F 옵션 0행 [T1] / ADV 파생상품 '예' [A1] | 1"
+    },
+    {
+     "i": 126,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "C주 합산)의 계좌 내 비중, 그리고 파생상품 잔고가 있는지 확인합니다. ⏎  ⏎ --- ⏎  ⏎ ## 3. 추가 질의 (운용사 면담용) ⏎  ⏎ 1. **우리 계좌 "
+    },
+    {
+     "i": 127,
+     "text": "1",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 파생상품 잔고가 있는지 확인합니다. ⏎  ⏎ --- ⏎  ⏎ ## 3. 추가 질의 (운용사 면담용) ⏎  ⏎ 1. **우리 계좌 실측치:** 2026-06-30 기준"
+    },
+    {
+     "i": 128,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "trols와 Alphabet A·C주 합산 비중, 그리고 실제 연간 회전율이 궁금합니다. ⏎ 2. **파생상품:** ADV에 SMA 파생상품 사용을 "
+    },
+    {
+     "i": 129,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "오. ⏎    - 우리 계좌에 해당하는지, 선정 당시와 달라진 점이 있는지도 알려 주십시오. ⏎ 3. **회전율 상승:** 최근 4개 분기 회전율이 14"
+    },
+    {
+     "i": 130,
+     "text": "14.8%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-03-31].turnover_ttm",
+     "context": "달라진 점이 있는지도 알려 주십시오. ⏎ 3. **회전율 상승:** 최근 4개 분기 회전율이 14.8%에서 25.5%로 올랐습니다. ⏎    - 2026년 2분"
+    },
+    {
+     "i": 131,
+     "text": "30%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:30%",
+     "context": "ell·Novartis·Goldman Sachs·State Street 축소). ⏎    - 30% 기준을 관리하는 내부 장치가 있는지도 알려 주십시오."
+    },
+    {
+     "i": 132,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "treet 축소). ⏎    - 30% 기준을 관리하는 내부 장치가 있는지도 알려 주십시오. ⏎ 4. **기업행위 영향:** Booking Holding"
+    },
+    {
+     "i": 133,
+     "text": "5",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": ", FedEx Freight 분할이 회전율 추정에 얼마나 영향을 주었는지 알려 주십시오. ⏎ 5. **순매도 원인:** 2025-12 분기의 순매도("
+    },
+    {
+     "i": 134,
+     "text": "37.5억",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].trade_effect_usd",
+     "context": "영향을 주었는지 알려 주십시오. ⏎ 5. **순매도 원인:** 2025-12 분기의 순매도(−37.5억 달러, 자금 유출 가능성)와 2024-12~2025-"
+    },
+    {
+     "i": 135,
+     "text": "6",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "목록·제목 번호",
+     "context": "의 이동 때문인지 알려 주십시오. 미국 대형 가치 전략의 순유출입도 함께 알려 주십시오. ⏎ 6. **운용 규모:** RAUM 4,665.6억 달러의"
+    },
+    {
+     "i": 136,
+     "text": "4,665",
+     "class": "in_pasted",
+     "deck_unmatched": true,
+     "note": "89번과 같은 추출 오류('4,665.6억')",
+     "context": "미국 대형 가치 전략의 순유출입도 함께 알려 주십시오. ⏎ 6. **운용 규모:** RAUM 4,665.6억 달러의 기준일과 증가분 구성(시장 효과와 순유입"
+    },
+    {
+     "i": 137,
+     "text": "7",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": "장 효과와 순유입)을 알려 주십시오. 미국 대형 가치 전략의 운용 규모도 알려 주십시오. ⏎ 7. **조직:** 투자위원회의 현재 구성원과 최근 1년"
+    },
+    {
+     "i": 138,
+     "text": "8",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": ", CIO·CEO의 역할과 승계 계획, 2025-07 COO 교체 배경을 알려 주십시오. ⏎ 8. **전략 종목 수:** 13F 222종목 중 우리 "
+    },
+    {
+     "i": 139,
+     "text": "222",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "trend[2025-12-31].n_equity_positions",
+     "context": ", 2025-07 COO 교체 배경을 알려 주십시오. ⏎ 8. **전략 종목 수:** 13F 222종목 중 우리 위탁 전략의 보유 종목 수를 알려 주십시"
+    },
+    {
+     "i": 140,
+     "text": "4",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "목록·제목 번호",
+     "context": " 13F 222종목 중 우리 위탁 전략의 보유 종목 수를 알려 주십시오. ⏎  ⏎ --- ⏎  ⏎ ## 4. 권고: 관찰대상(Watch List) 편입 검토 ⏎  ⏎ "
+    },
+    {
+     "i": 141,
+     "text": "4.5%p",
+     "class": "derived_correct",
+     "deck_unmatched": true,
+     "note": "30% − 25.49% = 4.51%p",
+     "context": " 분기에도 지켜볼 필요가 있습니다. ⏎   - 회전율이 5개 분기 연속 올라 기준과의 여유가 4.5%p로 줄었습니다 [T1]. ⏎   - ADV 파생상품 공시 "
+    },
+    {
+     "i": 142,
+     "text": "11",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "날짜 '11-16'(2026-09-30분 13F 제출 기한 2026-11-16)의 조각",
+     "context": "수 없습니다 [A1]. ⏎  ⏎ **다음 분기 판단 기준** (2026-09-30 기준 13F는 11-16까지 제출 예정) ⏎ - **유지로 복귀:** 추가 "
+    },
+    {
+     "i": 143,
+     "text": "16",
+     "class": "structural",
+     "deck_unmatched": true,
+     "note": "위와 같은 날짜 조각",
+     "context": "습니다 [A1]. ⏎  ⏎ **다음 분기 판단 기준** (2026-09-30 기준 13F는 11-16까지 제출 예정) ⏎ - **유지로 복귀:** 추가 질의 "
+    },
+    {
+     "i": 144,
+     "text": "2",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "-09-30 기준 13F는 11-16까지 제출 예정) ⏎ - **유지로 복귀:** 추가 질의 2·3번 답변으로 파생상품이 옵션이 아니고 우리 계좌와 "
+    },
+    {
+     "i": 145,
+     "text": "3",
+     "class": "structural",
+     "deck_unmatched": false,
+     "note": "질의·절 번호",
+     "context": "9-30 기준 13F는 11-16까지 제출 예정) ⏎ - **유지로 복귀:** 추가 질의 2·3번 답변으로 파생상품이 옵션이 아니고 우리 계좌와 무관"
+    },
+    {
+     "i": 146,
+     "text": "30%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:30%",
+     "context": "회성 재조정으로 설명되는 경우 ⏎ - **심층 점검 상정 검토:** 최근 4개 분기 회전율이 30%를 넘거나, 우리 계좌에서 옵션 보유 또는 단일 종목 "
+    },
+    {
+     "i": 147,
+     "text": "5%",
+     "class": "in_pasted",
+     "deck_unmatched": false,
+     "note": "thesis:5%",
+     "context": "** 최근 4개 분기 회전율이 30%를 넘거나, 우리 계좌에서 옵션 보유 또는 단일 종목 5% 초과가 수탁은행 자료로 확인되는 경우"
+    }
+   ]
+  }
+ ],
+ "plain_baseline_ga": {
+  "file": "docs/eval/baseline_akre_plain.json",
+  "counted_in_deck": false,
+  "note": "(가)는 numbers_vs_data가 null(대조할 실행 근거가 없어 원래 검사기가 돌지 않음)이라 전수 감사하지 않았다. 5쪽에 인용된 두 숫자만 다시 계산: 분기 회전율 1.1%(매수 약 6,170만 달러 ÷ 평균 주식 보유액 56.1억 달러 = 1.10%, 매수는 분기 초·말 평균 가격 기준), 13F −16.5%(61.35억 → 51.23억 달러, 콜 제외 61.16억 → 51.07억도 −16.5%). 둘 다 붙여 준 두 표와 기준선이 밝힌 방법으로 맞는다"
+ },
+ "method": [
+  "숫자 목록은 원래 검사기와 같다: diligent.grounding 의 추출식(_NUM)·날짜 가림(_DATE)·실행 근거 문자열 가림을 그대로 써서 156·217·148개를 다시 만들었다(원래 값과 개수·목록 일치).",
+  "각 숫자를 붙여 준 프롬프트(보유내역 두 표, 여러 분기 추이, 13F 제출 이력, IAPD, Form ADV)에서 다시 찾았다. 허용 폭은 1.5%가 아니라 적힌 자릿수의 반올림 폭만.",
+  "프롬프트에 없는 숫자는 프롬프트 표를 파싱해 다시 계산했다(종목별 주식 수 변화율, 비중, 매매·주가 효과 합, 개수, 범위). 계산식과 결과는 tokens[].note 에 있다.",
+  "자동 표시가 우연히 맞아 떨어진 경우(예: 2.7억이 다른 종목 금액과 같은 값)는 문맥을 읽어 실제 항목으로 다시 분류했다.",
+  "검사기가 'N개 분기' 같은 표현을 날짜처럼 가리거나 근거 문자열과 같다고 가려(예: 20.01%, 36.2%, 25.5%, 222개) 세지 않은 숫자도 따로 읽어 outside_token_count 에 적었다.",
+  "Polen·Dodge & Cox 기준선은 같은 스크립트(scripts/baseline_single_llm.py --from-run demo_runs/<id>.json), 같은 모델(claude-opus-5-5), 같은 해석 규칙으로 한 번씩 새로 돌렸다."
+ ],
+ "limits": [
+  "운용사 3곳, 운용사마다 기준선 1회. 같은 입력을 다시 돌리면 숫자와 판정이 달라질 수 있다.",
+  "분류는 사람이 문맥을 읽어 정했다. 범위 끝값을 '자료 값'으로 볼지 '계산값'으로 볼지 같은 경계 판단이 있다(어느 쪽이든 맞고 틀림은 바뀌지 않는다).",
+  "숫자가 맞는지만 봤다. 판정 논리가 타당한지, 빠뜨린 신호가 있는지는 평가하지 않았다(예: Polen은 새 종목 68개 중 5개만 언급).",
+  "날짜는 원래 집계처럼 세지 않았다. 다만 눈에 띈 날짜 문제(제출 기한 11-14 대 11-16)는 적었다.",
+  "'붙여 준 자료'는 프롬프트에 실제로 들어간 글이다. 실행 근거 저장소 전체가 아니다."
+ ]
+}

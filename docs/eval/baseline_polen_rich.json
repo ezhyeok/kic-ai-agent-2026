@@ -1,0 +1,331 @@
+{
+ "mode": "rich",
+ "manager": "Polen Capital Management",
+ "periods": [
+  "2026-06-30",
+  "2026-03-31"
+ ],
+ "from_run": "20261111-083402-80c727",
+ "evidence_used": [
+  "E21",
+  "E3",
+  "E10",
+  "E11"
+ ],
+ "model": "claude-opus-5-5",
+ "elapsed_s": 139.8,
+ "usage": [
+  {
+   "turns": 1,
+   "duration_ms": 138490,
+   "cost_usd_list_price": 0.4692,
+   "session_cost_usd_list_price": 0.4692,
+   "cost_basis": "delta",
+   "input_tokens": 2,
+   "output_tokens": 14838,
+   "cache_read_input_tokens": 0,
+   "cache_creation_input_tokens": 21301,
+   "is_error": false,
+   "terminal_reason": "completed"
+  }
+ ],
+ "cost_usd": 0.4692,
+ "system": "당신은 국부펀드에서 이미 선정한 위탁운용사의 정기 점검을 돕는 분석가다. 한국어로 답한다.\n\n이 시스템은 이미 선정된 위탁운용사의 정기 점검(사후관리)을 돕는다. 분기마다 공개 자료로 \"이 운용사를 고른 이유가 여전히 유효한가\"를 다시 확인한다.\n운용사를 새로 고르거나 선정 절차를 다시 밟는 일이 아니다. 그래서 \"선정 재검토\"라는 말은 쓰지 않는다.\n\n\n공시 자료가 말해 주는 범위를 넘지 않는다.\n1. 13F는 운용사 전체 기준이다. 운용사가 재량권을 가진 모든 계좌를 합산한 수치이고, 우리 위탁 계좌만의 수치가 아니다.\n   - 위탁 계좌가 가이드라인을 \"위반했다\"거나 \"위반 소지가 있다\"고 쓰지 않는다. \"위반\"이라는 말 자체를 쓰지 않는다.\n     \"운용사 전체 기준으로 선정 사유(또는 가이드라인 한도)와 맞지 않는 수준이 나타났다\"고 쓴다.\n   - 위탁 계좌 자체의 준수 여부는 수탁은행 보유내역과 운용사 확인으로 확정한다. 이를 다음 조치로 적는다.\n   - 주식을 사지 않았는데 다른 종목 매도나 주가 변동으로 비중이 오른 경우에는 \"매수 없이 오른 비중\"이라고 쓴다.\n   - 옵션의 기초자산 금액을 비중의 분모에 넣어 다시 계산하는 식의 논거를 쓰지 않는다.\n2. 13F의 순매도는 고객 자금 유출과 같은 말이 아니다. 현금 비중을 늘렸거나 13F 대상이 아닌 자산으로 옮겼을 수도 있다.\n   - \"순매도(자금 유출 가능성)\"라고 쓰고 원인을 단정하지 않는다. 원인은 추가 질의로 넘긴다.\n   - 운용 규모의 변화는 Form ADV의 규제 기준 운용자산으로 교차 확인한다. 13F 순매도만으로 운용 규모가 줄었다고 쓰지 않는다.\n   - 여러 분기에 걸친 보유액 감소를 인용할 때는, 근거에 있으면 순매도(매매 효과)와 주가 변동(주가 효과)이 각각 얼마였는지 함께 쓴다.\n3. 회전율: 연간 회전율 기준은 최근 4개 분기 회전율(보유내역 기반 추정)과 견준다. 분기 중에 사고판 거래는 빠진 추정치라는 점을 밝힌다.\n   한 분기 회전율에 4를 곱한 값은 연간 회전율이 아니다. 인용할 때는 \"분기 회전율(연환산)\"이라고 쓰고, 이 값만으로 연간 기준을\n   넘었다거나 이탈했다고 결론짓지 않는다. 한 분기 수치라는 점을 밝히며 여러 분기 추이를 함께 본다.\n4. IAPD의 징계·분쟁 공시는 건수가 아니라 해당 여부다. \"징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재)\"이라고 쓴다. \"0건\"이라고 쓰지 않는다.\n5. 운용사에 묻는 질문은 \"추가 질의\"라고 부른다. \"질의서\"나 \"DDQ\"라고 쓰지 않는다.\n6. 권고를 문장으로 쓸 때: MAINTAIN은 \"유지\", WATCH는 \"관찰대상(Watch List) 편입 검토\", REVIEW는 \"심층 점검 상정\"이다.\n7. 근거 ID는 판정, 가정 상태, 신호 설명마다 붙인다. \"모든 문장에 근거가 있다\"는 식으로 말하지 않는다.\n",
+ "prompt": "아래는 위탁운용사 Polen Capital Management의 선정 논리와 위탁 가이드라인, 그리고 SEC 공시 자료다.\n선정 논리가 이번 분기에도 유효한지 점검하는 브리프를 써 달라.\n- 선정 사유별로 유지/약화/훼손/확인 불가를 판정하고 근거 숫자를 적는다.\n- 가이드라인과 관련된 수준을 점검한다.\n- 운용사 면담에서 물을 추가 질의를 적는다.\n- 마지막에 권고를 하나 고른다: 유지 / 관찰대상 편입 검토 / 심층 점검 상정.\n\n\n[선정 논리]\nPolen Capital Management은 미국 대형 성장주 집중형 위탁운용사로 선정되었다. 선정 사유는 다음과 같다.\n(1) 20~35개 종목에 집중하는 확신형 포트폴리오\n(2) 연 회전율 20% 이하의 장기 보유\n(3) 운용 규모가 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮음\n(4) 옵션·레버리지를 쓰지 않는 단순한 롱온리 운용\n(5) 규제·법률 이슈가 없는 깨끗한 이력\n(6) 일관된 성장주 투자 철학과 안정적인 운용 팀\n\n[위탁 가이드라인]\n단일 종목 비중 한도 12%, 옵션 사용 금지\n\n[13F 2026-03-31 기준 보유내역] (발행사 | CUSIP | 금액(달러) | 주식 수 | 옵션 구분)\nAAR CORP | 000361105 | 1774128 | 16208 | -\nABBOTT LABORATORIES | 002824100 | 1548326 | 15081 | -\nACCENTURE PLC IRELAND | G1151C101 | 268632941 | 1354748 | -\nADAPTIVE BIOTECHNOLOGIES COR | 00650F109 | 1610788 | 116051 | -\nADOBE INC | 00724F101 | 2884835 | 11868 | -\nADTRAN HOLDINGS INC | 00486H105 | 952155 | 75688 | -\nAEHR TEST SYS | 00760J108 | 2944004 | 79396 | -\nAFFIRM HLDGS INC | 00827B106 | 218241 | 4763 | -\nAIRBNB INC | 009066101 | 287128813 | 2273747 | -\nALCOA CORP | 013872106 | 329992 | 4975 | -\nALPHABET INC | 02079K305 | 8107744 | 28195 | -\nALPHABET INC | 02079K107 | 845272352 | 2946637 | -\nALTO NEUROSCIENCE INC | 02157Q109 | 373460 | 16613 | -\nAMAZON COM INC | 023135106 | 811573863 | 3896739 | -\nAMERICAN PUB ED INC | 02913V103 | 803259 | 14122 | -\nAMPRIUS TECHNOLOGIES INC | 03214Q108 | 7117365 | 422145 | -\nANI PHARMACEUTICALS INC | 00182C103 | 492852 | 6409 | -\nANNEXON INC | 03589W102 | 388642 | 70152 | -\nAON PLC | G0403H108 | 437061344 | 1354053 | -\nAPPLE INC | 037833100 | 1028389 | 4052 | -\nAPPLIED OPTOELECTRONICS INC | 03823U102 | 1261491 | 14913 | -\nARGAN INC | 04010E109 | 9793352 | 17981 | -\nARLO TECHNOLOGIES INC | 04206A101 | 834931 | 58674 | -\nASCENDIS PHARMA A/S | 04351P101 | 414459 | 1812 | -\nASML HLDG NV | N07059210 | 21228760 | 16072 | -\nASP ISOTOPES INC | 00218A105 | 543527 | 122970 | -\nASTEC INDS INC | 046224101 | 2216700 | 41172 | -\nASTRAZENECA PLC | G0593M107 | 5118898 | 26046 | -\nASTRONICS CORP | 046433108 | 2830019 | 42410 | -\nAXOS FINANCIAL INC | 05465C100 | 1433681 | 16849 | -\nAXSOME THERAPEUTICS INC. | 05464T104 | 357646 | 2116 | -\nAXT INC | 00246W103 | 2812989 | 49368 | -\nAZZ INC | 002474104 | 1806627 | 14438 | -\nBABCOCK & WILCOX ENTERPRISES | 05614L209 | 3988217 | 271492 | -\nBEL FUSE INC | 077347300 | 8580255 | 43339 | -\nBETTER HOME & FINANCE HOLDIN | 08774B508 | 568460 | 15959 | -\nBLACKSKY TECHNOLOGY INC | 09263B207 | 770953 | 30642 | -\nBLOOM ENERGY CORP | 093712107 | 9109128 | 67231 | -\nBOSTON SCIENTIFIC CORP | 101137107 | 36378606 | 579739 | -\nBRIDGEBIO PHARMA INC | 10806X102 | 3411059 | 45934 | -\nBRISTOW GROUP INC | 11040G103 | 350878 | 7483 | -\nBROADCOM INC | 11135F101 | 834924015 | 2697567 | -\nBROOKDALE SR LIVING INC | 112463104 | 5750716 | 420374 | -\nBUTTERFLY NETWORK INC | 124155102 | 1641290 | 406260 | -\nBWX TECHNOLOGIES INC | 05605H100 | 7795772 | 38123 | -\nCALLAWAY GOLF CO | 131193104 | 977582 | 70431 | -\nCAMECO CORP | 13321L108 | 2195008 | 20210 | -\nCANTOR EQUITY PARTNERS II IN | G1827P106 | 902400 | 82865 | -\nCARPENTER TECHNOLOGY CORP | 144285103 | 4899679 | 12431 | -\nCARVANA CO | 146869102 | 2310064 | 7348 | -\nCECO ENVIRONMENTAL CORP | 125141101 | 8533703 | 143231 | -\nCELCUITY INC | 15102K100 | 1961039 | 17181 | -\nCENTRAL PAC FINL CORP | 154760409 | 1033043 | 32323 | -\nCENTRAL PUERTO S A | 155038201 | 372280 | 22120 | -\nCHEESECAKE FACTORY INC | 163072101 | 1359005 | 24822 | -\nCIRCLE INTERNET GROUP INC | 172573107 | 1249680 | 13098 | -\nCLEAR CHANNEL OUTDOOR HLDGS | 18453H106 | 414058 | 174708 | -\nCLEAR SECURE INC | 18467V109 | 7063019 | 145900 | -\nCONSTRUCTION PARTNERS INC | 21044C107 | 2925678 | 26329 | -\nCORPORACION AMER ARPTS S A | L1995B107 | 2682485 | 106069 | -\nCOSTAR GROUP INC | 22160N109 | 507088654 | 12570368 | -\nCURTISS WRIGHT CORP | 231561101 | 811895 | 1192 | -\nDAVE INC | 23834J201 | 673554 | 3869 | -\nDELUXE CORP MEDIUM TERM NTS | 248019101 | 389884 | 14157 | -\nDENALI THERAPEUTICS INC | 24823R105 | 1253779 | 65301 | -\nDIANTHUS THERAPEUTICS INC | 252828108 | 345666 | 4119 | -\nDIGITALOCEAN HLDGS INC | 25402D102 | 8252551 | 96206 | -\nDLOCAL LTD | G29018101 | 5952050 | 458909 | -\nEL POLLO LOCO HLDGS INC | 268603107 | 182010 | 13132 | -\nELI LILLY & CO | 532457108 | 841181778 | 914557 | -\nEMBRAER S.A. | 29082A107 | 542249 | 9138 | -\nERO COPPER CORP | 296006109 | 1871141 | 70159 | -\nESQUIRE FINL HLDGS INC | 29667J101 | 1259148 | 11713 | -\nESTABLISHMENT LABS HLDGS INC | G31249108 | 1381117 | 24324 | -\nETON PHARMACEUTICALS INC | 29772L108 | 743806 | 30138 | -\nFABRINET | G3323L100 | 1006534 | 1930 | -\nFASTLY INC | 31188V100 | 6931333 | 238518 | -\nFIGS INC | 30260D103 | 1793624 | 121437 | -\nFIGURE TECHNOLOGY SOLUTIO | 349381103 | 3586274 | 105634 | -\nFIREFLY AEROSPACE INC | 31816X106 | 725957 | 25499 | -\nFIRST SOLAR INC | 336433107 | 251507 | 1275 | -\nFLOTEK INDUSTRIES INC | 343389409 | 469085 | 27642 | -\nFLUOR CORP | 343412102 | 980163 | 21011 | -\nFTAI AVIATION LTD | G3730V105 | 431690 | 1762 | -\nGARTNER INC | 366651107 | 245280 | 1549 | -\nGENEDX HOLDINGS CORP | 81663L200 | 4971848 | 77419 | -\nGLOBAL X FDS | 37954Y889 | 1474534 | 18868 | -\nGPGI INC | 20459V105 | 571243 | 33406 | -\nGRAHAM CORP | 384556106 | 1405802 | 17813 | -\nGREEN BRICK PARTNERS INC | 392709101 | 849709 | 13184 | -\nGRUPO FINANCIERO GALICIA S.A | 399909100 | 204963 | 4388 | -\nGUARDANT HEALTH INC | 40131M109 | 3207548 | 34725 | -\nHCI GROUP INC | 40416E103 | 944049 | 6106 | -\nHDFC BANK LTD | 40415F101 | 595289 | 23926 | -\nHYPERLIQUID STRATEGIES INC | 44916Y106 | 315621 | 62008 | -\nICICI BANK LIMITED | 45104G104 | 3057724 | 118059 | -\nIDEXX LABS INC | 45168D104 | 390969243 | 695811 | -\nIES HOLDINGS INC | 44951W106 | 5695246 | 11953 | -\nINTUIT | 461202103 | 8583861 | 19853 | -\nINTUITIVE SURGICAL INC | 46120E602 | 279740605 | 606826 | -\nIONQ INC | 46222L108 | 1214002 | 42109 | -\nIRADIMED CORP | 46266A109 | 1996817 | 20744 | -\nIRSA INVERSIONES Y REP S A | 450047303 | 1525945 | 94136 | -\nISHARES INC | 46434G772 | 5169642 | 72894 | -\nISHARES TR | 46436E718 | 1134136 | 11267 | -\nISHARES TR | 464288257 | 42398594 | 306415 | -\nISHARES TR | 464288240 | 1758012 | 25676 | -\nISHARES TR | 46429B671 | 5438954 | 96813 | -\nISHARES TR | 464287614 | 173486508 | 406863 | -\nIVANHOE ELECTRIC INC | 46578C108 | 1148739 | 97186 | -\nJFROG LTD | M6191J100 | 949863 | 20240 | -\nJOBY AVIATION INC | G65163100 | 2434668 | 294754 | -\nKARMAN HLDGS INC | 485924104 | 3527483 | 44066 | -\nKODIAK SCIENCES INC | 50015M109 | 1576414 | 41354 | -\nKONTOOR BRANDS INC | 50050N103 | 927266 | 13192 | -\nKRATOS DEFENSE & SEC SOLUTIO | 50077B207 | 2063475 | 29265 | -\nLAM RESEARCH CORP | 512807306 | 225303412 | 1054495 | -\nLEMONADE INC | 52567D107 | 515167 | 8219 | -\nLIFE TIME GROUP HOLDINGS INC | 53190C102 | 1090558 | 40481 | -\nLIGHTPATH TECHNOLOGIES INC | 532257805 | 792922 | 79055 | -\nLINDBLAD EXPEDITIONS HLDGS I | 535219109 | 1766797 | 102127 | -\nLITTELFUSE INC | 537008104 | 1682837 | 4959 | -\nMACOM TECH SOLUTIONS HLDGS I | 55405Y100 | 236060 | 1063 | -\nMAMAS CREATIONS INC | 56146T103 | 1003359 | 65408 | -\nMANITOWOC CO INC | 563571405 | 464590 | 39879 | -\nMASTERCARD INCORPORATED | 57636Q104 | 770169816 | 1541388 | -\nMEDTRONIC PLC | G5960L103 | 5256201 | 60661 | -\nMERCADOLIBRE INC | 58733R102 | 59567722 | 34452 | -\nMETA PLATFORMS INC | 30303M102 | 272713407 | 476663 | -\nMICROSOFT CORP | 594918104 | 1053462402 | 2845888 | -\nMILLERKNOLL INC | 600544100 | 380370 | 26305 | -\nMILLICOM INTL CELLULAR S A | L6388F110 | 2705034 | 36096 | -\nMIRION TECHNOLOGIES INC | 60471A101 | 463281 | 24921 | -\nMIRUM PHARMACEUTICALS INC | 604749101 | 1896654 | 20531 | -\nMITEK SYS INC | 606710200 | 357008 | 26445 | -\nMODINE MFG CO | 607828100 | 6293692 | 29042 | -\nMSCI INC | 55354G100 | 501014820 | 929509 | -\nMUELLER INDS INC | 624756102 | 306805 | 2769 | -\nNATERA INC | 632307104 | 253787 | 1269 | -\nNAUTILUS BIOTECHNOLOGY INC | 63909J108 | 156539 | 40345 | -\nNETFLIX INC. | 64110L106 | 8007890 | 83285 | -\nNEXGEN ENERGY LTD | 65340P106 | 1364276 | 117610 | -\nNLIGHT INC | 65487K100 | 5119883 | 89791 | -\nNU HLDGS LTD | G6683N103 | 17491709 | 1217238 | -\nNUSCALE PWR CORP | 67079K100 | 230307 | 21246 | -\nNUVALENT INC | 670703107 | 1305623 | 12744 | -\nNVIDIA CORPORATION | 67066G104 | 715780775 | 4104247 | -\nON HLDG AG | H5919C104 | 2995481 | 88051 | -\nONCE UPON A FARM PBC | 68237F108 | 664317 | 40631 | -\nOPENDOOR TECHNOLOGIES INC | 683712103 | 81778 | 17474 | -\nOPENLANE INC | 48238T109 | 972473 | 33361 | -\nOPPENHEIMER HLDGS INC | 683797104 | 2404027 | 26954 | -\nORACLE CORP | 68389X105 | 739118451 | 5024257 | -\nORION GROUP HLDGS INC | 68628V308 | 536989 | 49265 | -\nOUTFRONT MEDIA INC | 69007J304 | 1362392 | 51411 | -\nPAYCOM SOFTWARE INC | 70432V102 | 3747225 | 30831 | -\nPHIBRO ANIMAL HEALTH CORP | 71742Q106 | 374725 | 6775 | -\nPLANET LABS PBC | 72703X106 | 5978896 | 213914 | -\nPOWELL INDS INC | 739128106 | 9460784 | 17485 | -\nPRAXIS PRECISION MEDICINES I | 74006W207 | 3235754 | 10043 | -\nPREFORMED LINE PRODS CO | 740444104 | 1987576 | 7341 | -\nPROTAGONIST THERAPEUTICS INC | 74366E102 | 2565120 | 24337 | -\nPROTO LABS INC | 743713109 | 2143610 | 37594 | -\nQXO INC | 82846H405 | 207639 | 10692 | -\nRAMACO RES INC | 75134P600 | 1848614 | 119574 | -\nRESOLUTE HLDGS MGMT INC | 76134H101 | 2218479 | 13669 | -\nROCKET LAB CORP | 773121108 | 1512702 | 23555 | -\nROLLINS INC | 775711104 | 116309779 | 2177678 | -\nSALESFORCE INC | 79466L302 | 226859 | 1215 | -\nSANDISK CORP | 80004C200 | 287809 | 453 | -\nSAP SE | 803054204 | 11415227 | 66674 | -\nSCHOLAR ROCK HLDG CORP | 80706P103 | 2553911 | 51951 | -\nSEA LTD | 81141R100 | 2722322 | 32874 | -\nSEMTECH CORP | 816850101 | 503860 | 6553 | -\nSERVICENOW INC | 81762P102 | 760021232 | 7269453 | -\nSES AI CORPORATION | 78397Q109 | 308101 | 320271 | -\nSHAKE SHACK INC | 819047101 | 1666775 | 18840 | -\nSHARKNINJA INC | G8068L108 | 263797 | 2491 | -\nSHOPIFY INC | 82509L107 | 748105429 | 6306740 | -\nSIONNA THERAPEUTICS INC | 829401108 | 1073410 | 26775 | -\nSITIME CORP | 82982T106 | 2452330 | 7101 | -\nSKYWATER TECHNOLOGY INC | 83089J108 | 348518 | 12715 | -\nSOFI TECHNOLOGIES INC | 83406F102 | 1641119 | 103345 | -\nSOLARIS ENERGY INFRAS INC | 83418M103 | 4728474 | 83675 | -\nSPDR SERIES TRUST | 78468R663 | 209489 | 2286 | -\nSPHERE ENTERTAINMENT CO | 55826T102 | 5669598 | 48293 | -\nSPOTIFY TECHNOLOGY S A | L8681T102 | 52093417 | 107429 | -\nSTARBUCKS CORP | 855244109 | 452921141 | 5055488 | -\nSTATE STR SPDR S&P 500 ETF T | 78462F103 | 2443256 | 3757 | -\nSTERLING INFRASTRUCTURE INC | 859241101 | 1039760 | 2553 | -\nSTRIDE INC | 86333M108 | 932045 | 10571 | -\nSYNOPSYS INC | 871607107 | 266130284 | 671233 | -\nTAIWAN SEMICONDUCTOR MANUFAC | 874039100 | 59035081 | 174686 | -\nTALEN ENERGY CORP | 87422Q109 | 217715 | 682 | -\nTAYSHA GENE THERAPIES INC | 877619106 | 1429274 | 319748 | -\nTECHNIPFMC PLC | G87110105 | 2370675 | 34293 | -\nTENCENT MUSIC ENTMT GROUP | 88034P109 | 3807380 | 410278 | -\nTERAWULF INC | 88080T104 | 1534991 | 106375 | -\nTESLA INC | 88160R101 | 2739054 | 7368 | -\nTHE REALREAL INC | 88339P101 | 2014534 | 221865 | -\nTHERMON GROUP HLDGS INC | 88362T103 | 477086 | 9466 | -\nTRANSMEDICS GROUP INC | 89377M109 | 737821 | 7422 | -\nTWILIO INC | 90138F102 | 340721 | 2708 | -\nTWIST BIOSCIENCE CORP | 90184D100 | 1142238 | 24037 | -\nUBER TECHNOLOGIES INC | 90353T100 | 209886531 | 2917928 | -\nVANGUARD INDEX FDS | 922908736 | 7001827 | 16030 | -\nVANGUARD INTL EQUITY INDEX F | 922042742 | 912950 | 6600 | -\nVEECO INSTRS INC DEL | 922417100 | 407268 | 12028 | -\nVELO3D INC | 92259N302 | 576856 | 61433 | -\nVICOR CORP | 925815102 | 2237739 | 13899 | -\nVICTORY CAP HLDGS INC DEL | 92645B103 | 2610557 | 39868 | -\nVISA INC | 92826C839 | 739206345 | 2445760 | -\nVISHAY PRECISION GROUP INC | 92835K103 | 1053499 | 24263 | -\nVISTA ENERGY S.A.B. DE C.V. | 92837L109 | 242561 | 3214 | -\nVSE CORP | 918284100 | 7752176 | 42040 | -\nWAYFAIR INC | 94419L101 | 2648595 | 35216 | -\nWILLIS TOWERS WATSON PLC LTD | G96629103 | 5632577 | 19376 | -\nWINMARK CORP | 974250102 | 976097 | 2283 | -\nWISDOMTREE INC | 97717P104 | 1587113 | 109005 | -\nXOMETRY INC | 98423F109 | 1003194 | 24564 | -\nZOETIS INC | 98978V103 | 499209768 | 4223076 | -\n\n[13F 2026-06-30 기준 보유내역]\nAAR CORP | 000361105 | 3367574 | 23561 | -\nABBOTT LABORATORIES | 002824100 | 286379 | 3156 | -\nACCENTURE PLC IRELAND | G1151C101 | 19014387 | 152800 | -\nADAPTIVE BIOTECHNOLOGIES COR | 00650F109 | 2197703 | 102457 | -\nADEIA INC | 00676P107 | 1731295 | 52575 | -\nADOBE INC | 00724F101 | 1554192 | 7581 | -\nADTRAN HOLDINGS INC | 00486H105 | 977059 | 70292 | -\nADVANCED ENERGY INDS | 007973100 | 560424 | 1503 | -\nADVANCED MICRO DEVICES INC | 007903107 | 242239 | 417 | -\nAEHR TEST SYS | 00760J108 | 6355041 | 66157 | -\nAFFIRM HLDGS INC | 00827B106 | 730525 | 8958 | -\nAIRBNB INC | 009066101 | 236098385 | 1649884 | -\nAIRJOULE TECHNOLOGIES CORP | 612160101 | 1348314 | 243378 | -\nAKTIS ONCOLOGY INC | 01021M104 | 2047056 | 63514 | -\nALLIANCE LAUNDRY HLDGS INC | 01862Q107 | 329962 | 12442 | -\nALPHA TAU MEDICAL LTD | M0740A108 | 2777048 | 220751 | -\nALPHABET INC | 02079K305 | 9938557 | 27810 | -\nALPHABET INC | 02079K107 | 765036342 | 2165218 | -\nAMAZON COM INC | 023135106 | 669724194 | 2809953 | -\nAMERICAN PUB ED INC | 02913V103 | 750243 | 13971 | -\nAMPRIUS TECHNOLOGIES INC | 03214Q108 | 6453188 | 465598 | -\nAON PLC | G0403H108 | 54408954 | 164035 | -\nAPPLE INC | 037833100 | 836742 | 2892 | -\nAPPLIED DIGITAL CORP | 038169207 | 3667634 | 98328 | -\nAPPLIED OPTOELECTRONICS INC | 03823U102 | 2855340 | 19272 | -\nARGAN INC | 04010E109 | 8156390 | 10214 | -\nARROWHEAD PHARMACEUTICALS IN | 04280A100 | 538944 | 6612 | -\nASML HLDG NV | N07059210 | 30691889 | 15427 | -\nASP ISOTOPES INC | 00218A105 | 930257 | 149559 | -\nASTEC INDS INC | 046224101 | 3191670 | 52160 | -\nASTRAZENECA PLC | G0593M107 | 3513550 | 18621 | -\nASTRONICS CORP | 046433108 | 3199938 | 39379 | -\nATI INC | 01741R102 | 161471378 | 819236 | -\nAURORA INNOVATION INC | 051774107 | 221786 | 32520 | -\nAXSOME THERAPEUTICS INC. | 05464T104 | 1093632 | 4468 | -\nAXT INC | 00246W103 | 3799121 | 52707 | -\nAZZ INC | 002474104 | 2692288 | 17364 | -\nBABCOCK & WILCOX ENTERPRISES | 05614L209 | 3516695 | 249411 | -\nBACKBLAZE INC | 05637B105 | 210430 | 13268 | -\nBEL FUSE INC | 077347300 | 10938699 | 32845 | -\nBILLIONTOONE INC | 090168105 | 2036661 | 16975 | -\nBITDEER TECHNOLOGIES GROUP | G11448100 | 1262300 | 79540 | -\nBLOOM ENERGY CORP | 093712107 | 12361663 | 40838 | -\nBOSTON SCIENTIFIC CORP | 101137107 | 202733 | 4750 | -\nBRIDGEBIO PHARMA INC | 10806X102 | 298069 | 4002 | -\nBROADCOM INC | 11135F101 | 740468936 | 1960209 | -\nBROOKDALE SR LIVING INC | 112463104 | 7257909 | 451082 | -\nBUTTERFLY NETWORK INC | 124155102 | 4045827 | 480502 | -\nBWX TECHNOLOGIES INC | 05605H100 | 7196989 | 36974 | -\nCALLAWAY GOLF CO | 131193104 | 2743584 | 146013 | -\nCAMECO CORP | 13321L108 | 7026488 | 68968 | -\nCAMTEK LTD | M20791105 | 670913 | 4113 | -\nCARDINAL INFRASTRUCTURE GROU | 14154A102 | 2900135 | 30787 | -\nCARPENTER TECHNOLOGY CORP | 144285103 | 4167371 | 6756 | -\nCARVANA CO | 146869102 | 2468513 | 37504 | -\nCECO ENVIRONMENTAL CORP | 125141101 | 12520033 | 137977 | -\nCHEESECAKE FACTORY INC | 163072101 | 2648443 | 33297 | -\nCHINA YUCHAI INTL LTD | G21082105 | 907712 | 19146 | -\nCHURCHILL CAP CORP XI | G2131A108 | 795546 | 45590 | -\nCLEAR SECURE INC | 18467V109 | 7343709 | 131773 | -\nCONSTRUCTION PARTNERS INC | 21044C107 | 2647502 | 22291 | -\nCOPA HOLDINGS SA | P31076105 | 2947740 | 18948 | -\nCOSTAR GROUP INC | 22160N109 | 248063762 | 8759314 | -\nCOVENANT LOGISTICS GROUP INC | 22284P105 | 1411242 | 31943 | -\nCURTISS WRIGHT CORP | 231561101 | 1579930 | 2085 | -\nDESCARTES SYS GROUP INC | 249906108 | 483759 | 6987 | -\nDIANTHUS THERAPEUTICS INC | 252828108 | 909781 | 9333 | -\nDIGITALOCEAN HLDGS INC | 25402D102 | 15914991 | 101350 | -\nDLOCAL LTD | G29018101 | 5926851 | 456087 | -\nEIKON THERAPEUTICS INC | 282564103 | 466433 | 35742 | -\nEL POLLO LOCO HLDGS INC | 268603107 | 787266 | 46419 | -\nELI LILLY & CO | 532457108 | 799914391 | 666912 | -\nEMBRAER S.A. | 29082A107 | 937924 | 14701 | -\nEMCOR GROUP INC | 29084Q100 | 85580055 | 103123 | -\nENTRAVISION COMMUNICATIONS C | 29382R107 | 3089685 | 236939 | -\nERMENEGILDO ZEGNA N V | N30577105 | 1448774 | 111273 | -\nERO COPPER CORP | 296006109 | 1674898 | 62613 | -\nESTABLISHMENT LABS HLDGS INC | G31249108 | 1934243 | 22541 | -\nETON PHARMACEUTICALS INC | 29772L108 | 1642720 | 45379 | -\nETSY INC | 29786A106 | 223579 | 2968 | -\nEVERPURE INC | 74624M102 | 301608 | 3828 | -\nFABRINET | G3323L100 | 1173061 | 2087 | -\nFIDELITY COVINGTON TRUST | 316092857 | 254099 | 8672 | -\nFIVE9 INC | 338307101 | 2499898 | 117256 | -\nFLOTEK INDUSTRIES INC | 343389409 | 4598254 | 195504 | -\nFORGENT POWER SOLUTIONS INC | 34631F102 | 2811322 | 50328 | -\nFORMFACTOR INC | 346375108 | 574309 | 3591 | -\nFRANKLIN RESOURCES INC | 354613101 | 457795 | 13760 | -\nFTAI AVIATION LTD | G3730V105 | 379824 | 1404 | -\nGE AEROSPACE | 369604301 | 258058054 | 690493 | -\nGE VERNOVA INC | 36828A101 | 230991228 | 196612 | -\nGLAUKOS CORP | 377322102 | 673364 | 4818 | -\nGLOBAL X FDS | 37954Y889 | 1050141 | 11866 | -\nGRAHAM CORP | 384556106 | 1962319 | 15852 | -\nGREEN BRICK PARTNERS INC | 392709101 | 1219970 | 15242 | -\nGUARDANT HEALTH INC | 40131M109 | 5156831 | 34372 | -\nHOWMET AEROSPACE INC | 443201108 | 122902480 | 457124 | -\nHYPERLIQUID STRATEGIES INC | 44916Y106 | 2678248 | 340311 | -\nICICI BANK LIMITED | 45104G104 | 1106754 | 38124 | -\nIDEXX LABS INC | 45168D104 | 280268269 | 532384 | -\nIES HOLDINGS INC | 44951W106 | 5344652 | 7275 | -\nINTEGRA RES CORP | 45826T509 | 535439 | 241160 | -\nINTUITIVE SURGICAL INC | 46120E602 | 178138555 | 447944 | -\nISHARES TR | 464288240 | 2112432 | 27755 | -\nISHARES TR | 464288257 | 18921215 | 120540 | -\nISHARES TR | 464287614 | 76195524 | 613639 | -\nISHARES TR | 464287572 | 357330 | 2616 | -\nJAZZ PHARMACEUTICALS PLC | G50871105 | 447722 | 1858 | -\nJFROG LTD | M6191J100 | 8462473 | 93117 | -\nJOBY AVIATION INC | G65163100 | 2962840 | 332157 | -\nKNOWLES CORP | 49926D109 | 2425958 | 58485 | -\nKODIAK SCIENCES INC | 50015M109 | 1381872 | 35469 | -\nLAM RESEARCH CORP | 512807306 | 372246307 | 859036 | -\nLATTICE SEMICONDUCTOR CORP | 518415104 | 531995 | 3478 | -\nLIFE TIME GROUP HOLDINGS INC | 53190C102 | 3132632 | 76705 | -\nLIGHTPATH TECHNOLOGIES INC | 532257805 | 5141683 | 314476 | -\nLINDBLAD EXPEDITIONS HLDGS I | 535219109 | 3245200 | 114915 | -\nLITTELFUSE INC | 537008104 | 3194595 | 7016 | -\nLUMENTUM HLDGS INC | 55024U109 | 208509 | 243 | -\nMACOM TECH SOLUTIONS HLDGS I | 55405Y100 | 778998 | 2048 | -\nMAMAS CREATIONS INC | 56146T103 | 1793871 | 100497 | -\nMARINEMAX INC | 567908108 | 247185 | 6750 | -\nMASTERCARD INCORPORATED | 57636Q104 | 586509275 | 1141958 | -\nMAYVILLE ENGR CO INC | 578605107 | 2316039 | 61827 | -\nMERCADOLIBRE INC | 58733R102 | 44005802 | 25926 | -\nMERCURY SYS INC | 589378108 | 355246 | 2904 | -\nMETA PLATFORMS INC | 30303M102 | 185645377 | 329573 | -\nMICROSOFT CORP | 594918104 | 782824321 | 2098613 | -\nMILLERKNOLL INC | 600544100 | 255054 | 12466 | -\nMILLICOM INTL CELLULAR S A | L6388F110 | 3049718 | 33602 | -\nMIRUM PHARMACEUTICALS INC | 604749101 | 2446646 | 20899 | -\nMITEK SYS INC | 606710200 | 714696 | 35504 | -\nMODINE MFG CO | 607828100 | 7833032 | 29335 | -\nMSCI INC | 55354G100 | 376233195 | 671797 | -\nMUELLER INDS INC | 624756102 | 317923 | 5172 | -\nNATERA INC | 632307104 | 441649 | 1627 | -\nNATIONAL ENERGY SERVICES REU | G6375R107 | 1144882 | 38252 | -\nNETFLIX INC. | 64110L106 | 4865159 | 68139 | -\nNEXGEN ENERGY LTD | 65340P106 | 588089 | 62639 | -\nNLIGHT INC | 65487K100 | 9290650 | 133448 | -\nNOVANTA INC | 67000B104 | 2168500 | 13366 | -\nNU HLDGS LTD | G6683N103 | 10056694 | 752747 | -\nNVIDIA CORPORATION | 67066G104 | 796047269 | 3978446 | -\nON HLDG AG | H5919C104 | 2080619 | 58741 | -\nOOMA INC | 683416101 | 404370 | 21039 | -\nOPENLANE INC | 48238T109 | 1277203 | 30970 | -\nOPPENHEIMER HLDGS INC | 683797104 | 2832060 | 26834 | -\nORACLE CORP | 68389X105 | 523807723 | 3574259 | -\nOSCAR HEALTH INC | 687793109 | 1103753 | 38701 | -\nOUTFRONT MEDIA INC | 69007J304 | 1977099 | 60351 | -\nPENGUIN SOLUTIONS INC | 706915105 | 2150551 | 28293 | -\nPLANET LABS PBC | 72703X106 | 4943360 | 149211 | -\nPOWELL INDS INC | 739128106 | 8356271 | 29181 | -\nPRAXIS PRECISION MEDICINES I | 74006W207 | 2427897 | 7252 | -\nPREFORMED LINE PRODS CO | 740444104 | 2822600 | 6875 | -\nPROTAGONIST THERAPEUTICS INC | 74366E102 | 2776560 | 22651 | -\nPROTO LABS INC | 743713109 | 2853747 | 35011 | -\nPTC THERAPEUTICS INC | 69366J200 | 2032398 | 24916 | -\nPURSUIT ATTRACTIONS AND HOSP | 92552R406 | 1119120 | 19995 | -\nRACKSPACE TECHNOLOGY INC | 750102105 | 4631004 | 709189 | -\nRESOLUTE HLDGS MGMT INC | 76134H101 | 1656892 | 11464 | -\nRINGCENTRAL INC | 76680R206 | 1564384 | 40133 | -\nROCKET LAB CORP | 773121108 | 2312639 | 22751 | -\nROIVANT SCIENCES LTD | G76279101 | 306442 | 8659 | -\nROLLINS INC | 775711104 | 66404276 | 1590903 | -\nRUBRIK INC. | 781154109 | 497816 | 6201 | -\nRXO INC | 74982T103 | 1031866 | 37400 | -\nSANDISK CORP | 80004C200 | 438830 | 193 | -\nSANMINA CORP | 801056102 | 224229 | 886 | -\nSAP SE | 803054204 | 4434182 | 28773 | -\nSCHOLAR ROCK HLDG CORP | 80706P103 | 2867260 | 52132 | -\nSEA LTD | 81141R100 | 2215493 | 23119 | -\nSEMTECH CORP | 816850101 | 2161183 | 13353 | -\nSERVICENOW INC | 81762P102 | 533150641 | 5370172 | -\nSHARKNINJA INC | G8068L108 | 631311 | 4146 | -\nSHOPIFY INC | 82509L107 | 522661619 | 4577524 | -\nSITIME CORP | 82982T106 | 4141586 | 5555 | -\nSOFI TECHNOLOGIES INC | 83406F102 | 1176405 | 65611 | -\nSOLARIS ENERGY INFRAS INC | 83418M103 | 6462869 | 80324 | -\nSPACE EXPLORATION TECHN CORP | 84615Q103 | 1145616 | 6705 | -\nSPHERE ENTERTAINMENT CO | 55826T102 | 6666673 | 38529 | -\nSPOTIFY TECHNOLOGY S A | L8681T102 | 37455057 | 81578 | -\nSTARBUCKS CORP | 855244109 | 362853519 | 3550773 | -\nSTATE STR SPDR S&P 500 ETF T | 78462F103 | 3000749 | 4018 | -\nSYNOPSYS INC | 871607107 | 18408166 | 41267 | -\nTAIWAN SEMICONDUCTOR MANUFAC | 874039100 | 239363015 | 501210 | -\nTALEN ENERGY CORP | 87422Q109 | 566015 | 1473 | -\nTAYSHA GENE THERAPIES INC | 877619106 | 3331581 | 489219 | -\nTECHNIPFMC PLC | G87110105 | 1469473 | 22164 | -\nTENCENT MUSIC ENTMT GROUP | 88034P109 | 3399970 | 407182 | -\nTERAWULF INC | 88080T104 | 13909533 | 563139 | -\nTESLA INC | 88160R101 | 3774464 | 8974 | -\nTHE REALREAL INC | 88339P101 | 5854395 | 496556 | -\nTHREDUP INC | 88556E102 | 515743 | 75291 | -\nTRAVERE THERAPEUTICS INC | 89422G107 | 1949435 | 34315 | -\nTWILIO INC | 90138F102 | 1149671 | 5572 | -\nTWIST BIOSCIENCE CORP | 90184D100 | 5690293 | 55310 | -\nUBER TECHNOLOGIES INC | 90353T100 | 41135737 | 570063 | -\nUNITED AIRLS HLDGS INC | 910047109 | 717619 | 5277 | -\nUROGEN PHARMA LTD | M96088105 | 1089832 | 29615 | -\nVANGUARD INDEX FDS | 922908736 | 6305436 | 73200 | -\nVANGUARD INDEX FDS | 922908363 | 1042578 | 1518 | -\nVANGUARD INTL EQUITY INDEX F | 922042742 | 1211530 | 7719 | -\nVEECO INSTRS INC DEL | 922417100 | 3662201 | 48314 | -\nVELO3D INC | 92259N302 | 1306106 | 74422 | -\nVICOR CORP | 925815102 | 5667837 | 14924 | -\nVICTORY CAP HLDGS INC DEL | 92645B103 | 2372425 | 28223 | -\nVISA INC | 92826C839 | 619489263 | 1805617 | -\nVISHAY PRECISION GROUP INC | 92835K103 | 4908653 | 32744 | -\nVISTA ENERGY S.A.B. DE C.V. | 92837L109 | 541215 | 8483 | -\nVSE CORP | 918284100 | 6821411 | 29853 | -\nWAYFAIR INC | 94419L101 | 221993 | 2402 | -\nWHITEFIBER INC | G96115103 | 1021017 | 26281 | -\nWILLIS TOWERS WATSON PLC LTD | G96629103 | 3354236 | 12833 | -\nWILLSCOT HLDGS CORP | 971378104 | 987849 | 34229 | -\nWISDOMTREE INC | 97717P104 | 2524924 | 149051 | -\nWOLFSPEED INC | 97785W106 | 1844067 | 38219 | -\nXPO INC | 983793100 | 697165 | 3396 | -\nZOETIS INC | 98978V103 | 23025346 | 320420 | -\n\n[여러 분기 추이] (코드 계산: 분기말 13F 기준. net_flow_ratio = 매매 효과 ÷ 직전 분기 보유액, 회전율은 분기 값)\nperiod | equity_value_usd | equity_value_change_pct | price_effect_usd | trade_effect_usd | net_flow_ratio | n_equity_positions | top10_weight | max_position_weight | max_position_issuer | quarterly_turnover | turnover_ttm | option_rows | identifier_change_suspects | composition_label | days_past_deadline\n2024-12-31 | 37010355943 | -0.0446 | 1847251032 | -3576495495 | -0.0923 | 124 | 0.5793 | 0.1159 | AMAZON COM INC | 0.051 | 0.2749 | 0 | 1 | 원본 | -4\n2025-03-31 | 31845099652 | -0.1396 | -2419493190 | -2745763101 | -0.0742 | 117 | 0.5749 | 0.106 | AMAZON COM INC | 0.0724 | 0.2905 | 0 | 1 | 원본 | -3\n2025-06-30 | 32586427255 | 0.0233 | 2856840649 | -2115513046 | -0.0664 | 240 | 0.5879 | 0.0937 | AMAZON COM INC | 0.0557 | 0.3048 | 0 | 1 | 원본 | -1\n2025-09-30 | 30802400951 | -0.0547 | 1128320827 | -2912347131 | -0.0894 | 232 | 0.5646 | 0.0848 | ORACLE CORP | 0.1509 | 0.3217 | 0 | 1 | 원본 | -2\n2025-12-31 | 23415743562 | -0.2398 | -758079603 | -6628577786 | -0.2152 | 231 | 0.5836 | 0.0853 | AMAZON COM INC | 0.0338 | 0.3207 | 3 | 2 | 원본 | -5\n2026-03-31 | 14456164077 | -0.3826 | -3692475730 | -5267103755 | -0.2249 | 221 | 0.5633 | 0.0729 | MICROSOFT CORP | 0.0675 | 0.3295 | 0 | 1 | 원본 | -1\n2026-06-30 | 11610786601 | -0.1968 | 767649573 | -3613027049 | -0.2499 | 219 | 0.5871 | 0.0689 | ELI LILLY & CO | 0.0913 | 0.3618 | 0 | 1 | 원본 | -10\n\n[13F 제출 이력]\nperiod | accession | filing_date | deadline | days_past_deadline | deadline_status | amendments | amendment_types | notice_filing\n2026-06-30 | 0001172661-26-003035 | 2026-08-04 | 2026-08-14 | -10 | 기한 10일 전 제출 | [] | [] | False\n2026-03-31 | 0001172661-26-001911 | 2026-05-14 | 2026-05-15 | -1 | 기한 1일 전 제출 | [] | [] | False\n2025-12-31 | 0001172661-26-000654 | 2026-02-12 | 2026-02-17 | -5 | 기한 5일 전 제출 | [] | [] | False\n2025-09-30 | 0001172661-25-004691 | 2025-11-12 | 2025-11-14 | -2 | 기한 2일 전 제출 | [] | [] | False\n2025-06-30 | 0001172661-25-003133 | 2025-08-13 | 2025-08-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2025-03-31 | 0001172661-25-001713 | 2025-05-12 | 2025-05-15 | -3 | 기한 3일 전 제출 | [] | [] | False\n2024-12-31 | 0001172661-25-000623 | 2025-02-10 | 2025-02-14 | -4 | 기한 4일 전 제출 | [] | [] | False\n2024-09-30 | 0001172661-24-004624 | 2024-11-13 | 2024-11-14 | -1 | 기한 1일 전 제출 | ['0001172661-25-000622'] | [{'accession': '0001172661-25-000622', 'accepted_date': '2025-02-10', 'amendment_type': 'RESTATEMENT', 'type_label': '전체 재작성'}] | False\n2024-06-30 | 0001172661-24-003233 | 2024-08-12 | 2024-08-14 | -2 | 기한 2일 전 제출 | [] | [] | False\n2024-03-31 | 0001172661-24-002149 | 2024-05-10 | 2024-05-15 | -5 | 기한 5일 전 제출 | [] | [] | False\n2023-12-31 | 0001172661-24-000776 | 2024-02-13 | 2024-02-14 | -1 | 기한 1일 전 제출 | ['0001172661-24-002148', '0001172661-24-001616'] | [{'accession': '0001172661-24-002148', 'accepted_date': '2024-05-10', 'amendment_type': 'RESTATEMENT', 'type_label': '전체 재작성'}, {'accession': '0001172661-24-001616', 'accepted_date': '2024-02-20', 'amendment_type': 'RESTATEMENT', 'type_label': '전체 재작성'}] | False\n2023-09-30 | 0001172661-23-003726 | 2023-11-13 | 2023-11-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n\n[IAPD 등록 정보]\n{\"crd\": 106093, \"name\": \"POLEN CAPITAL MANAGEMENT, LLC\", \"sec_registered\": 1, \"adv_filing_date\": \"2026-09-30\", \"latest_brochure_date\": \"2026-03-30\", \"adv_disclosures\": 0, \"point_in_time\": false}\n\n[Form ADV Part 1 정보]\n{\"crd\": 106093, \"name\": \"POLEN CAPITAL MANAGEMENT, LLC\", \"source\": \"IAPD Form ADV Part 1 문서(최신 제출분)\", \"adv_filing_date\": \"2026-09-30\", \"filing_type\": \"Other-Than-Annual Amendment - All Sections\", \"raum_total_usd\": 24061099864, \"raum_discretionary_usd\": 24061099864, \"raum_non_discretionary_usd\": 0, \"accounts_total\": 1607, \"accounts_discretionary\": 1607, \"employees\": 168, \"employees_investment\": 22, \"sma_borrowings\": false, \"sma_derivatives\": false, \"item11_any_yes\": false, \"item11_yes\": [], \"control_persons\": [{\"name\": \"MOSS, STANLEY, CHARLES\", \"title\": \"CHIEF EXECUTIVE OFFICER\", \"date_acquired\": \"2007-07\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"DAVIDOWITZ, DANIEL, ADAM\", \"title\": \"PORTFOLIO MANAGER & ANALYST\", \"date_acquired\": \"2007-07\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"POLEN CAPITAL HOLDINGS LP\", \"title\": \"MEMBER\", \"date_acquired\": \"2020-01\", \"ownership_band\": \"50% 이상 75% 미만\"}, {\"name\": \"FICKLIN, DAMON, ANSON\", \"title\": \"HEAD OF TEAM, PORTFOLIO MANAGER & ANALYST\", \"date_acquired\": \"2021-01\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"DOLSEN, KEVIN, M\", \"title\": \"CHIEF OPERATING OFFICER\", \"date_acquired\": \"2020-06\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"WARD, GRAHAM, MONTGOMERY\", \"title\": \"CHIEF FINANCIAL OFFICER\", \"date_acquired\": \"2019-04\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"DOGGETT, JOHN, BLACKMAN\", \"title\": \"CHIEF ADMINISTRATIVE OFFICER\", \"date_acquired\": \"2020-09\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"TROCK, RACHEL, ROTH\", \"title\": \"CHIEF PEOPLE OFFICER\", \"date_acquired\": \"2022-04\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"GRAFF, LAURA, ANN\", \"title\": \"HEAD OF PRODUCT STRATEGY AND MARKETING\", \"date_acquired\": \"2025-01\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"SIMEK, RICHARD, Joseph\", \"title\": \"CHIEF COMPLIANCE OFFICER\", \"date_acquired\": \"2026-09\", \"ownership_band\": \"5% 미만\"}], \"history\": [{\"date\": \"2024-12-31\", \"file_date\": \"2024-12-02\", \"adv_filing_date\": \"2024-05-24\", \"raum_total_usd\": 43238955480, \"accounts_total\": 3397}, {\"date\": \"2025-03-31\", \"file_date\": \"2025-03-06\", \"adv_filing_date\": \"2024-05-24\", \"raum_total_usd\": 43238955480, \"accounts_total\": 3397}, {\"date\": \"2025-06-30\", \"file_date\": \"2025-06-02\", \"adv_filing_date\": \"2025-05-06\", \"raum_total_usd\": 37703918773, \"accounts_total\": 2732}, {\"date\": \"2025-09-30\", \"file_date\": \"2025-09-02\", \"adv_filing_date\": \"2025-05-06\", \"raum_total_usd\": 37703918773, \"accounts_total\": 2732}, {\"date\": \"2025-12-31\", \"file_date\": \"2025-12-01\", \"adv_filing_date\": \"2025-05-06\", \"raum_total_usd\": 37703918773, \"accounts_total\": 2732}, {\"date\": \"2026-03-31\", \"file_date\": \"2026-03-02\", \"adv_filing_date\": \"2026-01-27\", \"raum_total_usd\": 37703918773, \"accounts_total\": 2732}, {\"date\": \"2026-06-30\", \"file_date\": \"2026-06-01\", \"adv_filing_date\": \"2026-05-04\", \"raum_total_usd\": 24061099864, \"accounts_total\": 1607}, {\"date\": \"2026-09-30\", \"file_date\": \"2026-09-01\", \"adv_filing_date\": \"2026-05-04\", \"raum_total_usd\": 24061099864, \"accounts_total\": 1607}], \"raum_change\": {\"from_date\": \"2025-09-30\", \"to_date\": \"2026-09-30\", \"from_usd\": 37703918773, \"to_usd\": 24061099864, \"change_usd\": -13642818909, \"change_pct\": -0.3618, \"from_adv_filing_date\": \"2025-05-06\", \"to_adv_filing_date\": \"2026-05-04\", \"same_filing\": false}, \"coverage_13f\": {\"period\": \"2026-06-30\", \"equity_value_usd\": 11610786601, \"raum_usd\": 24061099864, \"raum_file_date\": \"2026-06-01\", \"raum_adv_filing_date\": \"2026-05-04\", \"ratio\": 0.4826}, \"as_of\": null, \"notes\": [], \"point_in_time\": true}",
+ "answer": "# Polen Capital Management 정기 점검 브리프 (2026-06-30 분기 13F 기준)\n\n- **작성일:** 2026-11-11\n- **대상:** 미국 대형 성장주 집중형 위탁운용사\n- **점검 범위:** 공개 공시(13F, IAPD, Form ADV Part 1)만 사용했습니다.\n- **참고:** 2026-09-30 분기 13F는 제출 기한(2026-11-14) 전이라 자료에 포함되지 않았습니다.\n\n> **권고: 심층 점검 상정 (REVIEW)**\n> - **훼손 2개:** 운용 규모 안정성(사유 3), 장기 보유·저회전(사유 2)\n> - **약화 1개:** 투자 철학 일관성(사유 6)\n> - **이번 분기 판단의 근거:** 13F 순매도(자금 유출 가능성)가 7개 분기 연속 이어지며 커지고 있고, Form ADV 규제 기준 운용자산(RAUM)으로도 운용 규모 감소가 교차 확인됩니다.\n\n---\n\n## 0. 근거 ID\n\n| ID | 자료 |\n|---|---|\n| H1 | 13F 2026-03-31 보유내역 |\n| H2 | 13F 2026-06-30 보유내역 |\n| T-yyQn | 여러 분기 추이표의 해당 분기 행 (예: T-26Q2 = 2026-06-30) |\n| F | 13F 제출 이력 |\n| I | IAPD 등록 정보 |\n| A | Form ADV Part 1 (최신 제출분과 history, raum_change, coverage_13f) |\n| C1~C6 | 본 브리프에서 H1·H2·T를 바탕으로 직접 계산한 값 (계산 내역은 각 항목에 적음) |\n\n**공통 전제:** 13F는 운용사가 재량권을 가진 모든 계좌를 합산한 운용사 전체 기준입니다. 우리 위탁 계좌만의 수치가 아닙니다.\n\n---\n\n## 1. 선정 사유별 판정 요약\n\n| # | 선정 사유 | 판정 | 핵심 숫자 | 근거 |\n|---|---|---|---|---|\n| 1 | 20~35개 종목 집중 | **확인 불가** | 운용사 전체 219종목. 비중 1% 이상 24종목이 합계 약 91.2%, 상위 10종목 58.71% | T-26Q2, C1 |\n| 2 | 연 회전율 20% 이하 | **훼손** | 최근 4개 분기 회전율 36.18%. 관측된 7개 분기 모두 20% 초과이며 상승 추세 | T-24Q4~T-26Q2 |\n| 3 | 운용 규모 안정, 강제 매도 위험 낮음 | **훼손** | RAUM 377.0억 → 240.6억 달러(−36.2%). 13F 순매도 비율 −9.2% → −25.0%로 확대 | A, T-24Q4~T-26Q2, C3 |\n| 4 | 옵션·레버리지 미사용 롱온리 | **유지** (확인 사항 1건) | 이번 분기 옵션 보유 없음. ADV상 차입·파생 사용 여부 모두 \"아니오\". 단 2025-12-31 분기에 옵션 3행 | T-26Q2, T-25Q4, A |\n| 5 | 깨끗한 규제·법률 이력 | **유지** | 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재). Item 11 해당 항목 없음 | I, A |\n| 6 | 일관된 성장주 철학, 안정적 팀 | **약화** | 산업재 5개 종목 신규 편입(합계 약 8.6억 달러, 7.4%). 2026-09에 CCO 신규 등재 | H1, H2, C5, A |\n\n---\n\n## 2. 선정 사유별 상세\n\n### (1) 20~35개 종목 집중: 확인 불가\n\n**운용사 전체 기준으로 보이는 것**\n- 보유 종목 수는 219개입니다. 상위 10종목 비중은 58.71%, 최대 비중은 6.89%(Eli Lilly)입니다 [T-26Q2].\n- 7개 분기 동안 상위 10종목 비중은 56.3~58.8% 범위에서 큰 변화가 없었습니다 [T-24Q4~T-26Q2].\n\n**본 브리프 계산 [C1]**\n- 2026-06-30 기준 비중 1% 이상인 종목은 24개입니다. 합계는 약 105.9억 달러로 전체 116.1억 달러의 약 91.2%입니다 [H2].\n- 나머지 약 195개 종목은 합계 약 8.8%입니다.\n\n**판정 근거**\n- 핵심 그룹(24개)은 선정 범위 20~35개 안에 있습니다.\n- 다만 13F는 여러 전략을 합산한 수치라 위탁 전략의 종목 수를 직접 확인할 수 없습니다. 꼬리 종목들이 다른 전략에서 나온 것인지도 공시만으로는 알 수 없습니다.\n- 위탁 전략 단위의 보유 종목 수는 운용사 확인으로 확정해야 합니다.\n\n### (2) 연 회전율 20% 이하: 훼손 (운용사 전체 기준)\n\n| 기준일 | 분기 회전율 | 최근 4개 분기 회전율 |\n|---|---|---|\n| 2024-12-31 | 5.10% | 27.49% |\n| 2025-03-31 | 7.24% | 29.05% |\n| 2025-06-30 | 5.57% | 30.48% |\n| 2025-09-30 | 15.09% | 32.17% |\n| 2025-12-31 | 3.38% | 32.07% |\n| 2026-03-31 | 6.75% | 32.95% |\n| 2026-06-30 | 9.13% | **36.18%** |\n\n근거: T-24Q4~T-26Q2\n\n- **연간 기준과 비교:** 연간 기준(20%)은 최근 4개 분기 회전율과 견줍니다. 최신값 36.18%는 기준의 약 1.8배입니다. 관측된 7개 분기 모두 기준을 넘었고 추세도 상승입니다.\n- **추정치의 한계:** 이 값은 분기말 보유내역으로 추정한 것이라, 분기 중에 사고판 거래는 빠져 있습니다. 실제 회전율은 이보다 높을 수 있습니다.\n- **이번 분기 단독 수치:** 분기 회전율(연환산)은 36.5%(9.13% × 4)입니다. 한 분기 수치이므로 이것만으로 결론을 내리지 않았고, 위의 여러 분기 추이를 판정 근거로 삼았습니다.\n- **해석상 주의:** 자금 유출에 대응한 매도가 회전율 추정치에 얼마나 섞였는지는 회전율 산식과 위탁 전략 단위 수치를 운용사에 확인해야 합니다. 유출 대응 매도가 포함되었더라도 \"장기 보유로 회전이 낮다\"는 선정 전제와 맞지 않는 수준이라는 점은 변하지 않습니다.\n\n### (3) 운용 규모 안정성: 훼손\n\n**Form ADV 규제 기준 운용자산(RAUM) [A]**\n\n| ADV 제출일 | RAUM | 계좌 수 |\n|---|---|---|\n| 2024-05-24 | 432.4억 달러 | 3,397 |\n| 2025-05-06 | 377.0억 달러 | 2,732 |\n| 2026-05-04 | 240.6억 달러 | 1,607 |\n\n- 2025-05-06 → 2026-05-04: RAUM −136.4억 달러(−36.18%), 계좌 수 −41.2% [A raum_change, C2].\n- 2024-05-24 → 2026-05-04: RAUM −44.4%, 계좌 수 −52.7% [C2].\n- 직원은 168명이고, 이 중 투자 인력은 22명입니다 [A].\n\n**13F 순매도(자금 유출 가능성) 추이 [T-24Q4~T-26Q2]**\n\n| 기준일 | 매매 효과 | 순매도 비율 |\n|---|---|---|\n| 2024-12-31 | −35.8억 달러 | −9.23% |\n| 2025-03-31 | −27.5억 달러 | −7.42% |\n| 2025-06-30 | −21.2억 달러 | −6.64% |\n| 2025-09-30 | −29.1억 달러 | −8.94% |\n| 2025-12-31 | −66.3억 달러 | −21.52% |\n| 2026-03-31 | −52.7억 달러 | −22.49% |\n| 2026-06-30 | −36.1억 달러 | **−24.99%** |\n\n**보유액 감소의 분해 [C3]**\n- **이번 분기:** 보유액이 144.6억에서 116.1억 달러로 28.5억 달러 줄었습니다. 순매도(매매 효과) −36.1억 달러에, 주가 효과 +7.7억 달러가 일부 상쇄한 결과입니다.\n- **최근 4개 분기**(2025-06-30 → 2026-06-30): 보유액이 325.9억에서 116.1억 달러로 209.8억 달러 줄었습니다. 순매도 −184.2억, 주가 효과 −25.5억 달러입니다.\n- **7개 분기 누적:** 순매도 −268.6억, 주가 효과 −2.7억 달러입니다.\n- 결론적으로 보유액 감소는 대부분 매매 효과에서 나왔습니다.\n\n**일괄 매도 패턴 [C4, H1→H2]**\n- 핵심 보유 16개 종목의 주식 수가 모두 −23.5% ~ −30.9% 범위에서 비슷한 비율로 줄었습니다.\n- 대상 종목: Alphabet, Amazon, Microsoft, Visa, Mastercard, ServiceNow, Shopify, Oracle, Eli Lilly, Broadcom, Airbnb, Starbucks, IDEXX, Intuitive Surgical, Meta, MSCI.\n- 종목별 판단보다는 비례 축소에 가까운 모습입니다. 자금 유출에 대응한 매도와 맞아떨어지는 패턴이지만, 원인은 공시만으로 단정할 수 없어 추가 질의로 넘깁니다.\n\n**판정 근거와 해석상 주의**\n- RAUM 감소로 운용 규모 축소가 교차 확인되었습니다. 13F 순매도 비율은 최근 3개 분기 연속 −20%를 넘었습니다. 따라서 \"자금 유출에 따른 강제 매도 위험이 낮다\"는 전제는 유지되지 않습니다.\n- 13F 보유액 대비 RAUM 비율은 48.3%입니다 [A coverage_13f]. 나머지는 13F 대상이 아닌 자산이거나, RAUM 기준일 이후의 변동일 수 있습니다.\n- RAUM은 연 1회 갱신되는 값이라 13F 분기말과 시점이 다릅니다. 따라서 이 비율로 13F 대상이 아닌 자산으로의 이동을 판단하지 않았습니다.\n\n### (4) 옵션·레버리지 미사용: 유지 (확인 사항 1건)\n\n- 2026-06-30 분기의 옵션 보유는 없습니다 [T-26Q2, H2].\n- ADV상 별도계좌(SMA)의 차입 사용과 파생상품 사용은 모두 \"아니오\"입니다 [A].\n- 다만 2025-12-31 분기에는 옵션 3행이 있었습니다 [T-25Q4]. 상세 내역은 이번 자료에 없습니다.\n- ETF(iShares, Vanguard, SPDR, Global X) 보유는 롱 포지션이며 레버리지가 아닙니다. 다만 집중형 성장주 전략에서 ETF를 쓰는 용도는 6번 항목과 함께 확인할 사항입니다 [H2].\n\n### (5) 규제·법률 이력: 유지\n\n- 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재) [I]. Form ADV Item 11에 해당하는 항목도 없습니다 [A].\n- IAPD 레코드는 시점 기준(point-in-time) 자료가 아닌 현재 스냅샷입니다 [I].\n- 13F 제출 [F]:\n  - 최근 7개 분기 모두 기한 전에 제출되었습니다. 2026-06-30 분기는 기한 10일 전에 제출했습니다.\n  - 정정 제출은 없습니다.\n  - 과거 2024-09-30 분기에 1회, 2023-12-31 분기에 2회 전체 재작성(RESTATEMENT) 이력이 있습니다.\n  - 식별자 변경 의심이 분기마다 1~2건 있어 데이터 정합성 확인 대상입니다 [T].\n\n### (6) 투자 철학과 운용 팀: 약화\n\n**철학 측면: 포트폴리오 구성 변화 [H1→H2, C5]**\n\n신규 편입 (이번 분기, 모두 산업재·소재, 합계 약 8.59억 달러, 전체의 7.4%)\n\n| 종목 | 금액 |\n|---|---|\n| GE Aerospace | 2.58억 달러 |\n| GE Vernova | 2.31억 달러 |\n| ATI | 1.61억 달러 |\n| Howmet Aerospace | 1.23억 달러 |\n| EMCOR | 0.86억 달러 |\n\n대폭 축소 (주식 수 기준)\n\n| 종목 | 주식 수 변화 | 금액 변화 |\n|---|---|---|\n| Synopsys | −93.9% | 2.66억 → 0.18억 달러 |\n| Zoetis | −92.4% | 4.99억 → 0.23억 달러 |\n| Accenture | −88.7% | 2.69억 → 0.19억 달러 |\n| Aon | −87.9% | 4.37억 → 0.54억 달러 |\n| Uber | −80.5% | 2.10억 → 0.41억 달러 |\n| Boston Scientific | 사실상 전량 매도 | 0.36억 → 0.002억 달러 |\n\n확대\n\n| 종목 | 주식 수 변화 | 금액 변화 |\n|---|---|---|\n| TSMC | +187% | 0.59억 → 2.39억 달러 |\n\n- 순매도 국면인데도 경기순환 성격의 산업재를 새로 사들인 것은, 기존의 일관된 성장주 철학과 맞는지 확인이 필요한 신호입니다.\n- 이 종목들이 위탁 전략이 아닌 다른 전략에서 편입되었을 가능성도 공시만으로는 배제할 수 없습니다.\n\n**팀 측면 [A]**\n- 공동 창업기 인물(Moss CEO, Davidowitz PM, 2007-07)과 Ficklin(Head of Team, 2021-01)은 여전히 지배인으로 등재되어 있습니다.\n- 2026-09에 CCO(Simek)가 새로 등재되었고, 같은 달 30일에 임시 정정(Other-Than-Annual Amendment)이 제출되었습니다.\n- 직전 지배인 목록과 투자 인력 수 이력이 이번 자료에 없어 팀 이탈 여부는 판단할 수 없습니다.\n\n---\n\n## 3. 가이드라인 관련 수준 점검 (운용사 전체 기준)\n\n### 단일 종목 비중 한도 12%\n\n- 최대 비중은 6.89%(Eli Lilly)로, 운용사 전체 기준에서 한도와 맞지 않는 수준은 나타나지 않았습니다 [T-26Q2].\n- 7개 분기 중 최고치는 11.59%(Amazon, 2024-12-31)로 한도와 0.41%p 차이였습니다. 이후 하락 추세입니다 [T-24Q4].\n\n**매수 없이 오른 비중 [C6, H1→H2]**\n\n| 종목 | 비중 변화 | 주식 수 변화 |\n|---|---|---|\n| Eli Lilly | 5.82% → 6.89% | −27.1% |\n| NVIDIA | 4.95% → 6.86% | −3.1% |\n| Lam Research | 1.56% → 3.21% | −18.5% |\n\n- 일괄 매도와 주가 변동으로 생긴 현상입니다.\n- 유출이 계속되면 남는 종목의 비중이 이렇게 올라갈 수 있으므로 계속 지켜볼 대상입니다.\n\n### 옵션 사용 금지\n\n- 이번 분기에는 운용사 전체 기준으로 옵션 보유가 없습니다 [T-26Q2].\n- 2025-12-31 분기에는 운용사 전체 기준으로 가이드라인(옵션 사용 금지)과 맞지 않는 보유 3행이 나타났습니다 [T-25Q4].\n\n### 다음 조치\n\n- 위탁 계좌 자체의 준수 여부는 수탁은행 보유내역으로 확정합니다. 대상은 2025-12-31 이후 각 분기말의 단일 종목 최대 비중과 옵션 보유 여부입니다.\n- 이와 함께 운용사의 서면 확인을 받습니다.\n\n---\n\n## 4. 추가 질의 (운용사 면담용)\n\n**자금 흐름과 운용 규모**\n1. 2025년 하반기 이후 순매도의 원인을 전략별로 나눠 주십시오. 고객 해지, 현금 비중 확대, 13F 대상이 아닌 자산으로의 이동 각각의 규모를 알려 주십시오.\n2. 위탁 전략(대형 성장주 집중형)의 분기별 AUM, 순자금 유출입, 계좌 수 추이(2024년 이후)를 제공해 주십시오.\n3. 2026-06-30 분기에 핵심 보유 종목의 주식 수가 23~31% 일괄 감소했습니다. 이것이 해지 대응 매도였는지 알려 주십시오. 위탁 계좌에서도 같은 비례 매도가 있었는지, 대규모 해지가 남은 고객의 거래비용에 미친 영향은 얼마인지도 함께 알려 주십시오.\n4. 현재 시점의 RAUM 추정치와 추가로 예고된 해지 규모를 알려 주십시오.\n\n**회전율**\n\n5. 위탁 전략의 연간 회전율(실제 거래 기준)과 산식을 알려 주십시오. 그중 자금 유출 대응 매도가 차지한 비중도 알려 주십시오.\n\n**포트폴리오와 철학**\n\n6. GE Aerospace, GE Vernova, ATI, Howmet, EMCOR 신규 편입은 어느 전략에서 이루어졌습니까? 위탁 전략에 포함되었다면 편입 논리와 성장주 철학의 정합성을 설명해 주십시오.\n7. Zoetis, Aon, Accenture, Synopsys, Uber를 대폭 축소한 사유는 무엇입니까? 투자 논리 훼손 때문입니까, 유동성 확보 때문입니까?\n8. 위탁 전략의 현재 보유 종목 수와 비중 1% 미만 종목의 보유 여부를 알려 주십시오. ETF는 어떤 용도로 쓰고 있습니까?\n\n**옵션과 운영**\n\n9. 2025-12-31 분기 13F의 옵션 3행에 대해 기초자산, 보유 전략, 목적을 알려 주십시오. 위탁 계좌의 해당 여부도 서면으로 확인해 주십시오.\n10. 13F 식별자 변경 의심 건과 과거 전체 재작성(2023-12-31, 2024-09-30 분기)의 사유를 알려 주십시오.\n\n**팀과 조직**\n\n11. 2026-09 CCO 교체 배경을 알려 주십시오. 2025년 이후 위탁 전략 운용역과 애널리스트의 이탈 또는 충원 현황과 투자 인력 수의 변화도 알려 주십시오.\n12. 운용 규모가 줄어든 데 따른 인력 감축이나 비용 구조 조정 계획이 있습니까?\n\n---\n\n## 5. 권고\n\n**심층 점검 상정**\n\n**판단 근거**\n- **사유 3 훼손:** RAUM −36.2%로 교차 확인되었고, 13F 순매도 비율은 −20%를 넘는 분기가 3회 연속입니다 [A, T-25Q4~T-26Q2].\n- **사유 2 훼손:** 최근 4개 분기 회전율 36.18%로, 7개 분기 모두 기준 초과입니다 [T].\n- **사유 6 약화:** 산업재 신규 편입 7.4%, CCO 교체가 있었습니다 [C5, A].\n- **사유 1 확인 불가:** 위탁 전략 단위로 확인되지 않았습니다 [T-26Q2, C1].\n- 이 신호들은 서로 연결되어 있습니다. 해지 대응 일괄 매도는 회전율 상승과 비중 변화로 이어지고, 이는 다시 강제 매도 위험으로 이어집니다. 관찰만으로는 충분하지 않다고 판단했습니다.\n\n**우선 확인 사항**\n- 수탁은행 보유내역으로 위탁 계좌의 비중 한도와 옵션 보유 여부를 확정합니다.\n- 추가 질의 1~3, 5~6번의 답변을 받습니다.\n- 2026-09-30 분기 13F(기한 2026-11-14)가 공개되면 순매도 비율과 회전율 추이를 다시 반영합니다.",
+ "numbers_vs_data": {
+  "numbers_checked": 217,
+  "numbers_unmatched": 48,
+  "unmatched": [
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "91.2%",
+    "value": 91.2,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "11",
+    "value": 11.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "91.2%",
+    "value": 91.2,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "195",
+    "value": 195.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "8.8%",
+    "value": 8.8,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "1.8배",
+    "value": 1.8,
+    "unit": "배"
+   },
+   {
+    "field": "answer",
+    "text": "41.2%",
+    "value": 41.2,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "44.4%",
+    "value": 44.4,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "209.8억",
+    "value": 209.8,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "184.2억",
+    "value": 184.2,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "25.5억",
+    "value": 25.5,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "16",
+    "value": 16.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "23.5%",
+    "value": 23.5,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "11",
+    "value": 11.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "1.61억",
+    "value": 1.61,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "1.23억",
+    "value": 1.23,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "0.86억",
+    "value": 0.86,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "93.9%",
+    "value": 93.9,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "92.4%",
+    "value": 92.4,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "88.7%",
+    "value": 88.7,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "87.9%",
+    "value": 87.9,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "4.37억",
+    "value": 4.37,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "80.5%",
+    "value": 80.5,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "2.10억",
+    "value": 2.1,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "187%",
+    "value": 187.0,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "2.39억",
+    "value": 2.39,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "5.82%",
+    "value": 5.82,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "3.1%",
+    "value": 3.1,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "1.56%",
+    "value": 1.56,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "3.21%",
+    "value": 3.21,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "18.5%",
+    "value": 18.5,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "23",
+    "value": 23.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "31%",
+    "value": 31.0,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "11",
+    "value": 11.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "26",
+    "value": 26.0,
+    "unit": ""
+   }
+  ],
+  "pass": false
+ }
+}

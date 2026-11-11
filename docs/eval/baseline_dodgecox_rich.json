@@ -1,0 +1,271 @@
+{
+ "mode": "rich",
+ "manager": "Dodge & Cox",
+ "periods": [
+  "2026-06-30",
+  "2026-03-31"
+ ],
+ "from_run": "20261111-083944-74364b",
+ "evidence_used": [
+  "E21",
+  "E3",
+  "E10",
+  "E11"
+ ],
+ "model": "claude-opus-5-5",
+ "elapsed_s": 126.3,
+ "usage": [
+  {
+   "turns": 1,
+   "duration_ms": 125054,
+   "cost_usd_list_price": 0.425901,
+   "session_cost_usd_list_price": 0.425901,
+   "cost_basis": "delta",
+   "input_tokens": 2,
+   "output_tokens": 13315,
+   "cache_read_input_tokens": 1461,
+   "cache_creation_input_tokens": 19662,
+   "is_error": false,
+   "terminal_reason": "completed"
+  }
+ ],
+ "cost_usd": 0.4259,
+ "system": "당신은 국부펀드에서 이미 선정한 위탁운용사의 정기 점검을 돕는 분석가다. 한국어로 답한다.\n\n이 시스템은 이미 선정된 위탁운용사의 정기 점검(사후관리)을 돕는다. 분기마다 공개 자료로 \"이 운용사를 고른 이유가 여전히 유효한가\"를 다시 확인한다.\n운용사를 새로 고르거나 선정 절차를 다시 밟는 일이 아니다. 그래서 \"선정 재검토\"라는 말은 쓰지 않는다.\n\n\n공시 자료가 말해 주는 범위를 넘지 않는다.\n1. 13F는 운용사 전체 기준이다. 운용사가 재량권을 가진 모든 계좌를 합산한 수치이고, 우리 위탁 계좌만의 수치가 아니다.\n   - 위탁 계좌가 가이드라인을 \"위반했다\"거나 \"위반 소지가 있다\"고 쓰지 않는다. \"위반\"이라는 말 자체를 쓰지 않는다.\n     \"운용사 전체 기준으로 선정 사유(또는 가이드라인 한도)와 맞지 않는 수준이 나타났다\"고 쓴다.\n   - 위탁 계좌 자체의 준수 여부는 수탁은행 보유내역과 운용사 확인으로 확정한다. 이를 다음 조치로 적는다.\n   - 주식을 사지 않았는데 다른 종목 매도나 주가 변동으로 비중이 오른 경우에는 \"매수 없이 오른 비중\"이라고 쓴다.\n   - 옵션의 기초자산 금액을 비중의 분모에 넣어 다시 계산하는 식의 논거를 쓰지 않는다.\n2. 13F의 순매도는 고객 자금 유출과 같은 말이 아니다. 현금 비중을 늘렸거나 13F 대상이 아닌 자산으로 옮겼을 수도 있다.\n   - \"순매도(자금 유출 가능성)\"라고 쓰고 원인을 단정하지 않는다. 원인은 추가 질의로 넘긴다.\n   - 운용 규모의 변화는 Form ADV의 규제 기준 운용자산으로 교차 확인한다. 13F 순매도만으로 운용 규모가 줄었다고 쓰지 않는다.\n   - 여러 분기에 걸친 보유액 감소를 인용할 때는, 근거에 있으면 순매도(매매 효과)와 주가 변동(주가 효과)이 각각 얼마였는지 함께 쓴다.\n3. 회전율: 연간 회전율 기준은 최근 4개 분기 회전율(보유내역 기반 추정)과 견준다. 분기 중에 사고판 거래는 빠진 추정치라는 점을 밝힌다.\n   한 분기 회전율에 4를 곱한 값은 연간 회전율이 아니다. 인용할 때는 \"분기 회전율(연환산)\"이라고 쓰고, 이 값만으로 연간 기준을\n   넘었다거나 이탈했다고 결론짓지 않는다. 한 분기 수치라는 점을 밝히며 여러 분기 추이를 함께 본다.\n4. IAPD의 징계·분쟁 공시는 건수가 아니라 해당 여부다. \"징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재)\"이라고 쓴다. \"0건\"이라고 쓰지 않는다.\n5. 운용사에 묻는 질문은 \"추가 질의\"라고 부른다. \"질의서\"나 \"DDQ\"라고 쓰지 않는다.\n6. 권고를 문장으로 쓸 때: MAINTAIN은 \"유지\", WATCH는 \"관찰대상(Watch List) 편입 검토\", REVIEW는 \"심층 점검 상정\"이다.\n7. 근거 ID는 판정, 가정 상태, 신호 설명마다 붙인다. \"모든 문장에 근거가 있다\"는 식으로 말하지 않는다.\n",
+ "prompt": "아래는 위탁운용사 Dodge & Cox의 선정 논리와 위탁 가이드라인, 그리고 SEC 공시 자료다.\n선정 논리가 이번 분기에도 유효한지 점검하는 브리프를 써 달라.\n- 선정 사유별로 유지/약화/훼손/확인 불가를 판정하고 근거 숫자를 적는다.\n- 가이드라인과 관련된 수준을 점검한다.\n- 운용사 면담에서 물을 추가 질의를 적는다.\n- 마지막에 권고를 하나 고른다: 유지 / 관찰대상 편입 검토 / 심층 점검 상정.\n\n\n[선정 논리]\nDodge & Cox는 미국 대형 가치주 분산형 위탁운용사로 선정되었다. 선정 사유는 다음과 같다.\n(1) 150~250개 종목에 분산하고 단일 종목 비중을 5% 이하로 유지하는 대형 가치주 포트폴리오\n(2) 연 회전율 30% 이하의 장기 보유\n(3) 운용 규모가 크고 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮음\n(4) 옵션·레버리지를 쓰지 않는 단순한 롱온리 운용\n(5) 규제·법률 이슈가 없는 깨끗한 이력\n(6) 투자위원회 중심의 팀 운용으로 특정 인물에 대한 의존도가 낮음\n\n[위탁 가이드라인]\n단일 종목 비중 한도 5%, 옵션 사용 금지\n\n[13F 2026-03-31 기준 보유내역] (발행사 | CUSIP | 금액(달러) | 주식 수 | 옵션 구분)\nHalliburton Co. | 406216101 | 214445 | 5500 | -\nBBB Foods, Inc. | G0896C103 | 3208059 | 90700 | -\nNovo Nordisk A/S | 670100205 | 710515313 | 19333750 | -\nRoper Technologies, Inc. | 776696106 | 1183199559 | 3343694 | -\nVersant Media Group, Inc. | 925283103 | 166995591 | 4510956 | -\nSunbelt Rentals Holdings, Inc. | 866966104 | 3456399221 | 53101847 | -\nUBS Group AG | H42097107 | 1308575068 | 33644642 | -\nKarooooo, Ltd. | Y4600W108 | 2104893 | 42233 | -\nPatria Investments, Ltd. | G69451105 | 662760 | 52600 | -\nACM Research, Inc. | 00108J109 | 4717750 | 119892 | -\nQnity Electronics, Inc. | 74743L100 | 776161 | 6727 | -\n3M Co. | 88579Y101 | 1114785 | 7676 | -\nAbbott Laboratories | 002824100 | 1778655 | 17324 | -\nAbbVie, Inc. | 00287Y109 | 2260374 | 10393 | -\nAdobe, Inc. | 00724F101 | 606629233 | 2495595 | -\nAegon, Ltd. | 0076CA104 | 367040255 | 50556509 | -\nAfya, Ltd. | G01125106 | 762638 | 51287 | -\nAir Products & Chemicals, Inc. | 009158106 | 2681680222 | 9231575 | -\nAlibaba Group Holding, Ltd. | 01609W102 | 1244283424 | 9917770 | -\nAlnylam Pharmaceuticals, Inc. | 02043Q107 | 638331940 | 1929253 | -\nAlphabet, Inc. | 02079K107 | 3507872673 | 12228518 | -\nAlphabet, Inc. | 02079K305 | 3055156777 | 10624415 | -\nAltria Group, Inc. | 02209S103 | 1352795 | 20500 | -\nAmazon.com, Inc. | 023135106 | 3146938665 | 15109899 | -\nAmbev SA | 02319V103 | 894396 | 306300 | -\nAmerican Electric Power Co., Inc. | 025537101 | 1145617572 | 8739835 | -\nAmerican Express Co. | 025816109 | 83935175 | 277490 | -\nAmeriprise Financial, Inc. | 03076C106 | 666600 | 1500 | -\nAmgen, Inc. | 031162100 | 4703179 | 13367 | -\nAnalog Devices, Inc. | 032654105 | 6369481 | 20021 | -\nAnheuser-Busch InBev SA/NV | 03524A108 | 2059160766 | 29683736 | -\nAon PLC | G0403H108 | 2619713144 | 8116095 | -\nAPA Corp. | 03743Q108 | 912460 | 21500 | -\nApple, Inc. | 037833100 | 8021541 | 31607 | -\nArcher-Daniels-Midland Co. | 039483102 | 1145386507 | 15757140 | -\nArcos Dorados Holdings, Inc. | G0457F107 | 931970 | 112966 | -\nArthur J Gallagher & Co. | 363576109 | 1592927491 | 7354915 | -\nAtour Lifestyle Holdings, Ltd. | 04965M106 | 1036275 | 28152 | -\nAvantor, Inc. | 05352A100 | 938042899 | 119648329 | -\nBaidu, Inc. | 056752108 | 3064719 | 27506 | -\nBaker Hughes Co. | 05722G100 | 2189958616 | 35871558 | -\nBank of America Corp. | 060505104 | 88703778 | 1819565 | -\nBaxter International, Inc. | 071813109 | 961876776 | 57254570 | -\nBerkshire Hathaway, Inc. | 084670108 | 2872560 | 4 | -\nBerkshire Hathaway, Inc. | 084670702 | 5482048 | 11440 | -\nBioMarin Pharmaceutical, Inc. | 09061G101 | 822593766 | 14561759 | -\nBioNTech SE | 09075V102 | 326793184 | 3676791 | -\nBlackrock, Inc. | 09290D101 | 683776 | 711 | -\nBooking Holdings, Inc. | 09857L108 | 4199785779 | 997498 | -\nBoston Scientific Corp. | 101137107 | 5577534 | 88885 | -\nBristol-Myers Squibb Co. | 110122108 | 280374013 | 4622820 | -\nBroadcom, Inc. | 11135F101 | 5970448 | 19290 | -\nBrookfield Corp. | 11271J107 | 2395292022 | 59186855 | -\nCadence Design Systems, Inc. | 127387108 | 64159905 | 230899 | -\nCapital One Financial Corp. | 14040H105 | 1600810845 | 8774932 | -\nCarrier Global Corp. | 14448C104 | 1499100193 | 26622273 | -\nCaterpillar, Inc. | 149123101 | 28334149 | 39994 | -\nCelanese Corp. | 150870103 | 1009300501 | 15345910 | -\nCemex SAB de CV | 151290889 | 975106361 | 85236570 | -\nCharter Communications, Inc. | 16119P108 | 3157721879 | 14627209 | -\nChevron Corp. | 166764100 | 42437052 | 205109 | -\nChubb, Ltd. | H1467J104 | 235321 | 722 | -\nCia Energetica de Minas Gerais | 204409601 | 35850 | 15000 | -\nCintas Corp. | 172908105 | 304452 | 1800 | -\nCisco Systems, Inc. | 17275R102 | 8156185 | 105119 | -\nCognizant Technology Solutions Corp. | 192446102 | 875642844 | 14272907 | -\nCoherent Corp. | 19247G107 | 133140333 | 558920 | -\nColgate-Palmolive Co. | 194162103 | 1193220 | 14000 | -\nComcast Corp. | 20030N101 | 3247337685 | 113108244 | -\nConocoPhillips | 20825C104 | 1273253256 | 9645858 | -\nCopa Holdings SA | P31076105 | 681660 | 6000 | -\nCorning, Inc. | 219350105 | 4939110 | 36325 | -\nCorteva, Inc. | 22052L104 | 1702327 | 20336 | -\nCoupang, Inc. | 22266T109 | 1359513306 | 72008120 | -\nCredicorp, Ltd. | G2519Y108 | 1156663157 | 3410175 | -\nCVS Health Corp. | 126650100 | 3718847931 | 51780116 | -\nDanaher Corp. | 235851102 | 3118920 | 16450 | -\nDeere & Co. | 244199105 | 7112226 | 12626 | -\nDell Technologies, Inc. | 24703L202 | 3102057 | 18900 | -\nDiageo PLC | 25243Q205 | 824683 | 11077 | -\nDlocal, Ltd. | G29018101 | 579759 | 44700 | -\nDominion Energy, Inc. | 25746U109 | 1204100286 | 19477520 | -\nDow, Inc. | 260557103 | 404546 | 9713 | -\nDuPont de Nemours, Inc. | 26614N102 | 672207 | 14677 | -\neBay, Inc. | 278642103 | 1069485 | 11750 | -\nElanco Animal Health, Inc. | 28414H103 | 1649832313 | 68944100 | -\nElevance Health, Inc. | 036752103 | 380575 | 1300 | -\nEli Lilly & Co. | 532457108 | 38641377 | 42012 | -\nExxon Mobil Corp. | 30231G102 | 12530748 | 73858 | -\nFedEx Corp. | 31428X106 | 3555904735 | 9983449 | -\nFidelity National Information Services, Inc. | 31620M106 | 2302021795 | 49073157 | -\nFirst Citizens BancShares, Inc. | 31946M103 | 740835345 | 393087 | -\nFiserv, Inc. | 337738108 | 2804561010 | 50260950 | -\nFlutter Entertainment PLC | G3643J108 | 64114112 | 628878 | -\nFortive Corp. | 34959J108 | 2385674570 | 43156197 | -\nFox Corp. | 35137L204 | 381199271 | 7178894 | -\nFox Corp. | 35137L105 | 636375573 | 10896842 | -\nFresenius Medical Care AG | 358029106 | 86335090 | 3826910 | -\nGaming & Leisure Properties, Inc. | 36467J108 | 597138426 | 13458157 | -\nGE Aerospace | 369604301 | 209421976 | 737999 | -\nGE HealthCare Technologies, Inc. | 36266G107 | 2228792716 | 31312064 | -\nGE Vernova, Inc. | 36828A101 | 112762969 | 129182 | -\nGeneral Mills, Inc. | 370334104 | 416864 | 11200 | -\nGenuine Parts Co. | 372460105 | 491738 | 4650 | -\nGeopark, Ltd. | G38327105 | 883928 | 93045 | -\nGilead Sciences, Inc. | 375558103 | 3379837620 | 24250826 | -\nGrupo Aeroportuario del Sureste SAB de CV | 40051E202 | 420163 | 1250 | -\nGSK PLC | 37733W204 | 3237609535 | 58662974 | -\nHaleon PLC | 405552100 | 1466862027 | 146539663 | -\nHDFC Bank, Ltd. | 40415F101 | 141524904 | 5688300 | -\nHewlett Packard Enterprise Co. | 42824C109 | 1827513 | 76754 | -\nHoneywell International, Inc. | 438516106 | 1812535 | 8019 | -\nHP, Inc. | 40434L105 | 798992713 | 41592541 | -\nHumana, Inc. | 444859102 | 1973294891 | 11380673 | -\nIncyte Corp. | 45337C102 | 1153191747 | 12252356 | -\nIntercorp Financial Services, Inc. | P5626F128 | 873028 | 17391 | -\nInternational Business Machines Corp. | 459200101 | 11292223 | 46587 | -\nInternational Flavors & Fragrances, Inc. | 459506101 | 2646111942 | 36472942 | -\nIntuitive Surgical, Inc. | 46120E602 | 230495 | 500 | -\nItau Unibanco Holding SA | 465562106 | 160639413 | 19169381 | -\nJBS NV | N4732M103 | 803710 | 44750 | -\nJD.com, Inc. | 47215P106 | 360595741 | 12194648 | -\nJohnson & Johnson | 478160104 | 5120285 | 20947 | -\nJohnson Controls International PLC | G51502105 | 7530438723 | 57506214 | -\nJOYY, Inc. | 46591M109 | 2452730 | 42006 | -\nJPMorgan Chase & Co. | 46625H100 | 34844723 | 118455 | -\nKaspi.KZ JSC | 48581R205 | 15571440 | 210226 | -\nLas Vegas Sands Corp. | 517834107 | 1518662 | 28186 | -\nLaureate Education, Inc. | 518613203 | 756028 | 21700 | -\nLiberty Global, Ltd. | G61188127 | 61647813 | 5255568 | -\nLiberty Global, Ltd. | G61188101 | 25870919 | 2139861 | -\nLinde PLC | G54950103 | 657670258 | 1326590 | -\nLive Nation Entertainment, Inc. | 538034109 | 228765 | 1500 | -\nLockheed Martin Corp. | 539830109 | 468402 | 775 | -\nLoma Negra Cia Industrial Argentina SA | 54150E104 | 800498 | 72182 | -\nLPL Financial Holdings, Inc. | 50212V100 | 1247405734 | 4146547 | -\nLyondellBasell Industries NV | N53745100 | 1356562085 | 16839152 | -\nMcDonald's Corp. | 580135101 | 1996826 | 6425 | -\nMedtronic PLC | G5960L103 | 666737783 | 7694608 | -\nMercadoLibre, Inc. | 58733R102 | 3435563 | 1987 | -\nMerck & Co., Inc. | 58933Y105 | 16365455 | 136050 | -\nMeta Platforms, Inc. | 30303M102 | 2868842329 | 5014319 | -\nMetLife, Inc. | 59156R108 | 3614836959 | 51114776 | -\nMGM Resorts International | 552953101 | 240565 | 6500 | -\nMicrochip Technology, Inc. | 595017104 | 396040951 | 6129716 | -\nMicrosoft Corp. | 594918104 | 4427209139 | 11959935 | -\nMillicom International Cellular SA | L6388F110 | 611692654 | 8162432 | -\nMolson Coors Beverage Co. | 60871R209 | 797602490 | 18523049 | -\nMondelez International, Inc. | 609207105 | 682458 | 11840 | -\nMoody's Corp. | 615369105 | 529171 | 1213 | -\nMotorola Solutions, Inc. | 620076307 | 4884332 | 11255 | -\nNational Energy Services Reunited Corp. | G6375R107 | 34351871 | 1599994 | -\nNetEase, Inc. | 64110W102 | 241451893 | 2156976 | -\nNeurocrine Biosciences, Inc. | 64125C109 | 719437014 | 5461037 | -\nNews Corp. | 65249B109 | 305548213 | 12256246 | -\nNextEra Energy, Inc. | 65339F101 | 2191968 | 23600 | -\nNorfolk Southern Corp. | 655844108 | 1795974250 | 6257750 | -\nNovartis AG | 66987V109 | 1064267753 | 6967383 | -\nNucor Corp. | 670346105 | 1048420 | 6200 | -\nNVIDIA Corp. | 67066G104 | 592960 | 3400 | -\nOccidental Petroleum Corp. | 674599105 | 4815562180 | 74085572 | -\nOtis Worldwide Corp. | 68902V107 | 463251 | 6010 | -\nParker-Hannifin Corp. | 701094104 | 2238100 | 2500 | -\nPDD Holdings, Inc. | 722304102 | 463651968 | 4537600 | -\nPepsiCo, Inc. | 713448108 | 477517 | 3075 | -\nPetroleo Brasileiro SA - Petrobras | 71654V408 | 647400 | 31200 | -\nPfizer, Inc. | 717081103 | 2486877 | 88564 | -\nPhilip Morris International, Inc. | 718172109 | 2728110 | 16500 | -\nPhillips 66 | 718546104 | 473668 | 2600 | -\nPPG Industries, Inc. | 693506107 | 235136 | 2200 | -\nPriceSmart, Inc. | 741511109 | 926478 | 6156 | -\nRalliant Corp. | 750940108 | 571760646 | 13747551 | -\nRegeneron Pharmaceuticals, Inc. | 75886F107 | 3444613008 | 4458238 | -\nRio Tinto PLC | 767204100 | 279870 | 3000 | -\nRTX Corp. | 75513E101 | 6842814809 | 35473379 | -\nS&P Global, Inc. | 78409V104 | 2296836 | 5400 | -\nSanofi SA | 80105N105 | 1421533170 | 29504632 | -\nSBA Communications Corp. | 78410G104 | 2079137679 | 12080284 | -\nShell PLC | 780259305 | 5114442 | 54994 | -\nSLB, Ltd. | 806857108 | 5643855 | 109824 | -\nState Street Corp. | 857477103 | 442944686 | 3499879 | -\nSun Communities, Inc. | 866674104 | 1796949139 | 14266030 | -\nSuncor Energy, Inc. | 867224107 | 1736210834 | 26262454 | -\nSynopsys, Inc. | 871607107 | 4044096 | 10200 | -\nTaiwan Semiconductor Manufacturing Co., Ltd. | 874039100 | 36431010 | 107800 | -\nTarget Corp. | 87612E106 | 11715677 | 96664 | -\nTC Energy Corp. | 87807B107 | 556664240 | 8892400 | -\nTE Connectivity PLC | G87052109 | 3070284329 | 14688950 | -\nTeledyne Technologies, Inc. | 879360105 | 970596368 | 1604265 | -\nThe Allstate Corp. | 020002101 | 538047 | 2595 | -\nThe Bank of New York Mellon Corp. | 064058100 | 2776154822 | 23401794 | -\nThe Charles Schwab Corp. | 808513105 | 7048770797 | 75002881 | -\nThe Cigna Group | 125523100 | 3082506193 | 11555787 | -\nThe Coca-Cola Co. | 191216100 | 1825200 | 24000 | -\nThe Goldman Sachs Group, Inc. | 38141G104 | 1167851125 | 1380455 | -\nThe Home Depot, Inc. | 437076102 | 7382594 | 22447 | -\nThe PNC Financial Services Group, Inc. | 693475105 | 2913260 | 14000 | -\nThe Procter & Gamble Co. | 742718109 | 13108797 | 90756 | -\nThe Travelers Co., Inc. | 89417E109 | 27060904 | 92776 | -\nThe Walt Disney Co. | 254687106 | 25720545 | 266866 | -\nThe Williams Co., Inc. | 969457100 | 70330735 | 966347 | -\nThermo Fisher Scientific, Inc. | 883556102 | 12652474 | 25741 | -\nT-Mobile U.S., Inc. | 872590104 | 1293322524 | 6157799 | -\nTransUnion | 89400J107 | 1120152266 | 16189511 | -\nTrip.com Group, Ltd. | 89677Q107 | 2452158 | 49250 | -\nTruist Financial Corp. | 89832Q109 | 880371 | 19151 | -\nUnilever PLC | 904767803 | 298694 | 5243 | -\nUnion Pacific Corp. | 907818108 | 63312174 | 260952 | -\nUnitedHealth Group, Inc. | 91324P102 | 2561609506 | 9466756 | -\nVerizon Communications, Inc. | 92343V104 | 276100 | 5500 | -\nVF Corp. | 918204108 | 561088379 | 33024625 | -\nVipshop Holdings, Ltd. | 92763W103 | 2999329 | 190797 | -\nVisa, Inc. | 92826C839 | 259624 | 859 | -\nVulcan Materials Co. | 929160109 | 6535200 | 24000 | -\nWalmart, Inc. | 931142103 | 21663247 | 174310 | -\nWells Fargo & Co. | 949746101 | 2481310848 | 31168331 | -\nWillis Towers Watson PLC | G96629103 | 2131532750 | 7332414 | -\nXP, Inc. | G98239109 | 623116140 | 32726688 | -\nYum China Holdings, Inc. | 98850P109 | 407398950 | 8351762 | -\nZhihu, Inc. | 98955N207 | 1366301 | 481092 | -\nZimmer Biomet Holdings, Inc. | 98956P102 | 2128730934 | 23542700 | -\nAstraZeneca PLC | G0593M107 | 11335022 | 57474 | -\n\n[13F 2026-06-30 기준 보유내역]\nAffiliated Managers Group, Inc. | 008252108 | 203040 | 600 | -\nFutu Holdings, Ltd. | 36118L106 | 393708 | 4200 | -\nKKR & Co., Inc. | 48251W104 | 739794067 | 8060515 | -\nSea, Ltd. | 81141R100 | 2199299 | 22950 | -\nVanguard S&P 500 ETF | 922908363 | 206168 | 300 | -\nFedex Freight Holding Co., Inc. | 314352105 | 1084598421 | 7182771 | -\nDuPont de Nemours, Inc. | 26614N201 | 638141 | 4705 | -\nHoneywell International, Inc. | 438516205 | 897727 | 4010 | -\nHoneywell Aerospace, Inc. | 43849R105 | 886310 | 4009 | -\nUBS Group AG | H42097107 | 1666001775 | 33630342 | -\nAstraZeneca PLC | G0593M107 | 10609049 | 55949 | -\nBBB Foods, Inc. | G0896C103 | 3779469 | 90700 | -\nKarooooo, Ltd. | Y4600W108 | 3442021 | 69733 | -\nPatria Investments, Ltd. | G69451105 | 1270386 | 115700 | -\n3M Co. | 88579Y101 | 1223716 | 7558 | -\nAbbott Laboratories | 002824100 | 1571980 | 17324 | -\nAbbVie, Inc. | 00287Y109 | 2615295 | 10393 | -\nACM Research, Inc. | 00108J109 | 14768981 | 116392 | -\nAdobe, Inc. | 00724F101 | 638623359 | 3114932 | -\nAegon, Ltd. | 0076CA104 | 376720953 | 44635184 | -\nAfya, Ltd. | G01125106 | 761099 | 51287 | -\nAir Products & Chemicals, Inc. | 009158106 | 2753984278 | 9393493 | -\nAlibaba Group Holding, Ltd. | 01609W102 | 955765961 | 9957970 | -\nAlnylam Pharmaceuticals, Inc. | 02043Q107 | 588631955 | 1955393 | -\nAlphabet, Inc. | 02079K107 | 4226214403 | 11961097 | -\nAlphabet, Inc. | 02079K305 | 3809156798 | 10658860 | -\nAltria Group, Inc. | 02209S103 | 1474975 | 20500 | -\nAmazon.com, Inc. | 023135106 | 3982306988 | 16708513 | -\nAmbev SA | 02319V103 | 793478 | 252700 | -\nAmerican Electric Power Co., Inc. | 025537101 | 1186738508 | 8674355 | -\nAmerican Express Co. | 025816109 | 91760122 | 271279 | -\nAmeriprise Financial, Inc. | 03076C106 | 688140 | 1500 | -\nAmgen, Inc. | 031162100 | 4641292 | 12817 | -\nAnalog Devices, Inc. | 032654105 | 7629636 | 19210 | -\nAnheuser-Busch InBev SA/NV | 03524A108 | 2428933475 | 29477348 | -\nAon PLC | G0403H108 | 2850259933 | 8593144 | -\nAPA Corp. | 03743Q108 | 635115 | 19500 | -\nApple, Inc. | 037833100 | 9080696 | 31382 | -\nArcher-Daniels-Midland Co. | 039483102 | 1083529630 | 14182325 | -\nArcos Dorados Holdings, Inc. | G0457F107 | 910506 | 112966 | -\nArthur J Gallagher & Co. | 363576109 | 2149609457 | 9363634 | -\nAtour Lifestyle Holdings, Ltd. | 04965M106 | 1451734 | 45652 | -\nAvantor, Inc. | 05352A100 | 1188207643 | 120020974 | -\nBaidu, Inc. | 056752108 | 2972226 | 26006 | -\nBaker Hughes Co. | 05722G100 | 1934423751 | 34854482 | -\nBank of America Corp. | 060505104 | 99257432 | 1741970 | -\nBaxter International, Inc. | 071813109 | 1244796875 | 58386345 | -\nBerkshire Hathaway, Inc. | 084670702 | 5724462 | 11440 | -\nBerkshire Hathaway, Inc. | 084670108 | 2995400 | 4 | -\nBioMarin Pharmaceutical, Inc. | 09061G101 | 849426895 | 14844930 | -\nBioNTech SE | 09075V102 | 342199843 | 3677591 | -\nBlackrock, Inc. | 09290D101 | 683669 | 711 | -\nBooking Holdings, Inc. | 09857L108 | 4551705968 | 25536950 | -\nBoston Scientific Corp. | 101137107 | 3733860 | 87485 | -\nBristol-Myers Squibb Co. | 110122108 | 2440822 | 42361 | -\nBroadcom, Inc. | 11135F101 | 7286798 | 19290 | -\nBrookfield Corp. | 11271J107 | 2606961626 | 61210651 | -\nCadence Design Systems, Inc. | 127387108 | 85577464 | 228012 | -\nCapital One Financial Corp. | 14040H105 | 1829238314 | 9117926 | -\nCarrier Global Corp. | 14448C104 | 2015335480 | 27475603 | -\nCaterpillar, Inc. | 149123101 | 41961320 | 39404 | -\nCelanese Corp. | 150870103 | 702982764 | 15282234 | -\nCemex SAB de CV | 151290889 | 962251644 | 80187637 | -\nCharter Communications, Inc. | 16119P108 | 2137731153 | 15032214 | -\nChevron Corp. | 166764100 | 33566897 | 202503 | -\nChubb, Ltd. | H1467J104 | 246014 | 722 | -\nCia Energetica de Minas Gerais | 204409601 | 31500 | 15000 | -\nCintas Corp. | 172908105 | 306144 | 1800 | -\nCisco Systems, Inc. | 17275R102 | 10384523 | 88409 | -\nCognizant Technology Solutions Corp. | 192446102 | 563230754 | 14542493 | -\nCoherent Corp. | 19247G107 | 214654795 | 544160 | -\nColgate-Palmolive Co. | 194162103 | 1283520 | 14000 | -\nComcast Corp. | 20030N101 | 2845421719 | 115903125 | -\nConocoPhillips | 20825C104 | 963322885 | 9266284 | -\nCopa Holdings SA | P31076105 | 1127883 | 7250 | -\nCorning, Inc. | 219350105 | 8854481 | 34665 | -\nCorteva, Inc. | 22052L104 | 1710992 | 20203 | -\nCoupang, Inc. | 22266T109 | 1254013601 | 72194220 | -\nCredicorp, Ltd. | G2519Y108 | 1018484838 | 2614315 | -\nCVS Health Corp. | 126650100 | 5173820539 | 50012765 | -\nDanaher Corp. | 235851102 | 48960789 | 257039 | -\nDeere & Co. | 244199105 | 8009051 | 12626 | -\nDell Technologies, Inc. | 24703L202 | 7442685 | 17250 | -\nDiageo PLC | 25243Q205 | 890369 | 11077 | -\nDlocal, Ltd. | G29018101 | 799193 | 61500 | -\nDominion Energy, Inc. | 25746U109 | 1249943966 | 18303470 | -\nDow, Inc. | 260557103 | 249359 | 9114 | -\nElanco Animal Health, Inc. | 28414H103 | 1658640785 | 67397025 | -\nElevance Health, Inc. | 036752103 | 502749 | 1300 | -\nEli Lilly & Co. | 532457108 | 49486083 | 41258 | -\nExxon Mobil Corp. | 30231G102 | 10097866 | 73858 | -\nFedEx Corp. | 31428X106 | 2264953408 | 7233269 | -\nFidelity National Information Services, Inc. | 31620M106 | 1907805830 | 49069080 | -\nFirst Citizens BancShares, Inc. | 31946M103 | 841086530 | 404215 | -\nFiserv, Inc. | 337738108 | 2462062101 | 50194946 | -\nFlutter Entertainment PLC | G3643J108 | 64252465 | 628878 | -\nFortive Corp. | 34959J108 | 2686724271 | 43979772 | -\nFox Corp. | 35137L105 | 585396687 | 11223096 | -\nFox Corp. | 35137L204 | 340343796 | 7266093 | -\nFresenius Medical Care AG | 358029106 | 86526435 | 3826910 | -\nGaming & Leisure Properties, Inc. | 36467J108 | 613317702 | 13773135 | -\nGE Aerospace | 369604301 | 223509974 | 598052 | -\nGE HealthCare Technologies, Inc. | 36266G107 | 2423685138 | 37864164 | -\nGE Vernova, Inc. | 36828A101 | 144356224 | 122871 | -\nGeneral Mills, Inc. | 370334104 | 389760 | 11200 | -\nGenuine Parts Co. | 372460105 | 525011 | 4450 | -\nGeopark, Ltd. | G38327105 | 846710 | 93045 | -\nGilead Sciences, Inc. | 375558103 | 2991423815 | 23677567 | -\nGrupo Aeroportuario del Sureste SAB de CV | 40051E202 | 806621 | 2630 | -\nGSK PLC | 37733W204 | 2526513684 | 48197514 | -\nHaleon PLC | 405552100 | 1398888950 | 149934507 | -\nHDFC Bank, Ltd. | 40415F101 | 172510821 | 6678700 | -\nHewlett Packard Enterprise Co. | 42824C109 | 2862230 | 63450 | -\nHP, Inc. | 40434L105 | 935254546 | 42627828 | -\nHumana, Inc. | 444859102 | 4345737744 | 10940380 | -\nIncyte Corp. | 45337C102 | 1355482475 | 11957326 | -\nIntercorp Financial Services, Inc. | P5626F128 | 990591 | 17391 | -\nInternational Business Machines Corp. | 459200101 | 12934254 | 45995 | -\nInternational Flavors & Fragrances, Inc. | 459506101 | 2931697471 | 37007037 | -\nItau Unibanco Holding SA | 465562106 | 148572929 | 18185181 | -\nJBS NV | N4732M103 | 796913 | 67250 | -\nJD.com, Inc. | 47215P106 | 310719631 | 12194648 | -\nJohnson & Johnson | 478160104 | 5319910 | 20947 | -\nJohnson Controls International PLC | G51502105 | 8149432237 | 55776006 | -\nJOYY, Inc. | 46591M109 | 2705986 | 41006 | -\nJPMorgan Chase & Co. | 46625H100 | 38340163 | 117130 | -\nKaspi.KZ JSC | 48581R205 | 21904845 | 252826 | -\nLas Vegas Sands Corp. | 517834107 | 1301911 | 28186 | -\nLaureate Education, Inc. | 518613203 | 987904 | 27200 | -\nLinde PLC | G54950103 | 688420615 | 1326590 | -\nLive Nation Entertainment, Inc. | 538034109 | 274665 | 1500 | -\nLockheed Martin Corp. | 539830109 | 394832 | 775 | -\nLPL Financial Holdings, Inc. | 50212V100 | 1289722301 | 4578679 | -\nMcDonald's Corp. | 580135101 | 1736742 | 6425 | -\nMedtronic PLC | G5960L103 | 616131501 | 7875898 | -\nMercadoLibre, Inc. | 58733R102 | 3372714 | 1987 | -\nMerck & Co., Inc. | 58933Y105 | 17443875 | 135750 | -\nMeta Platforms, Inc. | 30303M102 | 3655332449 | 6489255 | -\nMetLife, Inc. | 59156R108 | 4097759602 | 48431150 | -\nMGM Resorts International | 552953101 | 286860 | 6000 | -\nMicrochip Technology, Inc. | 595017104 | 504642341 | 5533359 | -\nMicrosoft Corp. | 594918104 | 4788170142 | 12836229 | -\nMillicom International Cellular SA | L6388F110 | 745913964 | 8218532 | -\nMolson Coors Beverage Co. | 60871R209 | 742789309 | 19065434 | -\nMondelez International, Inc. | 609207105 | 684826 | 11840 | -\nMoody's Corp. | 615369105 | 549392 | 1213 | -\nMotorola Solutions, Inc. | 620076307 | 4512541 | 10866 | -\nNational Energy Services Reunited Corp. | G6375R107 | 47768100 | 1595994 | -\nNetEase, Inc. | 64110W102 | 277099675 | 2162476 | -\nNeurocrine Biosciences, Inc. | 64125C109 | 941218594 | 5584707 | -\nNews Corp. | 65249B109 | 311323258 | 12538190 | -\nNextEra Energy, Inc. | 65339F101 | 2018710 | 23000 | -\nNorfolk Southern Corp. | 655844108 | 789031988 | 2508128 | -\nNovartis AG | 66987V109 | 119008937 | 759373 | -\nNovo Nordisk A/S | 670100205 | 977837453 | 20397110 | -\nNucor Corp. | 670346105 | 1381050 | 6200 | -\nNVIDIA Corp. | 67066G104 | 680306 | 3400 | -\nOccidental Petroleum Corp. | 674599105 | 3534193330 | 72764944 | -\nOtis Worldwide Corp. | 68902V107 | 373036 | 5210 | -\nParker-Hannifin Corp. | 701094104 | 2445300 | 2500 | -\nPDD Holdings, Inc. | 722304102 | 347074000 | 4550000 | -\nPepsiCo, Inc. | 713448108 | 416355 | 3075 | -\nPetroleo Brasileiro SA - Petrobras | 71654V408 | 484800 | 30000 | -\nPfizer, Inc. | 717081103 | 2114561 | 87814 | -\nPhilip Morris International, Inc. | 718172109 | 2985015 | 16500 | -\nPhillips 66 | 718546104 | 439530 | 2600 | -\nPPG Industries, Inc. | 693506107 | 266838 | 2200 | -\nQnity Electronics, Inc. | 74743L100 | 1040121 | 6369 | -\nRalliant Corp. | 750940108 | 1031203097 | 14005203 | -\nRegeneron Pharmaceuticals, Inc. | 75886F107 | 3037348765 | 4871137 | -\nRio Tinto PLC | 767204100 | 284790 | 3000 | -\nRoper Technologies, Inc. | 776696106 | 2389230681 | 7060583 | -\nRTX Corp. | 75513E101 | 6662036733 | 35113249 | -\nS&P Global, Inc. | 78409V104 | 2117752 | 5200 | -\nSanofi SA | 80105N105 | 1198245769 | 28088274 | -\nSBA Communications Corp. | 78410G104 | 2174561401 | 12323254 | -\nShell PLC | 780259305 | 4208018 | 54269 | -\nSLB, Ltd. | 806857108 | 4575732 | 98424 | -\nState Street Corp. | 857477103 | 5651920 | 33325 | -\nSun Communities, Inc. | 866674104 | 1139238650 | 9500781 | -\nSunbelt Rentals Holdings, Inc. | 866966104 | 4096716044 | 54761610 | -\nSuncor Energy, Inc. | 867224107 | 1361676619 | 25366554 | -\nSynopsys, Inc. | 871607107 | 4505307 | 10100 | -\nTaiwan Semiconductor Manufacturing Co., Ltd. | 874039100 | 688067096 | 1440767 | -\nTarget Corp. | 87612E106 | 12491410 | 95639 | -\nTC Energy Corp. | 87807B107 | 333756892 | 5034800 | -\nTE Connectivity PLC | G87052109 | 3421097106 | 16968886 | -\nTeledyne Technologies, Inc. | 879360105 | 1075600995 | 1612837 | -\nThe Allstate Corp. | 020002101 | 617454 | 2595 | -\nThe Bank of New York Mellon Corp. | 064058100 | 2401736386 | 16608370 | -\nThe Charles Schwab Corp. | 808513105 | 7101867203 | 76968323 | -\nThe Cigna Group | 125523100 | 3356093871 | 12173875 | -\nThe Coca-Cola Co. | 191216100 | 1950480 | 24000 | -\nThe Goldman Sachs Group, Inc. | 38141G104 | 135656069 | 134131 | -\nThe Home Depot, Inc. | 437076102 | 7893684 | 22382 | -\nThe PNC Financial Services Group, Inc. | 693475105 | 3437231 | 13960 | -\nThe Procter & Gamble Co. | 742718109 | 13301128 | 90706 | -\nThe Travelers Co., Inc. | 89417E109 | 29750084 | 90119 | -\nThe Walt Disney Co. | 254687106 | 25121924 | 261007 | -\nThe Williams Co., Inc. | 969457100 | 70210413 | 944450 | -\nThermo Fisher Scientific, Inc. | 883556102 | 1531543498 | 3054778 | -\nT-Mobile U.S., Inc. | 872590104 | 1062700883 | 6335783 | -\nTransUnion | 89400J107 | 1745514662 | 24196211 | -\nTrip.com Group, Ltd. | 89677Q107 | 1962120 | 49250 | -\nTruist Financial Corp. | 89832Q109 | 954103 | 19151 | -\nUnilever PLC | 904767803 | 315209 | 5243 | -\nUnion Pacific Corp. | 907818108 | 70965344 | 260902 | -\nUnitedHealth Group, Inc. | 91324P102 | 3770702593 | 9072258 | -\nVerizon Communications, Inc. | 92343V104 | 232870 | 5500 | -\nVersant Media Group, Inc. | 925283103 | 161049936 | 4472367 | -\nVF Corp. | 918204108 | 373734999 | 22406175 | -\nVipshop Holdings, Ltd. | 92763W103 | 2529968 | 190797 | -\nVisa, Inc. | 92826C839 | 1858630377 | 5417326 | -\nVulcan Materials Co. | 929160109 | 7080240 | 24000 | -\nWalmart, Inc. | 931142103 | 19529988 | 172435 | -\nWells Fargo & Co. | 949746101 | 2588952219 | 31328076 | -\nWillis Towers Watson PLC | G96629103 | 2097596707 | 8025392 | -\nXP, Inc. | G98239109 | 529495713 | 32564312 | -\nYum China Holdings, Inc. | 98850P109 | 341900519 | 8365562 | -\nZhihu, Inc. | 98955N207 | 1568418 | 501092 | -\nZimmer Biomet Holdings, Inc. | 98956P102 | 2076898436 | 24124735 | -\nLiberty Global, Ltd. | G61188101 | 26890754 | 2444614 | -\n\n[여러 분기 추이] (코드 계산: 분기말 13F 기준. net_flow_ratio = 매매 효과 ÷ 직전 분기 보유액, 회전율은 분기 값)\nperiod | equity_value_usd | equity_value_change_pct | price_effect_usd | trade_effect_usd | net_flow_ratio | n_equity_positions | top10_weight | max_position_weight | max_position_issuer | quarterly_turnover | turnover_ttm | option_rows | identifier_change_suspects | composition_label | days_past_deadline\n2024-12-31 | 171840603484 | -0.0282 | -2916907525 | -2075771141 | -0.0117 | 214 | 0.2891 | 0.0385 | The Charles Schwab Corp. | 0.0434 | 0.1645 | 0 | 1 | 원본 | -1\n2025-03-31 | 175451254525 | 0.021 | 5466827174 | -1856176133 | -0.0108 | 214 | 0.2891 | 0.0396 | The Charles Schwab Corp. | 0.0373 | 0.1479 | 0 |  | 원본 | -1\n2025-06-30 | 177974737449 | 0.0144 | 6908741587 | -4385258663 | -0.025 | 219 | 0.2934 | 0.0432 | The Charles Schwab Corp. | 0.0554 | 0.1757 | 0 |  | 원본 | -1\n2025-09-30 | 185334505752 | 0.0414 | 6793780584 | 565987719 | 0.0032 | 219 | 0.2811 | 0.0428 | The Charles Schwab Corp. | 0.0442 | 0.1828 | 0 |  | 원본 | -1\n2025-12-31 | 185255649932 | -0.0004 | 3672883223 | -3751739043 | -0.0202 | 222 | 0.2724 | 0.0413 | The Charles Schwab Corp. | 0.0632 | 0.2042 | 0 | 1 | 원본 | -4\n2026-03-31 | 181976456224 | -0.0177 | -3823837885 | 544644177 | 0.0029 | 222 | 0.2707 | 0.0414 | Johnson Controls International PLC | 0.0713 | 0.2414 | 0 | 1 | 원본 | -1\n2026-06-30 | 191008088994 | 0.0496 | 7471433245 | 1560199525 | 0.0086 | 222 | 0.2785 | 0.0427 | Johnson Controls International PLC | 0.0615 | 0.2549 | 0 | 2 | 원본 | -1\n\n[13F 제출 이력]\nperiod | accession | filing_date | deadline | days_past_deadline | deadline_status | amendments | amendment_types | notice_filing\n2026-06-30 | 0001193125-26-349535 | 2026-08-13 | 2026-08-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2026-03-31 | 0001193125-26-223352 | 2026-05-14 | 2026-05-15 | -1 | 기한 1일 전 제출 | [] | [] | False\n2025-12-31 | 0001193125-26-050636 | 2026-02-13 | 2026-02-17 | -4 | 기한 4일 전 제출 | [] | [] | False\n2025-09-30 | 0001193125-25-280187 | 2025-11-13 | 2025-11-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2025-06-30 | 0000950123-25-007843 | 2025-08-13 | 2025-08-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2025-03-31 | 0000950123-25-005225 | 2025-05-14 | 2025-05-15 | -1 | 기한 1일 전 제출 | [] | [] | False\n2024-12-31 | 0000950123-25-002054 | 2025-02-13 | 2025-02-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2024-09-30 | 0000950123-24-011156 | 2024-11-13 | 2024-11-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2024-06-30 | 0000950123-24-008085 | 2024-08-13 | 2024-08-14 | -1 | 기한 1일 전 제출 | [] | [] | False\n2024-03-31 | 0000950123-24-004973 | 2024-05-14 | 2024-05-15 | -1 | 기한 1일 전 제출 | [] | [] | False\n2023-12-31 | 0000950123-24-002669 | 2024-02-15 | 2024-02-14 | 1 | 기한 대비 1일 지연 | ['0000950123-24-002715'] | [{'accession': '0000950123-24-002715', 'accepted_date': '2024-02-22', 'amendment_type': 'RESTATEMENT', 'type_label': '전체 재작성'}] | False\n2023-09-30 | 0000950123-23-010663 | 2023-11-14 | 2023-11-14 | 0 | 기한 당일 제출 | [] | [] | False\n\n[IAPD 등록 정보]\n{\"crd\": 104596, \"name\": \"DODGE & COX\", \"sec_registered\": 1, \"adv_filing_date\": \"2026-04-17\", \"latest_brochure_date\": \"2026-04-17\", \"adv_disclosures\": 0, \"point_in_time\": false}\n\n[Form ADV Part 1 정보]\n{\"crd\": 104596, \"name\": \"DODGE & COX\", \"source\": \"IAPD Form ADV Part 1 문서(최신 제출분)\", \"adv_filing_date\": \"2026-04-17\", \"filing_type\": \"Other-Than-Annual Amendment - All Sections\", \"raum_total_usd\": 466563043063, \"raum_discretionary_usd\": 465578143930, \"raum_non_discretionary_usd\": 984899133, \"accounts_total\": 740, \"accounts_discretionary\": 739, \"employees\": 336, \"employees_investment\": 100, \"sma_borrowings\": false, \"sma_derivatives\": true, \"item11_any_yes\": false, \"item11_yes\": [], \"control_persons\": [{\"name\": \"PRIMAS, KATHERINE, MARIE\", \"title\": \"CHIEF COMPLIANCE OFFICER, VP, & SHAREHOLDER\", \"date_acquired\": \"2008-11\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"KAMEDA, ROBERTA, RUMIE WAIYEE\", \"title\": \"GENERAL COUNSEL, VP, SECRETARY, & SHAREHOLDER\", \"date_acquired\": \"2011-06\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"HOEFT, DAVID, CLINTON\", \"title\": \"CHAIR, CHIEF INVESTMENT OFFICER, DIRECTOR, & SHAREHOLDER\", \"date_acquired\": \"2011-05\", \"ownership_band\": \"10% 이상 25% 미만\"}, {\"name\": \"KUO, ROGER, GEORGE\", \"title\": \"CHIEF EXECUTIVE OFFICER, PRESIDENT, DIRECTOR, & SHAREHOLDER\", \"date_acquired\": \"2016-01\", \"ownership_band\": \"10% 이상 25% 미만\"}, {\"name\": \"SCOTT, STEPHEN\", \"title\": \"CHIEF FINANCIAL OFFICER, TREASURER, AND ASSISTANT SECRETARY\", \"date_acquired\": \"2021-10\", \"ownership_band\": \"5% 미만\"}, {\"name\": \"BARRET, PHILIPPE\", \"title\": \"DIRECTOR, SVP, & SHAREHOLDER\", \"date_acquired\": \"2022-05\", \"ownership_band\": \"5% 이상 10% 미만\"}, {\"name\": \"JOHNS, LUCINDA, INGLE\", \"title\": \"DIRECTOR, SVP, & SHAREHOLDER\", \"date_acquired\": \"2022-05\", \"ownership_band\": \"5% 이상 10% 미만\"}, {\"name\": \"MERTENS, RAYMOND, JOSEPH\", \"title\": \"DIRECTOR, SVP, & SHAREHOLDER\", \"date_acquired\": \"2022-05\", \"ownership_band\": \"5% 이상 10% 미만\"}, {\"name\": \"VOORHIS, STEVEN, COERTE\", \"title\": \"SVP, DIRECTOR OF RESEARCH, & SHAREHOLDER\", \"date_acquired\": \"2022-05\", \"ownership_band\": \"5% 이상 10% 미만\"}, {\"name\": \"MARSHALL, HALLIE, WELCH\", \"title\": \"CHIEF OPERATING OFFICER, VP, & SHAREHOLDER\", \"date_acquired\": \"2025-07\", \"ownership_band\": \"5% 미만\"}], \"history\": [{\"date\": \"2024-12-31\", \"file_date\": \"2024-12-02\", \"adv_filing_date\": \"2024-03-28\", \"raum_total_usd\": 362992567571, \"accounts_total\": 746}, {\"date\": \"2025-03-31\", \"file_date\": \"2025-03-06\", \"adv_filing_date\": \"2024-03-28\", \"raum_total_usd\": 362992567571, \"accounts_total\": 746}, {\"date\": \"2025-06-30\", \"file_date\": \"2025-06-02\", \"adv_filing_date\": \"2025-03-31\", \"raum_total_usd\": 400289337103, \"accounts_total\": 735}, {\"date\": \"2025-09-30\", \"file_date\": \"2025-09-02\", \"adv_filing_date\": \"2025-03-31\", \"raum_total_usd\": 400289337103, \"accounts_total\": 735}, {\"date\": \"2025-12-31\", \"file_date\": \"2025-12-01\", \"adv_filing_date\": \"2025-03-31\", \"raum_total_usd\": 400289337103, \"accounts_total\": 735}, {\"date\": \"2026-03-31\", \"file_date\": \"2026-03-02\", \"adv_filing_date\": \"2026-01-27\", \"raum_total_usd\": 400289337103, \"accounts_total\": 735}, {\"date\": \"2026-06-30\", \"file_date\": \"2026-06-01\", \"adv_filing_date\": \"2026-04-17\", \"raum_total_usd\": 466563043063, \"accounts_total\": 740}, {\"date\": \"2026-09-30\", \"file_date\": \"2026-09-01\", \"adv_filing_date\": \"2026-04-17\", \"raum_total_usd\": 466563043063, \"accounts_total\": 740}], \"raum_change\": {\"from_date\": \"2025-09-30\", \"to_date\": \"2026-09-30\", \"from_usd\": 400289337103, \"to_usd\": 466563043063, \"change_usd\": 66273705960, \"change_pct\": 0.1656, \"from_adv_filing_date\": \"2025-03-31\", \"to_adv_filing_date\": \"2026-04-17\", \"same_filing\": false}, \"coverage_13f\": {\"period\": \"2026-06-30\", \"equity_value_usd\": 191008088994, \"raum_usd\": 466563043063, \"raum_file_date\": \"2026-06-01\", \"raum_adv_filing_date\": \"2026-04-17\", \"ratio\": 0.4094}, \"as_of\": null, \"notes\": [], \"point_in_time\": true}",
+ "answer": "# Dodge & Cox 정기 점검 브리프: 2026년 2분기 13F 기준\n\n**권고: 관찰대상(Watch List) 편입 검토**\n\n- 운용사 전체 기준으로 단일 종목 비중은 가이드라인 한도 이내입니다. 13F에 신고된 옵션 보유도 없습니다.\n- 다만 두 가지 신호가 있습니다.\n  - 최근 4개 분기 회전율이 기준(30%)과의 여유가 4.5%p로 줄었습니다.\n  - Form ADV에 파생상품 사용이 공시되어 있어, 옵션 금지 선정 사유를 13F만으로는 확인할 수 없습니다.\n\n| 항목 | 내용 |\n|---|---|\n| 점검 대상 | Dodge & Cox (CRD 104596) |\n| 최신 13F | 2026-06-30 기준 (2026-09-30 기준분은 제출 기한이 2026-11-16이라 아직 반영되지 않음) |\n| 작성일 | 2026-11-11 |\n\n**근거 ID**\n- [H0] 13F 2026-03-31 보유내역 (0001193125-26-223352)\n- [H1] 13F 2026-06-30 보유내역 (0001193125-26-349535)\n- [T1] 여러 분기 추이 표\n- [F1] 13F 제출 이력\n- [I1] IAPD 등록 정보\n- [A1] Form ADV Part 1 (2026-04-17 제출분)\n- [A2] ADV 운용자산 이력·변동\n- [A3] 13F/RAUM 비율\n\n**읽을 때 전제**\n- 13F는 운용사가 재량권을 가진 모든 계좌를 합산한 수치이며, 우리 위탁 계좌만의 수치가 아닙니다.\n- 13F 주식 보유액(1,910억 달러)은 규제 기준 운용자산(RAUM)의 40.9%에 그칩니다 [A3].\n- 따라서 13F 숫자에는 미국 대형 가치 전략 외에 다른 전략의 보유분이 섞여 있습니다.\n\n---\n\n## 1. 선정 사유별 판정\n\n| # | 선정 사유 | 판정 | 핵심 숫자 |\n|---|---|---|---|\n| 1 | 150~250종목 분산, 단일 종목 5% 이하 | **유지** | 종목 수 222, 최대 비중 4.27% |\n| 2 | 연 회전율 30% 이하 | **약화** | 최근 4개 분기 회전율 25.49%, 5개 분기 연속 상승 |\n| 3 | 운용 규모가 크고 안정적 | **유지** | RAUM 4,666억 달러(+16.6%), 4개 분기 순매매 −10.8억 달러(보유액 대비 약 0.6%) |\n| 4 | 옵션·레버리지 미사용 롱온리 | **확인 불가** | 13F 옵션 0행, ADV상 파생상품 사용 '예' |\n| 5 | 규제·법률 이슈 없는 이력 | **유지** | 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재) |\n| 6 | 투자위원회 중심, 인물 의존도 낮음 | **확인 불가** | 공시로 의사결정 구조를 확인할 수 없음 |\n\n### (1) 분산·단일 종목 비중: 유지 [T1][H0][H1]\n\n**종목 수**\n- 2026-06-30 기준 222개로 기준(150~250) 이내이며, 4개 분기째 222개입니다 [T1].\n- 다만 13F 종목 수에는 다른 계좌의 소액 보유가 포함됩니다 [H1].\n  - 예: Vanguard S&P 500 ETF 20.6만 달러, Cia Energetica de Minas Gerais 3.2만 달러\n- 그래서 전략 자체의 종목 수는 이보다 적을 수 있습니다.\n\n**최대 비중**\n- Johnson Controls International이 4.27%입니다 [T1][H1].\n- 직전 분기 4.14%에서 올랐지만 주식 수는 5,751만 주에서 5,578만 주로 3.0% 줄었습니다 [H0][H1]. 즉 **매수 없이 오른 비중**입니다.\n\n**발행사 합산 기준 (Alphabet A·C주)**\n- 합산 80.4억 달러로 4.21%입니다. 직전 분기에는 3.61%였습니다 [H0][H1].\n- 주식 수는 A주가 1,223만 주에서 1,196만 주로 줄었고, C주는 1,062만 주에서 1,066만 주로 3.4만 주(약 0.1%) 늘었습니다.\n- 비중 상승은 대부분 주가 효과입니다.\n\n**집중도**\n- 상위 10종목 비중은 27.85%로 2년간 27~29% 범위입니다 [T1].\n\n### (2) 회전율: 약화 [T1]\n\n| 분기말 | 분기 회전율 | 최근 4개 분기 회전율 |\n|---|---|---|\n| 2025-03 | 3.73% | 14.79% |\n| 2025-06 | 5.54% | 17.57% |\n| 2025-09 | 4.42% | 18.28% |\n| 2025-12 | 6.32% | 20.42% |\n| 2026-03 | 7.13% | 24.14% |\n| 2026-06 | 6.15% | **25.49%** |\n\n**판정 근거**\n- 최근 4개 분기 회전율 25.49%는 기준 30% 이내입니다.\n- 하지만 2025-03 이후 5개 분기 연속 올라 1년 3개월 동안 약 10.7%p 상승했고, 기준과의 여유는 4.5%p입니다.\n- 이 수치는 분기말 보유내역으로 추정한 값이라 분기 중에 사고판 거래는 빠져 있습니다.\n- 참고로 최근 분기의 분기 회전율(연환산)은 24.6%입니다. 한 분기 수치이므로 이것만으로 판단하지 않습니다.\n\n**추정치를 부풀렸을 수 있는 기업행위** (2026-06 분기에 식별자 변경 의심 2건 [T1])\n- DuPont: CUSIP이 26614N102에서 26614N201로 바뀌었고, 주식 수는 14,677주에서 4,705주로 줄었습니다.\n- Honeywell: CUSIP이 바뀌었고, Honeywell Aerospace가 새로 나타났습니다.\n- FedEx Freight: 10.8억 달러가 신규로 나타났습니다.\n- Booking Holdings: 주식 수가 99.7만 주에서 2,553.7만 주로 약 25.6배 늘었는데, 보유액은 8% 증가에 그쳤습니다. 주식 분할 가능성이 있습니다.\n\n**실질 매매로 보이는 큰 변화** [H0][H1]\n\n| 구분 | 종목 | 변화 |\n|---|---|---|\n| 신규·대폭 증액 | Visa | 신규 18.6억 달러 |\n| | Thermo Fisher | 0.13억 → 15.3억 달러 |\n| | TSMC | 0.36억 → 6.9억 달러 |\n| | KKR | 신규 7.4억 달러 |\n| | Roper | 주식 수 +111% |\n| | TransUnion | 주식 수 +49% |\n| 대폭 축소·사실상 전량 매도 | LyondellBasell | 13.6억 달러 전량 매도 |\n| | Novartis | 주식 수 −89% |\n| | Goldman Sachs | 주식 수 −90% |\n| | State Street | 주식 수 −99% |\n| | Bristol-Myers Squibb | 주식 수 −99% |\n| | Norfolk Southern | 주식 수 −60% |\n| | TC Energy | 주식 수 −43% |\n\n### (3) 운용 규모 안정성: 유지 [A1][A2][T1]\n\n**RAUM**\n- 2025-03-31 제출 ADV의 4,002.9억 달러에서 2026-04-17 제출 ADV의 4,665.6억 달러로 16.6% 늘었습니다 [A2].\n- 계좌 수는 735개에서 740개로 늘었고, 재량 계좌가 739개입니다 [A1][A2].\n- 두 수치는 서로 다른 제출분이라 기준일 차이를 확인해야 합니다.\n\n**13F 주식 보유액 (2025-06-30 → 2026-06-30)**\n- 1,779.7억 달러에서 1,910.1억 달러로 130.3억 달러 늘었습니다 [T1].\n  - 주가 효과: +141.1억 달러\n  - 매매 효과: −10.8억 달러\n\n| 분기말 | 매매 효과 | 직전 분기 보유액 대비 |\n|---|---|---|\n| 2025-09 | +5.7억 달러 | +0.32% |\n| 2025-12 | −37.5억 달러 | −2.02% (순매도, 자금 유출 가능성) |\n| 2026-03 | +5.4억 달러 | +0.29% |\n| 2026-06 | +15.6억 달러 | +0.86% |\n\n- 2024-12부터 2025-06까지 3개 분기 연속 순매도가 있었습니다(각각 −20.8억, −18.6억, −43.9억 달러) [T1].\n- 이 순매도는 RAUM 증가와 함께 나타났습니다. 13F 순매도만으로 운용 규모 축소를 판단하지 않습니다.\n\n### (4) 옵션·레버리지 미사용: 확인 불가 [T1][A1]\n\n- **13F:** 최근 7개 분기 모두 옵션 행이 0입니다 [T1]. 다만 13F는 상장 옵션만 보여 주고 장외 옵션, 선물, 선도, 스왑은 보여 주지 않습니다.\n- **ADV:** 별도 운용 계좌(SMA)의 차입은 '아니오'로 레버리지 측면은 부합합니다. 파생상품 사용은 '예'입니다 [A1].\n- 파생상품의 종류(예: 통화선도인지 옵션인지)와 대상 계좌는 공시로 알 수 없어 확인 불가로 판정합니다.\n\n### (5) 규제·법률 이력: 유지 [I1][A1][F1]\n\n- 징계·분쟁 공시 해당 없음(IAPD 기준, 조회일 현재) [I1]. 이 값은 분기말 시점 기준이 아니라 조회 시점 기준입니다.\n- ADV Item 11(징계 공시 항목)에서 '예'로 응답한 항목이 없습니다 [A1].\n- 13F 제출은 최근 10개 분기 모두 기한 이전에 이루어졌습니다 [F1].\n- 참고로 2023-12-31분은 기한보다 1일 늦게 제출됐고 전체 재작성 정정이 1회 있었습니다. 최근에는 반복되지 않았습니다 [F1].\n\n### (6) 팀 운용·인물 의존도: 확인 불가 [A1]\n\n- 공시로는 투자위원회의 구성이나 의사결정 방식을 확인할 수 없습니다.\n- 참고 사실 [A1]:\n  - 지분 10~25% 보유자: Chair·CIO(Hoeft), CEO(Kuo)\n  - 신규 지배 인물: COO(Marshall, 2025-07)\n  - 인력: 전체 336명 중 투자 인력 100명\n\n---\n\n## 2. 가이드라인 관련 수준 점검\n\n| 가이드라인 | 운용사 전체 기준 수준 (13F·ADV) | 상태 |\n|---|---|---|\n| 단일 종목 5% | 최대 4.27%(Johnson Controls, 매수 없이 오른 비중), 발행사 합산 Alphabet 4.21% [H1] | 한도 이내, 여유 0.7~0.8%p |\n| 옵션 사용 금지 | 13F 옵션 0행 [T1] / ADV 파생상품 '예' [A1] | 13F상 해당 없음, ADV 공시 내용 확인 필요 |\n\n- 위탁 계좌 자체의 준수 여부는 이 자료로 확정할 수 없습니다.\n- 우리 계좌는 운용사 전체보다 집중도가 높을 수 있습니다. 수탁은행 보유내역으로 Johnson Controls와 Alphabet(A·C주 합산)의 계좌 내 비중, 그리고 파생상품 잔고가 있는지 확인합니다.\n\n---\n\n## 3. 추가 질의 (운용사 면담용)\n\n1. **우리 계좌 실측치:** 2026-06-30 기준 위탁 계좌의 단일 종목 최대 비중을 알려 주십시오. 특히 Johnson Controls와 Alphabet A·C주 합산 비중, 그리고 실제 연간 회전율이 궁금합니다.\n2. **파생상품:** ADV에 SMA 파생상품 사용을 '예'로 응답하셨습니다.\n   - 어떤 상품을 어떤 목적으로 쓰는지(통화 헤지 등), 어느 전략과 계좌에서 쓰는지 알려 주십시오.\n   - 우리 계좌에 해당하는지, 선정 당시와 달라진 점이 있는지도 알려 주십시오.\n3. **회전율 상승:** 최근 4개 분기 회전율이 14.8%에서 25.5%로 올랐습니다.\n   - 2026년 2분기의 대규모 교체가 일회성 재조정인지, 운용 방식의 변화인지 알려 주십시오(Visa·Thermo Fisher·TSMC 편입, LyondellBasell·Novartis·Goldman Sachs·State Street 축소).\n   - 30% 기준을 관리하는 내부 장치가 있는지도 알려 주십시오.\n4. **기업행위 영향:** Booking Holdings 주식 수 변화, DuPont과 Honeywell의 CUSIP 변경, FedEx Freight 분할이 회전율 추정에 얼마나 영향을 주었는지 알려 주십시오.\n5. **순매도 원인:** 2025-12 분기의 순매도(−37.5억 달러, 자금 유출 가능성)와 2024-12~2025-06의 연속 순매도가 고객 자금 유출 때문인지, 현금 비중 조정이나 13F 대상이 아닌 자산으로의 이동 때문인지 알려 주십시오. 미국 대형 가치 전략의 순유출입도 함께 알려 주십시오.\n6. **운용 규모:** RAUM 4,665.6억 달러의 기준일과 증가분 구성(시장 효과와 순유입)을 알려 주십시오. 미국 대형 가치 전략의 운용 규모도 알려 주십시오.\n7. **조직:** 투자위원회의 현재 구성원과 최근 1년간 변동, CIO·CEO의 역할과 승계 계획, 2025-07 COO 교체 배경을 알려 주십시오.\n8. **전략 종목 수:** 13F 222종목 중 우리 위탁 전략의 보유 종목 수를 알려 주십시오.\n\n---\n\n## 4. 권고: 관찰대상(Watch List) 편입 검토\n\n**판단 근거**\n- 단일 종목 비중, 운용 규모, 규제 이력은 선정 당시 근거가 유지됩니다 [T1][A2][I1].\n- 그러나 두 가지는 다음 분기에도 지켜볼 필요가 있습니다.\n  - 회전율이 5개 분기 연속 올라 기준과의 여유가 4.5%p로 줄었습니다 [T1].\n  - ADV 파생상품 공시 때문에 옵션 금지 선정 사유를 공시만으로 확인할 수 없습니다 [A1].\n\n**다음 분기 판단 기준** (2026-09-30 기준 13F는 11-16까지 제출 예정)\n- **유지로 복귀:** 추가 질의 2·3번 답변으로 파생상품이 옵션이 아니고 우리 계좌와 무관하다는 점이 확인되고, 회전율 상승이 일회성 재조정으로 설명되는 경우\n- **심층 점검 상정 검토:** 최근 4개 분기 회전율이 30%를 넘거나, 우리 계좌에서 옵션 보유 또는 단일 종목 5% 초과가 수탁은행 자료로 확인되는 경우",
+ "numbers_vs_data": {
+  "numbers_checked": 148,
+  "numbers_unmatched": 38,
+  "unmatched": [
+   {
+    "field": "answer",
+    "text": "4.5%p",
+    "value": 4.5,
+    "unit": "%p"
+   },
+   {
+    "field": "answer",
+    "text": "10.8억",
+    "value": 10.8,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "6",
+    "value": 6.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "3.2만",
+    "value": 3.2,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "5,751만",
+    "value": 5751.0,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "5,578만",
+    "value": 5578.0,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "3.61%",
+    "value": 3.61,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "1,223만",
+    "value": 1223.0,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "1,196만",
+    "value": 1196.0,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "1,062만",
+    "value": 1062.0,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "1,066만",
+    "value": 1066.0,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "3.4만",
+    "value": 3.4,
+    "unit": "만"
+   },
+   {
+    "field": "answer",
+    "text": "10.7%p",
+    "value": 10.7,
+    "unit": "%p"
+   },
+   {
+    "field": "answer",
+    "text": "4.5%p",
+    "value": 4.5,
+    "unit": "%p"
+   },
+   {
+    "field": "answer",
+    "text": "14,677",
+    "value": 14677.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "4,705",
+    "value": 4705.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "10.8억",
+    "value": 10.8,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "2,553",
+    "value": 2553.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "7.4억",
+    "value": 7.4,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "111%",
+    "value": 111.0,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "49%",
+    "value": 49.0,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "13.6억",
+    "value": 13.6,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "60%",
+    "value": 60.0,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "43%",
+    "value": 43.0,
+    "unit": "%"
+   },
+   {
+    "field": "answer",
+    "text": "4,002",
+    "value": 4002.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "4,665",
+    "value": 4665.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "1,779",
+    "value": 1779.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "1,910",
+    "value": 1910.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "130.3억",
+    "value": 130.3,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "10.8억",
+    "value": 10.8,
+    "unit": "억"
+   },
+   {
+    "field": "answer",
+    "text": "11",
+    "value": 11.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "6",
+    "value": 6.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "10",
+    "value": 10.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "6",
+    "value": 6.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "4,665",
+    "value": 4665.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "4.5%p",
+    "value": 4.5,
+    "unit": "%p"
+   },
+   {
+    "field": "answer",
+    "text": "11",
+    "value": 11.0,
+    "unit": ""
+   },
+   {
+    "field": "answer",
+    "text": "16",
+    "value": 16.0,
+    "unit": ""
+   }
+  ],
+  "pass": false
+ }
+}
