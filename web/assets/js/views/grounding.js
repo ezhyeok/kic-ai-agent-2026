@@ -482,7 +482,9 @@ export function GroundingPanel({ m, ctx, onClose }) {
             <p class="grd-lead">브리프 문장에 나온 숫자 ${num(checked)}개를 ${scoped ? '그 문장이 인용한 근거 자료 안에서' : '근거 자료의 값과'} 하나씩 코드로 대조했습니다.</p>
             <div class=${cx('grd-score', bad ? 'tone-bad' : 'tone-good')}>
               <span class="grd-score-icon"><${Icon} name=${bad ? 'alert' : 'shieldCheck'} size=${18} /></span>
-              <span class="grd-score-main"><b class="num">${num(checked - bad)}/${num(checked)}</b><span>${bad ? `근거와 맞지 않은 숫자 ${num(bad)}개` : '모두 근거와 일치'}</span></span>
+              <span class="grd-score-main">${bad
+                ? html`<b class="num">${num(checked)}개 중 ${num(checked - bad)}개</b><span>출처 확인 · 근거와 맞지 않은 숫자 ${num(bad)}개</span>`
+                : html`<b class="num">${num(checked)}개 모두</b><span>숫자 출처 확인(근거와 일치)</span>`}</span>
               ${detailed && matches.length > 0 && html`<span class="grd-mix">${Object.entries(mix).filter(([, v]) => v > 0).map(([k, v]) => html`
                 <span class=${'grd-mix-item is-' + k} key=${k}><i></i>${GROUP_LABEL[k]} <b class="num">${v}</b></span>`)}</span>`}
             </div>
@@ -517,8 +519,10 @@ export function GroundingStat({ m, ctx }) {
     <div class="stat verdict-kpi gr-kpi">
       <button type="button" class="gr-kpi-btn" ref=${btn} disabled=${!g} aria-haspopup="dialog" onClick=${() => setOpen(true)}
         title=${g ? '숫자마다 어느 근거의 어떤 값과 맞췄는지 보기' : undefined}>
-        <span class="stat-value">${g ? `${num(g.matched)}/${num(g.checked)}` : DASH}</span>
-        <span class="stat-label">브리프 숫자, 근거와 일치</span>
+        <span class="stat-value">${g ? (g.checked > 0 ? `${Math.floor((g.matched / g.checked) * 100)}%` : DASH) : DASH}</span>
+        <span class="stat-label">${g && g.checked > 0
+          ? (g.matched === g.checked ? `숫자 출처 확인 · ${num(g.checked)}개 모두` : `숫자 출처 확인 · ${num(g.checked)}개 중 ${num(g.matched)}개`)
+          : '숫자 출처 확인'}</span>
         ${g && html`<span class="stat-sub">${g.pass
           ? html`<span class="gr-kpi-pass"><${Icon} name="shieldCheck" size=${13} />코드 대조 통과</span>`
           : html`<span class="gr-kpi-fail"><${Icon} name="alert" size=${13} />불일치 ${num(g.unmatched)}개</span>`}<span class="gr-kpi-more">내역 보기<${Icon} name="chevronRight" size=${12} /></span></span>`}

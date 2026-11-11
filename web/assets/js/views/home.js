@@ -136,7 +136,9 @@ function Preview({ m, href, onOpen, rc }) {
         </div>
         <footer class="pv-foot">
           ${g && g.checked > 0 ? html`<span class=${cx('pv-ground', g.pass ? 'tone-good' : 'tone-warn')}>
-              <${Icon} name=${g.pass ? 'shieldCheck' : 'alert'} size=${15} />숫자 <b class="num">${num(g.matched)}/${num(g.checked)}</b> 근거와 일치</span>`
+              <${Icon} name=${g.pass ? 'shieldCheck' : 'alert'} size=${15} />${g.matched === g.checked
+                ? html`숫자 <b class="num">${num(g.checked)}개</b> 모두 출처 확인`
+                : html`숫자 <b class="num">${num(g.checked)}개 중 ${num(g.matched)}개</b> 출처 확인`}</span>`
             : html`<span class="pv-ground tone-neutral">근거 자료 ${num(m.evidenceList.length)}건</span>`}
           <a class="pv-open" href=${href} onClick=${onOpen}>전체 브리프<${Icon} name="arrowRight" size=${14} /></a>
         </footer>
@@ -236,7 +238,8 @@ function Proof({ show, ctx }) {
   const s = m.stats, g = m.grounding;
   const items = [
     isNum(s.durationSec) && { v: bigUnits(duration(s.durationSec)), l: '입력부터 브리프까지' },
-    g && g.checked > 0 && { v: [num(g.matched), html`<small>/${num(g.checked)}</small>`], l: '브리프 속 숫자, 근거와 일치' },
+    g && g.checked > 0 && { v: [`${Math.floor((g.matched / g.checked) * 100)}`, html`<small>%</small>`],
+                            l: g.matched === g.checked ? `숫자 출처 확인 · ${num(g.checked)}개 모두` : `숫자 출처 확인 · ${num(g.checked)}개 중 ${num(g.matched)}개` },
     s.lookups > 0 && { v: [num(s.lookups), html`<small>회</small>`], l: '에이전트가 고른 조회' },
     m.trend && { v: [num(m.trend.length + 1), html`<small>개 분기</small>`], l: '살펴본 13F 보유내역' },
     m.ddq.length > 0 && { v: [num(m.ddq.length), html`<small>문항</small>`], l: '면담에서 물을 추가 질의' },
@@ -285,7 +288,7 @@ function stageFacts(m) {
     decompose: row('decompose', m.assumptions.length ? `가정 ${num(m.assumptions.length)}개` : null),
     investigate: row('investigate', lookups('investigate') ? `조회 ${num(lookups('investigate'))}회` : null),
     redteam: row('redteam', Object.keys(REDTEAM).filter(k => verdicts[k]).map(k => `${REDTEAM[k].short} ${verdicts[k]}`).join(' · ') || null),
-    brief: row('brief', g && g.checked > 0 ? `숫자 ${num(g.matched)}/${num(g.checked)} 일치` : null),
+    brief: row('brief', g && g.checked > 0 ? (g.matched === g.checked ? `숫자 ${num(g.checked)}개 모두 출처 확인` : `숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 출처 확인`) : null),
   };
 }
 
