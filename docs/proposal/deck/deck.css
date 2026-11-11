@@ -309,7 +309,7 @@ svg text { font-family: "Pretendard", sans-serif; }
 .dec .nm { font-weight: 600; color: var(--ink-900); white-space: nowrap; }
 .dec .tm { font-size: 11pt; color: var(--slate-500); font-variant-numeric: tabular-nums; }
 .dec .wh { font-size: 10.5pt; line-height: 1.28; color: var(--ink-700); text-wrap: pretty; }
-.path { display: grid; grid-template-columns: 1.12in 1fr .5in; align-items: center; height: .37in; border-bottom: .5pt solid var(--line); }
+.path { display: grid; grid-template-columns: 1.26in 1fr .5in; align-items: center; height: .37in; border-bottom: .5pt solid var(--line); }
 .path .who2 { font-size: 11pt; font-weight: 600; color: var(--ink-900); line-height: 1.15; white-space: nowrap; }
 .path .who2 small { display: block; font-size: 8.5pt; font-weight: 400; color: var(--slate-500); }
 .path .seq { display: flex; gap: .018in; align-items: center; }
