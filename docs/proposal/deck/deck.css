@@ -463,9 +463,9 @@ table.t.apx td .cond2 { font-size: 9pt; color: var(--slate-600); margin-top: .02
 .legend4 span { display: inline-flex; align-items: center; gap: .04in; }
 .legend4 .g { color: var(--slate-500); }
 .legend4 .g b { color: var(--ink-900); font-weight: 600; }
-.out2 { display: grid; grid-template-columns: auto 1fr; column-gap: .1in; row-gap: .02in; align-items: baseline; font-size: 10pt; color: var(--ink-700); }
+.out2 { display: flex; gap: .1in; align-items: baseline; font-size: 10pt; color: var(--ink-700); white-space: nowrap; overflow: hidden; }
 .out2 .tag { flex: none; }
-.out2 .qx { grid-column: 2; color: var(--ink-900); font-weight: 600; }
+.out2 .qx { color: var(--ink-900); font-weight: 600; }
 .tagr { font-size: 10pt; font-weight: 600; color: var(--accent-dark); text-align: right; }
 .layers3 { display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: .18in; border-top: .75pt solid var(--ink-900); padding-top: .07in; }
 .layers3 .l { display: grid; grid-template-columns: 1.15in 1fr; grid-template-rows: auto auto; column-gap: .1in; align-items: center; }
@@ -527,7 +527,7 @@ table.t.b3 th.cap { font-size: 9pt; font-weight: 600; color: var(--accent-dark);
 
 /* ---- 8쪽 반대 측 모델별 함정 시험 */
 table.t.tm { font-size: 10pt; line-height: 1.15; }
-table.t.tm th { font-size: 9pt; padding: 0 .1in .015in 0; white-space: nowrap; line-height: 1.1; }
+table.t.tm th { font-size: 9pt; padding: 0 .05in .015in 0; white-space: nowrap; line-height: 1.1; }
 table.t.tm td { height: auto; padding: .005in .1in .005in 0; white-space: nowrap; color: var(--ink-700); line-height: 1.1; }
 table.t.tm td.k { font-weight: 600; color: var(--ink-900); }
 table.t.tm td .nt { font-size: 9pt; font-weight: 400; color: var(--slate-500); margin-left: .06in; }
@@ -543,3 +543,18 @@ table.t.tm .tb i.a { background: var(--accent); } table.t.tm .tb i.b { backgroun
 .scl { display: flex; align-items: flex-end; gap: .12in; margin-top: .03in; }
 .scl .gsd { font-size: 9.5pt; line-height: 1.25; color: var(--on-dark-2); padding-bottom: .02in; white-space: nowrap; }
 .scl .gsd b { color: #fff; font-weight: 700; }
+
+/* ---- 2쪽 한눈 흐름, 4쪽 판정 설명·조기 경보, 10쪽 보조 문구 */
+.flow4 { display: grid; grid-template-columns: .96fr .15in .96fr .15in 1.14fr .15in .82fr .15in .72fr; align-items: start; }
+.flow4 .hd { display: flex; align-items: center; gap: .04in; white-space: nowrap; }
+.flow4 .nm { font-size: 10pt; font-weight: 700; color: var(--ink-900); }
+.flow4 .fs { min-width: 0; }
+.flow4 .fs.red .nm { color: var(--accent-dark); }
+.flow4 .nm.who { border: .75pt solid var(--ink-900); border-radius: .1in; padding: 0 .04in; line-height: 1.35; font-size: 10pt; }
+.flow4 .fs.end .ds { font-size: 9pt; white-space: nowrap; }
+.flow4 .ds { display: block; font-size: 9.5pt; line-height: 1.28; color: var(--ink-700); margin-top: .04in; text-wrap: pretty; }
+.flow4 .ar { color: var(--accent); font-weight: 700; font-size: 11pt; text-align: center; line-height: 1.5; }
+.note4 { font-size: 9.5pt; line-height: 1.3; color: var(--slate-600); white-space: nowrap; }
+.warn4 { font-size: 10pt; line-height: 1.3; color: var(--ink-900); white-space: nowrap; }
+.warn4 b { color: var(--accent-dark); font-weight: 700; margin-right: .06in; }
+.checks .fine2 { display: block; font-size: 9.5pt; color: var(--slate-500); line-height: 1.3; margin-top: .01in; }

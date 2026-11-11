@@ -58,7 +58,10 @@ def print_content(html: Path, data: dict, theme: str, out_pdf: Path) -> dict:
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        # 글자 사이 벌어짐 방지: 리눅스 헤드리스 Chromium 은 글꼴 힌팅을 켠 채로 글자 폭을 화면 픽셀에 맞춰 반올림해 배치한다.
+        # PDF 에는 힌팅 없는 글자 모양이 들어가므로 반올림 오차가 'Salesf orce' 같은 틈으로 보이고 pdftotext 도 낱말을 끊는다.
+        # 힌팅을 끄면 글자 폭을 반올림하지 않는다(장치 배율과는 무관함을 시험으로 확인).
+        browser = p.chromium.launch(args=["--font-render-hinting=none"])
         page = browser.new_page()
         page.add_init_script(f"window.DECK_DATA = {json.dumps(data, ensure_ascii=False)}; "
                              f"window.DECK_PARAMS = {json.dumps({'theme': theme})};")
@@ -202,6 +205,13 @@ def check(pdf: Path, allow_placeholders: bool, report: dict) -> tuple[list[str],
         fatal.append(f"파일 크기 {size / 1e6:.1f}MB (20MB 이하여야 함)")
     if report.get("missing"):
         fatal.append("data.json 에 없는 값: " + ", ".join(sorted(set(report["missing"]))))
+    # 화면(DOM)에 있는 라틴 낱말이 PDF 글자에서 그대로 나오는지: 끊겨 나오면 글자 배치가 어긋난 것(위 힌팅 설정 확인)
+    words = set(report.get("latin_words") or [])
+    if words:
+        pdf_words = set(re.findall(r"[A-Za-z][A-Za-z0-9.'-]{3,}", " ".join(texts)))
+        split = sorted(w for w in words if w not in pdf_words)
+        if split:
+            fatal.append(f"PDF 글자에서 끊긴 라틴 낱말 {len(split)}개(글자 사이 벌어짐): {', '.join(split[:12])}")
     for k, label in (("overflow", "넘침"), ("outside", "안전 영역 밖")):
         for item in report.get(k, []):
             warn.append(f"{label}: {item}")

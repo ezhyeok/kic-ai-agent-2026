@@ -8,7 +8,7 @@
   const IN = 96;        // SVG 사용자 단위: 1in = 96
   const PT = 96 / 72;   // pt → 사용자 단위
   const STATUS_KO = { HOLDS: '유지', WEAKENED: '약화', BROKEN: '훼손', UNVERIFIABLE: '확인 불가' };
-  const report = { missing: [], placeholders: [], overflow: [], outside: [] };
+  const report = { missing: [], placeholders: [], overflow: [], outside: [], latin_words: [] };
 
   // ------------------------------------------------------------ 도우미
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -125,7 +125,7 @@
     $$('[data-list="paths"]').forEach((el) => {
       el.innerHTML = (D.runs.paths || []).map((p) => {
         const seq = p.calls.map((c) => `<i class="${c.kind === 'submit' ? 'sub' : c.agent}"></i>`).join('');
-        const tag = p.main ? '이번 실행' : (p.synthetic ? '가상 · ' + p.when : p.when);
+        const tag = p.main ? '이번 실행' : (p.synthetic ? '가상 · ' + p.when : p.when) + (p.concurrent ? '(동시 시작)' : '');
         return `<div class="path"><span class="who2">${esc(p.label)}<small>${esc(tag)}</small></span><span class="seq">${seq}</span>` +
           `<span class="cnt">${p.inv_lookups} + ${p.rt_lookups}</span></div>`;
       }).join('');
@@ -514,10 +514,10 @@
     const rows = D.exhibits.traps_models, x = D.exhibits.traps || {};
     if (!rows || !rows.length) { el.innerHTML = ph('반대 측 모델별 함정 시험', 'exhibits.traps_models', 'Opus · Sonnet · GPT'); return; }
     const bar = (ok, n, cls) => `<span class="tb"><i class="${cls}" style="width:${n ? ((100 * ok) / n).toFixed(1) : 0}%"></i></span>`;
-    let h = '<table class="t tm"><colgroup><col style="width:2.42in"><col style="width:1.2in"><col style="width:1.2in"><col></colgroup>' +
-      `<tr><th>반대 측 모델</th><th>함정 ${esc(x.n_traps)}개 → 하향·기각</th><th>정상 ${esc(x.n_control)}개 → 유지</th><th>두 번 판정 일치</th></tr>`;
+    let h = '<table class="t tm"><colgroup><col style="width:1.72in"><col style="width:1.68in"><col style="width:1.5in"><col></colgroup>' +
+      `<tr><th>반대 측 모델</th><th>함정 ${esc(x.n_traps)}개·${esc(x.trap_trials)}회 → 하향·기각</th><th>정상 ${esc(x.n_control)}개·${esc(x.control_trials)}회 → 유지</th><th>두 번 판정 일치</th></tr>`;
     rows.forEach((r) => {
-      h += `<tr class="${r.highlight ? 'hl' : ''}"><td class="k">${esc(r.label)}${r.note ? `<span class="nt">${esc(r.note)}</span>` : ''}</td>` +
+      h += `<tr class="${r.highlight ? 'hl' : ''}"><td class="k">${esc(r.short || r.label)}${r.note ? `<span class="nt">${esc(r.note)}</span>` : ''}</td>` +
         `<td>${bar(r.trap_ok, r.trap_trials, 'a')}${esc(r.trap_ok)}/${esc(r.trap_trials)}</td>` +
         `<td>${bar(r.control_ok, r.control_trials, 'b')}${esc(r.control_ok)}/${esc(r.control_trials)}</td>` +
         `<td>${esc(r.agree)}/${esc(r.slots)}</td></tr>`;
@@ -563,12 +563,12 @@
         '규모·스타일이 다른 운용사 · 권고 · 가정 상태 · 에이전트가 고른 조회 · 반대 측 판정 · 시간 · 비용');
       return;
     }
-    let h = '<table class="t mtable"><colgroup><col style="width:1.14in"><col style="width:.62in"><col style="width:1.02in"><col style="width:1.36in"><col style="width:.44in"><col></colgroup>' +
+    let h = '<table class="t mtable"><colgroup><col style="width:1.14in"><col style="width:.66in"><col style="width:.84in"><col style="width:1.5in"><col style="width:.46in"><col></colgroup>' +
       '<tr><th>운용사</th><th>13F 규모<br>(억 달러)</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측 판정</th></tr>';
     x.rows.slice(0, 6).forEach((r) => {
       const strip = (r.strip || []).map((st) => `<i class="sq sm ${st || 'NONE'}"></i>`).join('');
       h += `<tr${r.control ? ' class="ctl"' : ''}><td class="k">${esc(r.manager_short || r.manager)}</td><td>${r.size_eok ? esc(r.size_eok) : '—'}</td>` +
-        `<td>${esc(r.recommendation_label || '')}</td><td>${strip}</td><td>${esc(r.lookups || '')}</td>` +
+        `<td>${esc(r.rec_table_label || r.recommendation_label || '')}</td><td>${strip}</td><td>${esc(r.lookups || '')}</td>` +
         `<td>${esc(r.verdicts_short || r.verdicts_label || '—')}</td></tr>`;
     });
     const cap = x.source === 'batch'
@@ -673,11 +673,12 @@
   function scaleNote(el, D) {
     const s = D.runs.scale;
     if (!s) { el.innerHTML = ''; return; }
-    const g = D.exhibits.gpt_ops;  // 운영 모델(GPT) 기준 추정: 같은 N × GPT 실행의 정가 환산 최솟값·최댓값
+    const g = D.exhibits.gpt_ops, rg = D.runs.range || {};  // 운영 모델(GPT) 기준 추정: 같은 N × GPT 실행의 정가 환산 최솟값·최댓값
     const side = g && g.scale_label ? `<div class="gsd">GPT 기준(추정)<br><b>${esc(g.scale_label)}</b></div>` : '';
+    const basis = [`Claude 실측 ${esc(rg.cost_label || '')}`, g && g.usd_range ? `GPT 실행 ${esc(g.usd_range)}` : null].filter(Boolean).join(', ');
     el.innerHTML = `<div style="font-size:10pt;color:var(--on-dark-2);line-height:1.28">예시 환산 · ${esc(s.label || `운용사 ${s.n}곳`)}를 분기마다 점검하면</div>` +
       `<div class="scl"><div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;white-space:nowrap">${withUnits(s.cost_label)}</div>${side}</div>` +
-      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.28;margin-top:.03in">실측 비용(Claude) 최솟값·최댓값 × ${esc(s.n)} · 모든 운용사가 SEC 공시 대상이라고 가정 · 차례로 ${esc(s.hours_label)}</div>`;
+      `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.28;margin-top:.03in">${basis} × ${esc(s.n)} · 모든 운용사가 SEC 공시 대상이라고 가정</div>`;
   }
 
   // ------------------------------------------------------------ 12쪽: 부록
@@ -760,6 +761,12 @@
 
   // ------------------------------------------------------------ 검수: 넘침과 안전 영역
   function audit() {
+    // 라틴 낱말 목록(render.py 가 PDF 글자와 견줘 글자 사이 벌어짐을 잡는다)
+    // 쪽마다 화면에 그려진 글(innerText: 'Dili'+'Gent' 처럼 요소가 나뉜 낱말도 붙여 읽음)과 SVG 글자에서 모은다
+    const seen = new Set();
+    const add = (t) => (String(t || '').match(/[A-Za-z][A-Za-z0-9.'-]{3,}/g) || []).forEach((w) => seen.add(w.replace(/[.'-]+$/, '')));
+    $$('.slide').forEach((slide) => { add(slide.innerText); $$('svg text', slide).forEach((t) => add(t.textContent)); });
+    report.latin_words = [...seen].filter((w) => w.length >= 4);
     $$('.slide').forEach((slide) => {
       const sr = slide.getBoundingClientRect();
       $$('.ph, .ph-inline', slide).forEach((p) => {

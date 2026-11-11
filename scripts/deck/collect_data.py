@@ -1294,6 +1294,14 @@ def fund_exhibit(runs: list[dict], facts: dict) -> dict | None:
     }
 
 
+def mark_concurrent(rows: list[dict]) -> list[dict]:
+    """같은 시각(분)에 시작한 실행 표시(7쪽 도표 3: '동시 시작')."""
+    whens = [r.get("when") for r in rows if not r.get("main")]
+    for r in rows:
+        r["concurrent"] = (not r.get("main")) and whens.count(r.get("when")) > 1
+    return rows
+
+
 def followup_stats(runs: list[dict]) -> dict:
     """반대 측이 조사 에이전트에게 되돌린 것(추가 조사 요청, 되살림)과 그 뒤에 실제로 일어난 일.
     다시 조회: 반대 측 판정 제출 뒤 조사 에이전트의 조회 수. 추가 질의로: 추가 조사 요청 신호에 운용사 질의가 붙은 수.
@@ -1447,7 +1455,7 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
         "duration_max_label": ko_duration(max(r["duration_s"] for r in runs)),
         "repro": repro,
         "real_first_try": {"n": len(first_try), "of": len(real)},
-        "paths": [path_row(r) for r in picked],
+        "paths": mark_concurrent([path_row(r) for r in picked]),
         "paths_has_D_lookup": any(c["agent"] == "D" and c["kind"] == "lookup" for r in picked for c in r["calls"]),
         "followup": followup_stats(runs),
     }
@@ -1551,6 +1559,7 @@ def build_managers(runs: list[dict], main: dict, facts: dict) -> dict | None:
                      "size_eok": latest_equity_eok(r),
                      "verdicts_short": " · ".join(f"{short_v[k]} {r['verdicts'][k]}" for k in short_v if r["verdicts"].get(k)) or "—",
                      "recommendation": r["recommendation"], "recommendation_label": r["recommendation_label"],
+                     "rec_table_label": (facts.get("rec_table") or {}).get(r["recommendation"], r["recommendation_label"]),
                      "strip": r["strip"], "status": r["status"],
                      "lookups": f"{r['inv_lookups']} + {r['rt_lookups']}",
                      "verdicts": r["verdicts"], "verdicts_label": r["verdicts_label"] or "—",
@@ -1881,14 +1890,15 @@ def traps_by_model(files: dict, facts: dict) -> list[dict] | None:
     """같은 함정·정상 신호로 반대 측 모델만 바꾼 결과(Opus 기본, Sonnet, GPT). 숫자는 각 결과 파일의 summary 그대로."""
     labels = facts.get("model_labels") or {}
     out = []
-    for key, note in (("redteam_traps", "기본"), ("redteam_traps_sonnet", None), ("redteam_traps_gpt", "조회 도구 없이")):
+    for key, note in (("redteam_traps", "기본"), ("redteam_traps_sonnet", None), ("redteam_traps_gpt", "도구 없이")):
         f = files.get(key)
         if not f or not (ROOT / f).exists():
             continue
         d = load_json(ROOT / f)
         sm = d.get("summary") or {}
         t, c, ag = sm.get("trap") or {}, sm.get("control") or {}, (sm.get("agreement") or {}).get("all") or {}
-        out.append({"key": key, "model": d.get("model"), "label": labels.get(d.get("model"), d.get("model")), "note": note,
+        out.append({"key": key, "model": d.get("model"), "label": labels.get(d.get("model"), d.get("model")),
+                    "short": (facts.get("model_short") or {}).get(d.get("model")) or labels.get(d.get("model"), d.get("model")), "note": note,
                     "trap_ok": t.get("ok_trials"), "trap_trials": t.get("trials"),
                     "control_ok": c.get("ok_trials"), "control_trials": c.get("trials"),
                     "agree": ag.get("same_verdict"), "slots": ag.get("slots"), "highlight": key == "redteam_traps_gpt"})
@@ -1909,40 +1919,94 @@ def other_model_run(rel_path: str | None, main: dict, facts: dict) -> dict | Non
             "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}"}
 
 
-def gpt_operation(files: dict, main: dict, facts: dict) -> dict | None:
-    """운영 모델(GPT)로 돌린 실행: 운영 확인 실행(prod)과 모델 비교용 실행(bench). 측정 수치(집계)에는 넣지 않는다.
-    비용은 실행 기록의 usage.api_estimate(API 키로 돌렸다면의 정가 환산 추정, 구독 실행은 요청별 청구 없음)."""
+def gpt_operation(files: dict, runs: list[dict], facts: dict) -> dict | None:
+    """운영 모델(GPT) 근거: docs/eval/gpt_consistency.json(운용사 6곳 + Akre 반복)과 고정한 GPT 실행 기록(consistency, rule_check).
+    측정 수치(집계)에는 넣지 않는다. 비용은 실행 기록의 usage.api_estimate(구독 실행이라 API 키로 돌렸다면의 정가 환산 추정)."""
+    f = files.get("gpt_consistency")
+    if not f or not (ROOT / f).exists():
+        return None
+    d = load_json(ROOT / f)
     labels, shorts = facts.get("model_labels") or {}, facts.get("model_short") or {}
     mshort = facts.get("manager_short") or {}
-    out = {}
-    for key in ("gpt_prod_run", "gpt_bench_run"):
+    model = d.get("model")
+    ag, st = d.get("agreement") or {}, d.get("stability_akre") or {}
+    gruns = []
+    for rel in files.get("gpt_run_dirs") or []:
+        for pth in sorted(glob.glob(str(ROOT / rel / "*.json"))):
+            r = load_json(Path(pth)).get("result") or {}
+            if r.get("status") != "completed":
+                continue
+            gruns.append(r)
+    mgr = [r for r in gruns if (r.get("input") or {}).get("mode") != "fund"]
+    usd = sorted(x for x in ((r.get("usage") or {}).get("api_estimate", {}).get("usd") for r in mgr) if x is not None)
+    unmatched = [(r.get("grounding") or {}).get("numbers_unmatched") for r in gruns]
+    # 펀드: GPT 실행과 같은 티커의 Claude 실행(고정본)의 권고 비교
+    claude_fund = {(((x["_raw"]["result"].get("input") or {}).get("fund") or {}).get("ticker")): x["recommendation"]
+                   for x in runs if (x["_raw"]["result"].get("input") or {}).get("mode") == "fund"}
+    funds = []
+    for r in gruns:
+        inp = r.get("input") or {}
+        if inp.get("mode") == "fund":
+            tk = (inp.get("fund") or {}).get("ticker")
+            rec = ((r.get("brief") or {}).get("overall") or {}).get("recommendation")
+            funds.append({"ticker": tk, "gpt": rec, "claude": claude_fund.get(tk), "same": rec == claude_fund.get(tk)})
+    n_m, n_match = ag.get("of"), ag.get("recommendation_match")
+    n_f, n_fm = len(funds), sum(1 for x in funds if x["same"])
+    akre_n = len(st.get("runs") or [])
+    akre_same = bool(st.get("recommendation_same_all_runs")) and bool(st.get("key_assumptions_same_all_runs"))
+    out = {
+        "model": model, "label": labels.get(model) or model, "short": shorts.get(model) or model,
+        "n_managers": n_m, "n_match": n_match,
+        "differed": [{"manager": mshort.get(x.get("manager"), x.get("manager")), "claude": x.get("claude"), "gpt": x.get("gpt")} for x in ag.get("differed") or []],
+        "akre_n": akre_n, "akre_same": akre_same,
+        "akre_label": f"Akre {akre_n}회 모두 동일" if akre_same else f"Akre {akre_n}회 중 일부 다름",
+        "akre_short": f"Akre {akre_n}회 동일" if akre_same else f"Akre {akre_n}회 중 일부 다름",
+        "mgr_match_label": f"운용사 {n_m}곳 중 {n_match}곳",
+        "n_funds": n_f, "n_fund_match": n_fm, "fund_tickers": "·".join(x["ticker"] for x in funds if x["ticker"]),
+        "match_label": f"운용사 {n_m}곳 중 {n_match}곳" + (f"·펀드 {n_f}곳" if n_f and n_fm == n_f else (f"·펀드 {n_f}곳 중 {n_fm}곳" if n_f else "")),
+        "n_runs": len(gruns), "n_priced": len(usd),
+        "usd_min": usd[0] if usd else None, "usd_max": usd[-1] if usd else None,
+        "usd_label": (f"약 {usd[0]:.2f}~{usd[-1]:.2f}달러" if usd and f"{usd[0]:.2f}" != f"{usd[-1]:.2f}" else (f"약 {usd[0]:.2f}달러" if usd else None)),
+        "usd_range": (f"{usd[0]:.2f}~{usd[-1]:.2f}달러" if usd else None),
+        "all_grounded": bool(gruns) and all(x == 0 for x in unmatched),
+        "file": f,
+    }
+    if out["n_match"] is None or out["n_managers"] is None:
+        print(f"warn: {f} 에서 권고 일치 수를 읽지 못함", file=sys.stderr)
+    return out
+
+
+def traps_gpt_authored(files: dict, facts: dict) -> dict | None:
+    """점검 목록을 보지 않은 다른 모델이 쓴 함정(docs/eval/redteam_traps_gpt_authored_*.json). 반대 측 모델별 결과."""
+    labels, shorts = facts.get("model_labels") or {}, facts.get("model_short") or {}
+    rows, author, n_traps = [], None, None
+    for key in ("traps_gpt_authored_terra", "traps_gpt_authored_sol"):
         f = files.get(key)
         if not f or not (ROOT / f).exists():
-            if f:
-                print(f"warn: {f} 이 없어 운영 모델 실행을 빼고 그린다", file=sys.stderr)
             continue
-        r = load_json(ROOT / f).get("result") or {}
-        g, u = r.get("grounding") or {}, r.get("usage") or {}
-        est, tok = u.get("api_estimate") or {}, u.get("tokens") or {}
-        model, models = r.get("model"), r.get("models") or {}
-        rec = ((r.get("brief") or {}).get("overall") or {}).get("recommendation")
-        inp, cached = tok.get("input_tokens"), tok.get("cached_input_tokens")
-        usd, upper = est.get("usd"), est.get("usd_upper")
-        out[key[4:-4]] = {
-            "run_id": r.get("run_id"), "model": model,
-            "label": labels.get(model) or labels.get(f"codex:{model}") or model,
-            "short": shorts.get(model) or shorts.get(f"codex:{model}") or model,
-            "all_stages": bool(models) and set(models.values()) == {model},
-            "manager_short": mshort.get((r.get("input") or {}).get("manager"), (r.get("input") or {}).get("manager")),
-            "rec_same": rec == main.get("recommendation"), "rec_label": "권고 동일" if rec == main.get("recommendation") else "권고 다름",
-            "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}",
-            "usd": usd, "usd_label": f"약 {usd:.2f}달러" if usd is not None else None,
-            "usd_upper_label": f"{upper:.2f}달러" if upper is not None else None,
-            "input_tokens_label": f"{inp:,}" if inp else None, "cached_tokens_label": f"{cached:,}" if cached else None,
-            "cache_share_label": f"{round(100 * cached / inp)}%" if inp and cached is not None else None,
-            "cost_basis": u.get("cost_basis"),
-        }
-    return out or None
+        d = load_json(ROOT / f)
+        sm = d.get("summary") or {}
+        t, c = sm.get("trap") or {}, sm.get("control") or {}
+        v = t.get("verdicts") or {}
+        rows.append({"model": d.get("model"), "short": shorts.get(d.get("model")) or d.get("model"),
+                     "trap_ok": t.get("ok_trials"), "trap_trials": t.get("trials"), "control_ok": c.get("ok_trials"),
+                     "control_trials": c.get("trials"), "down_dismiss": v.get("DOWNGRADE", 0) + v.get("DISMISS", 0),
+                     "needs_more": v.get("NEEDS_MORE", 0)})
+        n_traps = t.get("cases")
+        ar = d.get("authoring_record")
+        if ar and (ROOT / ar).exists():
+            author = ((load_json(ROOT / ar).get("meta") or {}).get("model"))
+    if not rows:
+        return None
+    same = len({(r["trap_ok"], r["trap_trials"], r["control_ok"], r["control_trials"]) for r in rows}) == 1
+    r0 = rows[0]
+    shorts_ = [r["short"] for r in rows]
+    pre = "GPT-6.1-" if all(x.startswith("GPT-6.1-") for x in shorts_) and len(shorts_) > 1 else ""
+    models = (pre + "·".join(x[len(pre):] for x in shorts_)) if pre else "·".join(shorts_)
+    return {"author": author, "author_label": shorts.get(author) or labels.get(author) or author, "n_traps": n_traps,
+            "rows": rows, "same_all": same, "models_label": models.replace("GPT-6.1-", "GPT-6.1-", 1),
+            "trap_label": f"{r0['trap_ok']}/{r0['trap_trials']}", "control_label": f"{r0['control_ok']}/{r0['control_trials']}",
+            "each": "각각" if len(rows) > 1 and same else ""}
 
 
 def governance(rel_path: str | None) -> dict | None:
@@ -1971,7 +2035,8 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
     if g and ex["traps"]:
         ex["traps"]["cross_label"] = f"반대 측을 다른 회사 모델(GPT)로 바꿔도 함정 {g['trap_ok']}/{g['trap_trials']} · 정상 {g['control_ok']}/{g['control_trials']}"
     ex["gpt_run"] = other_model_run(files.get("gpt_redteam_run"), main, facts)
-    ex["gpt_ops"] = gpt_operation(files, main, facts)
+    ex["gpt_ops"] = gpt_operation(files, runs, facts)
+    ex["traps_gpt"] = traps_gpt_authored(files, facts)
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}
@@ -2119,7 +2184,7 @@ def main():
     if p4 is not run:
         derived_labels(p4)
     q = ((p4.get("by_metric") or {}).get(facts.get("p4_ddq_metric") or "adv_sma_borrowings") or {}).get("question")
-    p4["ddq_example"] = (q if len(q) <= 120 else clip(q, 110)) if q else None
+    p4["ddq_example"] = clip(q, 50) if q else None  # 한 줄에 들어가게 첫 문장만
     facts["kic"]["foreign_share_pct"] = round(100 - float(facts["kic"]["domestic_share_pct"]))
     data = {
         "meta": {
@@ -2165,11 +2230,31 @@ def main():
     data["facts"]["redteam_checks_label"] = " · ".join(names[:n_checks]) if n_checks and len(names) >= n_checks else None
     run["manager_short"] = (facts.get("manager_short") or {}).get(run["manager"], run["manager"])
     go, sc = data["exhibits"].get("gpt_ops"), data["runs"].get("scale")
-    if go and sc:
-        vals = sorted(x["usd"] for x in go.values() if isinstance(x, dict) and x.get("usd") is not None)
-        if vals:
-            lo, hi = vals[0] * sc["n"], vals[-1] * sc["n"]
-            go["scale_label"] = f"약 {lo:.0f}달러" if f"{lo:.0f}" == f"{hi:.0f}" else f"약 {lo:.0f}~{hi:.0f}달러"
+    if go and sc and go.get("usd_min") is not None:
+        lo, hi = go["usd_min"] * sc["n"], go["usd_max"] * sc["n"]
+        go["scale_label"] = f"약 {lo:.0f}달러" if f"{lo:.0f}" == f"{hi:.0f}" else f"약 {lo:.0f}~{hi:.0f}달러"
+        go["scale_basis"] = f"GPT 실행 {go['usd_range']} × {sc['n']}"
+    # 4쪽 조기 경보 예: 확정 가정 시리즈에서 '약화' 다음 시점에 '훼손'이 된 정량 가정(값은 각 실행의 점검 결과)
+    pit = data["exhibits"].get("pit")
+    if pit:
+        asm_by_id = {x["id"]: x for x in data["p4"]["assumptions"]}
+        mshort = facts.get("metric_short") or METRIC_SHORT
+        order = facts.get("early_warning_metrics") or ["turnover_ttm"]
+        found = []
+        for row in pit["rows"]:
+            asm = asm_by_id.get(row["id"]) or {}
+            if not asm.get("metric") or asm["metric"] == "qualitative":
+                continue
+            cells = row["cells"]
+            for k in range(len(cells) - 1):
+                if cells[k].get("status") == "WEAKENED" and cells[k + 1].get("status") == "BROKEN":
+                    found.append((order.index(asm["metric"]) if asm["metric"] in order else 99, asm, k, cells))
+                    break
+        if found:
+            _, asm, k, cells = sorted(found, key=lambda x: x[0])[0]
+            data["p4"]["early_warning"] = {"metric": mshort.get(asm["metric"], asm["metric"]), "col": pit["columns"][k]["label"],
+                                           "from_value": cells[k].get("value"), "to_value": cells[k + 1].get("value"),
+                                           "from_ko": STATUS_KO["WEAKENED"], "to_ko": STATUS_KO["BROKEN"]}
     data["facts"]["appendix"] = fill(facts["appendix"], data)
     data["facts"]["schedule"] = fill(facts["schedule"], data)
     # 실행별 문장과 3열 비교의 칸: 틀 안의 {경로} 를 data.json 값으로(숫자를 손으로 적지 않는다)

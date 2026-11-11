@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T11:38:40+00:00",
+  "generated_at": "2026-11-11T13:39:01+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -1168,7 +1168,8 @@
     "inv_lookups": 11,
     "rt_lookups": 2,
     "brief_submits": 1,
-    "duration_label": "3분 38초"
+    "duration_label": "3분 38초",
+    "concurrent": false
    },
    {
     "id": "20261111-093517-6c5272",
@@ -1282,7 +1283,8 @@
     "inv_lookups": 12,
     "rt_lookups": 3,
     "brief_submits": 2,
-    "duration_label": "5분 5초"
+    "duration_label": "5분 5초",
+    "concurrent": true
    },
    {
     "id": "20261111-093517-f9095a",
@@ -1386,7 +1388,8 @@
     "inv_lookups": 12,
     "rt_lookups": 2,
     "brief_submits": 1,
-    "duration_label": "4분 12초"
+    "duration_label": "4분 12초",
+    "concurrent": true
    }
   ],
   "paths_has_D_lookup": false,
@@ -1762,6 +1765,7 @@
      "verdicts_short": "유지 5 · 하향 2",
      "recommendation": "REVIEW",
      "recommendation_label": "심층 점검 상정",
+     "rec_table_label": "심층 점검",
      "strip": [
       "HOLDS",
       "WEAKENED",
@@ -1802,6 +1806,7 @@
      "verdicts_short": "유지 2 · 하향 3",
      "recommendation": "REVIEW",
      "recommendation_label": "심층 점검 상정",
+     "rec_table_label": "심층 점검",
      "strip": [
       "WEAKENED",
       "HOLDS",
@@ -1842,6 +1847,7 @@
      "verdicts_short": "유지 1 · 하향 1 · 추가 조사 1",
      "recommendation": "MAINTAIN",
      "recommendation_label": "유지",
+     "rec_table_label": "유지",
      "strip": [
       "HOLDS",
       "HOLDS",
@@ -1882,6 +1888,7 @@
      "verdicts_short": "유지 2 · 하향 1",
      "recommendation": "WATCH",
      "recommendation_label": "관찰대상 편입 검토",
+     "rec_table_label": "관찰 검토",
      "strip": [
       "HOLDS",
       "BROKEN",
@@ -1923,6 +1930,7 @@
      "verdicts_short": "유지 3 · 하향 1",
      "recommendation": "WATCH",
      "recommendation_label": "관찰대상 편입 검토",
+     "rec_table_label": "관찰 검토",
      "strip": [
       "HOLDS",
       "HOLDS",
@@ -1963,6 +1971,7 @@
      "verdicts_short": "유지 2",
      "recommendation": "WATCH",
      "recommendation_label": "관찰대상 편입 검토",
+     "rec_table_label": "관찰 검토",
      "strip": [
       "HOLDS",
       "HOLDS",
@@ -5286,6 +5295,7 @@
     "key": "redteam_traps",
     "model": "claude-opus-5-5",
     "label": "Claude Opus 5.5",
+    "short": "Claude Opus 5.5",
     "note": "기본",
     "trap_ok": 24,
     "trap_trials": 24,
@@ -5299,6 +5309,7 @@
     "key": "redteam_traps_sonnet",
     "model": "claude-sonnet-5-5",
     "label": "Claude Sonnet 5.5",
+    "short": "Claude Sonnet 5.5",
     "note": null,
     "trap_ok": 24,
     "trap_trials": 24,
@@ -5312,7 +5323,8 @@
     "key": "redteam_traps_gpt",
     "model": "codex:gpt-6.1-sol",
     "label": "OpenAI GPT-6.1-Sol",
-    "note": "조회 도구 없이",
+    "short": "GPT-6.1-Sol",
+    "note": "도구 없이",
     "trap_ok": 24,
     "trap_trials": 24,
     "control_ok": 24,
@@ -5330,43 +5342,69 @@
    "grounding_label": "39/39"
   },
   "gpt_ops": {
-   "prod": {
-    "run_id": "20261111-202014-3eda45",
-    "model": "gpt-6.1-sol",
-    "label": "OpenAI GPT-6.1-Sol",
-    "short": "GPT-6.1-Sol",
-    "all_stages": true,
-    "manager_short": "Akre",
-    "rec_same": true,
-    "rec_label": "권고 동일",
-    "grounding_label": "20/20",
-    "usd": 0.5749,
-    "usd_label": "약 0.57달러",
-    "usd_upper_label": "0.79달러",
-    "input_tokens_label": "759,628",
-    "cached_tokens_label": "573,952",
-    "cache_share_label": "76%",
-    "cost_basis": "subscription"
-   },
-   "bench": {
-    "run_id": "20261111-184437-32b145",
-    "model": "gpt-6.1-sol",
-    "label": "OpenAI GPT-6.1-Sol",
-    "short": "GPT-6.1-Sol",
-    "all_stages": true,
-    "manager_short": "Akre",
-    "rec_same": true,
-    "rec_label": "권고 동일",
-    "grounding_label": "25/25",
-    "usd": 0.4621,
-    "usd_label": "약 0.46달러",
-    "usd_upper_label": "0.46달러",
-    "input_tokens_label": "683,792",
-    "cached_tokens_label": "542,720",
-    "cache_share_label": "79%",
-    "cost_basis": "subscription"
-   },
-   "scale_label": "약 94~117달러"
+   "model": "gpt-6.1-terra",
+   "label": "OpenAI GPT-6.1-Terra",
+   "short": "GPT-6.1-Terra",
+   "n_managers": 6,
+   "n_match": 5,
+   "differed": [
+    {
+     "manager": "Dodge & Cox",
+     "claude": "WATCH",
+     "gpt": "MAINTAIN"
+    }
+   ],
+   "akre_n": 3,
+   "akre_same": true,
+   "akre_label": "Akre 3회 모두 동일",
+   "akre_short": "Akre 3회 동일",
+   "mgr_match_label": "운용사 6곳 중 5곳",
+   "n_funds": 2,
+   "n_fund_match": 2,
+   "fund_tickers": "VOO·VUG",
+   "match_label": "운용사 6곳 중 5곳·펀드 2곳",
+   "n_runs": 11,
+   "n_priced": 9,
+   "usd_min": 0.1202,
+   "usd_max": 0.1837,
+   "usd_label": "약 0.12~0.18달러",
+   "usd_range": "0.12~0.18달러",
+   "all_grounded": true,
+   "file": "docs/eval/gpt_consistency.json",
+   "scale_label": "약 25~37달러",
+   "scale_basis": "GPT 실행 0.12~0.18달러 × 204"
+  },
+  "traps_gpt": {
+   "author": "gpt-6-astra",
+   "author_label": "GPT-6-Astra",
+   "n_traps": 7,
+   "rows": [
+    {
+     "model": "gpt-6.1-terra",
+     "short": "GPT-6.1-Terra",
+     "trap_ok": 14,
+     "trap_trials": 14,
+     "control_ok": 8,
+     "control_trials": 10,
+     "down_dismiss": 12,
+     "needs_more": 2
+    },
+    {
+     "model": "gpt-6.1-sol",
+     "short": "GPT-6.1-Sol",
+     "trap_ok": 14,
+     "trap_trials": 14,
+     "control_ok": 8,
+     "control_trials": 10,
+     "down_dismiss": 12,
+     "needs_more": 2
+    }
+   ],
+   "same_all": true,
+   "models_label": "GPT-6.1-Terra·Sol",
+   "trap_label": "14/14",
+   "control_label": "8/10",
+   "each": "각각"
   }
  },
  "p4": {
@@ -6304,7 +6342,15 @@
   "residual_zero": true,
   "residual_label": "잔차 0",
   "changes_label": "바뀐 가정 2건 표시",
-  "ddq_example": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. 차입이 이루어지는 계좌의 범위와 규모, 목적, 시작 시점, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오.",
+  "ddq_example": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. …",
+  "early_warning": {
+   "metric": "회전율",
+   "col": "'26.05",
+   "from_value": "19.5%",
+   "to_value": "20.5%",
+   "from_ko": "약화",
+   "to_ko": "훼손"
+  },
   "copy": {
    "p4_lede": "회전율은 이번 분기에 처음, 근소하게 기준을 넘었습니다. 옵션 보유와 별도 계좌 차입은 그보다 먼저부터 선정 논리와 어긋나 있었습니다.",
    "p4_hot_metrics": [
@@ -6416,8 +6462,13 @@
    "redteam_traps_sonnet": "docs/eval/redteam_traps_sonnet.json",
    "redteam_traps_gpt": "docs/eval/redteam_traps_gpt.json",
    "gpt_redteam_run": "runs/20261111-183702-c2d672.json",
-   "gpt_prod_run": "docs/eval/gpt_runs/20261111-202014-3eda45.json",
-   "gpt_bench_run": "docs/eval/gpt_runs/20261111-184437-32b145.json",
+   "gpt_consistency": "docs/eval/gpt_consistency.json",
+   "gpt_run_dirs": [
+    "docs/eval/gpt_runs/consistency",
+    "docs/eval/gpt_runs/rule_check"
+   ],
+   "traps_gpt_authored_terra": "docs/eval/redteam_traps_gpt_authored_terra.json",
+   "traps_gpt_authored_sol": "docs/eval/redteam_traps_gpt_authored_sol.json",
    "finos": "docs/governance/finos_mapping.json",
    "oss": "docs/governance/oss_adoptions.json"
   },
@@ -6425,12 +6476,21 @@
    "claude-opus-5-5": "Claude Opus 5.5",
    "claude-sonnet-5-5": "Claude Sonnet 5.5",
    "codex:gpt-6.1-sol": "OpenAI GPT-6.1-Sol",
-   "gpt-6.1-sol": "OpenAI GPT-6.1-Sol"
+   "gpt-6.1-sol": "OpenAI GPT-6.1-Sol",
+   "gpt-6.1-terra": "OpenAI GPT-6.1-Terra",
+   "gpt-6-astra": "OpenAI GPT-6-Astra"
   },
   "model_short": {
    "claude-opus-5-5": "Claude Opus 5.5",
    "gpt-6.1-sol": "GPT-6.1-Sol",
-   "codex:gpt-6.1-sol": "GPT-6.1-Sol"
+   "codex:gpt-6.1-sol": "GPT-6.1-Sol",
+   "gpt-6.1-terra": "GPT-6.1-Terra",
+   "gpt-6-astra": "GPT-6-Astra"
+  },
+  "rec_table": {
+   "REVIEW": "심층 점검",
+   "WATCH": "관찰 검토",
+   "MAINTAIN": "유지"
   },
   "rec_short": {
    "MAINTAIN": "유지",
@@ -6923,7 +6983,7 @@
    ],
    [
     "AI 모델·API",
-    "운영: OpenAI GPT-6.1-Sol(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic Claude Opus 5.5(Agent SDK, Python. AWS Bedrock·Google Cloud·Microsoft Foundry 경유 지원) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol",
+    "운영: OpenAI GPT-6.1-Terra(Codex CLI, 참가자 ChatGPT 계정, 도구는 MCP로 연결) · 측정: Anthropic Claude Opus 5.5(Agent SDK, Python. AWS Bedrock·Google Cloud·Microsoft Foundry 경유 지원) · 반대 측 교차 모델 시험: Claude Sonnet 5.5, GPT-6.1-Sol · 함정 작성: GPT-6-Astra",
     "Anthropic·OpenAI 이용 약관. 운영은 서버의 Codex CLI 로그인(ChatGPT 구독, 요청별 청구 없음), 공개 실행은 API 키로 전환한 뒤 개방"
    ],
    [
@@ -7083,7 +7143,7 @@
    "screen_drop": -0.25,
    "redteam_checks": 9,
    "default_model": null,
-   "n_tests": 793
+   "n_tests": 809
   },
   "tool_families_present": [
    {
