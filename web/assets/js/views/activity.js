@@ -10,11 +10,20 @@ import { num, pct, usd, usdCents, quarter, periodLabel, duration, issuerName, is
 import { signalTitle } from '../model.js';
 import { errorText, nudgeText, parseGrounding, failureText } from '../wording.js';
 import { runPath } from '../routes.js';
-import { canOpenRun } from '../mode.js';
+import { canOpenRun, runAvailable, ARCHIVED_RUN, ARCHIVED_RUN_TIP } from '../mode.js';
 import { evidenceSummary } from './evidence.js';
 import { copyText } from './questions.js';
 
 /* ───────────────────────── 기본 도우미 ───────────────────────── */
+
+/** 지난 점검 조회 결과의 실행을 열 수 있는지. 끝난 실행은 서버가 읽을 때 붙인 available(m.previousReview)을 따르고,
+ *  실행 중처럼 그 값이 없으면 실행 목록에 있는지 본다. true | false(보관됨) | null(아직 모름) */
+function previousOpen(it, ctx, m) {
+  const id = it.output?.found ? it.output.run_id : null;
+  if (!id) return null;
+  const known = m?.previousReview?.runId === id ? m.previousReview.available : null;
+  return runAvailable(id, ctx?.runs, known);
+}
 
 const PHASE_AGENT = { decompose: 'decomposer', investigate: 'investigator', redteam: 'redteam', brief: 'investigator' };
 const isSubmit = tool => Boolean(TOOLS[tool]?.submit) || String(tool).startsWith('submit_');
@@ -227,8 +236,10 @@ const LOOKUPS = {
         open > 0 && fact('답을 받지 못한 추가 질의', `${num(open)}개`),
       ];
     },
-    href: (it, ctx) => (it.output?.found && it.output.run_id && canOpenRun(it.output.run_id, ctx?.runs) ? runPath(it.output.run_id) : null),
+    href: (it, ctx, m) => (previousOpen(it, ctx, m) === true ? runPath(it.output.run_id) : null),
     hrefLabel: '지난 점검 열기',
+    note: (it, ctx, m) => (previousOpen(it, ctx, m) === false ? ARCHIVED_RUN : null),   // 보관 폴더로 옮긴 기록: 링크 대신 그렇다고만
+    noteTitle: ARCHIVED_RUN_TIP,
   },
   propose_signal: {
     icon: 'sparkle',
@@ -300,7 +311,8 @@ function describeLookup(it, m, ctx) {
     detail: safe(() => (def.generic ? genericDetail(it) : def.detail?.(it))) || '',
     facts,
     who: Boolean(def.who),
-    href: it.status === 'ok' ? safe(() => def.href?.(it, ctx)) || null : null, hrefLabel: def.hrefLabel,
+    href: it.status === 'ok' ? safe(() => def.href?.(it, ctx, m)) || null : null, hrefLabel: def.hrefLabel,
+    note: it.status === 'ok' ? safe(() => def.note?.(it, ctx, m)) || null : null, noteTitle: def.noteTitle,
     go: it.status === 'ok' && ctx ? safe(() => def.go?.(it, m, ctx)) || null : null, goLabel: def.goLabel,
   };
 }
@@ -486,12 +498,13 @@ function LookupItem({ it, m, ctx, richCtx, live }) {
         : failed ? html`<span class="act-error">${inline(errorText(it.error), richCtx)}</span>`
         : d.facts.length ? html`<${Facts} facts=${d.facts} />` : html`<span class="act-facts">조회를 마쳤습니다</span>`}
     </span>
-    ${(took || failed || clickable || who || d.href || go) && html`<span class="act-card-side">
+    ${(took || failed || clickable || who || d.href || d.note || go) && html`<span class="act-card-side">
       ${who && html`<span class=${'act-who-tag tone-' + a.tone} title=${`${agentName(it.agent)}가 읽었습니다`}><span class="dot"></span>${a.label}</span>`}
       ${took && html`<span class="act-ms" title="조회에 걸린 시간">${took}</span>`}
       ${failed && html`<span class="chip tone-bad">조회 실패</span>`}
       ${clickable && html`<${EvidenceMark} id=${it.evidenceId} />`}
       ${d.href && html`<a class="act-open" href=${d.href}>${d.hrefLabel || '열기'}<${Icon} name="arrowUpRight" size=${13} /></a>`}
+      ${d.note && html`<span class="act-note" title=${d.noteTitle || undefined}>${d.note}</span>`}
       ${go && html`<span class="act-open">${d.goLabel || '보기'}<${Icon} name="arrowRight" size=${13} /></span>`}
     </span>`}`;
   return html`

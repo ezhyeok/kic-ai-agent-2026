@@ -243,6 +243,8 @@
 .bf-since-title .icon { color: var(--text-2); }
 .bf-since-when { font-size: var(--fs-12); color: var(--text-3); }
 .bf-since-open { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-12); font-weight: 600; white-space: nowrap; }
+/* 지난 점검 기록을 보관 폴더로 옮겨 열 수 없을 때: 링크 자리에 옅은 글로만 */
+.bf-since-archived { margin-left: auto; font-size: var(--fs-12); font-weight: 500; color: var(--text-3); white-space: nowrap; cursor: help; }
 .bf-since-list { list-style: none; margin: 0; padding: 2px 18px 4px; }
 .bf-since-row { display: grid; grid-template-columns: 172px 236px minmax(0, 1fr); gap: 6px 16px; align-items: center; padding: 10px 0; }
 .bf-since-row + .bf-since-row { border-top: 1px solid var(--n-100); }

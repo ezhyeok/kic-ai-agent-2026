@@ -363,3 +363,109 @@ def test_labels_plain_and_measure_texts_match_the_ui():
     for c, m in zip(cases, js["measure"]):
         t = L.measure_texts(c, c["value"])
         assert (t["value"], t["criterion"], t["precise"]) == (m["value"], m["criterion"], m["precise"]), c
+
+
+# ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 브리프의 같은 구획)
+DEMO_QQQ = ROOT / "demo_runs" / "20261111-133800-191903.json"   # 구성 변화 구획이 있는 펀드 실행(Invesco QQQ)
+DEMO_VOO = ROOT / "demo_runs" / "20261111-134602-c8d215.json"   # 같은 구획(Vanguard 500 Index Fund, 티커 없는 종목 포함)
+DEMO_ARKK = ROOT / "demo_runs" / "20261111-101253-a8f689.json"  # 구성 변화 구획이 생기기 전의 펀드 실행
+_needs_fund_demo = pytest.mark.skipif(not (DEMO_QQQ.exists() and DEMO_VOO.exists()), reason="펀드 시연 실행이 없음")
+
+
+def _load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@_needs_fund_demo
+@pytest.mark.parametrize("path, want", [
+    (DEMO_QQQ, ["새로 편입된 종목 8개", "Sandisk", "SNDK", "1.46%", "편출된 종목 7개", "Insmed", "0.20%",
+                "비중이 가장 크게 늘어난 종목", "Micron Technology", "+3.49%p", "비중이 가장 크게 줄어든 종목", "−1.29%p",
+                "보유 주식 수 변화", "이번 분기 수익률에 가장 크게 더한 종목", "+5.20%p", "+241.7%",
+                "이번 분기 수익률에서 가장 크게 뺀 종목", "Netflix", "−0.59%p", "100 → 101개", "2026-11-30까지",
+                "최근 3개 공시는 분기말 58~59일 뒤 공개."]),
+    (DEMO_VOO, ["새로 편입된 종목 6개", "Marvell Technology", "0.41%", "편출된 종목 5개", "Hologic", "Campbell's",
+                "+1.34%p", "Exxon Mobil", "−0.25%p", "501 → 503개", "최근 8개 공시는 분기말 56~59일 뒤 공개."]),
+])
+def test_fund_memo_has_the_composition_section_with_ui_labels(path, want):
+    body, *_ = report.export(_load(path), "docx")
+    hs = headings(body)
+    assert hs[:4] == ["1. 점검 결론", "2. 성과와 요인", "에이전트의 해석", "3. 구성 변화와 기여 종목"]
+    assert "기여도 상위·하위 종목" not in hs           # 화면처럼 기여·부진 종목은 구성 변화 절에만(같은 숫자를 두 번 싣지 않는다)
+    text = docx_text(body)
+    common = ["N-PORT 공시 2026년 1분기 → 2분기 · 회사 기준(주식 종류 합산)", "한눈에 보기", "근거와 일치",
+              "2026년 2분기 공시에 처음 담긴 종목 · 이번 비중", "2026년 1분기 공시에 있었고 이번에 빠진 종목 · 직전 비중",
+              "두 공시 모두 담은 종목 · 직전 → 이번 비중", "2026년 4월~6월 · 기여도 = 직전 비중 × 종목 수익률",
+              "2026년 4월~6월 · 보유 종목으로 추정, 보수 차감 전", "2026년 3분기말 보유 종목(제출 기한)",
+              "이번 자료는 2026-06-30 기준으로 2026-08-28에 공개됐고(59일 뒤)", "계산 방법과 한계",
+              "같은 회사의 주식 종류는 하나로 셈"]
+    for w in common + want:
+        assert w in text, w
+    assert leaks(text) == []
+
+
+@_needs_fund_demo
+def test_fund_workbook_has_composition_sheets_with_values():
+    doc = _load(DEMO_QQQ)
+    wb = load_workbook(io.BytesIO(report.export(doc, "xlsx")[0]))
+    assert wb.sheetnames == ["요약", "성과", "성과 요인", "구성 변화", "구성 변화 종목", "가정 점검", "신호", "추가 질의", "근거"]
+    assert leaks(xlsx_strings(wb)) == []
+    summary = {r["항목"].value: r for r in sheet_rows(wb["구성 변화"])}
+    assert summary["비교한 두 공시"]["값"].value == "2026년 1분기 → 2분기"
+    assert summary["기여도 기간"]["값"].value == "이번 분기(2026년 4월~6월)"
+    assert summary["새로 편입"]["값"].value == 8 and summary["새로 편입"]["설명"].value == "이번 비중 합계 3.45%"
+    assert summary["새로 편입 종목의 이번 비중 합계"]["값"].value == pytest.approx(0.034514)
+    assert summary["새로 편입 종목의 이번 비중 합계"]["값"].number_format == "0.00%"
+    assert summary["보유 종목 수(이번 공시)"]["값"].value == 101
+    assert summary["다음 공개"]["값"].value.date() == date(2026, 11, 30) and summary["다음 공개"]["값"].number_format == "yyyy-mm-dd"
+    assert summary["공개 지연"]["값"].value == 59 and "2026-08-28에 공개됐고" in summary["공개 지연"]["설명"].value
+    assert all(r["구간"].value == "최근 두 공시" for r in summary.values())
+
+    rows = sheet_rows(wb["구성 변화 종목"])
+    kinds = [r["구분"].value for r in rows]
+    assert list(dict.fromkeys(kinds)) == ["새로 편입된 종목", "편출된 종목", "비중이 가장 크게 늘어난 종목", "비중이 가장 크게 줄어든 종목",
+                                          "이번 분기 수익률에 가장 크게 더한 종목", "이번 분기 수익률에서 가장 크게 뺀 종목"]
+    assert kinds.count("새로 편입된 종목") == 8 and kinds.count("편출된 종목") == 7
+    first = rows[0]
+    assert (first["종목"].value, first["티커"].value) == ("Sandisk", "SNDK") and first["직전 비중"].value is None
+    assert first["이번 비중"].value == pytest.approx(0.014594) and first["이번 비중"].number_format == "0.00%"
+    up = next(r for r in rows if r["구분"].value == "비중이 가장 크게 늘어난 종목")
+    assert up["비중 변화"].value == pytest.approx(0.034893) and up["비중 변화"].number_format.startswith('+0.00%"p"')
+    assert up["원인"].value == "주가 움직임" and up["근거"].value == "E5, E2"
+    down = next(r for r in rows if r["구분"].value == "이번 분기 수익률에서 가장 크게 뺀 종목")
+    assert down["기여도"].value == pytest.approx(-0.005916) and down["종목 수익률"].value == pytest.approx(-0.2574)
+
+
+def test_runs_without_a_composition_section_keep_their_old_shape():
+    if DEMO_ARKK.exists():   # 구성 변화 구획이 없는 펀드 실행: 절·시트가 없고, 기여·부진 종목은 성과 쪽 표에 그대로
+        body = report.export(_load(DEMO_ARKK), "docx")[0]
+        assert "기여도 상위·하위 종목" in headings(body) and "구성 변화와 기여 종목" not in " ".join(headings(body))
+        assert "구성 변화" not in load_workbook(io.BytesIO(report.export(_load(DEMO_ARKK), "xlsx")[0])).sheetnames
+    body = report.export(synthetic_doc(), "docx")[0]    # 운용사 모드에는 없다
+    assert "구성 변화와 기여 종목" not in docx_text(body)
+
+
+@_needs_fund_demo
+def test_composition_with_two_segments_or_none_does_not_break():
+    doc = _load(DEMO_QQQ)
+    comp = doc["result"]["composition"]
+    seg = copy.deepcopy(comp["segments"][0])
+    ev = copy.deepcopy(next(e for e in doc["result"]["evidence"] if e["id"] == seg["evidence_id"]))
+    ev["id"] = "E99"
+    ev["data"]["contributors"]["top"] = []                                   # 더한 종목이 없는 구간
+    ev["data"]["months"] = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"]
+    doc["result"]["evidence"].append(ev)
+    comp["segments"].append({**seg, "key": "review", "label": "점검 구간", "evidence_id": "E99", "lines": []})
+    body = report.export(doc, "docx")[0]
+    hs = headings(body)
+    assert "최근 두 공시 · 2026년 1분기 → 2분기" in hs and "점검 구간 · 2026년 1분기 → 2분기" in hs
+    text = docx_text(body)
+    assert "수익률에 더한 종목이 없습니다." in text and "점검 구간 수익률에 가장 크게 더한 종목" in text and leaks(text) == []
+    wb = load_workbook(io.BytesIO(report.export(doc, "xlsx")[0]))
+    assert {r["구간"].value for r in sheet_rows(wb["구성 변화 종목"])} == {"최근 두 공시", "점검 구간"}
+
+    doc["result"]["composition"] = {"series_id": "S000101292", "segments": [], "unavailable": "구성 변화를 계산하지 못했습니다: 공시가 하나뿐"}
+    text = docx_text(report.export(doc, "docx")[0])
+    assert "3. 구성 변화와 기여 종목" in text and "구성 변화를 계산하지 못했습니다: 공시가 하나뿐" in text
+    wb = load_workbook(io.BytesIO(report.export(doc, "xlsx")[0]))
+    assert [r["설명"].value for r in sheet_rows(wb["구성 변화"])] == ["구성 변화를 계산하지 못했습니다: 공시가 하나뿐"]
+    assert sheet_rows(wb["구성 변화 종목"]) == []

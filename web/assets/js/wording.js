@@ -76,6 +76,47 @@ export function parseGrounding(raw) {
   return rows.length ? rows : null;
 }
 
+/** 공개 주소에서 오늘 더 시작할 수 있는 실행 수(GET /api/limits): 하루 전체 남은 수와 접속 위치별 남은 수 가운데 작은 쪽.
+ *  로컬 주소(public 이 false)이거나 아직 모르면 null. */
+export function runsLeft(limits) {
+  if (!limits || limits.public !== true) return null;
+  const ns = [limits.global_left, limits.per_ip_left].filter(v => typeof v === 'number' && Number.isFinite(v));
+  return ns.length ? Math.max(0, Math.min(...ns)) : null;
+}
+
+/** 점검 시작 요청이 거절됐을 때 담당자가 읽는 안내. err: api.js 가 던진 오류({ status, detail: 서버의 한국어 문장 }).
+ *  반환 { kind, title, text, field }: kind 는 busy(다른 점검 진행 중) | quota(오늘 실행 수를 다 씀) | code(접근 코드) |
+ *  forbidden(이 주소에서 시작할 수 없음) | network | other. field 가 'code' 면 접근 코드 칸을 짚는다.
+ *  '저장된 결과 보기' 같은 다음 행동 링크는 화면이 kind 를 보고 붙인다. 영문 응답(앞단 프록시)이나 상태 번호는 보이지 않는다. */
+export function startFailure(err, { perIp = null } = {}) {
+  const status = typeof err?.status === 'number' ? err.status : 0;
+  const detail = typeof err?.detail === 'string' && /[가-힣]/.test(err.detail) ? err.detail.trim() : '';
+  const saved = '저장된 점검 결과는 계속 볼 수 있습니다.';
+  if (!status) return { kind: 'network', title: '서버에 연결하지 못했습니다.', text: '인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주십시오.' };
+  if (status === 429 && /진행 중/.test(detail)) {
+    return { kind: 'busy', title: '다른 점검이 진행 중입니다.', text: '이 서버는 한 번에 점검 하나만 실행합니다. 진행 중인 점검이 끝나면 다시 시작해 주십시오.' };
+  }
+  if (status === 429 && /접속 위치/.test(detail)) {
+    const n = typeof perIp === 'number' && perIp > 0 ? `${perIp}회` : '정해진 횟수';
+    return { kind: 'quota', title: '오늘 이 접속 위치에서 시작할 수 있는 실행을 모두 썼습니다.',
+             text: `공개 시연은 접속 위치마다 하루 ${n}까지 새 점검을 시작할 수 있습니다. 내일 다시 시작해 주십시오. ${saved}` };
+  }
+  if (status === 429 && /공개 시연|실행 수/.test(detail)) {
+    return { kind: 'quota', title: '오늘 공개 시연의 실행 횟수를 모두 썼습니다.', text: `새 점검은 내일 다시 시작할 수 있습니다. ${saved}` };
+  }
+  if (status === 429) return { kind: 'busy', title: '지금은 점검을 시작할 수 없습니다.', text: `요청이 몰려 처리하지 못했습니다. 잠시 뒤 다시 시도해 주십시오. ${saved}` };
+  if (status === 403 && /접근 코드가 필요/.test(detail)) {
+    return { kind: 'code', field: 'code', title: '접근 코드가 필요합니다.',
+             text: `공개 시연에서 새 점검을 시작하려면 운영자에게 받은 접근 코드를 적어 주십시오. ${saved}` };
+  }
+  if (status === 403 && /접근 코드/.test(detail)) {
+    return { kind: 'code', field: 'code', title: '접근 코드가 맞지 않습니다.', text: `코드를 다시 확인해 적어 주십시오. ${saved}` };
+  }
+  if (status === 403) return { kind: 'forbidden', title: '이 주소에서는 지금 새 점검을 시작할 수 없습니다.', text: detail || saved };
+  if (status >= 500 && !detail) return { kind: 'network', title: '서버가 응답하지 않습니다.', text: '잠시 뒤 다시 시도해 주십시오.' };
+  return { kind: 'other', title: '', text: detail || '점검을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.' };
+}
+
 const FAILURES = [
   [/time[ds]?\s?out|timeout|deadline/i, '응답을 기다리다 시간이 초과되어 점검을 끝내지 못했습니다.'],
   [/rate.?limit|too many requests|\b429\b|overloaded|\b529\b|quota|usage limit/i, '모델 사용 한도에 걸려 점검을 끝내지 못했습니다. 잠시 뒤 다시 시작해 주십시오.'],

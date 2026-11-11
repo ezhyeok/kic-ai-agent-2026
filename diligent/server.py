@@ -184,12 +184,32 @@ def _fill_legacy_fields(doc: dict) -> dict:
     return doc
 
 
+_RUN_ID = re.compile(r"[A-Za-z0-9_-]+")  # 실행 번호에 쓰는 글자(화면 주소 규칙 web/assets/js/routes.js 와 같다)
+
+
+def _run_exists(run_id: str) -> bool:
+    """이 서버에서 열 수 있는 실행인지: 진행 중이거나 runs/·demo_runs/ 에 있다. 보관 폴더(runs/archive/)로 옮긴 실행은 열 수 없다."""
+    if run_id in ACTIVE:
+        return True
+    return bool(_RUN_ID.fullmatch(run_id)) and any((d / f"{run_id}.json").exists() for d in (RUNS, DEMO_RUNS))
+
+
+def _mark_previous_review(doc: dict, exists) -> dict:
+    """지난 점검(result.previous_review)이 가리키는 실행을 지금 열 수 있는지 available 로 붙인다. 읽을 때마다 계산하고 파일에는
+    저장하지 않는다(실행 기록은 나중에 보관 폴더로 옮겨질 수 있다). 화면은 열 수 없으면 링크 대신 '지난 점검 기록(보관됨)'을 적는다.
+    exists: 실행 번호 → 열 수 있는지. 읽기 전용 사이트(scripts/make_readonly_site.py)는 사본에 넣은 실행으로 판단한다."""
+    pr = (doc.get("result") or {}).get("previous_review")
+    if isinstance(pr, dict) and pr.get("found") and pr.get("run_id"):
+        pr["available"] = bool(exists(str(pr["run_id"])))
+    return doc
+
+
 @app.get("/api/runs/{run_id}")
 def get_run(run_id: str):
     if run_id in ACTIVE:
         rec = ACTIVE[run_id]
         return {"result": {"run_id": run_id, "status": "running", "input": rec.meta}, "events": rec.events}
-    return _fill_legacy_fields(json.loads(_path(run_id).read_text(encoding="utf-8")))
+    return _mark_previous_review(_fill_legacy_fields(json.loads(_path(run_id).read_text(encoding="utf-8"))), _run_exists)
 
 
 def _public_limits() -> PublicLimits:

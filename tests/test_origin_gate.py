@@ -55,6 +55,27 @@ def test_api_responses_are_not_cacheable(monkeypatch):
     assert c.get("/").headers["cache-control"] == "no-cache"
 
 
+def test_public_port_reads_the_access_code_from_the_request_body(monkeypatch):
+    """화면은 접근 코드를 요청 본문의 access_code 로 보낸다(web/assets/js/api.js startRun). 하루 한도를 0으로 두어 코드가 맞아도
+    실행은 시작되지 않는다: 맞는 코드는 접근 코드 검사를 지나 하루 한도(429)에서 멈춘다."""
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
+    monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", SECRET)
+    monkeypatch.setenv("DILIGENT_PUBLIC_RUN_CODE", "open-sesame")
+    monkeypatch.setenv("DILIGENT_PUBLIC_DAILY_RUNS", "0")
+    monkeypatch.setattr(server, "ACTIVE", {})
+    c, h = _client(monkeypatch), {"x-origin-secret": SECRET}
+    body = {"manager": "x", "thesis": "y", "source": "fixture"}
+    limits = c.get("/api/limits", headers=h).json()
+    assert limits["public"] is True and limits["code_required"] is True and limits["global_left"] == 0
+    r = c.post("/api/runs", json=body, headers=h)
+    assert r.status_code == 403 and "접근 코드가 필요" in r.json()["detail"]
+    r = c.post("/api/runs", json={**body, "access_code": "wrong"}, headers=h)
+    assert r.status_code == 403 and "맞지 않" in r.json()["detail"]
+    r = c.post("/api/runs", json={**body, "access_code": " open-sesame "}, headers=h)
+    assert r.status_code == 429 and "공개 시연" in r.json()["detail"]
+    assert server.ACTIVE == {}
+
+
 def test_public_port_run_starts_have_a_daily_cap(monkeypatch):
     monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
     monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", SECRET)

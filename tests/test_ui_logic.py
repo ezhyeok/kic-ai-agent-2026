@@ -1,0 +1,98 @@
+"""화면의 순수 함수(브라우저 없이 node 로 부른다): 공개 주소의 남은 실행 수, 점검 시작이 거절됐을 때의 안내, 다른 실행으로 건너가는
+링크를 달지(보관된 지난 점검). 거절 문구는 서버가 실제로 보내는 문장(diligent/public_limits.py, diligent/server.py)으로 시험한다:
+서버 문구가 바뀌어 화면이 알아보지 못하면 여기서 걸린다.
+"""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import diligent.server as server
+from diligent.public_limits import LimitError, PublicLimits
+
+ROOT = Path(__file__).resolve().parent.parent
+JS = ROOT / "web" / "assets" / "js"
+NODE = shutil.which("node")
+pytestmark = pytest.mark.skipif(not NODE or not (JS / "wording.js").exists(), reason="node 또는 web 화면이 없음")
+
+
+def _node(script: str):
+    out = subprocess.run([NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr[-2000:]
+    return json.loads(out.stdout)
+
+
+def _limit_message(limits: PublicLimits, code=None) -> tuple[int, str]:
+    try:
+        limits.check({}, code)
+    except LimitError as e:
+        return e.status, e.message
+    raise AssertionError("거절되지 않음")
+
+
+def _server_messages(monkeypatch) -> dict:
+    per_ip = PublicLimits(daily=10, per_ip=2)
+    per_ip.take({})
+    per_ip.take({})
+    monkeypatch.chdir(ROOT)
+    monkeypatch.delenv("DILIGENT_PUBLIC_PORT", raising=False)
+    monkeypatch.delenv("DILIGENT_MAX_ACTIVE_RUNS", raising=False)
+    monkeypatch.setattr(server, "ACTIVE", {"busy": object()})
+    busy = TestClient(server.app).post("/api/runs", json={"manager": "x", "thesis": "y", "source": "fixture"})
+    assert busy.status_code == 429
+    return {
+        "code_missing": _limit_message(PublicLimits(code="open-sesame")),
+        "code_wrong": _limit_message(PublicLimits(code="open-sesame"), "wrong"),
+        "daily": _limit_message(PublicLimits(daily=0)),
+        "per_ip": _limit_message(per_ip),
+        "busy": (429, busy.json()["detail"]),
+        "gate": (403, "forbidden"),                      # 앞단 비밀 헤더 검사(OriginGate)의 영문 응답
+        "server_error": (502, ""),
+        "bad_input": (400, "SPY는 N-PORT를 내지 않는 단위형 투자신탁입니다. IVV나 VOO를 고르십시오."),
+    }
+
+
+def test_start_failures_become_korean_next_steps(monkeypatch):
+    msgs = _server_messages(monkeypatch)
+    cases = {k: {"status": s, "detail": d if any("가" <= ch <= "힣" for ch in d) else ""} for k, (s, d) in msgs.items()}
+    cases["network"] = {}                                 # 연결 실패(fetch 가 던진 오류에는 상태가 없다)
+    got = _node(f"""
+      const W = await import({json.dumps((JS / 'wording.js').as_uri())});
+      const cases = {json.dumps(cases, ensure_ascii=False)};
+      console.log(JSON.stringify(Object.fromEntries(Object.entries(cases).map(([k, e]) => [k, W.startFailure(e, {{ perIp: 2 }})]))));""")
+    kinds = {k: v["kind"] for k, v in got.items()}
+    assert kinds == {"code_missing": "code", "code_wrong": "code", "daily": "quota", "per_ip": "quota", "busy": "busy",
+                     "gate": "forbidden", "server_error": "network", "bad_input": "other", "network": "network"}
+    assert got["code_missing"]["field"] == "code" and got["code_missing"]["title"] == "접근 코드가 필요합니다."
+    assert got["code_wrong"]["title"] == "접근 코드가 맞지 않습니다."
+    assert "하루 2회" in got["per_ip"]["text"] and "저장된 점검 결과는 계속 볼 수 있습니다." in got["per_ip"]["text"]
+    assert got["daily"]["title"] == "오늘 공개 시연의 실행 횟수를 모두 썼습니다."
+    assert got["bad_input"]["text"] == msgs["bad_input"][1] and got["bad_input"]["title"] == ""
+    for k, v in got.items():                              # 영문 응답·상태 번호는 보이지 않는다
+        shown = v["title"] + " " + v["text"]
+        assert "forbidden" not in shown and not any(str(n) in shown for n in (403, 429, 502)), k
+        assert any("가" <= ch <= "힣" for ch in shown), k
+
+
+def test_runs_left_and_run_links():
+    got = _node(f"""
+      const W = await import({json.dumps((JS / 'wording.js').as_uri())});
+      const M = await import({json.dumps((JS / 'mode.js').as_uri())});
+      const runs = [{{ run_id: 'r1' }}];
+      console.log(JSON.stringify({{
+        left: [null, {{ public: false, global_left: null }}, {{ public: true, global_left: 18, per_ip_left: 2 }},
+               {{ public: true, global_left: 0, per_ip_left: 2 }}, {{ public: true, global_left: 5, per_ip_left: null }}].map(W.runsLeft),
+        available: [M.runAvailable('r1', null), M.runAvailable('r1', []), M.runAvailable('r1', runs),
+                    M.runAvailable('r1', runs, false), M.runAvailable('r2', [], true), M.runAvailable(null, runs)],
+        open: [M.canOpenRun('r1', null), M.canOpenRun('r1', runs), M.canOpenRun('r2', runs)],
+        archived: M.ARCHIVED_RUN,
+      }}));""")
+    assert got["left"] == [None, None, 2, 0, 5]
+    # 서버가 알려 준 값(available)이 먼저, 없으면 실행 목록. 목록을 받는 중이면 모른다(null)
+    assert got["available"] == [None, False, True, False, True, False]
+    assert got["open"] == [True, True, False]
+    assert got["archived"] == "지난 점검 기록(보관됨)"

@@ -41,7 +41,10 @@ function writeReused(map) {
 
 function App() {
   const [route, setRoute] = useState(parseHash());
-  const [local, setLocal] = useState(false);       // 로컬 주소(공개 주소가 아님)일 때만 '다시 점검'을 보여 준다
+  // 공개 주소의 실행 수 제한(GET /api/limits): { public, global_left, per_ip_left, per_ip_limit, code_required, ... }.
+  // null = 아직 모름(읽지 못했으면 공개 주소로 보고 로컬 전용 기능을 숨긴다). 읽기 전용 데모에서는 묻지 않는다.
+  const [limits, setLimits] = useState(null);
+  const local = limits?.public === false;          // 로컬 주소(공개 주소가 아님)일 때만 '다시 점검'을 보여 준다
   const [reused, setReused] = useState(readReused);
   const [runs, setRuns] = useState(null);          // null = 불러오는 중
   const [doc, setDoc] = useState(null);            // 현재 실행 문서
@@ -62,8 +65,10 @@ function App() {
 
   const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])), []);
   useEffect(() => { refreshRuns(); }, []);
-  // 공개 주소인지(GET /api/limits). 읽지 못하면 공개 주소로 본다(로컬 전용 기능을 숨긴다)
-  useEffect(() => { api.getLimits().then(b => setLocal(b?.public === false)).catch(() => setLocal(false)); }, []);
+  // 공개 주소인지와 오늘 남은 실행 수. 새 점검 화면이 열릴 때와 시작이 거절됐을 때 다시 묻는다. 읽지 못하면 지난 값을 둔다.
+  const refreshLimits = useCallback(() => (READONLY ? Promise.resolve(null)
+    : api.getLimits().then(b => { const next = b && typeof b === 'object' ? b : null; setLimits(next); return next; }).catch(() => null)), []);
+  useEffect(() => { refreshLimits(); }, []);
 
   const notify = useCallback((text, tone = 'neutral') => {
     setToast({ text, tone, at: Date.now() });
@@ -145,8 +150,9 @@ function App() {
         return false;
       }
     },
-    startRun: async payload => {
-      const r = await api.startRun(payload);
+    /** 점검 시작. opts.code: 공개 주소의 접근 코드(payload 와 따로 보내 '다시 점검'용으로 기억하는 입력에 남지 않는다) */
+    startRun: async (payload, opts = {}) => {
+      const r = await api.startRun(payload, opts);
       await refreshRuns();
       if (r.reused) {                                  // 모델을 부르지 않고 끝난 점검을 돌려받았다: 결과(브리프)를 바로 연다
         const { force, ...again } = payload;           // '다시 점검'은 같은 입력에 force 만 붙여 보낸다
@@ -156,6 +162,7 @@ function App() {
       return r;
     },
     local,
+    limits, refreshLimits,
     /** 이 실행이 재사용한 점검이면 { reason, basis, payload } */
     reusedInfo: id => (id ? reused[id] || null : null),
     /** '다시 점검': 같은 입력으로 새로 실행한다(로컬 주소에서만. 서버도 공개 주소에서는 받지 않는다) */
@@ -164,7 +171,7 @@ function App() {
       location.hash = runPath(r.run_id, 'activity');
       return r;
     }),
-  }), [route, runs, review, runId, anchor, local, reused]);
+  }), [route, runs, review, runId, anchor, limits, reused]);
 
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;

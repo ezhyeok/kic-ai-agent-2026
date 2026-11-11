@@ -4,11 +4,13 @@
 // - 점검 대상: 위탁운용사(13F·Form ADV) 또는 펀드·ETF 한 개(N-PORT·투자설명서·N-CEN). 펀드는 newrun-fund.js 콤보박스로 고르고,
 //   선정 논리를 비워 두면 서버가 투자설명서의 투자목적·주요 투자전략을 약속으로 쓴다(#/new/fund 로 바로 열 수 있다).
 // 주소에 ?dev=1 이 있을 때만 개발용 가상 데이터를 고를 수 있다(기본은 SEC 실데이터).
+// 공개 주소(GET /api/limits 의 public)에서는 시작 단추 아래에 '오늘 남은 실행 n회'를 보이고, 서버가 접근 코드를 요구하면
+// (code_required) 접근 코드 칸을 둔다. 시작이 거절되면(429 실행 수·진행 중, 403 접근 코드) 다음에 할 일과 저장된 결과 링크를 보인다.
 import { html, cx, useState, useEffect, useRef, useCallback } from '../lib.js';
 import { Icon, Segmented } from '../ui.js';
 import { PHASES, STAGES, agentName } from '../labels.js';
 import { num } from '../format.js';
-import { DEMO_THESIS } from '../wording.js';
+import { DEMO_THESIS, runsLeft, startFailure } from '../wording.js';
 import { runPath } from '../routes.js';
 import * as api from '../api.js';
 import { pickShowcase } from './home.js';
@@ -157,10 +159,18 @@ export function NewRun({ ctx, initialMode = null }) {
   const [touched, setTouched] = useState({});
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [fail, setFail] = useState(null);         // { text, limited }
+  const [fail, setFail] = useState(null);         // startFailure() 의 { kind, title, text, field }
+  const [code, setCode] = useState(() => draft?.code || '');   // 공개 주소의 접근 코드(이 탭의 메모리에만, 시작하면 지운다)
+  const [codeErr, setCodeErr] = useState(null);
+  const [codeShown, setCodeShown] = useState(false);
+  const [codeAsked, setCodeAsked] = useState(false);   // 서버가 접근 코드를 요구했다(제한 정보를 다시 받기 전에도 칸을 보인다)
   const picker = useRef(null);
-  useEffect(() => { draft = { f, sel, fsel, helper, inserted }; }, [f, sel, fsel, helper, inserted]);
+  useEffect(() => { draft = { f, sel, fsel, helper, inserted, code }; }, [f, sel, fsel, helper, inserted, code]);
+  useEffect(() => { ctx.refreshLimits?.(); }, []);     // 화면을 열 때마다 오늘 남은 실행 수를 새로 받는다
   const fundMode = f.mode === 'fund';
+  const pub = ctx.limits?.public === true ? ctx.limits : null;   // 공개 주소일 때만(로컬 주소는 제한이 없다)
+  const left = runsLeft(pub);
+  const needCode = Boolean(pub?.code_required) || codeAsked;
   // 주소가 #/new/fund 로 바뀌면(같은 화면 안에서 옮겨 와도) 펀드·ETF 모드로 연다
   useEffect(() => { if (initialMode && initialMode !== f.mode) setF(prev => ({ ...prev, mode: initialMode })); }, [initialMode]);
   const setMode = k => {
@@ -240,15 +250,21 @@ export function NewRun({ ctx, initialMode = null }) {
     setTried(true);
     const first = (fundMode ? ['fund', 'thesis', 'asOf'] : ['manager', 'thesis', 'limit', 'asOf']).find(k => errors[k]);
     if (first) { document.getElementById('nr-' + first)?.focus(); return; }
-    setBusy(true); setFail(null);
+    setBusy(true); setFail(null); setCodeErr(null);
     try {
-      await ctx.startRun(toPayload(f, sel, fsel));
+      await ctx.startRun(toPayload(f, sel, fsel), needCode && code.trim() ? { code: code.trim() } : {});
       draft = null;                                   // 성공하면 그 점검의 조사 과정 화면으로 넘어간다
     } catch (ex) {
-      const known = typeof ex?.status === 'number' && ex.message;
-      setFail({ text: known ? ex.message : '서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.', limited: ex?.status === 429 });
+      const fx = startFailure(ex, { perIp: pub?.per_ip_limit ?? null });
+      setFail(fx);
+      if (fx.field === 'code') {                      // 접근 코드 칸을 보이고 짚는다
+        setCodeAsked(true);
+        setCodeErr(code.trim() ? '접근 코드가 맞지 않습니다. 다시 확인해 주십시오.' : '접근 코드를 적어 주십시오.');
+        setTimeout(() => { const el = document.getElementById('nr-code'); el?.focus(); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 40);
+      }
       setBusy(false);
       ctx.refreshRuns();
+      if (ex?.status === 429 || ex?.status === 403) ctx.refreshLimits?.();   // 남은 실행 수·접근 코드 요구를 새로 받는다
     }
   };
 
@@ -268,6 +284,17 @@ export function NewRun({ ctx, initialMode = null }) {
   const managerHelp = err('manager') ? 'nr-manager-err' : sel ? 'nr-manager-ok' : freeText ? 'nr-manager-free' : undefined;
   const fundFree = fundMode && !fsel && (f.fund || '').trim() && !err('fund');
   const fundHelp = err('fund') ? 'nr-fund-err' : fsel ? 'nr-fund-ok' : fundFree ? 'nr-fund-free' : undefined;
+  // 시작이 거절됐을 때 다음에 할 일: 진행 중인 점검 보기, 저장된 점검 결과 보기
+  const failLinks = !fail ? [] : [
+    fail.kind === 'busy' && running && { href: runPath(running.run_id, 'activity'), label: '진행 중인 점검 보기' },
+    ['busy', 'quota', 'code', 'forbidden'].includes(fail.kind) && demo && { href: runPath(demo.run_id), label: '저장된 점검 결과 보기' },
+  ].filter(Boolean);
+  const failTone = fail?.kind === 'busy' || fail?.kind === 'quota' ? 'warn' : 'bad';
+  // 남은 실행 수의 내역(접속 위치별·전체)과 재사용 안내: 시작 단추 아래 표시에 마우스를 올리면 보인다
+  const quotaTip = pub ? `${[
+    typeof pub.per_ip_left === 'number' && `이 접속 위치에서 오늘 ${num(pub.per_ip_left)}회 더 시작할 수 있습니다`,
+    typeof pub.global_left === 'number' && `공개 시연 전체로는 ${num(pub.global_left)}회 남았습니다`,
+  ].filter(Boolean).join('. ')}. 입력과 공시가 같은 점검이 이미 끝났으면 실행 수를 쓰지 않고 저장된 결과를 엽니다.` : undefined;
 
   return html`
     <div class="page nr">
@@ -388,6 +415,19 @@ export function NewRun({ ctx, initialMode = null }) {
               </div>
               ${err('asOf') ? errLine('asOf') : html`<p class="nr-hint">${f.asOf && validDate(f.asOf) ? `${f.asOf}까지 접수된 공시만 사용합니다.` : '비워 두면 가장 최근 공시까지 사용합니다.'}</p>`}
             <//>
+            ${needCode && html`<${Row} title="접근 코드" id="nr-code-row"
+              desc="공개 시연에서 새 점검을 시작하려면 운영자에게 받은 접근 코드가 필요합니다. 이미 끝난 점검과 입력·공시가 같으면 코드 없이도 저장된 결과를 엽니다.">
+              <label class="sr-only" for="nr-code">접근 코드</label>
+              <div class="nr-code">
+                <input class="input" id="nr-code" type=${codeShown ? 'text' : 'password'} value=${code} placeholder="운영자에게 받은 코드"
+                  autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128"
+                  aria-invalid=${codeErr ? 'true' : undefined} aria-describedby=${codeErr ? 'nr-code-err' : undefined}
+                  onInput=${e => { setCode(e.target.value); setCodeErr(null); setFail(null); }} />
+                <button type="button" class="btn btn-ghost btn-sm nr-code-eye" aria-controls="nr-code" aria-pressed=${codeShown ? 'true' : 'false'}
+                  onClick=${() => setCodeShown(s => !s)}><${Icon} name="eye" size=${14} />${codeShown ? '가리기' : '보기'}</button>
+              </div>
+              ${codeErr && html`<p class="nr-err" id="nr-code-err" role="alert"><${Icon} name="alert" size=${13} />${codeErr}</p>`}
+            <//>`}
             ${DEV && html`<${Row} title="데이터" desc="개발 확인용 선택지입니다. 일반 화면에는 나오지 않습니다.">
               <${Segmented} label="데이터" radio size="lg" value=${f.source} onChange=${k => { set({ source: k }); if (k === 'fixture') setSel(null); }}
                 options=${[{ key: 'sec', label: 'SEC 실데이터' }, { key: 'fixture', label: '개발용 가상 데이터' }]} />
@@ -395,11 +435,9 @@ export function NewRun({ ctx, initialMode = null }) {
             <//>`}
           </fieldset>
           <footer class="nr-foot">
-            ${fail && html`<div class="nr-fail notice tone-bad" role="alert"><${Icon} name="alert" />
-              <div><p>${fail.text}</p>
-                ${fail.limited && (running || demo) && html`<p class="nr-fail-links">
-                  ${running && html`<a href=${runPath(running.run_id, 'activity')}>진행 중인 점검 보기</a>`}
-                  ${demo && html`<a href=${runPath(demo.run_id)}>저장된 시연 결과 보기</a>`}</p>`}
+            ${fail && html`<div class=${cx('nr-fail notice', 'tone-' + failTone)} role="alert"><${Icon} name="alert" />
+              <div>${fail.title && html`<p class="nr-fail-title">${fail.title}</p>`}<p>${fail.text}</p>
+                ${failLinks.length > 0 && html`<p class="nr-fail-links">${failLinks.map(l => html`<a href=${l.href} key=${l.label}>${l.label}<${Icon} name="arrowRight" size=${13} /></a>`)}</p>`}
               </div></div>`}
             <div class="nr-foot-row">
               <ul class="nr-next">
@@ -407,9 +445,17 @@ export function NewRun({ ctx, initialMode = null }) {
                 <li><${Icon} name="activity" size=${14} />조사 과정을 실시간으로 볼 수 있습니다</li>
                 <li><${Icon} name="layers" size=${14} />결과는 근거 자료와 함께 나옵니다</li>
               </ul>
-              <button type="submit" class="btn btn-primary btn-lg nr-submit" disabled=${busy} aria-busy=${busy ? 'true' : undefined}>
-                ${busy ? html`<span class="nr-spin" aria-hidden="true"></span>점검을 시작하는 중` : html`점검 시작<${Icon} name="arrowRight" />`}</button>
+              <div class="nr-go">
+                <button type="submit" class="btn btn-primary btn-lg nr-submit" disabled=${busy} aria-busy=${busy ? 'true' : undefined}
+                  aria-describedby=${left !== null ? 'nr-quota' : undefined}>
+                  ${busy ? html`<span class="nr-spin" aria-hidden="true"></span>점검을 시작하는 중` : html`점검 시작<${Icon} name="arrowRight" />`}</button>
+                ${left !== null && html`<p class=${cx('nr-quota', left > 0 ? 'tone-good' : 'tone-warn')} id="nr-quota" title=${quotaTip}>
+                  <span class="dot" aria-hidden="true"></span><span>오늘 남은 실행 <b class="num">${num(left)}회</b></span></p>`}
+              </div>
             </div>
+            ${left === 0 && !fail && html`<p class="nr-quota-out"><${Icon} name="info" size=${14} />
+              <span>오늘 공개 시연에서 시작할 수 있는 실행을 모두 썼습니다. 새 점검은 내일 시작할 수 있고, 입력과 공시가 같은 점검이 이미 끝났으면 저장된 결과를 엽니다.
+                ${demo && html` <a href=${runPath(demo.run_id)}>저장된 점검 결과 보기<${Icon} name="arrowRight" size=${13} /></a>`}</span></p>`}
           </footer>
         </form>
         <aside class="nr-side">

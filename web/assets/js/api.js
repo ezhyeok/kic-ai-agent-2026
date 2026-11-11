@@ -7,12 +7,22 @@ const live = fn => (READONLY
   ? () => Promise.reject(Object.assign(new Error('읽기 전용 데모에서는 쓸 수 없는 기능입니다.'), { status: 403 }))
   : fn);
 
+/** 서버가 한국어 문장을 주지 않은 실패(앞단 프록시의 영문 응답, 본문 없음)에 대신 보여 줄 말. 상태 번호·영문 낱말은 보이지 않는다. */
+function fallbackMessage(status) {
+  if (status === 403) return '이 주소에서는 이 기능을 쓸 수 없습니다.';
+  if (status === 404) return '찾는 기록이 없습니다.';
+  if (status === 429) return '요청이 많아 지금은 처리하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.';
+  if (status >= 500) return '서버가 응답하지 않습니다. 잠시 뒤 다시 시도해 주십시오.';
+  return '요청을 처리하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.';
+}
+
+/** 응답 → 본문. 실패하면 오류를 던진다: message(화면에 보일 한국어 문장), status, detail(서버가 준 한국어 문장, 없으면 '') */
 async function json(res) {
   let body = null;
   try { body = await res.json(); } catch { /* 본문 없음 */ }
   if (!res.ok) {
-    const msg = typeof body?.detail === 'string' ? body.detail : `요청을 처리하지 못했습니다 (${res.status})`;
-    throw Object.assign(new Error(msg), { status: res.status });
+    const detail = typeof body?.detail === 'string' && /[가-힣]/.test(body.detail) ? body.detail : '';
+    throw Object.assign(new Error(detail || fallbackMessage(res.status)), { status: res.status, detail });
   }
   return body;
 }
@@ -49,12 +59,16 @@ export async function getRun(id) {
     input: { ...d.result.input, synthetic: d.result.source?.synthetic, created_at: new Date().toISOString() } }, events: [] };
 }
 /** 점검 시작. 같은 입력·같은 공시로 이미 끝난 점검이 있으면 서버가 새로 돌리지 않고 그 점검을 돌려준다:
- *  { run_id, reused: true, reason, created_at, basis }. payload.force=true 면 그래도 새로 돌린다('다시 점검', 로컬 주소에서만). */
-export const startRun = live(payload => fetch('/api/runs', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+ *  { run_id, reused: true, reason, created_at, basis }. payload.force=true 면 그래도 새로 돌린다('다시 점검', 로컬 주소에서만).
+ *  code: 공개 주소의 접근 코드(서버가 DILIGENT_PUBLIC_RUN_CODE 를 정했을 때만 필요). 본문의 access_code 로 보낸다.
+ *  payload 와 따로 받는 것은 '다시 점검'용으로 기억해 두는 입력(payload)에 코드가 남지 않게 하려는 것이다. */
+export const startRun = live((payload, { code } = {}) => fetch('/api/runs', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(code && String(code).trim() ? { ...payload, access_code: String(code).trim() } : payload),
 }).then(json));
 
-/** 공개 주소의 실행 수 제한: { public, ... }. public 이 false 면 로컬 주소다('다시 점검'처럼 로컬에서만 쓰는 기능을 보여 준다). */
+/** 공개 주소의 실행 수 제한: { public, global_left, global_limit, per_ip_left, per_ip_limit, code_required }.
+ *  public 이 false 면 로컬 주소다(제한이 없고, '다시 점검'처럼 로컬에서만 쓰는 기능을 보여 준다). */
 export const getLimits = live(() => fetch('/api/limits').then(json));
 
 /** 운용사 찾기(새 점검 화면의 자동완성): SEC EDGAR 법인 + IAPD 자문사 후보. signal 로 지난 요청을 끊는다.

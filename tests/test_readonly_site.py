@@ -111,6 +111,29 @@ def test_every_ui_api_path_is_exported_or_hidden(built):
         assert re.search(rf"export const {name} = live\(", api), f"{name} 는 읽기 전용 데모에서 요청을 보내지 않아야 한다"
 
 
+def test_previous_review_links_open_only_runs_in_the_copy(tmp_path, monkeypatch):
+    """지난 점검을 열 수 있는지(available)는 사본에 넣은 실행으로 정한다: Akre 의 지난 점검은 함께 넣었으니 열리고, 그 지난 점검의
+    지난 점검과 ARKK 의 지난 점검(보관 폴더로 옮김)은 사본에 없으니 화면이 '보관됨'으로 적는다. 서버 응답과도 같아야 한다."""
+    akre, akre_prev, arkk = "20261111-101456-2d5ed2", "20261111-100651-77d978", "20261111-101253-a8f689"
+    if not all((ROOT / "demo_runs" / f"{r}.json").exists() for r in (akre, akre_prev, arkk)):
+        pytest.skip("시연 실행이 없음")
+    demo = tmp_path / "demo"
+    demo.mkdir()
+    for r in (akre, akre_prev, arkk):
+        shutil.copy(ROOT / "demo_runs" / f"{r}.json", demo / f"{r}.json")
+    out = tmp_path / "site"
+    site.build(out, demo, env_file=None)
+    static = {r: json.loads((out / "data" / "runs" / f"{r}.json").read_text(encoding="utf-8")) for r in (akre, akre_prev, arkk)}
+    pr = {r: d["result"]["previous_review"] for r, d in static.items()}
+    assert pr[akre]["run_id"] == akre_prev and pr[akre]["available"] is True
+    assert pr[akre_prev]["available"] is False and pr[arkk]["available"] is False
+    monkeypatch.setattr(server, "RUNS", tmp_path / "empty")
+    monkeypatch.setattr(server, "DEMO_RUNS", demo)
+    client = TestClient(server.app)
+    for r, d in static.items():
+        assert d == client.get(f"/api/runs/{r}").json()
+
+
 def test_build_refuses_env_values_and_keeps_previous_site(built, tmp_path):
     out, demo, ids, _summary = built
     leaky = tmp_path / "demo"

@@ -9,7 +9,7 @@ import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MAND
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
 import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
 import { runPath } from '../routes.js';
-import { READONLY, canOpenRun } from '../mode.js';
+import { READONLY, runAvailable, ARCHIVED_RUN, ARCHIVED_RUN_TIP } from '../mode.js';
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 import { FundComposition } from './composition.js';  // 펀드 모드의 구성 변화와 기여 종목(구성 변화 구획이 없는 예전 실행은 그리지 않는다)
 
@@ -464,12 +464,15 @@ function SinceLast({ m, ctx }) {
   // 과거 시점으로 다시 본 점검이면 그 기준 시점이 점검한 날보다 뜻이 있다
   const when = [pr.asOf ? `${pr.asOf} 기준 점검` : pr.reviewedOn && `${pr.reviewedOn} 점검`, periodRange(pr.periodOld, pr.periodNew)].filter(Boolean).join(' · ');
   const status = (code, past) => (ASSUMPTION_STATUS[code] ? html`<${Chip} def=${ASSUMPTION_STATUS[code]} dot outline=${past} />` : html`<span class="faint">기록 없음</span>`);
+  // 지난 점검 기록이 보관 폴더로 옮겨졌으면(서버가 available: false 로 알린다) 링크 대신 그렇다고만 적는다. 아직 모르면 둘 다 그리지 않는다
+  const open = pr.runId ? runAvailable(pr.runId, ctx.runs, pr.available) : null;
   return html`
     <section class="bf-since card" aria-label="지난 점검 대비">
       <header class="bf-since-hd">
         <span class="bf-since-title"><${Icon} name="history" size=${15} />지난 점검 대비</span>
         ${when && html`<span class="bf-since-when num">${when}</span>`}
-        ${pr.runId && canOpenRun(pr.runId, ctx.runs) && html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`}
+        ${open === true ? html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`
+          : open === false && html`<span class="bf-since-archived" title=${ARCHIVED_RUN_TIP}>${ARCHIVED_RUN}</span>`}
       </header>
       <ul class="bf-since-list">
         ${was && now && html`<li class="bf-since-row">

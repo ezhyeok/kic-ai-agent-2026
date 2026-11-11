@@ -222,6 +222,7 @@ button.act-plans-sig:hover { background: var(--info-bg); box-shadow: inset 0 0 0
 /* 조회 카드 옆의 작은 표시: 누가 읽었는지, 다른 화면으로 가는 길 */
 .act-who-tag { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-12); font-weight: 600; color: var(--tone-fg); white-space: nowrap; }
 .act-open { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-12); font-weight: 600; color: var(--brand); white-space: nowrap; }
+.act-note { font-size: var(--fs-12); font-weight: 500; color: var(--text-3); white-space: nowrap; cursor: help; }   /* 링크 대신 적는 말(보관된 지난 점검) */
 a.act-open:hover { color: var(--brand-hover); }
 button.act-card:hover .act-open { color: var(--brand-hover); text-decoration: underline; }
 

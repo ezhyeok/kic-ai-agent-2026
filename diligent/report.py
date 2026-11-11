@@ -39,6 +39,7 @@ from openpyxl.utils import get_column_letter
 
 from . import labels as L
 from .analytics import METRIC_SPECS, check_wording
+from .composition import month_span
 
 KST = ZoneInfo("Asia/Seoul")
 DASH = "—"
@@ -658,6 +659,10 @@ def build_view(doc: dict) -> dict:
     status = r.get("status") or "incomplete"
     metrics_used = {a["metric"] for a in assumptions if a["measurable"]}
     hypothetical = synthetic or (_norm(thesis) in _sample_theses() if thesis else False)
+    composition = _composition_view(r) if fund_mode else None
+    performance = _performance_view(r, brief, refs) if fund_mode else None
+    if performance:  # 화면처럼: 기여·부진 종목은 '구성 변화와 기여 종목'이 같은 숫자를 더 자세히 싣는다(그 구획이 없는 예전 실행만 성과 쪽 표로)
+        performance["movers_below"] = bool(composition and composition["has_contributors"])
     return {
         "run_id": r.get("run_id") or "", "status": status, "status_label": L.label_of(L.RUN_STATUS, status),
         "has_brief": bool(brief), "manager": manager or "운용사", "synthetic": synthetic,
@@ -669,7 +674,7 @@ def build_view(doc: dict) -> dict:
         "subject_label": "대상 펀드" if fund_mode else "대상 운용사",
         "series_id": (fund.get("series_id") or focus.get("series_id")) if fund_mode else None,
         "registrant_cik": fund.get("registrant_cik") if fund_mode else None,
-        "performance": _performance_view(r, brief, refs) if fund_mode else None,
+        "performance": performance, "composition": composition,
         "as_of": _day(inp.get("as_of")),
         "as_of_text": f"{inp['as_of']}까지 접수된 공시" if inp.get("as_of") else "최신 공시(실행 시점 기준)",
         "created": created, "created_text": _hm(created),
@@ -771,6 +776,137 @@ def _performance_view(r: dict, brief: dict, refs: _Refs) -> dict | None:
             "quarters_beat": rt.get("quarters_beat"), "quarters_compared": rt.get("quarters_compared"),
             "texts": texts, "top": movers("top_contributors"), "bottom": movers("top_detractors"), "factors": factors,
             "caveats": [str(x) for x in _list(d.get("caveats")) if x]}
+
+
+# ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 브리프의 같은 이름 구획)
+# 화면 web/assets/js/views/composition.js 와 같은 제목·설명·숫자 표기를 쓴다. 숫자는 코드가 만든 구성 변화 근거
+# (type 'composition', diligent/composition.py)의 값 그대로이고, 요약 문장은 서버가 근거 대조를 통과시킨 것(segments[].lines)만 싣는다.
+COMPOSITION_TITLE = "구성 변화와 기여 종목"
+
+
+def _w2(v) -> str:
+    """비중: 소수 둘째 자리 %(화면 composition.js 의 w2)."""
+    return L.pct(v, 2)
+
+
+def _pp2(v) -> str:
+    """비중 변화·기여도: 소수 둘째 자리 %p, 0.005%p 미만은 '0.00%p'(화면 pp2)."""
+    return "0.00%p" if _isnum(v) and abs(v) < 0.00005 else L.pp(v, 2)
+
+
+def _signed1(v) -> str:
+    """종목 수익률: 소수 첫째 자리, 양수에 '+'(화면 signed1)."""
+    return "0.0%" if _isnum(v) and abs(v) < 0.0005 else L.pct(v, signed=True)
+
+
+def _period_end(p) -> str:
+    """보유 종목 기준 시점: '2026-09-30' → '2026년 3분기말', 달력 분기말이 아니면 '2026년 10월말'(화면 format.js periodEnd)."""
+    m = re.match(r"^(\d{4})-(\d{2})-\d{2}", str(p or ""))
+    if not m:
+        return DASH
+    return f"{L.quarter(p)}말" if int(m.group(2)) % 3 == 0 else L.period_label(p)
+
+
+def _composition_view(r: dict) -> dict | None:
+    """펀드 모드의 '구성 변화와 기여 종목': 비교한 두 공시(구간)마다 편입·편출 종목과 비중, 비중이 가장 크게 바뀐 종목, 수익률에 더하고
+    뺀 종목, 공개 지연. 구성 변화 구획이 없는 예전 실행이면 None(화면 compositionSection 과 같은 조건)."""
+    comp = _dict(r.get("composition"))
+    raw = [s for s in _list(comp.get("segments")) if isinstance(s, dict)]
+    unavailable = str(comp.get("unavailable") or "").strip()
+    if not raw and not unavailable:
+        return None
+    by_id = _by(r.get("evidence"), "id")
+    segments = []
+    for seg in raw:
+        ev = _dict(by_id.get(seg.get("evidence_id")))
+        if _dict(ev.get("data")):
+            segments.append(_composition_segment(seg, ev))
+    return {"title": COMPOSITION_TITLE, "segments": segments,
+            "unavailable": "" if segments else (unavailable or "두 공시를 견줄 자료가 없습니다."),
+            "has_contributors": any(b["key"] in ("top", "bottom") for s in segments for b in s["blocks"])}
+
+
+def _composition_segment(seg: dict, ev: dict) -> dict:
+    d, disp = _dict(ev.get("data")), _dict(ev.get("display"))
+    old, new = d.get("period_old"), d.get("period_new")
+    months = [m for m in _list(d.get("months")) if isinstance(m, str) and re.match(r"^\d{4}-\d{2}", m)]
+    word = "이번 분기" if len(months) <= 3 else "점검 구간"
+    span = month_span(months)
+    dis, c, g = _dict(d.get("disclosure")), _dict(d.get("contributors")), _dict(seg.get("grounding"))
+
+    def item(x, *keys) -> dict:
+        x = _dict(x)
+        return {"name": str(x.get("name") or L.issuer_full(x.get("issuer") or "")), "ticker": str(x.get("ticker") or ""),
+                "evidence_ids": [str(e) for e in _list(x.get("evidence_ids")) if e], **{k: x.get(k) for k in keys}}
+
+    def full(key: str) -> list:  # 화면처럼 전체 목록(display)이 더 길면 그것을 싣는다(화면은 '더 보기'로 펼친다)
+        rows, every = _list(d.get(key)), _list(disp.get(f"{key}_all"))
+        return every if len(every) > len(rows) else rows
+
+    move = ("weight_old", "weight_new", "weight_change_pp", "cause")
+    contrib = ("weight_old", "return_pct", "contribution_pp")
+    blocks = [
+        {"key": "added", "title": "새로 편입된 종목", "count": d.get("added_count"),
+         "caption": f"{L.period_label(new)} 공시에 처음 담긴 종목 · 이번 비중", "empty": "두 공시 사이 새로 담긴 종목이 없습니다.",
+         "rows": [item(x, "weight_new") for x in full("added")]},
+        {"key": "removed", "title": "편출된 종목", "count": d.get("removed_count"),
+         "caption": f"{L.period_label(old)} 공시에 있었고 이번에 빠진 종목 · 직전 비중", "empty": "두 공시 사이 빠진 종목이 없습니다.",
+         "rows": [item(x, "weight_old") for x in full("removed")]},
+    ]
+    ups, downs = _list(d.get("weight_increases")), _list(d.get("weight_decreases"))
+    if ups or downs:
+        blocks += [
+            {"key": "increases", "title": "비중이 가장 크게 늘어난 종목", "count": None, "caption": "두 공시 모두 담은 종목 · 직전 → 이번 비중",
+             "empty": "비중이 늘어난 종목이 없습니다.", "rows": [item(x, *move) for x in ups]},
+            {"key": "decreases", "title": "비중이 가장 크게 줄어든 종목", "count": None, "caption": "두 공시 모두 담은 종목 · 직전 → 이번 비중",
+             "empty": "비중이 줄어든 종목이 없습니다.", "rows": [item(x, *move) for x in downs]},
+        ]
+    if c:
+        blocks += [
+            {"key": "top", "title": f"{word} 수익률에 가장 크게 더한 종목", "count": None,
+             "caption": f"{span} · 기여도 = 직전 비중 × 종목 수익률" if span else "", "empty": "수익률에 더한 종목이 없습니다.",
+             "rows": [item(x, *contrib) for x in _list(c.get("top"))]},
+            {"key": "bottom", "title": f"{word} 수익률에서 가장 크게 뺀 종목", "count": None,
+             "caption": f"{span} · 보유 종목으로 추정, 보수 차감 전" if span else "", "empty": "수익률에서 뺀 종목이 없습니다.",
+             "rows": [item(x, *contrib) for x in _list(c.get("bottom"))]},
+        ]
+    na, nr = d.get("added_count"), d.get("removed_count")
+    kpis = [
+        ("새로 편입", f"{L.num(na)}개", f"이번 비중 합계 {_w2(d.get('added_weight_total'))}" if na else "없음"),
+        ("편출", f"{L.num(nr)}개", f"직전 비중 합계 {_w2(d.get('removed_weight_total'))}" if nr else "없음"),
+        ("보유 종목 수", f"{L.num(d.get('n_issuers_old'))} → {L.num(d.get('n_issuers_new'))}개", "같은 회사의 주식 종류는 하나로 셈"),
+        ("다음 공개", f"{dis['next_deadline']}까지" if dis.get("next_deadline") else DASH,
+         f"{_period_end(dis['next_period'])} 보유 종목(제출 기한)" if dis.get("next_period") else ""),
+    ]
+    lag_sub = (f"최근 {L.num(dis['filings_counted'])}개 공시는 분기말 {L.num(dis.get('lag_days_min'))}~{L.num(dis.get('lag_days_max'))}일 뒤 공개."
+               if _isnum(dis.get("filings_counted")) else "")
+    caveats = [f"{d['basis']}." if d.get("basis") else "", *[str(t) for t in _list(d.get("notes")) if t],
+               (f"종목코드 기준으로는 새로 나타난 종목코드 {L.num(d['securities_new'])}개, 사라진 종목코드 "
+                f"{L.num(d.get('securities_exited'))}개입니다." if _isnum(d.get("securities_new")) else ""),
+               f"{c['note']}." if c.get("note") else ""]
+    checked = int(g["numbers_checked"]) if _isnum(g.get("numbers_checked")) and g["numbers_checked"] > 0 else 0
+    unmatched = int(g["numbers_unmatched"]) if _isnum(g.get("numbers_unmatched")) else 0
+    check_text = "" if not checked else (  # 화면의 '숫자 n개 근거와 일치' 표시와 그 설명
+        f"숫자 {checked}개 근거와 일치 · 문장 속 숫자를 근거 자료의 값과 코드로 대조했습니다." if g.get("pass") and not unmatched
+        else f"숫자 {checked}개 중 {checked - unmatched}개 근거와 일치 · 근거와 맞지 않은 문장은 싣지 않았습니다.")
+    return {
+        "label": str(seg.get("label") or ""), "evidence_id": str(ev.get("id") or ""),
+        "period_old": old, "period_new": new, "range": L.period_range(old, new),
+        "basis": f"N-PORT 공시 {L.period_range(old, new)} · 회사 기준(주식 종류 합산)",
+        "period_label": str(seg.get("period_label") or ""), "months": span,
+        "kpis": kpis, "blocks": blocks,
+        "lines": [str(x.get("text")).strip() for x in _list(seg.get("lines")) if isinstance(x, dict) and str(x.get("text") or "").strip()],
+        "check_text": check_text,
+        "code_changes": [str(x.get("name") or L.issuer_full(x.get("issuer") or "")) for x in _list(d.get("code_changes"))
+                         if isinstance(x, dict)],
+        "lag": str(seg.get("lag_line") or "").strip(), "lag_sub": lag_sub,
+        "caveats": [x for x in caveats if x],
+        # Excel 표에 값 그대로 싣는 숫자
+        "added_count": na, "added_weight_total": d.get("added_weight_total"), "removed_count": nr,
+        "removed_weight_total": d.get("removed_weight_total"), "n_issuers_old": d.get("n_issuers_old"),
+        "n_issuers_new": d.get("n_issuers_new"), "next_deadline": _day(dis.get("next_deadline")),
+        "next_period": dis.get("next_period"), "lag_days": dis.get("lag_days_new"), "filing_date": _day(dis.get("filing_date_new")),
+    }
 
 
 def _disclaimer(synthetic: bool, hypothetical: bool) -> str:
@@ -1188,6 +1324,9 @@ class _Memo:
         if v.get("performance"):
             section("성과와 요인")
             self._performance()
+        if v.get("composition"):
+            section(COMPOSITION_TITLE)
+            self._composition()
         section("가정 점검")
         self._assumptions()
         section("반대 측 검증을 거쳐 남은 신호")
@@ -1255,11 +1394,11 @@ class _Memo:
             self._notice(f"이 점검은 끝까지 진행되지 않았습니다({v['status_label'] or '미완료'}). 브리프가 없을 수 있으며, "
                          "아래에는 그때까지 모은 가정·수치·근거를 담았습니다.", "bad")
 
-    def _notice(self, text: str, tone: str) -> None:
+    def _notice(self, text: str, tone: str, bold: bool = True) -> None:
         fg, _, bar = TONE[tone]
         self.spacer(6)
         t = self.table([WIDTH], rules=False, inner=False, fill=TINT[tone], left_bar=bar, pad=(80, 140))
-        self.row(t, [lambda c: self._run(c.paragraphs[0], text, size=8.5, color=fg, bold=True)])
+        self.row(t, [lambda c: self._run(c.paragraphs[0], text, size=8.5, color=fg, bold=bold)])
         self.spacer(2)
 
     def _conclusion(self) -> None:
@@ -1352,7 +1491,8 @@ class _Memo:
             for name, text in p["texts"]:
                 self._run(self.para(keep=True, after=1, before=3), name, bold=True, color=INK)
                 self.para(text, size=9, indent=0.5, after=2)
-        rows = [("상위", x) for x in p["top"]] + [("하위", x) for x in p["bottom"]]
+        # 기여·부진 종목은 다음 절(구성 변화와 기여 종목)이 같은 숫자를 더 자세히 싣는다. 그 절이 없는 예전 실행만 여기에 표로
+        rows = [] if p.get("movers_below") else [("상위", x) for x in p["top"]] + [("하위", x) for x in p["bottom"]]
         if rows:
             self.heading("기여도 상위·하위 종목", 2)
             t = self.table([1.2, 5.4, 3.8, 2.0, 2.0, 2.2], header=["구분", "종목", "업종", "직전 비중", "수익률", "기여도"])
@@ -1362,6 +1502,85 @@ class _Memo:
             self.spacer(4)
         for f in p["factors"]:
             self._bullet(f)
+
+    def _composition(self) -> None:
+        """펀드 모드: 두 공시 사이 새로 편입·편출된 종목, 비중이 가장 크게 바뀐 종목, 수익률에 더하고 뺀 종목, 공개 지연
+        (화면 브리프의 '구성 변화와 기여 종목'과 같은 제목·숫자). 비교한 구간이 여럿이면 구간마다 소제목을 단다."""
+        cv = self.v["composition"]
+        if not cv["segments"]:
+            self.para(cv["unavailable"], color=TEXT2)
+            return
+        many = len(cv["segments"]) > 1
+
+        def sub(text: str, before: float = 8) -> None:  # 구간이 하나면 소제목, 여럿이면 구간 소제목 아래의 굵은 줄
+            if many:
+                self._run(self.para(keep=True, before=before, after=1), text, size=10, bold=True, color=INK)
+            else:
+                self.heading(text, 2)
+
+        for seg in cv["segments"]:
+            if many:
+                self.heading(" · ".join(x for x in (seg["label"], seg["range"]) if x), 2)
+            self.para(seg["basis"] + (f" · 근거 {seg['evidence_id']}" if seg["evidence_id"] else ""), "주석", after=4)
+            t = self.table([4.15, 4.15, 4.15, 4.15], rules=True, inner=False, pad=(70, 110))
+
+            def kpi(label, value, note):
+                def draw(cell):
+                    self._run(cell.paragraphs[0], value, size=12, bold=True, color=INK)
+                    self._run(cell.add_paragraph(style="표 본문"), label, size=7.5, color=TEXT3)
+                    if note:
+                        self._run(cell.add_paragraph(style="표 본문"), note, size=7.5, color=TEXT2)
+                return draw
+
+            self.row(t, [kpi(*k) for k in seg["kpis"]])
+            if seg["lines"]:
+                sub("한눈에 보기")
+                if seg["check_text"]:
+                    self.para(seg["check_text"], "주석", keep=True, after=2)
+                for line in seg["lines"]:
+                    self._bullet(line)
+            for b in seg["blocks"]:
+                sub(b["title"] + (f" {L.num(b['count'])}개" if _isnum(b.get("count")) else ""))
+                if b["caption"]:
+                    self.para(b["caption"], "주석", keep=bool(b["rows"]), after=3)
+                if not b["rows"]:
+                    self.para(b["empty"], size=9, color=TEXT3)
+                    continue
+                self._composition_table(b)
+            if seg["code_changes"]:
+                self.para("종목코드나 법인 형태가 바뀐 것으로 보여 편입·편출로 세지 않은 종목: " + ", ".join(seg["code_changes"]),
+                          "주석", before=4)
+            if seg["lag"]:
+                self._notice(" ".join(x for x in (seg["lag"], seg["lag_sub"]) if x), "info", bold=False)
+            if seg["caveats"]:
+                sub("계산 방법과 한계", before=6)
+                for text in seg["caveats"]:
+                    self._bullet(text, size=8.5, color=TEXT2)
+
+    def _composition_table(self, b: dict) -> None:
+        """구성 변화 한 덩어리의 표. 비중 변화·기여도는 화면처럼 늘거나 더하면 초록, 줄거나 빼면 빨강."""
+        def signed(v, fmt):
+            tone = None if not _isnum(v) or abs(v) < 0.00005 else ("good" if v > 0 else "bad")
+            return lambda c: self._run(c.paragraphs[0], fmt(v), bold=True, color=TONE[tone][0] if tone else INK)
+
+        name = lambda x: (lambda c: self._run(c.paragraphs[0], x["name"] or DASH, color=INK))  # noqa: E731
+        key = b["key"]
+        if key in ("added", "removed"):
+            field, head = ("weight_new", "이번 비중") if key == "added" else ("weight_old", "직전 비중")
+            t = self.table([11.0, 2.4, 3.2], header=["종목", "티커", head])
+            for x in b["rows"]:
+                self.row(t, [name(x), x["ticker"] or DASH, _w2(x.get(field))])
+        elif key in ("increases", "decreases"):
+            t = self.table([5.6, 1.7, 2.1, 2.1, 2.1, 3.0], header=["종목", "티커", "직전 비중", "이번 비중", "비중 변화", "원인"])
+            for x in b["rows"]:
+                self.row(t, [name(x), x["ticker"] or DASH, _w2(x.get("weight_old")), _w2(x.get("weight_new")),
+                             signed(x.get("weight_change_pp"), _pp2), x.get("cause") or DASH])
+        else:
+            t = self.table([7.4, 1.8, 2.4, 2.5, 2.5], header=["종목", "티커", "직전 비중", "종목 수익률", "기여도"])
+            for x in b["rows"]:
+                self.row(t, [name(x), x["ticker"] or DASH, _w2(x.get("weight_old")), _signed1(x.get("return_pct")),
+                             signed(x.get("contribution_pp"), _pp2)])
+        self.spacer(4)
 
     def _assumptions(self) -> None:
         v = self.v
@@ -1762,6 +1981,51 @@ def workbook_xlsx(view: dict) -> bytes:
             for x in rows:
                 s.add([side, x["issuer"], x["ticker"], x["sector"], x["weight_old"], x["return_pct"], x["contribution_pp"]],
                       formats={5: "0.0%", 6: pct_f, 7: pp_f})
+        s.finish()
+
+    # 구성 변화와 기여 종목(펀드 모드): 구간별 요약과 종목 표. 비중·기여도는 비율 그대로 두고 화면처럼 소수 둘째 자리로 보인다
+    cv = v.get("composition")
+    if cv:
+        w_f, pp2_f, r_f = "0.00%", '+0.00%"p";-0.00%"p";0.00%"p"', '+0.0%;-0.0%;0.0%'
+        s = _Sheet(wb.create_sheet("구성 변화"), [("구간", 14), ("항목", 26), ("값", 20), ("설명", 90)], freeze="C2")
+        if not cv["segments"]:
+            s.add([None, COMPOSITION_TITLE, None, cv["unavailable"]])
+        for seg in cv["segments"]:
+            where = seg["label"] or seg["range"]  # 화면의 구간 이름(최근 두 공시, 점검 구간). 기간은 '비교한 두 공시' 줄에
+            kp = {k[0]: k[2] for k in seg["kpis"]}
+            contrib = any(b["key"] == "top" for b in seg["blocks"])
+            for label, value, fmt, note in [
+                ("비교한 두 공시", seg["range"], None, seg["basis"] + (f" · 근거 {seg['evidence_id']}" if seg["evidence_id"] else "")),
+                ("직전 보고 기준일", _day(seg["period_old"]), "yyyy-mm-dd", ""),
+                ("이번 보고 기준일", _day(seg["period_new"]), "yyyy-mm-dd", ""),
+                *([("기여도 기간", seg["period_label"] or seg["months"], None,
+                    "기여도 = 직전 비중 × 종목 수익률 · 보유 종목으로 추정, 보수 차감 전")] if contrib else []),
+                ("새로 편입", seg["added_count"], '0"개"', kp.get("새로 편입", "")),
+                ("새로 편입 종목의 이번 비중 합계", seg["added_weight_total"], w_f, ""),
+                ("편출", seg["removed_count"], '0"개"', kp.get("편출", "")),
+                ("편출 종목의 직전 비중 합계", seg["removed_weight_total"], w_f, ""),
+                ("보유 종목 수(직전 공시)", seg["n_issuers_old"], '0"개"', kp.get("보유 종목 수", "")),
+                ("보유 종목 수(이번 공시)", seg["n_issuers_new"], '0"개"', kp.get("보유 종목 수", "")),
+                ("다음 공개", seg["next_deadline"], "yyyy-mm-dd", kp.get("다음 공개", "")),
+                ("공개 지연", seg["lag_days"], '0"일"', " ".join(x for x in (seg["lag"], seg["lag_sub"]) if x)),
+                *[("한눈에 보기", None, None, line) for line in seg["lines"]],
+                *([("종목코드·법인 형태 변경", None, None, "편입·편출로 세지 않은 종목: " + ", ".join(seg["code_changes"]))]
+                  if seg["code_changes"] else []),
+                *[("계산 방법과 한계", None, None, text) for text in seg["caveats"]],
+            ]:
+                s.add([where, label, value, note], formats={3: fmt})
+        s.finish()
+        s = _Sheet(wb.create_sheet("구성 변화 종목"), [
+            ("구간", 14), ("구분", 30), ("종목", 30), ("티커", 9), ("직전 비중", 11), ("이번 비중", 11), ("비중 변화", 11),
+            ("원인", 16), ("종목 수익률", 12), ("기여도", 11), ("근거", 10)], freeze="D2")
+        for seg in cv["segments"]:
+            where = seg["label"] or seg["range"]
+            for b in seg["blocks"]:
+                for x in b["rows"]:
+                    s.add([where, b["title"], x["name"], x["ticker"] or None, x.get("weight_old"), x.get("weight_new"),
+                           x.get("weight_change_pp"), x.get("cause"), x.get("return_pct"), x.get("contribution_pp"),
+                           ", ".join(x["evidence_ids"])],
+                          formats={5: w_f, 6: w_f, 7: pp2_f, 9: r_f, 10: pp2_f})
         s.finish()
 
     # 가정 점검

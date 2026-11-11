@@ -425,8 +425,25 @@
 .nr-fail { margin-bottom: var(--s-4); align-items: flex-start; font-weight: 500; }
 .nr-fail .icon { margin-top: 2px; }
 .nr-fail p { line-height: 1.55; }
-.nr-fail-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
-.nr-fail-links a { font-weight: 700; color: var(--bad-fg); text-decoration: underline; text-underline-offset: 3px; }
+.nr-fail .nr-fail-title { font-weight: 700; }
+.nr-fail-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
+.nr-fail-links a { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.nr-fail-links a .icon { margin-top: 0; }
+
+/* 공개 주소: 시작 단추 아래 '오늘 남은 실행 n회'(점은 남았으면 초록, 다 썼으면 주황) */
+.nr-go { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.nr-quota { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: var(--fs-12); color: var(--text-2); cursor: default; }
+.nr-quota b { font-weight: 700; color: var(--text); }
+.nr-quota.tone-warn b { color: var(--warn-fg); }
+.nr-quota-out { display: flex; align-items: flex-start; gap: 8px; margin: var(--s-4) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--n-100);
+  font-size: var(--fs-12); line-height: 1.6; color: var(--text-2); }
+.nr-quota-out .icon { flex: none; margin-top: 2px; color: var(--warn-solid); }
+.nr-quota-out a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; }
+
+/* 공개 주소의 접근 코드: 가려 두고 '보기'로 확인한다 */
+.nr-code { display: flex; align-items: center; gap: var(--s-2); }
+.nr .nr-code .input { flex: 0 1 280px; min-width: 0; font-variant-numeric: tabular-nums; }   /* 좁은 화면에서는 줄어든다 */
+.nr-code-eye { flex: none; color: var(--text-2); }
 
 .nr-side { position: sticky; top: var(--s-6); display: flex; flex-direction: column; gap: var(--s-4); }
 .nr-side-note { order: 3; }

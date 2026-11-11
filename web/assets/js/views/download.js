@@ -2,6 +2,8 @@
 // 실행 머리의 '내려받기' 메뉴와 추가 질의 탭 바닥의 바로가기가 함께 쓴다. 실행 중에는 받을 수 없다(서버도 409).
 import { html, cx, useState, useEffect, useRef } from '../lib.js';
 import { Icon } from '../ui.js';
+import { compositionSection } from './composition.js';
+import { performanceEvidence } from './performance.js';
 
 /** 표 모양 아이콘(icons.js 에 아직 없어 여기 둔다) */
 const GridIcon = () => html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14" /></svg>`;
@@ -12,6 +14,15 @@ export const EXPORTS = [
   { key: 'xlsx', label: '표 (Excel)', desc: '가정·신호·추가 질의·근거를 시트별로 담은 표', icon: GridIcon,
     done: '점검 표를 내려받았습니다' },
 ];
+
+/** 이 실행의 파일에 담기는 것. 펀드 모드는 성과와 요인, 구성 변화와 기여 종목(브리프의 같은 구획)도 두 파일에 들어간다. */
+export function exportDesc(x, m) {
+  if (m?.mode !== 'fund') return x.desc;
+  const extra = [performanceEvidence(m)?.data && '성과', compositionSection(m) && '구성 변화'].filter(Boolean);
+  if (!extra.length) return x.desc;
+  return x.key === 'docx' ? `권고·${extra.join('·')}·가정·신호·추가 질의를 정리한 회람용 문서`
+    : `${extra.join('·')}·가정·신호·추가 질의·근거를 시트별로 담은 표`;
+}
 
 const FAIL = { 404: '점검 기록을 찾지 못했습니다.', 409: '점검이 진행 중입니다. 끝난 뒤 내려받을 수 있습니다.' };
 
@@ -83,7 +94,7 @@ export function DownloadMenu({ m, ctx }) {
       ${open && html`<div class="dl-menu" role="menu" aria-label="내려받기">
         ${EXPORTS.map(x => html`<button type="button" role="menuitem" class="dl-item" key=${x.key} onClick=${() => pick(x)}>
           <span class="dl-item-icon"><${x.icon} /></span>
-          <span class="dl-item-text"><b>${x.label}</b><span>${x.desc}</span></span>
+          <span class="dl-item-text"><b>${x.label}</b><span>${exportDesc(x, m)}</span></span>
         </button>`)}
         <p class="dl-note">공개 공시로 만든 점검 보조 자료입니다.</p>
       </div>`}

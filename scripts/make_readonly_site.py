@@ -6,7 +6,8 @@
 - 화면이 실행 기록을 둘러보며 부르는 API 응답을 서버 코드의 함수(diligent/server.py, diligent/report.py)로 미리 만들어
   data/ 아래 정적 파일로 둔다(서버를 띄우거나 부르지 않는다).
     GET /api/runs                        → data/runs.json             실행 목록(demo_runs 만)
-    GET /api/runs/<id>                   → data/runs/<id>.json        실행 문서(조사 과정 다시 보기도 이 문서의 기록을 쓴다)
+    GET /api/runs/<id>                   → data/runs/<id>.json        실행 문서(조사 과정 다시 보기도 이 문서의 기록을 쓴다).
+                                                                       지난 점검을 열 수 있는지(available)는 이 사본에 든 실행으로 정한다
     GET /api/runs/<id>/events            → data/runs/<id>/events.txt  실행 기록 스트림(text/event-stream, 끝에 end)
     GET /api/runs/<id>/export.docx|xlsx  → data/runs/<id>/export.*    점검 메모(Word)·표(Excel) 내려받기
 - vercel.json 은 위 경로를 그 파일로 돌리고(rewrites) 스트림 형식과 내려받기 파일 이름을 머리글로 붙인다(headers).
@@ -106,7 +107,9 @@ def _replace(out: Path, new: Path) -> None:
 
 def _write_site(site: Path, runs: list[tuple[str, dict]], web_dir: Path) -> None:
     from diligent import report
-    from diligent.server import _fill_legacy_fields, _list_item
+    from diligent.server import _fill_legacy_fields, _list_item, _mark_previous_review
+
+    published = {run_id for run_id, _doc in runs}  # 지난 점검 링크는 이 사본에 든 실행일 때만 연다(없으면 화면이 '보관됨'으로 적는다)
 
     index = (web_dir / "index.html").read_text(encoding="utf-8")
     anchor = '<script type="module"'
@@ -120,7 +123,8 @@ def _write_site(site: Path, runs: list[tuple[str, dict]], web_dir: Path) -> None
     listing, dispositions = [], {}
     for run_id, doc in runs:
         listing.append(_list_item(doc, True))  # 시연 실행이므로 demo=True(서버의 GET /api/runs 와 같은 항목)
-        (data / f"{run_id}.json").write_text(_dumps(_fill_legacy_fields(copy.deepcopy(doc))), encoding="utf-8")
+        served = _mark_previous_review(_fill_legacy_fields(copy.deepcopy(doc)), published.__contains__)
+        (data / f"{run_id}.json").write_text(_dumps(served), encoding="utf-8")
         own = data / run_id
         own.mkdir()
         (own / "events.txt").write_text(event_stream(doc.get("events") or []), encoding="utf-8")

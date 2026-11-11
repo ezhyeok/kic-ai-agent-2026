@@ -345,11 +345,13 @@ function runExtras(r, activity, brief) {
     : okCalls('consult_playbook').map(x => ({ agent: x.agent || null, topic: String(x.input?.topic || x.output?.topic || ''), title: String(x.output?.title || '') }));
 
   // 지난 점검: null(기록 없음, 예전 실행) | { found: false } | { found: true, ... }
+  // available: 그 실행을 지금 열 수 있는지(서버가 읽을 때 계산해 붙인다. 보관 폴더로 옮겼으면 false, 알 수 없으면 null)
   let pr = r.previous_review;
   if (pr === undefined) pr = okCalls('previous_review').at(-1)?.output;
   const previousReview = !pr || typeof pr !== 'object' ? null
     : pr.found ? { found: true, runId: pr.run_id || null, reviewedOn: pr.reviewed_on || null, asOf: pr.as_of || null,
-                   periodOld: pr.period_old || null, periodNew: pr.period_new || null, recommendation: pr.recommendation || null }
+                   periodOld: pr.period_old || null, periodNew: pr.period_new || null, recommendation: pr.recommendation || null,
+                   available: typeof pr.available === 'boolean' ? pr.available : null }
     : { found: false };
 
   // 조사 에이전트가 직접 등록한 신호
