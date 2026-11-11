@@ -328,7 +328,7 @@ svg text { font-family: "Pretendard", sans-serif; }
 .defs { display: grid; grid-template-columns: 1fr; row-gap: .13in; }
 .defs .k { font-size: 10.5pt; font-weight: 600; color: var(--accent-dark); }
 .defs .v { font-size: 12pt; line-height: 1.36; color: var(--ink-700); margin-top: .025in; text-wrap: pretty; }
-.tools td { height: .262in; font-size: 10.5pt; line-height: 1.2; white-space: nowrap; overflow: hidden; }
+.tools td { height: .252in; font-size: 10.5pt; line-height: 1.2; white-space: nowrap; overflow: hidden; }
 .tools td .tn { font-size: 8.5pt; font-weight: 400; color: var(--slate-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1.58in; }
 .tools th { padding-bottom: .035in; }
 .tools tr.grp td { border-top: .75pt solid var(--slate-400); }
@@ -524,3 +524,17 @@ table.t.b3 th.cap { font-size: 9pt; font-weight: 600; color: var(--accent-dark);
 .qrbox .cap { font-size: 9.5pt; line-height: 1.3; color: var(--slate-600); margin-top: .05in; }
 .qrbox .cap b { color: var(--ink-900); font-weight: 600; }
 .demo.sm { font-size: 10.5pt; }
+
+/* ---- 8쪽 반대 측 모델별 함정 시험 */
+table.t.tm { font-size: 10pt; line-height: 1.15; }
+table.t.tm th { font-size: 9pt; padding: 0 .1in .015in 0; white-space: nowrap; line-height: 1.1; }
+table.t.tm td { height: auto; padding: .005in .1in .005in 0; white-space: nowrap; color: var(--ink-700); line-height: 1.1; }
+table.t.tm td.k { font-weight: 600; color: var(--ink-900); }
+table.t.tm td .nt { font-size: 9pt; font-weight: 400; color: var(--slate-500); margin-left: .06in; }
+table.t.tm tr.hl td { color: var(--accent-dark); font-weight: 700; }
+table.t.tm tr.hl td.k { color: var(--accent-dark); }
+table.t.tm .tb { display: inline-block; width: .44in; height: .08in; background: var(--mist); margin-right: .06in; vertical-align: .01in; }
+table.t.tm .tb i { display: block; height: 100%; }
+table.t.tm .tb i.a { background: var(--accent); } table.t.tm .tb i.b { background: var(--ink-900); }
+.finos-top { text-align: right; }
+.finos-r { text-align: right; white-space: nowrap; }

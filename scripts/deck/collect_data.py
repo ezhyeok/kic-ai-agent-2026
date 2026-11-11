@@ -1877,6 +1877,38 @@ def redteam_traps(rel_path: str | None) -> dict | None:
             "file": rel_path}
 
 
+def traps_by_model(files: dict, facts: dict) -> list[dict] | None:
+    """같은 함정·정상 신호로 반대 측 모델만 바꾼 결과(Opus 기본, Sonnet, GPT). 숫자는 각 결과 파일의 summary 그대로."""
+    labels = facts.get("model_labels") or {}
+    out = []
+    for key, note in (("redteam_traps", "기본"), ("redteam_traps_sonnet", None), ("redteam_traps_gpt", "조회 도구 없이")):
+        f = files.get(key)
+        if not f or not (ROOT / f).exists():
+            continue
+        d = load_json(ROOT / f)
+        sm = d.get("summary") or {}
+        t, c, ag = sm.get("trap") or {}, sm.get("control") or {}, (sm.get("agreement") or {}).get("all") or {}
+        out.append({"key": key, "model": d.get("model"), "label": labels.get(d.get("model"), d.get("model")), "note": note,
+                    "trap_ok": t.get("ok_trials"), "trap_trials": t.get("trials"),
+                    "control_ok": c.get("ok_trials"), "control_trials": c.get("trials"),
+                    "agree": ag.get("same_verdict"), "slots": ag.get("slots"), "highlight": key == "redteam_traps_gpt"})
+    return out or None
+
+
+def other_model_run(rel_path: str | None, main: dict, facts: dict) -> dict | None:
+    """반대 측만 다른 모델로 바꾼 실제 점검 한 건: 권고가 주 실행과 같은지, 수치 대조."""
+    if not rel_path or not (ROOT / rel_path).exists():
+        return None
+    o = load_json(ROOT / rel_path)
+    r = o.get("result") or {}
+    g = r.get("grounding") or {}
+    rec = ((r.get("brief") or {}).get("overall") or {}).get("recommendation")
+    models = r.get("models") or {}
+    return {"run_id": r.get("run_id"), "redteam_model": models.get("redteam"), "rec_same": rec == main.get("recommendation"),
+            "rec_label": "권고 동일" if rec == main.get("recommendation") else "권고 다름",
+            "grounding_label": f"{(g.get('numbers_checked') or 0) - (g.get('numbers_unmatched') or 0)}/{g.get('numbers_checked')}"}
+
+
 def governance(rel_path: str | None) -> dict | None:
     if not rel_path or not (ROOT / rel_path).exists():
         return None
@@ -1898,6 +1930,11 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
         ex["baseline3"] = {"plain": plain, "rich": rich, "rows_tpl": facts.get("baseline3_rows") or []}
     ex["baseline_audit"] = baseline_audit(files.get("baseline_audit"), main.get("manager"))
     ex["traps"] = redteam_traps(files.get("redteam_traps"))
+    ex["traps_models"] = traps_by_model(files, facts)
+    g = next((x for x in ex["traps_models"] or [] if x["key"] == "redteam_traps_gpt"), None)
+    if g and ex["traps"]:
+        ex["traps"]["cross_label"] = f"반대 측을 다른 회사 모델(GPT)로 바꿔도 함정 {g['trap_ok']}/{g['trap_trials']} · 정상 {g['control_ok']}/{g['control_trials']}"
+    ex["gpt_run"] = other_model_run(files.get("gpt_redteam_run"), main, facts)
     fin = governance(files.get("finos"))
     if fin:
         short = facts.get("finos_short") or {}

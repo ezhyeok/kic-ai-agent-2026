@@ -459,7 +459,7 @@
         `<td class="c">${dot(f.investigator)}</td><td class="c">${dot(f.redteam)}</td></tr>`;
     });
     h += `<tr class="grp"><td class="k">제출 · ${esc(c.n_submit_tools)}종</td><td>가정 · 판정 · 반박 · 브리프 → 검증 결과와 반려 사유</td><td>단계 종료</td><td class="c" colspan="2" style="font-size:10pt;color:var(--slate-600)">단계마다 하나</td></tr>`;
-    h += `<tr class="lg"><td colspan="5"><span class="dot"></span> 묶음의 도구를 모두 씀 <span class="dot half" style="margin-left:.12in"></span> 일부만 씀 · 펀드 모드 전용 도구 ${esc(c.n_fund_tools)}종은 따로</td></tr>`;
+    h += `<tr class="lg"><td colspan="5"><span class="dot"></span> 묶음의 도구를 모두 씀 <span class="dot half" style="margin-left:.12in"></span> 일부만 씀 · 펀드 모드 전용 ${esc(c.n_fund_tools)}종 별도</td></tr>`;
     el.innerHTML = h;
   }
 
@@ -507,6 +507,22 @@
       s += text(W, y + 0.17, r[4], 9.5, 'f-s6', 'end');
     });
     el.innerHTML = s + '</svg>';
+  }
+
+  // ------------------------------------------------------------ 8쪽: 반대 측 모델을 바꾼 함정 시험(같은 함정·정상 신호)
+  function trapsModels(el, D) {
+    const rows = D.exhibits.traps_models, x = D.exhibits.traps || {};
+    if (!rows || !rows.length) { el.innerHTML = ph('반대 측 모델별 함정 시험', 'exhibits.traps_models', 'Opus · Sonnet · GPT'); return; }
+    const bar = (ok, n, cls) => `<span class="tb"><i class="${cls}" style="width:${n ? ((100 * ok) / n).toFixed(1) : 0}%"></i></span>`;
+    let h = '<table class="t tm"><colgroup><col style="width:2.42in"><col style="width:1.2in"><col style="width:1.2in"><col></colgroup>' +
+      `<tr><th>반대 측 모델</th><th>함정 ${esc(x.n_traps)}개 → 하향·기각</th><th>정상 ${esc(x.n_control)}개 → 유지</th><th>두 번 판정 일치</th></tr>`;
+    rows.forEach((r) => {
+      h += `<tr class="${r.highlight ? 'hl' : ''}"><td class="k">${esc(r.label)}${r.note ? `<span class="nt">${esc(r.note)}</span>` : ''}</td>` +
+        `<td>${bar(r.trap_ok, r.trap_trials, 'a')}${esc(r.trap_ok)}/${esc(r.trap_trials)}</td>` +
+        `<td>${bar(r.control_ok, r.control_trials, 'b')}${esc(r.control_ok)}/${esc(r.control_trials)}</td>` +
+        `<td>${esc(r.agree)}/${esc(r.slots)}</td></tr>`;
+    });
+    el.innerHTML = h + '</table>';
   }
 
   function finos(el, D) {
@@ -706,7 +722,8 @@
       }
       if (r[0] === '오픈소스' && oss && oss.software) {
         // AI 모델·API 줄에 이미 적은 것(Claude Agent SDK)은 빼고 라이선스별로
-        const sw = oss.software.filter((o) => !String(aiRow[1] || '').includes(o.name));
+        // AI 모델·API 줄에 이미 적은 것(Agent SDK)은 빼고 라이선스별로
+        const sw = oss.software.filter((o) => !String(aiRow[1] || '').includes(o.name) && !(/Agent SDK/.test(o.name) && /Agent SDK/.test(String(aiRow[1] || ''))));
         h += `<tr><td class="k">오픈소스</td><td>${byLicence(sw)}</td><td class="cond">${esc(r[2])}</td></tr>`;
         return;
       }
@@ -789,6 +806,7 @@
     $$('[data-diagram="flow"]').forEach((el) => flowDiagram(el));
     $$('[data-ex="injection"]').forEach((el) => injection(el, D));
     $$('[data-ex="traps"]').forEach((el) => traps(el, D));
+    $$('[data-ex="traps-models"]').forEach((el) => trapsModels(el, D));
     $$('[data-ex="finos"]').forEach((el) => finos(el, D));
     $$('[data-ex="managers"]').forEach((el) => managers(el, D));
     $$('[data-ex="fund"]').forEach((el) => fundExample(el, D));

@@ -28,9 +28,14 @@
     "baseline_rich": "docs/eval/baseline_akre_rich.json",
     "baseline_audit": "docs/eval/baseline_audit.json",
     "redteam_traps": "docs/eval/redteam_traps.json",
+    "redteam_traps_sonnet": "docs/eval/redteam_traps_sonnet.json",
+    "redteam_traps_gpt": "docs/eval/redteam_traps_gpt.json",
+    "gpt_redteam_run": "runs/20261111-183702-c2d672.json",
     "finos": "docs/governance/finos_mapping.json",
     "oss": "docs/governance/oss_adoptions.json"
   },
+
+  "model_labels": {"claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "codex:gpt-6.1-sol": "OpenAI GPT-6.1-Sol"},
 
   "rec_short": {"MAINTAIN": "유지", "WATCH": "관찰", "REVIEW": "심층"},
 
@@ -322,9 +327,7 @@
     ["데이터",
      "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률), N-CEN, 요약 투자설명서(497K) · SEC IAPD와 Form ADV Part 1·Part 2(브로슈어), SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
      "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집 {run.collected_range}"],
-    ["AI 모델·API",
-     "Anthropic {run.model_label}({run.model}): 에이전트 실행 모델. Claude Agent SDK(Python)로 도구 연결 · 기관 클라우드 경유 실행(AWS Bedrock·Google Cloud·Microsoft Foundry) 지원: Agent SDK 문서(서드파티 제공자 인증)",
-     "Anthropic 이용 약관(SDK 포함). 예선 시연은 서버의 Claude Code 로그인으로 구동, 공개 시연은 API 키로 전환한 뒤 개방"],
+    ["AI 모델·API", "Anthropic {run.model_label}: 에이전트 실행(Agent SDK, Python) · 기관 클라우드(AWS Bedrock·Google Cloud·Microsoft Foundry) 경유 지원 · 반대 측 교차 모델 시험: Claude Sonnet 5.5, OpenAI GPT-6.1-Sol(Codex CLI, 참가자 ChatGPT 계정)", "Anthropic·OpenAI 이용 약관. 예선 시연은 서버의 Claude Code 로그인으로 구동, 공개 시연은 API 키로 전환한 뒤 개방"],
     ["오픈소스",
      "FastAPI, Pydantic, python-pptx (MIT) · Uvicorn, httpx, lxml, pypdf (BSD-3) · Playwright (Apache-2.0)",
      "각 라이선스 고지 준수, 외부 코드 복제 없음. 기획서 PDF 변환에 LibreOffice(MPL-2.0)"],
@@ -333,7 +336,7 @@
     ["시연 사례",
      "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳, 펀드 {runs.n_fund}개({runs.fund_labels})를 SEC 공시 실데이터로 실행. 선정 논리·가이드라인은 시연용 가상, 펀드 약속은 요약 투자설명서. 단일 호출 비교·숫자 재계산·함정 시험: docs/eval({exhibits.traps.date})",
      "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
-    ["참고 자료 · KIC", "운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 {facts.kic.external_eok}억 달러·국내 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source} · 위탁운용사 해외 {facts.kic.n_foreign}·국내 {facts.kic.n_domestic}곳: {facts.kic.managers_source} · 위탁운용 수수료: {facts.kic.fee_source} · 사장 발언: {facts.oversight.ceo.source} · {facts.oversight.kic_policy.title} · 감사 사례: {facts.oversight.audit.source} · AI 과제: {facts.oversight.ai.task_source}·AI혁신실: {facts.oversight.ai.office_source}", "언론 보도·KIC 공개 문서 인용, 기준 시점이 서로 다름. 해외 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산. 수수료는 의원실 자료 인용 보도"],
+    ["참고 자료 · KIC", "운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 {facts.kic.external_eok}억 달러·국내 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source} · 위탁운용사 해외 {facts.kic.n_foreign}·국내 {facts.kic.n_domestic}곳: {facts.kic.managers_source} · 수수료: {facts.kic.fee_source} · 사장 발언: {facts.oversight.ceo.source} · {facts.oversight.kic_policy.title} · 감사: {facts.oversight.audit.source} · AI 과제: {facts.oversight.ai.task_source}·AI혁신실: {facts.oversight.ai.office_source}", "언론 보도·KIC 공개 문서 인용, 기준 시점이 서로 다름. 해외 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산. 수수료는 의원실 자료 인용 보도"],
     ["참고 자료 · 업계", "{facts.oversight.backstop.source} · 다른 기관 사례: {facts.oversight.peers.gpif_source}(일본 GPIF)", "업계 설문은 업체 후원. 다른 기관의 발표 인용이며 DiliGent의 결과가 아님"],
     ["ETF 확장 근거",
      "국내 상장 ETF 순자산 {facts.etf_market.krx_net_assets.value}({facts.etf_market.krx_net_assets.count}, {facts.etf_market.krx_net_assets.asof}): {facts.etf_market.krx_net_assets.source_short} · 구성종목이 투자설명서 운용전략에 맞는지 확인하라는 투자자 안내: {facts.etf_market.fss_guidance.source_short}",
