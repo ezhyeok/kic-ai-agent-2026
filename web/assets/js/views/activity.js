@@ -687,7 +687,7 @@ function Summary({ m, phases }) {
       <div><dt>${m.running ? '지금까지 걸린 시간' : '걸린 시간'}</dt><dd>${duration(s.durationSec)}</dd></div>
       <div><dt>에이전트가 스스로 고른 조회</dt><dd>${num(s.lookups)}회${byAgent && html`<small>${byAgent}</small>`}</dd></div>
       <div><dt>검증기가 돌려보낸 요청</dt><dd>${num(s.rejections)}건${rejNote && html`<small>${rejNote}</small>`}</dd></div>
-      ${llm.name && html`<div><dt>모델</dt><dd>${llm.name}</dd></div>`}
+      ${llm.name && html`<div><dt>모델</dt><dd>${llm.name}${llm.others?.length ? html`<small>${llm.others.map(o => `${AGENTS[o.agent]?.label || o.agent} ${o.name}`).join(' · ')}</small>` : null}</dd></div>`}
       ${usage}
     </dl>`;
 }

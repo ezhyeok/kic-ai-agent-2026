@@ -141,6 +141,14 @@ def _composition_section(inv: Investigation) -> dict | None:
         return {"segments": [], "unavailable": f"구성 변화를 계산하지 못했습니다({type(e).__name__})"}
 
 
+def session_models(events: list[dict]) -> dict:
+    """역할(세션)별 모델 {decomposer, investigator, redteam: 모델}: 세션이 끝날 때 남긴 기록에서 읽는다.
+
+    연 세션만 들어간다(확정한 가정을 불러온 실행에는 decomposer 가 없다). 최종 브리프는 조사 세션이 이어서 쓰므로
+    investigator 의 모델이다. 모델을 기록하지 않는 실행 계층(시험용 가짜 계층 등)이면 빈 사전."""
+    return {e["agent"]: e["model"] for e in events if e.get("kind") == "session_end" and e.get("model")}
+
+
 async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run_id: str | None = None) -> dict:
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     status, error = "completed", None
@@ -153,6 +161,7 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
         rec.emit("harness", "error", error=error)
     result = build_result(inv, run_id, backend.name, status, error)
     result["model"] = getattr(backend, "model", None)  # 어떤 모델로 돌렸는지 기록(비교 실험의 '같은 모델' 근거)
+    result["models"] = session_models(rec.events)  # 역할(세션)별로 실제로 쓴 모델. 예: 반대 측만 다른 모델로 돌린 실행
     result["integrity"] = rec.integrity()  # 저장하는 실행 기록 전체에 대한 해시 체인(마지막 해시와 이벤트 수)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{run_id}.json").write_text(

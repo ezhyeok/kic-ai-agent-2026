@@ -2,6 +2,10 @@
 
 현재 백엔드: 서버에 설치된 Claude Code를 Claude Agent SDK로 구동(데모·개발용).
 공개 데모 URL 배포 전에는 API 키 기반 백엔드로 교체한다. 에이전트·도구 코드는 이 계층만 의존한다.
+
+역할별 모델: DILIGENT_MODEL_<역할>(DECOMPOSER, INVESTIGATOR, REDTEAM)로 그 역할의 세션만 다른 모델로 돌린다. 반대 측은
+codex 또는 codex:<모델>로 OpenAI 모델(Codex CLI, diligent/codex.py)에 맡길 수 있다. 실제로 쓴 모델은 세션 종료 기록과 실행 결과의
+models 에 남는다.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from claude_agent_sdk import (
     tool,
 )
 
+from .codex import CodexSession, is_codex
 from .tools import ToolInputError, ToolSpec
 
 SERVER = "diligent"
@@ -67,9 +72,16 @@ def schema_rejection(content) -> str | None:
     return f"입력 형식 오류로 접수되지 않았습니다: {detail}"
 
 
+def role_model(agent: str, default: str) -> str:
+    """역할별 모델: DILIGENT_MODEL_<역할>(예: DILIGENT_MODEL_REDTEAM=claude-sonnet-5-5)이 있으면 그 값, 없으면 기본 모델.
+
+    역할은 세션 단위다(decomposer, investigator, redteam). 최종 브리프는 조사 세션이 이어서 쓰므로 조사 에이전트의 모델을 따른다."""
+    return (os.environ.get(f"DILIGENT_MODEL_{agent.upper()}") or "").strip() or default
+
+
 class AgentSession:
-    def __init__(self, client: ClaudeSDKClient, agent: str, emit: Emit):
-        self.client, self.agent, self.emit = client, agent, emit
+    def __init__(self, client: ClaudeSDKClient, agent: str, emit: Emit, model: str | None = None):
+        self.client, self.agent, self.emit, self.model = client, agent, emit, model
         self.usage: list[dict] = []
         self._calls: dict[str, str] = {}  # 도구 호출 ID → 도구 이름
         self._cost_seen = 0.0  # SDK가 알려 주는 비용은 세션 누적값이다. 요청마다 늘어난 만큼만 기록한다.
@@ -107,6 +119,8 @@ class AgentSession:
                 delta, self._cost_seen = max(0.0, total - self._cost_seen), max(total, self._cost_seen)
                 rec = {
                     "turns": m.num_turns, "duration_ms": m.duration_ms,
+                    # 비용은 세션마다 Claude Code가 그 세션의 모델 정가로 계산한다. 역할마다 모델이 달라도 요청별 금액을 더하면 된다.
+                    "model": self.model, "models_reported": sorted(m.model_usage) if m.model_usage else None,
                     "cost_usd_list_price": round(delta, 6), "session_cost_usd_list_price": round(total, 6),
                     "cost_basis": "delta",
                     "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
@@ -128,8 +142,20 @@ class ClaudeCodeBackend:
         self.workdir = Path(workdir or os.environ.get("DILIGENT_AGENT_CWD", "data/agent_cwd")).resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
 
+    def model_for(self, agent: str) -> str:
+        """이 역할의 세션이 쓸 모델(DILIGENT_MODEL_<역할>, 없으면 기본 모델)."""
+        return role_model(agent, self.model)
+
     @asynccontextmanager
     async def session(self, *, agent: str, system: str, tools: list[ToolSpec], emit: Emit, max_turns: int = 40):
+        model = self.model_for(agent)
+        if is_codex(model):  # 반대 측만 다른 회사 모델(OpenAI GPT, Codex CLI)로: DILIGENT_MODEL_REDTEAM=codex[:모델]
+            s = CodexSession(agent=agent, system=system, tools=tools, emit=emit, spec=model)
+            try:
+                yield s
+            finally:
+                emit(agent, "session_end", calls=len(s.usage), model=s.model, backend=s.backend)
+            return
         server = create_sdk_mcp_server(name=SERVER, version="0.1.0", tools=[self._wrap(t, agent, emit) for t in tools])
         opts = ClaudeAgentOptions(
             system_prompt=system,
@@ -140,16 +166,16 @@ class ClaudeCodeBackend:
             setting_sources=[],
             skills=[],
             max_turns=max_turns,
-            model=self.model,
+            model=model,
             cli_path=self.cli_path,
             cwd=str(self.workdir),
         )
         async with ClaudeSDKClient(options=opts) as client:
-            s = AgentSession(client, agent, emit)
+            s = AgentSession(client, agent, emit, model=model)
             try:
                 yield s
             finally:
-                emit(agent, "session_end", calls=len(s.usage))
+                emit(agent, "session_end", calls=len(s.usage), model=model)
 
     @staticmethod
     def _wrap(spec: ToolSpec, agent: str, emit: Emit):

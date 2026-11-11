@@ -44,6 +44,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from diligent import agents, skills  # noqa: E402
+from diligent.codex import describe as describe_codex  # noqa: E402
+from diligent.codex import is_codex  # noqa: E402
 from diligent.evidence import Evidence  # noqa: E402
 from diligent.run import Recorder  # noqa: E402
 from diligent.tools import Investigation  # noqa: E402
@@ -373,9 +375,17 @@ def _session_summary(events: list[dict]) -> dict:
             c.update({"ok": e.get("ok"), "ms": e.get("ms"), "evidence_id": out.get("evidence_id"),
                       "topic": out.get("topic"), "error": e.get("error")})
     usage = [e for e in red if e["kind"] == "usage"]
-    keys = ("turns", "duration_ms", "cost_usd_list_price", "input_tokens", "output_tokens", "cache_read_input_tokens",
-            "cache_creation_input_tokens")
+    keys = ["turns", "duration_ms", "cost_usd_list_price", "input_tokens", "output_tokens", "cache_read_input_tokens",
+            "cache_creation_input_tokens"]
+    keys += [k for k in ("cached_input_tokens", "reasoning_output_tokens") if any(k in u for u in usage)]  # Codex(OpenAI 기준)
+    total = {k: round(sum((u.get(k) or 0) for u in usage), 6) for k in keys}
+    if any(u.get("cost_usd_list_price") is None for u in usage):  # 금액을 알리지 않는 계층(구독 로그인의 Codex 등): 0달러로 세지 않는다
+        total["cost_usd_list_price"] = None
+    reported = sorted({m for u in usage for m in (u.get("models_reported") or [])})
     return {
+        "model": next((e.get("model") for e in red if e["kind"] == "session_end" and e.get("model")), None),
+        "backend": next((e.get("backend") for e in red if e["kind"] == "session_end" and e.get("backend")), None),
+        "models_reported": reported or None,  # 실행 계층(CLI)이 사용량 보고에 적은 모델
         "plans": [e["text"] for e in red if e["kind"] == "plan"],
         "texts": [e["text"] for e in red if e["kind"] == "text"],
         "tool_calls": [{k: v for k, v in c.items() if k != "input" or c["tool"] != "submit_verdicts"} for c in calls],
@@ -383,7 +393,7 @@ def _session_summary(events: list[dict]) -> dict:
         "submit_attempts": sum(1 for c in calls if c["tool"] == "submit_verdicts"),
         "submit_rejections": [c.get("error") for c in calls if c["tool"] == "submit_verdicts" and c.get("ok") is False],
         "nudges": sum(1 for e in red if e["kind"] == "nudge"),
-        "usage": {k: round(sum((u.get(k) or 0) for u in usage), 6) for k in keys},
+        "usage": total,
         "errors": [e.get("error") for e in events if e.get("kind") == "error"],
     }
 
@@ -513,7 +523,12 @@ def score(spec: dict, sessions: list[dict]) -> tuple[dict, list[dict]]:
                      "same_outcome_rate": _rate(v["same_outcome"], v["slots"])} for k, v in agree.items()}
     misses = [{"case_id": cid, "kind": cases[cid]["kind"], "expected": cases[cid]["expected"], **t}
               for cid, ts in trials.items() for t in ts if not t["ok"]]
-    cost = sum((s.get("usage") or {}).get("cost_usd_list_price") or 0 for s in sessions)
+    costs = [(s.get("usage") or {}).get("cost_usd_list_price") for s in sessions]
+    cost = None if any(c is None for c in costs) else sum(costs)  # 금액을 모르는 세션이 있으면 합계도 모른다
+    token_keys = ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]
+    token_keys += [k for k in ("cached_input_tokens", "reasoning_output_tokens")  # Codex(OpenAI 기준, 입력 토큰에 캐시분 포함)
+                   if any(k in (s.get("usage") or {}) for s in sessions)]
+    tokens = {k: sum((s.get("usage") or {}).get(k) or 0 for s in sessions) for k in token_keys}
     dur = sum(s.get("duration_s") or 0 for s in sessions)
     calls = Counter(c["tool"] for s in sessions for c in s.get("tool_calls") or [] if c["tool"] != "submit_verdicts")
     summary = {
@@ -528,7 +543,7 @@ def score(spec: dict, sessions: list[dict]) -> tuple[dict, list[dict]]:
                                                         for t in ts for f in t["reasoning_flags"])),
             "submit_rejections": sum(len(s.get("submit_rejections") or []) for s in sessions),
             "nudges": sum(s.get("nudges") or 0 for s in sessions)},
-        "cost_usd_list_price": round(cost, 4), "duration_s": round(dur, 1),
+        "cost_usd_list_price": round(cost, 4) if cost is not None else None, "tokens": tokens, "duration_s": round(dur, 1),
         "avg_session_s": round(dur / len(sessions), 1) if sessions else None,
     }
     summary["headline"] = headline(summary)
@@ -564,19 +579,33 @@ def _git(*args: str) -> str | None:
         return None
 
 
+def redteam_model(backend) -> str | None:
+    """반대 측 세션이 쓰는 모델(역할별 모델 DILIGENT_MODEL_REDTEAM 을 반영). 역할별 모델을 모르는 계층이면 기본 모델."""
+    fn = getattr(backend, "model_for", None)
+    return fn("redteam") if callable(fn) else getattr(backend, "model", None)
+
+
 def meta(spec: dict, base: dict, backend=None, online: bool = False) -> dict:
     redteam_prompt = agents.SYSTEMS["manager"]["redteam"]
+    rt = redteam_model(backend)
+    extra = {}
+    if is_codex(rt):  # 반대 측을 OpenAI 모델(Codex CLI)로 돌린 측정: 실행 방식과 Claude 반대 측과 다른 점
+        extra["codex"] = {**describe_codex(rt), "differences": [
+            "조회 도구 없음: 인용된 근거는 프롬프트에 그대로 있고(Claude 반대 측과 같은 프롬프트), 참고 자료(플레이북) 7개는 전부 붙였다",
+            "Codex 기본 지시문이 반대 측 지시문(developer 지시) 앞에 들어간다", "제출 양식은 submit_verdicts 스키마(strict 변환), 검증은 같은 함수"]}
     return {
         "name": spec["name"], "cases_file": spec["_path"],
         "cases_sha256": hashlib.sha256((ROOT / spec["_path"]).read_bytes()).hexdigest() if (ROOT / spec["_path"]).exists() else None,
         "base_run": base["path"], "base_run_id": base["result"]["run_id"], "base_run_sha256": base["sha256"],
         "base_run_model": base["result"].get("model"), "evidence_upto": spec["evidence_upto"],
-        "model": getattr(backend, "model", None), "backend": getattr(backend, "name", None),
+        "model": redteam_model(backend), "default_model": getattr(backend, "model", None),  # model: 반대 측 세션의 모델
+        "backend": getattr(backend, "name", None),
         "data": "SEC 캐시만(DILIGENT_OFFLINE=1)" if not online else "SEC 실시간 조회 허용",
         "git_commit": _git("rev-parse", "HEAD"),
         "diligent_package_modified": bool(_git("status", "--porcelain", "--", "diligent")),
         "redteam_system_prompt_sha256": hashlib.sha256(redteam_prompt.encode()).hexdigest(),
         "redteam_skill": skills.ROLE_SKILLS["redteam"][0],
+        **extra,
     }
 
 
@@ -596,7 +625,9 @@ def print_summary(summary: dict, per_case: list[dict]) -> None:
         print(f"  {k:14s} 케이스 {g['cases']:2d}  시행 {g['trials']:2d}  맞음 {g['ok_trials']:2d}  판정 {g['verdicts']}")
     for k, a in sorted(summary["agreement"].items()):
         print(f"  일치도 {k:14s} 자리 {a['slots']:2d}  같은 판정 {a['same_verdict']:2d}  같은 결과 {a['same_outcome']:2d}")
-    print(f"  세션 {summary['sessions']}개, 정가 ${summary['cost_usd_list_price']}, {summary['duration_s']}초")
+    c = summary["cost_usd_list_price"]
+    print(f"  세션 {summary['sessions']}개, " + (f"정가 ${c}" if c is not None else f"금액 기록 없음(토큰 {summary.get('tokens')})")
+          + f", {summary['duration_s']}초")
     for c in per_case:
         print(f"  {c['id']:18s} {c['kind']:13s} 기대 {c['expected']:9s} → {' '.join(t['verdict'] for t in c['trials'])}")
 

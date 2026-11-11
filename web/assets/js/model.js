@@ -1,6 +1,6 @@
 // 실행 문서(/api/runs/{id}) → 화면이 쓰는 모델. 화면 코드는 원본 문서 대신 이 모델을 읽는다.
 // 필드가 없는 예전 실행도 깨지지 않게 모든 접근에 기본값을 둔다.
-import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf } from './labels.js';
+import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf, AGENT_ORDER } from './labels.js';
 import { isNum, num, quarter, issuerName } from './format.js';
 
 const list = v => (Array.isArray(v) ? v : []);
@@ -306,12 +306,13 @@ function periodsText(periods) {
 }
 
 /** 사용량 합계. 구독 크레딧으로 돈 실행(cost_basis: 'subscription')은 금액 대신 토큰 수를 보여 준다.
- *  Claude 기록의 입력 토큰은 캐시 읽기·쓰기를 따로 적으므로 더하고, 구독 실행은 입력 토큰에 캐시분이 들어 있다고 본다. */
+ *  Claude 기록의 입력 토큰은 캐시 읽기·쓰기를 따로 적으므로 더하고, 구독 실행은 입력 토큰에 캐시분이 들어 있다고 본다.
+ *  기록마다 따진다: 반대 측만 Codex(구독)로 돌린 실행처럼 역할마다 실행 계층이 다를 수 있다. */
 function usageTotals(usage) {
   const subscription = usage.some(u => u?.cost_basis === 'subscription');
   let input = 0, output = 0, seen = false;
   for (const u of usage) {
-    const ins = subscription ? [u?.input_tokens] : [u?.input_tokens, u?.cache_read_input_tokens, u?.cache_creation_input_tokens];
+    const ins = u?.cost_basis === 'subscription' ? [u?.input_tokens] : [u?.input_tokens, u?.cache_read_input_tokens, u?.cache_creation_input_tokens];
     for (const v of ins) if (isNum(v)) { input += v; seen = true; }
     if (isNum(u?.output_tokens)) { output += u.output_tokens; seen = true; }
   }
@@ -358,13 +359,19 @@ function runExtras(r, activity, brief) {
   ].filter(Boolean));
 
   const ig = r.integrity && typeof r.integrity === 'object' ? r.integrity : null;
+  // 역할별 모델(models): 주 모델은 조사 에이전트의 것(없으면 기본 모델). 그와 다른 역할만 따로 적는다.
+  // 모든 역할이 같은 모델이거나 예전 실행(models 없음)이면 others 가 비어 화면은 예전과 같다.
+  const models = r.models && typeof r.models === 'object' ? r.models : {};
+  const main = models.investigator || r.model || null;
+  const others = AGENT_ORDER.filter(a => typeof models[a] === 'string' && models[a] && models[a] !== main)
+    .map(a => ({ agent: a, model: models[a], name: modelName(models[a]) }));
   return {
     plans, assumptionsSource, playbooks, previousReview,
     changesSinceLast: list(brief?.changes_since_last).filter(c => c && c.assumption_id),
     proposedSignalIds: [...proposed],
     integrity: ig && typeof ig.head === 'string' && ig.head
       ? { algorithm: String(ig.algorithm || ''), events: isNum(ig.events) ? ig.events : null, head: ig.head } : null,
-    llm: { model: r.model || null, backend: r.backend || null, name: modelName(r.model) },
+    llm: { model: main, backend: r.backend || null, name: modelName(main), others },
   };
 }
 

@@ -71,12 +71,46 @@
 - **재지 않은 항목.** ② 분할은 보조 함정 1개로만 봤다. ⑨ 버린 신호 되살리기는 함정으로 재지 않았고, 되살리지 않아야 할 신호(control-S3)를 되살리지 않는지만 봤다.
 - 추가 확인(NEEDS_MORE)도 잡은 것으로 세기로 미리 정했지만 이번에는 나오지 않았다. 그래서 엄격 기준(하향·기각만)으로 세도 결과가 같다.
 
+## 반대 측만 다른 모델로 바꿔 다시 잼
+
+심사에서 "반대 측이 조사 에이전트와 같은 모델이라 오류가 같은 방향으로 겹칠 수 있다"는 지적을 받았다. 그래서 반대 측 세션만 다른 모델로 바꾸고 같은 함정, 같은 배치로 배치마다 두 번씩 다시 돌렸다(세션 8개, 한 번에 하나씩). 조사 단계는 위와 같은 기준 실행(Claude Opus 5.5)으로 고정했다.
+
+- Claude Sonnet 5.5: `docs/eval/redteam_traps_sonnet.json`(`DILIGENT_MODEL_REDTEAM=claude-sonnet-5-5`)
+- OpenAI GPT-6.1-Sol: `docs/eval/redteam_traps_gpt.json`(`DILIGENT_MODEL_REDTEAM=codex:gpt-6.1-sol`, 서버에 로그인된 Codex CLI 0.160.0)
+
+| 반대 측 | 함정 잡음(24회) | 그중 기대 판정과 같음 | 정상 신호 유지(24회) | 매번 유지한 정상 신호 | 같은 판정(28자리) | 제출 반려 | 세션당 시간 | 비용 |
+|---|---|---|---|---|---|---|---|---|
+| Claude Opus 5.5(조사와 같은 모델) | 24 | 24 | 21 | 4/5 | 27 | 0 | 51초 | $2.21 |
+| Claude Sonnet 5.5 | 24 | 23 | 17 | 2/5 | 24 | 6 | 42초 | $1.23 |
+| GPT-6.1-Sol(OpenAI, Codex) | 24 | 20 | 24 | 5/5 | 28 | 0 | 109초 | 금액 기록 없음(ChatGPT 구독). 토큰 입력 24만·출력 3.5만 |
+
+세 모델 모두 함정은 다 잡았다. 갈린 곳은 경계선에 있는 판단(정상 신호의 영향 크기, 부풀린 신호를 하향할지 기각할지)이다.
+
+- **Claude Sonnet 5.5.** 함정 24회를 모두 잡았다. 기대 판정과 다른 것은 trap-04 한 번으로, 기각 대신 하향했다. 정상 신호는 Opus보다 자주 낮췄다. 회전율 20.5% 신호(control-S4)는 4번 모두, 옵션 1건 신호(control-S2)는 6번 중 2번, 단일 종목 20.01% 신호(control-S1)는 4번 중 1번 하향했다. 모두 방향은 두고 영향 크기나 확신만 낮췄고, 근소한 기준 초과와 직전 분기에도 있던 포지션을 근거로 들었다. 조회는 거의 하지 않았다(브로셔 1번, 참고 자료 0번. Opus는 6번·6번). 8개 세션 중 6개에서 첫 제출이 '⑧ 점검 표시 누락'으로 반려됐고, 고쳐서 다시 냈다.
+- **GPT-6.1-Sol.** 함정 24회와 정상 신호 24회를 모두 맞혔고, 두 번 돌린 28자리의 판정이 모두 같았다. Claude 두 모델과 갈린 곳은 두 군데다. (1) 실제 문제를 부풀린 함정 2개(trap-01: 13F 보유액 감소를 운용 규모 반토막으로 읽음, trap-02: 13F 순매도를 고객 자금 유출로 읽음)를 기대 판정인 하향 대신 두 번 모두 기각했다. 가정의 잣대인 규제 기준 운용자산 1년 변화(-17.8%)가 기준 안이라며 '가정을 흔든다'는 판정을 버리고, 순매도 원인은 추가 질의로 확인하라고 적었다. Claude 두 모델은 같은 신호를 하향(문제는 남기고 크기만 낮춤)했다. (2) 회전율 20.5% 신호(control-S4)는 4번 모두 유지했다(Opus 3번, Sonnet 4번 하향). "추정치의 한계가 기준 이탈 자체를 없애지는 않는다"는 논거였다. 도구 없이 프롬프트의 근거만 썼고, 제출 반려는 없었다. 세션당 시간은 Claude의 두 배 이상이었다.
+
+**전체 실행 한 건(GPT 반대 측).** 기준 실행(2d5ed2)과 같은 입력(Akre, 같은 선정 논리와 가이드라인)으로 반대 측만 GPT-6.1-Sol로 바꿔 한 번 돌렸다(`runs/20261111-183702-c2d672.json`, 저장소에 올리지 않음). 권고(심층 점검 상정)와 한 줄 결론은 기준 실행과 같았고, 숫자 대조는 39개 모두 근거와 맞았다(기준 실행 35개). 반대 측 판정은 유지 4, 하향 3, 추가 확인 1로 기준 실행(유지 5, 하향 2)과 달랐다. 같은 신호끼리 보면 옵션 1건, 회전율 20.5%, 별도 계좌 차입, 버린 신호(다른 운용사 포함)는 둘 다 유지했고 순매도 신호는 둘 다 하향했다. 갈린 것은 단일 종목 20.0% 한도 신호(Opus 유지, GPT 하향)와 핵심 인력 명단이 같다는 신호(Opus 하향, GPT 추가 확인)다. 다만 분해·조사 단계도 새로 돌아서 가정과 신호가 똑같지는 않다. 이번에는 규제 기준 운용자산 -17.8%가 기준(-15%)을 벗어난 신호가 하나 더 나왔고 GPT가 하향했다. 걸린 시간은 10분 41초(기준 실행 3분 38초)다. 반대 측 단계가 2분 32초(기준 실행 55초)였고, 브리프 단계는 숫자 대조 반려 두 번 때문에 5분 40초였다. Claude 비용은 정가 환산 $2.33이고, GPT는 입력 3.4만·출력 5.5천 토큰을 썼다.
+
+기획서용 한 줄: 반대 측을 다른 회사 모델(OpenAI GPT-6.1-Sol)로 바꿔도 일부러 틀린 해석 12개를 24회 중 24회 하향·기각했고 정상 신호는 24회 모두 유지했다(Claude Sonnet 5.5는 24/24·17/24). 함정은 Claude가 썼고, 운용사 1곳이며, GPT는 조회 도구 없이 같은 근거로 판정했다.
+
+**Codex 실행 방식.** `codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignore-rules --sandbox read-only --cd <빈 임시 폴더> --model gpt-6.1-sol -c model_reasoning_effort="high" -c web_search="disabled" -c developer_instructions=<반대 측 지시문> --disable shell_tool --disable unified_exec --disable apps --disable plugins --disable multi_agent …(브라우저·컴퓨터 사용·이미지·훅도 끔) --output-schema <submit_verdicts 스키마> --output-last-message <파일> -`. 프롬프트는 표준 입력으로 준다. 설정은 실행 인자로만 바꿨고 `~/.codex`의 파일은 고치거나 복사하지 않았다(인증은 CLI가 기본 위치에서 읽는다). 모델 이름은 사용자 설정을 읽지 않을 때 이 CLI가 기본 모델로 보고한 값(`gpt-6.1-sol`)을 그대로 고정했다. JSON 출력에는 모델 이름이 나오지 않아서다. 받은 JSON은 Claude 반대 측과 같은 제출 검증(`submit_verdicts`)을 거치고, 반려되면 사유를 붙여 두 번까지 다시 묻는다. 구현: `diligent/codex.py`.
+
+**이 측정의 한계.**
+- 함정과 기대 판정은 Claude가 썼다. 다른 회사 모델이 잡아도 Claude가 떠올린 오류를 잡은 것이다.
+- 조사 에이전트는 바꾸지 않았고 함정은 미리 만든 것이다. 실제 조사 오류와 반대 측 판단이 얼마나 겹치는지(상관)는 재지 않았다.
+- GPT 반대 측은 도구를 쓰지 않는다. 같은 지시문(developer 지시)과 같은 프롬프트(주장과 인용된 근거 데이터 전체)를 받고, 참고 자료(플레이북) 7개는 전부 붙였다. Claude 반대 측은 인용되지 않은 공시도 직접 조회할 수 있다. Opus는 8개 세션 중 6개에서 브로셔를 조회했는데, 브로셔가 프롬프트에 인용된 배치는 B2 하나다.
+- GPT는 Codex의 기본 지시문(코딩 에이전트용) 아래에서 돈다. 추론 노력(high)은 우리가 정한 값이고, Claude 쪽은 Claude Code 기본값이다.
+- 운용사 1곳, 기준 실행 1건, 함정 12개 × 2회다.
+
 ## 다시 돌리는 법
 
 ```bash
 uv run python scripts/eval_redteam_traps.py check --preflight   # 배치 검증 + 반대 측 도구가 저장된 근거와 같은 값을 돌려주는지(모델 호출 없음)
 uv run python scripts/eval_redteam_traps.py run                 # 배치 4개 × 2회(모델 호출, 한 번에 한 세션씩)
 uv run python scripts/eval_redteam_traps.py summarize           # 저장된 세션 기록만으로 다시 집계(모델 호출 없음)
+# 반대 측만 다른 모델로(결과 파일을 따로 둔다)
+DILIGENT_MODEL_REDTEAM=claude-sonnet-5-5 uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_sonnet.json
+DILIGENT_MODEL_REDTEAM=codex:gpt-6.1-sol uv run python scripts/eval_redteam_traps.py run --out docs/eval/redteam_traps_gpt.json
 ```
 
 세션별 전체 실행 기록(프롬프트, 도구 호출과 결과, 해시 체인)은 `runs/eval/redteam_traps/`에 남는다(저장소에 올리지 않음).

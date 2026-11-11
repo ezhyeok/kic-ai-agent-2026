@@ -741,6 +741,36 @@ def test_confirmed_assumptions_from_a_saved_run_keep_ids_and_source(tmp_path, mo
     assert result["input"]["thesis"] == THESIS and result["thesis_bias_flags"][0]["bias_label"] == "과신"
 
 
+class RoleModelBackend(ScriptedBackend):
+    """세션이 끝날 때 역할별 모델을 기록하는 가짜 실행 계층(ClaudeCodeBackend 와 같은 기록 형식)."""
+
+    models = {"investigator": "claude-opus-5-5", "redteam": "claude-sonnet-5-5"}
+
+    @asynccontextmanager
+    async def session(self, *, agent, system, tools, emit, max_turns=40):
+        self.opened.append(agent)
+        try:
+            yield ScriptedSession(agent, tools, emit, self.steps[agent])
+        finally:
+            emit(agent, "session_end", calls=0, model=self.models[agent])
+
+
+def test_run_result_records_the_model_each_role_actually_used(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "confirmed.json"
+    path.write_text(json.dumps(_asm(), ensure_ascii=False), encoding="utf-8")
+    backend = RoleModelBackend({"investigator": [_investigate, _write_brief], "redteam": [_redteam]})
+    result = run.main(["--source", "fixture", "--fixture-dir", str(FX), "--manager", "Sample Value", "--thesis", THESIS,
+                       "--assumptions-file", str(path), "--out", str(tmp_path / "runs")], backend=backend)
+    assert result["status"] == "completed", result["error"]
+    # 반대 측만 다른 모델로 돌린 실행: 역할별로 실제 연 세션의 모델. 브리프는 조사 세션이 이어서 쓴다(investigator 의 모델)
+    assert result["models"] == {"investigator": "claude-opus-5-5", "redteam": "claude-sonnet-5-5"}
+    assert result["model"] == "scripted-model"  # 예전 실행과 같은 자리(기본 모델)는 그대로 둔다
+    saved = json.loads((tmp_path / "runs" / f"{result['run_id']}.json").read_text(encoding="utf-8"))
+    assert saved["result"]["models"] == result["models"]
+    assert run.session_models([{"kind": "session_end", "agent": "redteam"}]) == {}  # 모델을 기록하지 않는 계층
+
+
 class NoModelBackend:
     name, model = "none", None
 
