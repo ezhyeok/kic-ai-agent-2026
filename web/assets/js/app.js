@@ -2,6 +2,8 @@
 // 각 화면은 views/ 아래 모듈이 그리고, 여기서는 ctx 로 필요한 동작만 넘겨준다.
 import { html, render, useState, useEffect, useRef, useMemo, useCallback } from './lib.js';
 import * as api from './api.js';
+import { pendingParts, mergePart } from './runload.js';
+import { readDraft, writeDraft, clearDraft, withDraft, hasChanges } from './drafts.js';
 import { buildModel } from './model.js';
 import { parseHash, runPath } from './routes.js';
 import { accessToken, onAccessDenied, saveToken } from './access.js';
@@ -64,6 +66,9 @@ function App() {
   const stopFollow = useRef(null);
   const docRef = useRef(null);
   docRef.current = doc;
+  const loads = useRef(new Map());   // `${실행 번호}:${부분 | 'server'}` → 받는 중인 요청(같은 것을 두 번 받지 않는다)
+  const synced = useRef(null);       // 정적 사본으로 연 실행 가운데 서버와 맞춰 보기 시작한 것
+  const reviewRun = useRef(null);    // 지금 담당자 검토(review)가 어느 실행의 것인지(저장하지 않은 변경을 그 실행 이름으로 남긴다)
 
   useEffect(() => {
     const on = () => setRoute(parseHash());
@@ -77,7 +82,9 @@ function App() {
   // 공개 주소인지와 오늘 남은 실행 수. 새 점검 화면이 열릴 때와 시작이 거절됐을 때 다시 묻는다. 읽지 못하면 지난 값을 둔다.
   const refreshLimits = useCallback(() => (READONLY ? Promise.resolve(null)
     : api.getLimits().then(b => { const next = b && typeof b === 'object' ? b : null; setLimits(next); return next; }).catch(() => null)), []);
-  useEffect(() => { refreshLimits(); }, [epoch]);
+  // 코드 없이 연 주소는 실행 목록 한 번으로 접근 코드가 필요한지 먼저 안다. 그 전에는(그리고 접근 안내를 띄운 동안에는) 다른 API 를
+  // 부르지 않는다: 접근 안내 화면에서 거절된 요청(401)이 여러 개 쌓이지 않게.
+  useEffect(() => { if (booted && !gate) refreshLimits(); }, [epoch, booted, gate]);
 
   /** 접근 안내에서 코드를 넣었을 때: 저장하고 실행 목록을 다시 받아 본다. 들어가면 null, 아니면 'wrong'(코드가 틀림) 또는 보여 줄 문장. */
   const unlock = useCallback(async code => {
@@ -106,14 +113,26 @@ function App() {
     if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; }
     setEvidenceId(null);
     setAnchor(null);
+    synced.current = null;
     if (!runId) { setDoc(null); setLoadError(null); return; }
     let alive = true;
     setDoc(d => (d?.result?.run_id === runId ? d : null));
     setLoadError(null);
-    const load = () => api.getRun(runId).then(d => {
+    // ended: 지켜보던 실행이 방금 끝났다(실시간 구독의 끝). 브리프가 나왔으면 브리프를 연다(실행 중 안내의 "끝나면 브리프가 열립니다").
+    const load = (ended = false) => api.getRun(runId).then(d => {
       if (!alive) return;
-      setReview(JSON.parse(JSON.stringify(d.review || {})));
-      if (d.result.status !== 'running') { setDoc(d); return; }
+      reviewRun.current = runId;
+      setReview(withDraft(d.review, READONLY ? null : readDraft(runId)));   // 이 브라우저에 남겨 둔 저장하지 않은 검토를 얹는다
+      if (d.result.status !== 'running') {
+        setDoc(d);
+        const now = parseHash();
+        if (ended && d.result.status === 'completed' && d.result.brief && now.name === 'run' && now.id === runId && now.tab !== 'brief') {
+          location.hash = runPath(runId);
+          requestAnimationFrame(() => window.scrollTo({ top: 0 }));   // 조사 과정에서 내려가 있던 자리 대신 권고부터 보이게
+          notify('점검이 끝나 브리프를 열었습니다', 'good');
+        }
+        return;
+      }
       const events = [];
       setDoc({ ...d, events });
       let scheduled = false;
@@ -124,14 +143,81 @@ function App() {
           scheduled = true;
           requestAnimationFrame(() => { scheduled = false; if (alive) setDoc(prev => ({ ...prev, events: events.slice() })); });
         },
-        onEnd: () => { stopFollow.current = null; if (alive) { load(); refreshRuns(); } },
+        onEnd: () => { stopFollow.current = null; if (alive) { load(true); refreshRuns(); } },
       });
     }).catch(err => { if (alive) setLoadError(err.message || '실행을 불러오지 못했습니다'); });
     load();
     return () => { alive = false; if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; } };
   }, [runId, epoch]);
 
+  /** 서버가 준 같은 실행의 문서로 바꾼다(정적 사본이 지금 것과 다르거나 사본의 부분을 받지 못했을 때). 담당자가 아직 손대지 않은
+   *  검토는 서버에 저장된 값으로 맞추고, 손대고 있던 검토는 그대로 둔다. */
+  const adopt = useCallback((id, full) => {
+    const prev = docRef.current;
+    if (prev?.result?.run_id !== id || !full?.result || full.result.run_id !== id || full.result.status === 'running') return;
+    setDoc(full);
+    // 저장된 검토와 다른 것이 없으면(손대지 않았으면) 서버에 저장된 검토로 맞추고, 손대고 있었으면(이 브라우저의 임시 변경 포함) 그대로 둔다
+    setReview(cur => (hasChanges(cur, prev.review) ? cur : withDraft(full.review, null)));
+  }, []);
+  const once = (key, start) => {
+    if (loads.current.has(key)) return;
+    loads.current.set(key, start().catch(() => { /* 다음에 필요할 때 다시 받는다 */ }).finally(() => loads.current.delete(key)));
+  };
+  const fromServer = useCallback(id => once(`${id}:server`, () => api.getServerRun(id, { fresh: true }).then(full => adopt(id, full))), [adopt]);
+  /** 가벼운 문서의 남은 부분 하나를 받아 합친다. 받지 못하면 서버의 전체 문서로 바꾼다. */
+  const loadPart = useCallback((id, name) => {
+    const d = docRef.current;
+    if (d?.result?.run_id !== id || !d.parts?.[name]) return;
+    once(`${id}:${name}`, () => api.getRunPart(d, name)
+      .then(body => setDoc(prev => (prev?.result?.run_id === id ? mergePart(prev, name, body) : prev)))
+      .catch(() => fromServer(id)));
+  }, [fromServer]);
+
+  // 가벼운 문서(정적 사본)의 남은 부분: 지금 화면이 쓰는 부분은 바로 받는다(조사 과정 탭 → 실행 기록·근거 표시, 근거 자료 탭·근거 서랍 →
+  // 근거 표시). 나머지는 첫 화면을 그린 뒤 한가할 때 받아 둔다(탭을 열 때 기다리지 않게).
+  const pending = pendingParts(doc).join(',');
+  const docId = doc?.result?.run_id || null;
+  useEffect(() => {
+    if (!docId || !pending) return undefined;
+    const now = route.tab === 'activity' ? ['events', 'evidence'] : route.tab === 'evidence' || evidenceId ? ['evidence'] : [];
+    now.forEach(n => loadPart(docId, n));
+    const later = () => pendingParts(docRef.current).forEach(n => loadPart(docId, n));
+    if (typeof window.requestIdleCallback === 'function') {
+      const h = window.requestIdleCallback(later, { timeout: 1500 });
+      return () => window.cancelIdleCallback(h);
+    }
+    const t = setTimeout(later, 200);
+    return () => clearTimeout(t);
+  }, [docId, pending, route.tab, evidenceId]);
+
+  // 정적 사본으로 연 실행이 지금 서버의 것과 같은지 맞춰 본다. 실행 목록이 판(rev)을 알려 주고 사본의 판과 같으면 그대로 둔다.
+  // 다르거나 목록에 판이 없으면(판을 알려 주기 전의 서버) 서버 문서를 뒤에서 받아 바꾼다(사본을 만든 뒤 담당자 검토를 저장했을 수 있다).
+  // 목록에 없는 실행(보관 폴더로 옮김)은 사본 그대로 둔다.
+  useEffect(() => {
+    if (doc?.from !== 'snapshot' || !Array.isArray(runs)) return;
+    const entry = runs.find(r => r?.run_id === docId);
+    if (!entry || synced.current === docId) return;
+    synced.current = docId;
+    if (typeof entry.rev === 'string' && entry.rev === doc.rev) return;
+    fromServer(docId);
+  }, [runs, doc]);
+
   const model = useMemo(() => (doc ? buildModel(doc) : null), [doc]);
+
+  // 담당자 검토의 저장하지 않은 변경(승인·기각·메모)은 실행마다 이 브라우저에 임시로 둔다(drafts.js): 다른 화면에 다녀오거나 새로 고쳐도
+  // 다시 열면 남아 있다. 그래도 서버에는 저장되지 않았으므로, 남은 변경이 있는 동안 창을 닫거나 새로 고치려 하면 브라우저가 한 번 묻는다.
+  useEffect(() => {
+    const id = reviewRun.current;
+    if (READONLY || !id || docRef.current?.result?.run_id !== id) return;
+    writeDraft(id, review, docRef.current.review);
+  }, [review]);
+  const unsaved = !READONLY && Boolean(doc) && reviewRun.current === docId && hasChanges(review, doc.review);
+  useEffect(() => {
+    if (!unsaved) return undefined;
+    const warn = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
 
   // 가리킨 자리로 이동(탭이 그려진 뒤)
   useEffect(() => { if (anchor?.id) revealAnchor(anchor.id); }, [anchor]);
@@ -168,7 +254,9 @@ function App() {
         const at = new Date().toISOString();
         setDoc(d => (d && d.result?.run_id === runId
           ? { ...d, review: { ...(d.review || {}), ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, { ...v, at }])) } } : d));
+        clearDraft(runId);                             // 이 브라우저에 남겨 둔 임시 변경은 이제 필요 없다
         notify('검토 내용을 저장했습니다', 'good');
+        refreshRuns();                                 // 실행 목록의 판(rev)이 바뀐다: 다시 열 때 정적 사본 대신 서버 문서를 받게
         return true;
       } catch (e) {
         notify(typeof e?.status === 'number' && e.message ? e.message : '검토 내용을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주십시오.', 'bad');
@@ -216,4 +304,6 @@ function App() {
     ${toast && html`<div class=${'toast tone-' + toast.tone} role="status">${toast.text}</div>`}`;
 }
 
-render(html`<${App} />`, document.getElementById('app'));
+const root = document.getElementById('app');
+root.textContent = '';   // index.html 이 화면 모듈을 받는 동안 보여 주던 자리 표시를 지우고 그린다
+render(html`<${App} />`, root);

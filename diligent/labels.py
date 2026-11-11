@@ -125,7 +125,7 @@ METRICS = {
     'excess_return_q': {'label': '벤치마크 대비 차이', 'unit': 'pct_signed', 'help': '보유 종목 기준 분기 수익률(추정)에서 벤치마크 지수 ETF의 분기 총수익률(보수 차감 후, 분배금 재투자)을 뺀 값입니다. 배당을 뺀 가격 수익률을 총수익률과 견주므로 배당만큼 운용사 쪽이 낮게 나옵니다.'},
     'sector_drift_q': {'label': '업종 비중 변화', 'unit': 'pct', 'help': '한 분기 동안 13F 주식 보유액의 업종 구성이 바뀐 정도입니다(½ × 업종별 비중 변화의 절댓값 합, 0이면 그대로). 주가 변동과 매매가 함께 반영됩니다.'},
     'fund_net_flow_ratio': {'label': '등록 펀드 순유출입 비율', 'short': '펀드 순유출입', 'unit': 'pct_signed', 'help': '운용사가 운용하는 등록 펀드(뮤추얼 펀드·ETF) 한 개의 분기 순유출입(판매 + 분배금 재투자 − 환매)을 직전 분기말 순자산으로 나눈 값입니다(Form N-PORT). 그 펀드 한 개만의 값이며 일임 계좌·다른 펀드의 자금 흐름은 들어 있지 않습니다.'},
-    'key_person_departures': {'label': '핵심 인력 이탈(1년 전 브로셔 대비)', 'short': '핵심 인력 이탈', 'unit': 'count', 'suffix': '건', 'help': 'Form ADV 2부 B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.'},
+    'key_person_departures': {'label': '핵심 인력 이탈(1년 전 브로셔 대비)', 'short': '핵심 인력 이탈', 'unit': 'count', 'suffix': '건', 'help': 'Form ADV 2부 B(핵심 인력 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.'},
     # 등록 펀드 점검(펀드 모드, diligent/fund_review.py): labels.js 와 같은 값
     'fund_equity_share': {'label': '주식 비중(순자산 대비)', 'short': '주식 비중', 'unit': 'pct', 'help': 'N-PORT 보고 기준일의 보통주·우선주 평가액을 순자산으로 나눈 값입니다. 다른 ETF·펀드와 현금성 자산은 넣지 않습니다.'},
     'fund_cash_share': {'label': '현금성 자산 비중(순자산 대비)', 'short': '현금성 자산 비중', 'unit': 'pct', 'help': 'N-PORT 보고 기준일의 단기 운용 수단(머니마켓펀드 등)과 환매조건부채권 평가액을 순자산으로 나눈 값입니다. 보유 종목 목록에 없는 예금 현금은 빠집니다.'},
@@ -196,12 +196,13 @@ TOOLS = {
     'adv_brochure': {'label': '운용 안내서 조회', 'verb': '운용 안내서(Form ADV 2부)를 읽는 중'},
     'fund_flows_search': {'label': '공모펀드 찾기', 'verb': '운용하는 공모펀드를 찾는 중'},
     'fund_flows': {'label': '펀드 자금 흐름 조회', 'verb': '펀드 자금 흐름을 확인하는 중'},
-    'performance': {'label': '펀드 성과 조회', 'verb': '펀드 성과를 확인하는 중'},
-    'performance_trend': {'label': '펀드 성과 추이 조회', 'verb': '펀드 성과 추이를 보는 중'},
+    'performance': {'label': '보유 종목 수익률 추정', 'verb': '보유 종목 기준 수익률을 계산하는 중'},
+    'performance_trend': {'label': '보유 종목 수익률 추이', 'verb': '보유 종목 기준 수익률 추이를 보는 중'},
     'consult_playbook': {'label': '참고 자료 확인', 'verb': '참고 자료를 읽는 중'},
     'previous_review': {'label': '지난 점검 불러오기', 'verb': '지난 점검을 불러오는 중'},
     'propose_signal': {'label': '신호 직접 등록', 'verb': '찾은 사실을 신호로 등록하는 중'},
     'fund_profile': {'label': '펀드 개요 조회', 'verb': '펀드 개요와 투자자문사를 확인하는 중'},
+    'fund_returns': {'label': '펀드 수익률 조회', 'verb': '펀드의 월간 수익률을 확인하는 중'},
     'fund_performance': {'label': '성과와 요인 계산', 'verb': '성과와 그 요인을 계산하는 중'},
 }
 
@@ -515,10 +516,30 @@ _NAME_WORDS = {
     "NV": "NV", "SA": "SA", "AG": "AG", "ETF": "ETF", "REIT": "REIT", "ADR": "ADR", "ADS": "ADS", "USA": "USA", "US": "US",
     "UK": "UK", "SPDR": "SPDR", "ISHARES": "iShares", "JPMORGAN": "JPMorgan", "HLDGS": "Holdings", "HLDG": "Holding",
     "GRP": "Group", "INTL": "International", "MGMT": "Management", "FINL": "Financial", "SVCS": "Services", "TR": "Trust",
-    "CL": "Class",
+    "CL": "Class", "STMICROELECTRONICS": "STMicroelectronics",
+    # 13F 이름 칸(30자)에서 잘린 낱말
+    "MANUFAC": "Manufacturing", "MANUFACT": "Manufacturing", "MANUFACTUR": "Manufacturing", "MANUFACTURIN": "Manufacturing",
 }
 _NAME_KEEP = {"IBM", "AMD", "AIG", "CME", "UPS", "HCA", "EOG", "ITT", "MSCI", "NYSE", "GE", "UBS", "HSBC", "ING", "SAP", "ASML",
-              "TSMC", "KLA", "AES", "ADP", "EQT", "IAC", "SEI", "KKR", "CCC", "II", "III", "IV", "AI"}
+              "TSMC", "KLA", "AES", "ADP", "EQT", "IAC", "SEI", "KKR", "CCC", "II", "III", "IV", "AI", "CLO", "CDW", "YPF", "BBB",
+              "ARK"}
+# 공시가 대소문자를 섞어 적었지만 모든 낱말의 첫 글자만 크게 쓴 이름("Cdw Corp", "Ishares Inc")에서 고칠 낱말(화면 format.js 와 같다)
+_MIXED_FIX = {"Cdw": "CDW", "Ypf": "YPF", "Bbb": "BBB", "Clo": "CLO", "Ishares": "iShares", "Stmicroelectronics": "STMicroelectronics",
+              "Jpmorgan": "JPMorgan", "Spdr": "SPDR", "Etf": "ETF", "Llc": "LLC", "Ii": "II", "Iii": "III", "Manufac": "Manufacturing",
+              "Manufactur": "Manufacturing", "Manufacturin": "Manufacturing"}
+
+
+def _tidy_raw(raw) -> str:
+    """등록상표 표시((R), ®)와 EDGAR 법인명 끝의 주(州)·구분 표시('CDW CORP/DE', '… CO /TA')를 뗀다(format.js tidyRaw)."""
+    s = re.sub(r"\s*\((?:R|TM|SM)\)|[®™℠]", "", str(raw or ""), flags=re.I)
+    s = re.sub(r"(?:\s*/\s*[A-Za-z]{1,4}\s*/?)+\s*$", "", s)
+    s = re.sub(r"\bi(?=[A-Z]{3,}\b)", "I", s)  # 'iSHARES TRUST' → 대문자 이름으로 보고 읽기 좋게('iShares Trust')
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _fix_mixed(s: str) -> str:
+    s = re.sub(r"\b[A-Z][a-z]+\b", lambda m: _MIXED_FIX.get(m.group(0), m.group(0)), s)
+    return re.sub(r"\bS A$", "SA", re.sub(r"\bN V$", "NV", s))
 _NAME_SMALL = {"OF", "AND", "THE", "FOR", "IN", "ON", "AT", "DE", "LA", "DU", "VAN", "VON"}
 _NAME_TAIL = {"DEL", "NEW"}
 _NAME_SUFFIX = {"INC", "INCORPORATED", "CORP", "CORPORATION", "CO", "COMPANY", "LLC", "LP", "LLP", "LTD", "LIMITED", "PLC",
@@ -569,9 +590,9 @@ def _readable(words: list[str]) -> str:
 
 def issuer_full(raw) -> str:
     """공시의 대문자 법인·종목 이름을 읽기 좋게, 법인 접미사까지: 'MASTERCARD INCORPORATED' → 'Mastercard Incorporated'."""
-    s = re.sub(r"\s+", " ", str(raw or "")).strip()
+    s = _tidy_raw(raw)
     if not s or re.search(r"[a-z]", s):
-        return s
+        return _fix_mixed(s)
     words = _join_initials(s).split(" ")
     if len(words) > 2 and _core(words[-1]) in _NAME_TAIL and _core(words[-2]) in _NAME_SUFFIX:
         words = words[:-1]
@@ -580,10 +601,12 @@ def issuer_full(raw) -> str:
 
 def issuer_name(raw) -> str:
     """짧은 이름(법인 접미사를 뗀다): 'MASTERCARD INCORPORATED' → 'Mastercard', 'AKRE CAPITAL MANAGEMENT, LLC' → 'Akre Capital Management'."""
-    s = re.sub(r"\s+", " ", str(raw or "")).strip()
+    s = _tidy_raw(raw)
     if not s:
         return ""
     mixed = bool(re.search(r"[a-z]", s))
+    if mixed:
+        s = _fix_mixed(s)
     words = _join_initials(s.upper() if mixed else s).split(" ")
     shown = s.split(" ") if mixed else words
     n = len(words)
@@ -618,7 +641,16 @@ KEY_WORDS = {**_from(MANDATE_RULES), **_from(METRICS), **FIELD_WORDS,
 # 이름이 바뀐 낱말. 13F는 운용사 전체 자료라 위탁 계좌의 가이드라인 '위반'을 확정할 수 없다(제품의 말은 '이탈').
 _RETIRED = ((re.compile(r"운용사\s*질의서|질의서|\bDDQ\b", re.A), "추가 질의"),
             (re.compile(r"레드\s?팀|\bred[\s-]?team\b", re.A | re.I), "반대 측"),
-            (re.compile("위반으로"), "이탈로"), (re.compile("위반"), "이탈"))
+            (re.compile("위반으로"), "이탈로"), (re.compile("위반"), "이탈"),
+            (re.compile(r"브로셔\s*설명서"), "핵심 인력 설명서"))
+# 문장 속 공시 원문 그대로의 대문자 회사 이름 → 표에 쓰는 이름(rich.js tidyCapsNames). 법인 형태로 끝나는 두 낱말 이상의 대문자 묶음만.
+_CAPS_NAME_RE = re.compile(r"(^|[^A-Za-z0-9&])((?:[A-Z0-9][A-Z0-9&'.-]*\s+){1,6}(?:INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|"
+                           r"LTD|LIMITED|PLC|LLC|LP|NV|SA|AG|HOLDINGS|HLDGS)\.?)(?![A-Za-z0-9])")
+
+
+def _tidy_caps_names(s: str) -> str:
+    return _CAPS_NAME_RE.sub(lambda m: (m.group(1) + (issuer_name(m.group(2)) or m.group(2))
+                                        if re.search(r"[A-Z]{3}", m.group(2)) else m.group(0)), s)
 
 
 def _alt(keys) -> str:
@@ -640,7 +672,7 @@ _NUM = r"([0-9]+(?:\.[0-9]+)?)"
 _MAG_SHIFT_RE = re.compile(rf"\bmagnitude\s*[:=]?\s*{_NUM}\s*(?:→|->|에서)\s*{_NUM}{_JOSA_TAIL}", _A | re.I)
 _MAG_RE = re.compile(rf"\bmagnitude\s*[:=]?\s*{_NUM}(?:\s*~\s*{_NUM})?{_JOSA_TAIL}", _A | re.I)
 _CONF_RE = re.compile(rf"\bconfidence\s*[:=]?\s*{_NUM}{_JOSA_TAIL}", _A | re.I)
-_NEEDS_WORK = re.compile(r"[A-Za-z_]|질의서|레드|위반")
+_NEEDS_WORK = re.compile(r"[A-Za-z_]|질의서|레드|위반|브로셔")
 
 
 def _mag(m: re.Match) -> str:
@@ -684,4 +716,4 @@ def plain(text) -> str:
     s = re.sub(r"^(\s*\|\s*)id(\s*\|)", r"\1번호\2", s, flags=re.M | re.I)
     for pat, word in _RETIRED:
         s = pat.sub(word, s)
-    return s
+    return _tidy_caps_names(s)

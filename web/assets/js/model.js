@@ -61,6 +61,11 @@ export function signalTitle(raw, assumptionById = {}, mode = 'manager') {
   }
 }
 
+/** 화면에 보일 발화인지: 한국어가 있거나 영어 낱말이 없는 글. GPT(Codex)의 추론 요약은 "**Clarifying 13F count scope**" 같은
+ *  영어 소제목뿐이라 담당자가 읽을 말이 아니다. 새 실행은 요약을 요청하지 않고(켜도 reasoning_summary 로 기록만 남는다),
+ *  이 거름은 그 전에 저장된 실행과 혹시 영어로만 쓴 발화를 위한 것이다. */
+export const readableSay = text => /[가-힣]/.test(String(text ?? '')) || !/[A-Za-z]{3,}/.test(String(text ?? ''));
+
 /** 실행 기록 이벤트 → 단계별 활동 목록. 도구 호출과 그 결과를 한 항목으로 묶는다.
  *  기록에는 호출 번호가 없어, 같은 에이전트의 같은 도구 호출을 온 순서대로 줄 세워 결과와 짝짓는다.
  *  - 한꺼번에 나간 호출 여러 개(동시 호출)는 결과도 그 순서로 온다 → 앞에서부터 짝짓는다.
@@ -86,7 +91,7 @@ export function buildActivity(events) {
       cur = { name: e.name, title: e.title, n: PHASES[e.name]?.n, icon: PHASES[e.name]?.icon, label: PHASES[e.name]?.label || e.title, t0: e.t, items: [] };
       phases.push(cur);
     } else if (e.kind === 'text' || e.kind === 'thinking') {
-      push({ kind: 'say', t: e.t, agent: e.agent, text: e.text, thinking: e.kind === 'thinking' });
+      if (readableSay(e.text)) push({ kind: 'say', t: e.t, agent: e.agent, text: e.text, thinking: e.kind === 'thinking' });
     } else if (e.kind === 'tool_call') {
       const item = { kind: 'tool', t: e.t, agent: e.agent, tool: e.tool, input: e.input || {}, status: 'running' };
       const key = `${e.agent}|${e.tool}`;
@@ -267,8 +272,12 @@ export function buildModel(doc) {
   const compare = compares.find(e => e.data.period_old === focus.period_old && e.data.period_new === focus.period_new) || null;
 
   const g = r.grounding || null;
+  // 가벼운 문서(정적 사본, runload.js)에서 아직 받지 않은 부분. 그 부분이 필요한 곳(조사 과정·근거 자료 탭, 근거 서랍)은 자리 표시를 보여 준다
+  const parts = doc?.parts && typeof doc.parts === 'object' ? doc.parts : {};
   return {
     id: r.run_id, status: r.status, running: r.status === 'running', error: r.error, createdAt: r.created_at || input.created_at,
+    partial: { events: Boolean(parts.events), evidence: Boolean(parts.evidence) },
+    pendingEvidence: new Set(parts.evidence ? list(parts.evidence.ids).map(String) : []),
     mode, fund: mode === 'fund' ? (input.fund || null) : null, thesisSource: input.thesis_source || null,
     manager: input.manager, thesis: input.thesis, asOf: input.as_of, mandate: input.mandate || {},
     synthetic: Boolean(r.source?.synthetic || input.synthetic),

@@ -8,7 +8,7 @@ import pytest
 from diligent.evidence import FUND_TYPES, TYPES, EvidenceStore
 from diligent.grounding import check_texts, count_sentences, extract_numbers
 from diligent.sources import FixtureSource
-from diligent.tools import Investigation, ToolInputError
+from diligent.tools import LABEL_MAX, Investigation, ToolInputError
 
 FX = Path(__file__).parent / "fixtures" / "dev_manager"
 CIK, CRD = 9990001, 999001
@@ -279,14 +279,18 @@ def test_assumption_label_is_required_short_and_unique(inv):
         inv.submit_assumptions({"assumptions": missing})
     with pytest.raises(ToolInputError, match=r"짧은 이름\(label\)이 필요"):
         submit(label="   ")
-    with pytest.raises(ToolInputError, match=r"15자입니다.*14자 이내"):
-        submit(label="보유 종목 40~60개 유지")
+    long = "보유 종목 수 40~60개 범위로 유지"
+    assert len(long) == LABEL_MAX + 1 == 21
+    with pytest.raises(ToolInputError, match=r"A1: 짧은 이름\(label\)이 21자로 20자를 넘습니다"):
+        submit(label=long)
     with pytest.raises(ToolInputError, match="A3: A1에 이미 쓴 짧은 이름"):
         submit(label="옵션 미사용")
     assert not inv.assumptions  # 반려된 제출은 반영되지 않는다
-    assert submit(label="  종목 수 40~60개 유지 ")["accepted"]  # 앞뒤 공백을 뺀 14자
-    assert inv.assumptions[0]["label"] == "종목 수 40~60개 유지"
-    assert inv.store.get("E1").data["assumptions"][0]["label"] == "종목 수 40~60개 유지"
+    # 예전 상한(14자)에 걸리던 이름이 이제는 통과한다: GPT 가 자주 쓰는 '1년 이상 보유 80% 이상'(15자) 같은 이름
+    assert submit(label="  보유 종목 수 40~60개 범위 ")["accepted"]  # 앞뒤 공백을 뺀 17자
+    assert inv.assumptions[0]["label"] == "보유 종목 수 40~60개 범위"
+    assert inv.store.get("E1").data["assumptions"][0]["label"] == "보유 종목 수 40~60개 범위"
+    assert submit(label="보유 종목 수 40~60개 범위 유지")["accepted"]  # 공백 포함 정확히 20자
 
 
 def test_label_schema_is_required_for_the_decomposer(inv):
@@ -470,7 +474,7 @@ def test_all_agents_share_the_writing_rules():
     assert "정기 점검(사후관리)" in agents.POSITIONING
     for must in ("담당자", "옵션 미사용(A5)", "51.1억 달러", "'중간'에서 '작음'으로", "마크다운"):
         assert must in agents.WRITING
-    assert "label" in agents.DECOMPOSER and "14자" in agents.DECOMPOSER
+    assert "label" in agents.DECOMPOSER and "14자 안팎" in agents.DECOMPOSER and "20자를 넘으면 반려" in agents.DECOMPOSER
     inv = Investigation(source=FixtureSource(FX), manager_query="x", thesis="t")
     inv.verdicts = {"verdicts": []}
     brief_prompt = agents.prompt_brief(inv)

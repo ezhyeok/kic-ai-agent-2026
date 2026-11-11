@@ -1,17 +1,62 @@
 // 새 점검 화면의 운용사 찾기(콤보박스). SEC EDGAR 법인과 IAPD 자문사를 이름으로 찾아 고른다. 비어 있으면 최근 점검한 운용사를 보여 준다.
 // 접근성: ARIA combobox(목록 팝업) 규칙을 따른다. 입력칸 role=combobox, 목록 role=listbox, 강조한 후보는 aria-activedescendant.
 // 키: ↑ ↓ 이동, Enter 선택, Esc 닫기. 13F 보유내역이 없는 법인은 보이되 고를 수 없다.
+// 서버는 첫 응답을 로컬 색인으로 바로 주고 13F 확인은 뒤에서 한다('확인 중'). 확인이 끝나 다시 받은 응답에서도 이미 보인 후보의
+// 자리는 그대로 둔다(keepOrder). 글을 더 치면 지난 요청은 바로 끊는다.
 import { html, cx, useState, useEffect, useRef, useMemo, useCallback } from '../lib.js';
 import { Icon } from '../ui.js';
-import { RECOMMENDATION, MANAGER_STATUS, REGISTRATION } from '../labels.js';
+import { RECOMMENDATION, MANAGER_STATUS, MANAGER_GROUP, REGISTRATION } from '../labels.js';
 import { num, usd, usdExact, quarter, issuerFull, dateOnly } from '../format.js';
 import * as api from '../api.js';
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 180;
 const QMIN = 2, QMAX = 60;
-const POLL_MS = 800, POLLS = 6;          // 서버가 '확인 중'이라고 하면 잠시 뒤 다시 묻는다
+const POLL_MS = 800, POLLS = 10;         // 서버가 '확인 중'이라고 하면 잠시 뒤 다시 묻는다(서버는 기억해 둔 것으로 바로 답한다)
 const results = new Map();               // 검색어(소문자) → 응답. 다른 화면에 다녀와도 남는다
 let recent = null;                       // 최근 점검한 운용사(처음 펼칠 때 한 번 받는다)
+
+/** 후보에 있는 묶음을 정한 순서로(13F 제출 법인 → SEC 등록 자문사 → 그 밖, 모르는 묶음은 뒤에) */
+const groupOrder = cs => {
+  const seen = [...new Set(cs.map(c => c.group))], known = Object.keys(MANAGER_GROUP);
+  return [...known.filter(g => seen.includes(g)), ...seen.filter(g => !known.includes(g))];
+};
+
+/** 같은 검색어를 다시 물어 받은 응답(확인 중이던 13F 상태가 채워진 것)에서 이미 보인 후보의 순서를 지킨다. 새로 온 후보는 자기
+ *  묶음의 끝에 붙인다. 서버가 13F 제출 법인 색인으로 묶어 준 응답(후보마다 group)끼리만 맞춘다. 예전 방식 응답은 서버 순서 그대로. */
+export function keepOrder(prev, next) {
+  const a = prev?.candidates, b = next?.candidates;
+  if (!a?.length || !b?.length || String(prev.query || '').toLowerCase() !== String(next.query || '').toLowerCase()) return next;
+  if (!a.every(c => c.group) || !b.every(c => c.group)) return next;
+  const at = new Map(a.map((c, i) => [c.key, i]));
+  const candidates = groupOrder(b).flatMap(g => {
+    const mine = b.filter(c => c.group === g);
+    return [...mine.filter(c => at.has(c.key)).sort((x, y) => at.get(x.key) - at.get(y.key)), ...mine.filter(c => !at.has(c.key))];
+  });
+  return { ...next, candidates };
+}
+
+/** 후보 묶음: 13F 제출 법인 → SEC 등록 자문사 → 그 밖(서버의 group). 예전 방식 응답이면 고를 수 있는지·확인 중인지로 묶는다. */
+export function candidateGroups(cs) {
+  if (cs.length && cs.every(c => c.group)) {
+    return groupOrder(cs).map(g => ({ id: g, label: MANAGER_GROUP[g] || g, items: cs.filter(c => c.group === g) }));
+  }
+  return [
+    { id: 'ok', label: '13F를 내는 운용사', items: cs.filter(c => c.selectable) },
+    { id: 'wait', label: '13F 제출 여부 확인 중', items: cs.filter(c => !c.selectable && c.status === 'pending') },
+    { id: 'no', label: '공시로 점검할 수 없는 법인', items: cs.filter(c => !c.selectable && c.status !== 'pending') },
+  ].filter(g => g.items.length);
+}
+
+/** 목록 아래 한 줄: 자료 출처, 또는 서버가 예전 방식으로 찾은 까닭(notice) */
+function footLine(mode, res) {
+  if (mode === 'recent') return '이 서버에서 점검한 기록';
+  if (res?.notice === 'filer_index_building') return '13F 제출 법인 목록을 준비하는 중이라 이름 검색 결과로 보여 줍니다';
+  if (res?.notice === 'filer_index_unavailable') return '13F 제출 법인 목록을 받지 못해 이름 검색 결과로 보여 줍니다 — 짧은 검색어에서는 운용사가 빠질 수 있습니다';
+  const ranked = (res?.candidates || []).some(c => c.group);
+  if (res?.sources?.edgar === 'error') return ranked ? 'EDGAR 이름 검색에 실패해 개인·일반 회사는 빠졌을 수 있습니다' : 'EDGAR 검색에 실패해 IAPD 결과만 보여 줍니다';
+  if (res?.sources?.iapd === 'error') return 'IAPD 검색에 실패해 EDGAR 결과만 보여 줍니다';
+  return ranked ? 'SEC EDGAR · Form ADV' : 'SEC EDGAR · IAPD';
+}
 
 /** 화면에 보일 법인 이름: 공식 이름을 읽기 쉬운 대소문자로("AKRE CAPITAL MANAGEMENT LLC" → "Akre Capital Management LLC") */
 export const managerName = c => issuerFull(c?.name || '') || '';
@@ -147,8 +192,9 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
     ctrl.current?.abort();
     const c = ctrl.current = new AbortController();
     try {
-      const body = await api.searchManagers(query, { signal: c.signal });
+      const got = await api.searchManagers(query, { signal: c.signal });
       if (c.signal.aborted) return;
+      const body = keepOrder(results.get(query.toLowerCase()), got);   // 확인이 끝나 다시 받아도 보이던 후보는 제자리에
       results.set(query.toLowerCase(), body);
       setRes(body); setError(null); setLoading(false);
       onResults && onResults(body);
@@ -163,10 +209,12 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
     }
   }, [onResults]);
 
-  // 글이 바뀌면 잠시 기다렸다 찾는다(같은 검색어는 기억해 둔 응답을 바로 쓴다)
+  // 글이 바뀌면 잠시 기다렸다 찾는다(같은 검색어는 기억해 둔 응답을 바로 쓴다). 지난 글의 요청은 바로 끊어, 늦게 온 응답이
+  // 새 글의 목록을 덮거나 빠르게 칠 때 요청이 줄 서지 않게 한다.
   useEffect(() => {
     clearTimeout(timer.current);
-    if (mode !== 'search') { ctrl.current?.abort(); setLoading(false); setError(null); return undefined; }
+    ctrl.current?.abort();
+    if (mode !== 'search') { setLoading(false); setError(null); return undefined; }
     const hit = results.get(q.toLowerCase());
     polls.current = 0;
     if (hit) { setRes(hit); setError(null); onResults && onResults(hit); }
@@ -180,12 +228,7 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
   const groups = useMemo(() => {
     if (mode === 'recent') return sugs?.length ? [{ id: 'recent', label: '최근 점검한 운용사', items: sugs }] : [];
     if (mode !== 'search' || !res || error) return [];
-    const cs = res.candidates || [];
-    return [
-      { id: 'ok', label: '13F를 내는 운용사', items: cs.filter(c => c.selectable) },
-      { id: 'wait', label: '13F 제출 여부 확인 중', items: cs.filter(c => !c.selectable && c.status === 'pending') },
-      { id: 'no', label: '공시로 점검할 수 없는 법인', items: cs.filter(c => !c.selectable && c.status !== 'pending') },
-    ].filter(g => g.items.length);
+    return candidateGroups(res.candidates || []);
   }, [mode, sugs, res, error]);
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
   const activeIndex = flat.findIndex(c => c.key === activeKey);
@@ -299,8 +342,7 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
               <div><p>${message.text}</p>${message.sub && html`<p class="mgr-msg-sub">${message.sub}</p>`}</div>
             </div>`}
           <div class="mgr-foot">
-            <span>${mode === 'recent' ? '이 서버에서 점검한 기록' : res && res.sources?.edgar === 'error' ? 'EDGAR 검색에 실패해 IAPD 결과만 보여 줍니다'
-              : res && res.sources?.iapd === 'error' ? 'IAPD 검색에 실패해 EDGAR 결과만 보여 줍니다' : 'SEC EDGAR · IAPD'}</span>
+            <span>${footLine(mode, res)}</span>
             <span class="mgr-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 선택 <kbd>Esc</kbd> 닫기</span>
           </div>
         </div>`}

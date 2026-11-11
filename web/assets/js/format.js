@@ -34,8 +34,7 @@ export function usd(v, { signed = false } = {}) {
   const sign = v < 0 ? '−' : signed && v > 0 ? '+' : '';
   let body;
   if (a >= 1e12) body = `${nf2.format(a / 1e12)}조`;
-  else if (a >= 1e9) body = `${nf1.format(a / 1e8)}억`;          // 10억 이상은 소수 한 자리(유효숫자 세 자리 이상)
-  else if (a >= 1e8) body = `${nf2.format(a / 1e8)}억`;
+  else if (a >= 1e8) body = `${nf1.format(a / 1e8)}억`;          // 1억 이상은 소수 한 자리로 맞춘다(8.1억, 51.1억). 원값은 usdExact(툴팁)
   else if (a >= 1e4) body = `${nf0.format(a / 1e4)}만`;
   else if (a >= 100 || a === 0) body = nf0.format(a);
   else body = nf2.format(a);                       // 100달러 미만은 센트까지
@@ -194,8 +193,19 @@ const NAME_WORDS = {
   INC: 'Inc', CORP: 'Corp', CO: 'Co', COS: 'Cos', LTD: 'Ltd', LLC: 'LLC', LP: 'LP', LLP: 'LLP', PLC: 'plc', NV: 'NV', SA: 'SA', AG: 'AG',
   ETF: 'ETF', REIT: 'REIT', ADR: 'ADR', ADS: 'ADS', USA: 'USA', US: 'US', UK: 'UK', SPDR: 'SPDR', ISHARES: 'iShares', JPMORGAN: 'JPMorgan',
   HLDGS: 'Holdings', HLDG: 'Holding', GRP: 'Group', INTL: 'International', MGMT: 'Management', FINL: 'Financial', SVCS: 'Services', TR: 'Trust', CL: 'Class',
+  STMICROELECTRONICS: 'STMicroelectronics',
+  MANUFAC: 'Manufacturing', MANUFACT: 'Manufacturing', MANUFACTUR: 'Manufacturing', MANUFACTURIN: 'Manufacturing',   // 13F 이름 칸(30자)에서 잘린 낱말
 };
-const NAME_KEEP = new Set(['IBM', 'AMD', 'AIG', 'CME', 'UPS', 'HCA', 'EOG', 'ITT', 'MSCI', 'NYSE', 'GE', 'UBS', 'HSBC', 'ING', 'SAP', 'ASML', 'TSMC', 'KLA', 'AES', 'ADP', 'EQT', 'IAC', 'SEI', 'KKR', 'CCC', 'II', 'III', 'IV', 'AI']);
+const NAME_KEEP = new Set(['IBM', 'AMD', 'AIG', 'CME', 'UPS', 'HCA', 'EOG', 'ITT', 'MSCI', 'NYSE', 'GE', 'UBS', 'HSBC', 'ING', 'SAP', 'ASML', 'TSMC', 'KLA', 'AES', 'ADP', 'EQT', 'IAC', 'SEI', 'KKR', 'CCC', 'II', 'III', 'IV', 'AI',
+  'CLO', 'CDW', 'YPF', 'BBB', 'ARK']);
+// 공시가 이미 대소문자를 섞어 적었지만 모든 낱말의 첫 글자만 크게 쓴 이름("Cdw Corp", "Ishares Inc", "Stmicroelectronics N V")에서 고칠 낱말
+const MIXED_FIX = { Cdw: 'CDW', Ypf: 'YPF', Bbb: 'BBB', Clo: 'CLO', Ishares: 'iShares', Stmicroelectronics: 'STMicroelectronics', Jpmorgan: 'JPMorgan',
+  Spdr: 'SPDR', Etf: 'ETF', Llc: 'LLC', Ii: 'II', Iii: 'III', Manufac: 'Manufacturing', Manufactur: 'Manufacturing', Manufacturin: 'Manufacturing' };
+/** 이름의 공시 꼬리표를 뗀다: 등록상표 표시("State Street(R) SPDR(R) …"), EDGAR 법인명 끝의 주(州)·구분 표시("CDW CORP/DE", "… CO /TA", "/DE/") */
+const tidyRaw = raw => String(raw ?? '').replace(/\s*\((?:R|TM|SM)\)|[®™℠]/gi, '').replace(/(?:\s*\/\s*[A-Za-z]{1,4}\s*\/?)+\s*$/, '')
+  .replace(/\bi(?=[A-Z]{3,}\b)/g, 'I')                                   // "iSHARES TRUST" → 대문자 이름으로 보고 읽기 좋게("iShares Trust")
+  .replace(/\s+/g, ' ').trim();
+const fixMixed = s => s.replace(/\b[A-Z][a-z]+\b/g, w => MIXED_FIX[w] || w).replace(/\bN V$/, 'NV').replace(/\bS A$/, 'SA');
 const NAME_SMALL = new Set(['OF', 'AND', 'THE', 'FOR', 'IN', 'ON', 'AT', 'DE', 'LA', 'DU', 'VAN', 'VON']);
 const NAME_TAIL = new Set(['DEL', 'NEW']);                              // 법인 접미사 뒤에 붙는 설립지·구분 표시
 const NAME_SUFFIX = new Set(['INC', 'INCORPORATED', 'CORP', 'CORPORATION', 'CO', 'COMPANY', 'LLC', 'LP', 'LLP', 'LTD', 'LIMITED', 'PLC', 'NV', 'SA', 'AG', 'TR']);
@@ -224,8 +234,8 @@ function readableWords(words) {
 /** 공시의 대문자 법인·종목 이름을 읽기 좋게, 법인 접미사까지: "MASTERCARD INCORPORATED" → "Mastercard Incorporated",
  *  "KKR & CO L P DEL" → "KKR & Co LP". 표·툴팁·법인 목록처럼 정식 이름이 필요한 곳에 쓴다. 빈 값이면 ''. */
 export function issuerFull(raw) {
-  const s = String(raw ?? '').replace(/\s+/g, ' ').trim();
-  if (!s || /[a-z]/.test(s)) return s;                                  // 이미 대소문자가 섞여 있으면 그대로
+  const s = tidyRaw(raw);
+  if (!s || /[a-z]/.test(s)) return fixMixed(s);                        // 이미 대소문자가 섞여 있으면 그대로(약어만 바로잡는다)
   let words = joinInitials(s).split(' ');
   if (words.length > 2 && NAME_TAIL.has(core(words.at(-1))) && NAME_SUFFIX.has(core(words.at(-2)))) words = words.slice(0, -1);
   return readableWords(words);
@@ -234,11 +244,12 @@ export function issuerFull(raw) {
 /** 짧은 이름(법인 접미사를 뗀다): "MASTERCARD INCORPORATED" → "Mastercard", "KKR & CO L P DEL" → "KKR".
  *  문장·수치 타일·칩처럼 종목을 가리키기만 하면 되는 곳에 쓴다. 빈 값이면 ''. */
 export function issuerName(raw) {
-  const s = String(raw ?? '').replace(/\s+/g, ' ').trim();
-  if (!s) return '';
-  const mixed = /[a-z]/.test(s);
+  const t = tidyRaw(raw);
+  if (!t) return '';
+  const mixed = /[a-z]/.test(t);
+  const s = mixed ? fixMixed(t) : t;
   const words = joinInitials(mixed ? s.toUpperCase() : s).split(' ');
-  const shown = mixed ? s.split(' ') : words;                           // 대소문자가 섞인 이름은 원래 표기를 살린다
+  const shown = mixed ? s.split(' ') : words;                           // 대소문자가 섞인 이름은 원래 표기를 살린다(약어만 바로잡는다)
   let n = words.length;
   const key = i => core(words[i].replace(/[.,]/g, ''));
   while (n > 1) {

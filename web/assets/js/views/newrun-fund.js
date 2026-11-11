@@ -10,8 +10,9 @@ const DEBOUNCE_MS = 250;
 const QMIN = 2, QMAX = 60;
 const results = new Map();               // 검색어(소문자) → 응답. 다른 화면에 다녀와도 남는다
 
-/** 화면에 보일 펀드 이름: "ARK Innovation ETF" (시리즈 이름 그대로) */
-export const fundName = c => String(c?.name || '').trim();
+/** 화면에 보일 펀드 이름: 시리즈 이름에서 등록상표 표시를 떼고("State Street(R) SPDR(R) …" → "State Street SPDR …"),
+ *  대문자로만 적힌 이름은 읽기 좋게("INVESCO EQUALLY-WEIGHTED S&P 500 FUND" → "Invesco Equally-Weighted S&P 500 Fund") */
+export const fundName = c => issuerFull(c?.name || '') || '';
 const tickersOf = c => (c?.tickers || []).filter(Boolean);
 const optId = (base, c) => `${base}-opt-${String(c.series_id).replace(/[^\w-]/g, '-')}`;
 

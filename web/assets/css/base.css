@@ -81,6 +81,7 @@ button.ref-asm:hover { background: var(--n-150); color: var(--text); }
 /* 문장 속 근거 번호 묶음: "(E6, E21)" 을 괄호·쉼표 없이 번호 표식만 나란히 */
 .ref-group { display: inline-flex; gap: 3px; margin: 0 1px 0 3px; vertical-align: 1px; white-space: nowrap; }
 .ref-group .ref { margin: 0; vertical-align: 0; }
+.ref-tail { white-space: nowrap; }   /* 근거 번호 묶음과 바로 뒤의 마침표·쉼표(rich.js inline): 줄이 문장부호로 시작하지 않게 */
 /* 근거 번호 묶음(문장 뒤, 카드 바닥): 이름표와 번호가 한 줄에 가지런히 놓인다 */
 .ev-refs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--fs-12); line-height: 18px; vertical-align: middle; }
 .ev-refs > .faint { margin-right: 3px; }

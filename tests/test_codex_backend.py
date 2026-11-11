@@ -187,6 +187,29 @@ def test_bridge_lookup_budget_still_accepts_submits():
     assert not sub["isError"] and state["answer"]["total"] == 42
 
 
+def test_bridge_times_the_tool_itself_not_the_time_spent_waiting_in_line():
+    """한꺼번에 들어온 호출은 한 번에 하나씩 돈다. 걸린 시간(ms)에는 줄 선 시간이 들어가지 않고, 줄 선 시간은 wait_ms 로 따로 남는다."""
+    import time as _time
+    events, emit = _recorder()
+
+    def slow(a):
+        _time.sleep(0.2)
+        return {"ok": True}
+
+    spec = ToolSpec("lookup_slow", "느린 조회", {"type": "object", "properties": {}, "additionalProperties": False}, slow)
+
+    async def go():
+        b = McpBridge([spec], agent="investigator", emit=emit)
+        await asyncio.gather(b.call("lookup_slow", {}), b.call("lookup_slow", {}), b.call("lookup_slow", {}))
+        return b
+
+    b = asyncio.run(go())
+    ms = [c["ms"] for c in b.calls]
+    assert len(ms) == 3 and all(150 <= x < 380 for x in ms), ms          # 각자 약 0.2초(줄 선 시간 0.2·0.4초는 빠진다)
+    waits = [e.get("wait_ms") for e in events if e["kind"] == "tool_result"]
+    assert waits[0] is None and waits[1] >= 150 and waits[2] >= 350, waits
+
+
 def test_bridge_config_names_the_token_variable_not_the_token():
     b = McpBridge([], agent="decomposer", emit=lambda *a, **k: None)
     b.port = 43210
@@ -218,8 +241,9 @@ def test_codex_session_runs_tools_through_the_bridge_and_retries_a_rejected_subm
     s = asyncio.run(go())
     assert state["answer"] == {"total": 42, "note": "17+25"}
     kinds = [e["kind"] for e in events]
-    assert kinds == ["text", "thinking", "tool_call", "tool_result", "tool_call", "tool_result", "tool_call", "tool_result",
-                     "tool_call", "tool_result", "text", "usage", "session_end"]
+    # 추론 요약(reasoning)은 화면이 그리지 않는 기록(reasoning_summary)으로만 남는다('thinking' 은 화면이 발화로 그린다)
+    assert kinds == ["text", "reasoning_summary", "tool_call", "tool_result", "tool_call", "tool_result", "tool_call",
+                     "tool_result", "tool_call", "tool_result", "text", "usage", "session_end"]
     assert [e.get("ok") for e in events if e["kind"] == "tool_result"] == [True, True, False, True]
     usage = events[-2]
     assert (usage["model"], usage["backend"], usage["reasoning_effort"], usage["cost_basis"]) == (
@@ -240,6 +264,7 @@ def test_codex_session_runs_tools_through_the_bridge_and_retries_a_rejected_subm
     assert {"shell_tool", "unified_exec", "apps", "plugins", "multi_agent", "browser_use", "computer_use"} <= disabled
     configs = [argv[i + 1] for i, a in enumerate(argv) if a == "-c"]
     assert 'web_search="disabled"' in configs and 'model_reasoning_effort="low"' in configs
+    assert 'model_reasoning_summary="none"' in configs  # 영어 추론 요약을 요청하지 않는다(빼면 CLI 기본값 auto)
     dev = next(c for c in configs if c.startswith("developer_instructions="))
     assert "역할 지시문" in json.loads(dev.split("=", 1)[1]) and "셸 명령" in dev
     assert not any(s.bridge.token in a for a in argv)  # 토큰 값은 명령줄에 없다
@@ -410,6 +435,23 @@ def test_child_env_is_an_allowlist_without_diligent_secrets(monkeypatch):
 def test_shell_snapshot_is_disabled():
     argv = codex_backend.codex_argv("codex", Path("/w"), model="m", effort="low", developer="d")
     assert ("--disable", "shell_snapshot") in list(zip(argv, argv[1:]))
+
+
+def test_reasoning_summaries_are_off_unless_asked(monkeypatch, tmp_path):
+    """GPT 의 추론 요약은 영어 소제목뿐이다: 기본은 요청하지 않고(none), 켜도 화면이 그리지 않는 기록으로만 남는다."""
+    def summary(argv):
+        return [b for a, b in zip(argv, argv[1:]) if a == "-c" and b.startswith("model_reasoning_summary=")]
+
+    assert summary(codex_backend.codex_argv("codex", Path("/w"), model="m", effort="low", developer="d")) == [
+        'model_reasoning_summary="none"']
+    assert summary(codex_backend.codex_argv("codex", Path("/w"), model="m", effort="low", developer="d",
+                                            reasoning_summary=None)) == ['model_reasoning_summary="none"']
+    monkeypatch.delenv("DILIGENT_CODEX_REASONING_SUMMARY", raising=False)
+    assert CodexBackend(workdir=tmp_path).reasoning_summary == "none"
+    for value, want in (("auto", "auto"), ("Detailed", "detailed"), ("off", "none"), ("0", "none"), ("bogus", "none")):
+        monkeypatch.setenv("DILIGENT_CODEX_REASONING_SUMMARY", value)
+        assert CodexBackend(workdir=tmp_path).reasoning_summary == want, value
+    assert 'model_reasoning_summary="none"' in CodexBackend(workdir=tmp_path).describe()["argv"]
 
 
 def test_failure_explanations():

@@ -149,7 +149,10 @@ export function RunView({ m, tab, error, ctx }) {
   if (error) return html`<div class="page"><${Empty} icon="alert" title="점검 기록을 불러오지 못했습니다">
     주소가 바뀌었거나 기록이 지워졌을 수 있습니다. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
   if (!m) return html`<div class="page"><div class="run-skeleton"><${Skeleton} w=${180} h=${14} /><${Skeleton} w=${420} h=${34} /><${Skeleton} h=${140} /><${Skeleton} h=${260} /></div></div>`;
-  const body = tab === 'assumptions' ? html`<${Assumptions} m=${m} ctx=${ctx} />`
+  // 가벼운 문서로 연 실행: 조사 과정은 실행 기록 전체와 근거 표시를, 근거 자료는 근거 표시를 받은 뒤에 그린다(app.js 가 탭을 열면 바로 받는다)
+  const waiting = tab === 'activity' ? m.partial?.events || m.partial?.evidence : tab === 'evidence' && m.partial?.evidence;
+  const body = waiting ? html`<div class="run-skeleton tab-wait" aria-busy="true" aria-label="불러오는 중"><${Skeleton} w=${260} h=${16} /><${Skeleton} h=${96} /><${Skeleton} h=${96} /><${Skeleton} h=${96} /></div>`
+    : tab === 'assumptions' ? html`<${Assumptions} m=${m} ctx=${ctx} />`
     : tab === 'activity' ? html`<${Activity} m=${m} ctx=${ctx} />`
     : tab === 'evidence' ? html`<${EvidenceList} m=${m} ctx=${ctx} />`
     : tab === 'questions' ? html`<${Questions} m=${m} ctx=${ctx} />`

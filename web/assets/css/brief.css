@@ -314,10 +314,11 @@
 .qs-tally-should .dot { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--n-400); }
 
 /* 관련 신호: 누르면 브리프의 그 신호 카드로 */
-.qs-sig { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 22px; padding: 0 8px 0 6px; border: 0; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--info-border); font-size: var(--fs-12); font-weight: 600; color: var(--info-fg); text-align: left; }
+/* 신호 제목은 줄을 바꿔 다 보인다(줄임표로 자르면 '36.2…'처럼 숫자 중간이 잘린다). 낱말 단위로만 줄을 바꾼다. */
+.qs-sig { display: inline-flex; align-items: flex-start; gap: 6px; max-width: 100%; min-height: 22px; padding: 3px 8px 3px 6px; border: 0; border-radius: 6px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--info-border); font-size: var(--fs-12); font-weight: 600; line-height: 1.45; color: var(--info-fg); text-align: left; }
 .qs-sig:hover { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--brand); }
-.qs-sig .mono { flex: none; font-size: var(--fs-11); }
-.qs-sig-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text-2); }
+.qs-sig .mono { flex: none; font-size: var(--fs-11); line-height: 1.6; }
+.qs-sig-text { min-width: 0; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; font-weight: 500; color: var(--text-2); }
 .qs-side .qs-side-label:not(:first-child) { margin-top: 6px; }
 
 /* 마무리 질문: 목록 끝의 열린 질문 */

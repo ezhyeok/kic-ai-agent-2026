@@ -28,18 +28,57 @@ export const byReference = (a, b) => referenceDate(b).localeCompare(referenceDat
 /** 과거 시점으로 다시 본 점검(기준 시점이 실행한 날보다 앞선다) */
 export const isPastDated = r => Boolean(r?.as_of) && referenceDate(r) < dateOnly(r.created_at);
 
-/** 같은 운용사의 점검끼리 묶는다. 묶음 안은 기준일이 최근인 순서, 묶음끼리는 대표 점검의 기준일 순서(실행 중인 점검이 있는 묶음이 맨 앞). */
+// 이름 끝의 법인 형태(LLC, L.L.C., Inc., L.P. …). 같은 운용사를 목록에서 고른 정식 이름("… LLC")과 적은 이름("…")으로 점검해도 한 묶음이 되게 뗀다
+const LEGAL_TAIL = new Set(['llc', 'lp', 'llp', 'inc', 'incorporated', 'corp', 'corporation', 'co', 'company', 'ltd', 'limited', 'plc', 'the']);
+
+/** 이름 비교용 열쇠: 대소문자·문장부호·끝의 법인 형태를 무시한다. "Akre Capital Management, L.L.C." → "akre capital management" */
+export function nameKey(name) {
+  const words = String(name || '').toLowerCase().replace(/[.,'’"]/g, '').replace(/[()[\]/]/g, ' ').split(/\s+/).filter(Boolean);
+  while (words.length > 1 && LEGAL_TAIL.has(words.at(-1))) words.pop();
+  return words.join(' ');
+}
+
+/** 실행 목록 한 줄이 알려 주는 대상 식별 번호(서버가 주면): 펀드는 시리즈 ID, 운용사는 CIK(없으면 CRD) */
+const idKey = r => (r.series_id ? `series:${r.series_id}` : r.cik ? `cik:${r.cik}` : r.crd ? `crd:${r.crd}` : null);
+
+/** 같은 운용사(펀드)의 점검끼리 묶는다. 식별 번호(CIK·CRD·시리즈 ID)가 있으면 그것으로, 없으면 정리한 이름으로 묶는다.
+ *  번호가 없는 점검(예전 서버, 실행 중인 점검)도 같은 이름의 다른 점검이 번호를 알려 주면 그 묶음에 들어간다.
+ *  묶음 안은 기준일이 최근인 순서, 묶음끼리는 대표 점검의 기준일 순서(실행 중인 점검이 있는 묶음이 맨 앞). */
 export function groupByManager(runs) {
-  const key = r => String(r.manager || '').trim().replace(/\s+/g, ' ').toLowerCase() || r.run_id;
-  const live = list => list.some(isRunning);
+  const list = runs || [];
+  const mode = r => (r.mode === 'fund' ? 'fund' : 'manager');
+  const byName = new Map();                                  // 이름 열쇠 → 같은 이름의 점검이 알려 준 식별 번호
+  for (const r of list) {
+    const id = idKey(r), nk = nameKey(r.manager);
+    if (id && nk && !byName.has(`${mode(r)}|${nk}`)) byName.set(`${mode(r)}|${nk}`, id);
+  }
+  const key = r => {
+    const nk = nameKey(r.manager);
+    return `${mode(r)}|${idKey(r) || byName.get(`${mode(r)}|${nk}`) || (nk ? `name:${nk}` : r.run_id)}`;
+  };
+  const live = g => g.some(isRunning);
   const map = new Map();
-  for (const r of runs || []) {
+  for (const r of list) {
     const k = key(r);
     if (!map.has(k)) map.set(k, []);
     map.get(k).push(r);
   }
-  return [...map.values()].map(list => list.slice().sort(byReference))
+  return [...map.values()].map(g => g.slice().sort(byReference))
     .sort((a, b) => live(b) - live(a) || byReference(a[0], b[0]));
+}
+
+/** 목록에 보일 이름: 펀드는 끝의 "(티커)"를 떼어 따로(아랫줄에 적는다), 운용사는 끝의 법인 형태를 뗀다(정식 이름은 툴팁과 실행 화면에).
+ *  "Invesco QQQ Trust, Series 1(QQQ)" → { name: "Invesco QQQ Trust, Series 1", ticker: "QQQ" },
+ *  "Duquesne Family Office LLC" → { name: "Duquesne Family Office", ticker: null } */
+export function listName(r) {
+  const full = String(r?.manager || '').trim();
+  if (r?.mode === 'fund') {
+    const m = /^(.*\S)\s*\(([A-Z][A-Z0-9.]{0,9})\)$/.exec(full);
+    return m ? { name: m[1], ticker: m[2] } : { name: full, ticker: null };
+  }
+  const words = full.split(/\s+/).filter(Boolean);
+  while (words.length > 2 && LEGAL_TAIL.has(words.at(-1).toLowerCase().replace(/[.,]/g, ''))) words.pop();
+  return { name: words.join(' ').replace(/,$/, ''), ticker: null };
 }
 
 /** 점검 한 건. compact 는 묶음 안의 앞선 점검: 운용사 이름 대신 실행 시각을 앞에 둔다.
@@ -56,14 +95,15 @@ function RunItem({ r, active, compact, class: cls }) {
   const tip = [r.manager, r.headline && plain(r.headline), past && `기준 시점 ${referenceDate(r)}(과거 시점 점검)`, when && `${when} 실행`,
     !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
   const dot = running ? html`<${Dot} tone="info" live />` : html`<${Dot} tone=${rec?.tone || st.tone} />`;
+  const shown = listName(r);
   return html`
     <a class=${cx('run-item', compact && 'is-compact', active && 'is-active', cls)} href=${runPath(r.run_id)} title=${tip || undefined} aria-current=${active ? 'page' : undefined}>
       ${compact ? html`
         <span class="run-item-top">${dot}<span class="run-item-when num">${stamp || '시각 미상'}</span><span class="run-item-verdict">${verdict}</span></span>` : html`
-        <span class="run-item-top">${dot}<span class="run-item-name">${r.manager || '이름 없는 점검'}</span></span>
+        <span class="run-item-top">${dot}<span class="run-item-name">${shown.name || '이름 없는 점검'}</span></span>
         <span class="run-item-meta">
           <span>${verdict}</span>
-          <span aria-hidden="true">·</span><span>${r.synthetic ? '가상' : 'SEC'}</span>
+          <span aria-hidden="true">·</span>${r.synthetic ? html`<span>가상</span>` : shown.ticker ? html`<span class="run-item-tk" title="티커">${shown.ticker}</span>` : html`<span>SEC</span>`}
           ${stamp && html`<span aria-hidden="true">·</span><span class="num">${stamp}</span>`}
         </span>`}
     </a>`;
@@ -110,7 +150,7 @@ export function Shell({ ctx, currentRunId, children }) {
             ${synth.map(g => html`<${RunGroup} runs=${g} currentRunId=${currentRunId} key=${g[0].run_id} />`)}</details>`}
         </div>
         <div class="sidebar-foot">
-          <span><${Icon} name="database" /> SEC EDGAR · IAPD 공개 공시</span>
+          <span><${Icon} name="database" /> SEC 공개 공시 · 13F·N-PORT·IAPD</span>
           <span class="faint">투자 의견이 아닙니다. 최종 판단은 담당자가 합니다.</span>
         </div>
       </aside>

@@ -40,10 +40,11 @@
 .evi-id { justify-self: start; margin: 0; }
 .evi-row:hover .evi-id { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--brand); }
 .evi-title { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--fs-14); font-weight: 600; letter-spacing: -.01em; font-feature-settings: "tnum" 0, "ss01" 1; }
-.evi-title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 제목·요약 칸은 두 줄까지 보인다(한 줄 줄임표로 자르면 '자문사 ARK Investment …'처럼 이름이 잘린다). 전체는 행의 툴팁에 */
+.evi-title-text { overflow: hidden; overflow-wrap: anywhere; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .evi-flag { flex: none; padding: 2px 6px; border-radius: 5px; background: var(--n-100); color: var(--n-700); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .evi-facts { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.05fr); gap: 0 14px; min-width: 0; color: var(--text-2); }
-.evi-fact { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evi-fact { overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .evi-cited { justify-self: end; }
 .evi-cited-on { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-12); font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .evi-cited-on .dot { background: var(--n-700); }

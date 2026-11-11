@@ -160,10 +160,11 @@
 .pf-sig-more { white-space: nowrap; }
 
 /* 지난 점검 대비 */
-.pf-chg-main { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-13); line-height: 1.45; }
-.pf-chg-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tone-solid); }
+/* 바뀐 내용("심층 점검 → 관찰대상 검토")은 자르지 않고 줄을 바꾼다(낱말 단위) */
+.pf-chg-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; font-size: var(--fs-13); line-height: 1.45; }
+.pf-chg-dot { flex: none; align-self: center; width: 7px; height: 7px; border-radius: 50%; background: var(--tone-solid); }
 .pf-chg-verb { flex: none; font-weight: 700; color: var(--tone-fg); white-space: nowrap; }
-.pf-chg-label { min-width: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-chg-label { min-width: 0; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 .pf-chg-more { flex: none; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
 .pf-same { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-13); line-height: 1.45; color: var(--text-2); }
 .pf-same .icon { color: var(--text-3); }

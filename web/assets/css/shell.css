@@ -23,8 +23,12 @@
 .run-item:hover { background: var(--n-50); }
 .run-item.is-active { background: var(--brand-soft); border-color: var(--brand-border); }
 .run-item-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.run-item-name { font-size: var(--fs-13); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run-item:not(.is-compact) .run-item-top > .dot { flex: none; align-self: flex-start; margin-top: 6px; }
+/* 긴 이름(펀드 정식 이름 등)은 두 줄까지 보이고, 그래도 넘치면 줄임표(전체 이름은 툴팁) */
+.run-item-name { min-width: 0; font-size: var(--fs-13); font-weight: 600; line-height: 1.4; color: var(--text); overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .run-item-meta { display: flex; gap: 5px; font-size: var(--fs-12); color: var(--text-3); padding-left: 14px; white-space: nowrap; overflow: hidden; }
+.run-item-tk { font-family: var(--font-mono); font-size: var(--fs-11); font-weight: 600; letter-spacing: .02em; color: var(--text-2); }
 /* 운용사별 묶음: 최신 점검 + 접어 둔 이전 점검 */
 .run-group + .run-group { margin-top: 2px; }
 .run-older { margin: -2px 0 4px; }
@@ -138,6 +142,6 @@ html.is-readonly .asm-row { scroll-margin-top: calc(var(--ro-h) + 64px); }
   .run-older { display: none; }
   .run-mobile-only { display: flex; }
   .run-group.has-active-older > .run-latest { display: none; }
-  .run-item { min-width: 190px; margin: 0; }
+  .run-item { min-width: 190px; max-width: 232px; margin: 0; }
   .page { padding: var(--s-6) var(--s-4) var(--s-12); }
 }

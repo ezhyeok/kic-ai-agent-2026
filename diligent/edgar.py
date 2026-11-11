@@ -5,8 +5,9 @@
 - 분기 보유내역은 정정 공시를 반영한 '그 시점의 최신 상태'로 만들 수 있다(`get_quarter_holdings`).
   전체 재작성(RESTATEMENT)은 앞선 공시를 대체하고, 추가 보유(NEW HOLDINGS)는 더한다(SEC Form 13F FAQ 58).
 - 제출 기한은 분기말 + 45일이며 주말·연방 공휴일이면 다음 영업일이다(Exchange Act Rule 0-3(a), FAQ 25).
-- 금액 단위는 제출일 기준(2023-01-03 이전 '천 달러')으로 읽되, 주당 금액이 반대 단위를 가리키면 알린다.
-  자동으로 고쳐 쓰지 않는다.
+- 금액 단위는 제출일 기준(2023-01-03 이전 '천 달러')으로 읽되, 공시마다 보통주의 주당 금액으로 단위를 확인한다
+  (`check_value_unit`). 주당 금액이 분명히 반대 단위를 가리키고 표지 합계와도 어긋나지 않으면 그 단위로 고쳐 읽고
+  (예: 2023년 이후에도 천 달러로 적은 공시는 ×1000), 판단과 근거를 `Holdings.value_unit_check` 와 주의 문구에 남긴다.
 - 주식 수가 0이거나 금액이 없는 행은 `positions` 에 넣지 않고 `excluded_rows` 로 분리한다
   (주가를 계산할 수 없어 주가·매매 효과 분해가 깨지기 때문). 합계 대조에는 포함한다.
 """
@@ -14,7 +15,9 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+import re
+import statistics
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -26,6 +29,10 @@ from .sec_client import SecAccessError, SecClient
 
 ENTITY_SEARCH = "https://efts.sec.gov/LATEST/search-index?keysTyped={q}"
 SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
+# 분기 전체 공시 색인(master.idx 의 gzip 판). 줄마다 'CIK|Company Name|Form Type|Date Filed|Filename'.
+# 분기 동안 밤마다 다시 만들고, 분기 마지막 날 밤에 만든 것이 마지막이다.
+FULL_INDEX = "https://www.sec.gov/Archives/edgar/full-index/{year}/QTR{qtr}/master.gz"
+HOLDINGS_FORMS = ("13F-HR", "13F-HR/A")  # 보유내역 보고(원본·정정). 13F-NT(통지)는 보유내역이 없어 넣지 않는다
 FILING_DIR = "https://www.sec.gov/Archives/edgar/data/{cik}/{acc_nodash}/"
 FILING_INDEX_PAGE = FILING_DIR + "{acc}-index.htm"
 PRIMARY_DOC = "primary_doc.xml"
@@ -39,11 +46,25 @@ AMEND_NEW_HOLDINGS = "NEW HOLDINGS"  # 추가 보유: 앞선 공시에 더함
 
 FILING_DEADLINE_DAYS = 45
 
-# 금액 단위 점검: 주식 행의 (적힌 금액 ÷ 주식 수)가 1 미만인 비율로 단위를 추정한다.
-# '천 달러'로 적으면 거의 모든 종목이 1 미만, '달러'로 적으면 거의 모든 종목이 1 이상이 된다.
-UNIT_CHECK_MIN_ROWS = 5
-UNIT_CHECK_THOUSANDS_AT = 0.65
-UNIT_CHECK_DOLLARS_AT = 0.35
+# 금액 단위 판단(check_value_unit): 보통주 종목(같은 종목코드는 합산)의 주당 금액 = 공시에 적힌 금액 ÷ 주식 수.
+# 천 달러로 적으면 주당 금액이 실제 주가의 1/1000(대개 0.01~0.5)이 된다. 기준값은 SEC 13F 자료 전체(2026년 6~8월 제출
+# 9,900건, 2022년 10~12월 제출 7,206건)에서 종목코드마다 다른 공시들의 주당 금액(시장 가격)과 견주어 단위를 확인하고 정했다:
+# 천 달러 공시의 중앙값은 최대 0.54, 달러 공시는 하위 1%가 8.3. 이 기준으로 고쳐 읽게 되는 정상 공시는 두 자료 모두 0건.
+UNIT_CHECK_MIN_ROWS = 5  # 판단에 쓰는 보통주 종목이 이보다 적으면 판단하지 않는다
+UNIT_THOUSANDS_BELOW = 1.0  # 주당 금액 중앙값이 1 미만이면 '천 달러'로 적은 공시
+UNIT_DOLLARS_FROM = 5.0  # 5 이상이면 '달러'로 적은 공시. 그 사이는 판단하지 않는다
+# 기준에서 반대쪽으로 10배 넘게 떨어진 종목(천 달러 판단이면 10 이상, 달러 판단이면 0.5 미만)이 max(1개, 10%)를 넘으면
+# 판단하지 않는다: 단위가 섞인 공시, 워런트·초소형주가 많은 달러 공시를 거른다.
+UNIT_FAR_SHARE = 0.10
+# 고쳐 읽을 때 표지 합계 ÷ 보유내역 합계(적힌 숫자끼리)가 1배(같은 단위) 또는 1,000배·1/1,000배(표지만 제출일 규칙의
+# 단위)에서 이 배수 안이어야 한다. 어느 쪽도 아니면(행과 금액 칸이 뒤바뀐 공시 등) 고쳐 쓰지 않고 알리기만 한다.
+UNIT_COVER_BAND = 4.0
+# 보통주가 아닌 행(워런트·권리·유닛·채권)은 주당 금액이 원래 1 안팎이어서 판단에서 뺀다(증권 종류 칸 titleOfClass 로 가린다).
+_NOT_COMMON = re.compile(
+    r"\b(WTS?|WARRANTS?|WARR|WRT|WRNT|RIGHTS?|RTS?|UNITS?|NOTES?|NTS?|BONDS?|BDS?|DEBT|DEBS?|DBCV|SDCV|CONV|MTNF?|FRNT"
+    r"|BILLS?)\b|W EXP|EXP \d|%",
+    re.IGNORECASE,
+)
 
 # '추가 보유'로 표시된 정정이 기존 표의 종목을 이 비율 이상 다시 담고 있으면 전체 재작성으로 본다.
 FULL_TABLE_OVERLAP = 0.5
@@ -103,7 +124,7 @@ class CoverPage:
     confidential_omitted: bool | None = None  # isConfidentialOmitted. 2023년 이전 양식에는 항목이 없어 None
     other_managers_count: int | None = None
     table_entry_total: int | None = None
-    table_value_total: float | None = None  # 표지에 적힌 값 그대로(단위는 제출일 규칙: 2023-01-03 이전 '천 달러')
+    table_value_total: float | None = None  # 표지에 적힌 값 그대로(달러 환산은 Holdings.table_value_total_usd)
     schema_version: str = ""  # 예: X0202. 2023년 이전 양식에는 없음
     submission_type: str = ""  # 13F-HR, 13F-HR/A, 13F-NT ...
     period: str = ""  # reportCalendarOrQuarter (YYYY-MM-DD)
@@ -146,7 +167,7 @@ class Holdings:
     reconcile_note: str = ""
     # --- 데이터 품질 ---
     excluded_rows: list[Position] = field(default_factory=list)  # 주식 수 0 또는 금액 없음 → 분석 제외
-    value_unit_check: dict = field(default_factory=dict)  # check_value_unit() 결과
+    value_unit_check: dict = field(default_factory=dict)  # check_value_unit() 결과(금액 단위 판단과 근거, 고쳐 읽었는지)
     # --- 정정 반영 ---
     composition: list[dict] = field(default_factory=list)  # 어떤 공시를 어떻게 썼는지(get_quarter_holdings)
     as_of: str | None = None
@@ -306,6 +327,45 @@ def search_entities(client: SecClient, name: str, limit: int = 8) -> list[Entity
 
 def get_submissions(client: SecClient, cik: int) -> dict:
     return client.get(SUBMISSIONS.format(cik=cik)).json()
+
+
+def complete_quarters(today: date | None = None, n: int = 2) -> list[tuple[int, int]]:
+    """오늘 이전에 끝난 최근 달력 분기 n 개, 최근 순: [(연도, 분기)]. 2026-11-12 → [(2026, 3), (2026, 2)]."""
+    today = today or date.today()
+    year, qtr = today.year, (today.month - 1) // 3 + 1  # 진행 중인 분기
+    out = []
+    for _ in range(n):
+        year, qtr = (year - 1, 4) if qtr == 1 else (year, qtr - 1)
+        out.append((year, qtr))
+    return out
+
+
+def quarter_last_day(year: int, qtr: int) -> date:
+    return (date(year + 1, 1, 1) if qtr == 4 else date(year, 3 * qtr + 1, 1)) - timedelta(days=1)
+
+
+def scan_form_index(lines: Iterable[str], forms: tuple[str, ...] = HOLDINGS_FORMS) -> tuple[dict[int, tuple[str, str]], dict[int, int]]:
+    """분기 색인(master.idx) 줄 → ({그 양식을 낸 CIK: (가장 늦은 제출 때의 이름, 그 제출일)}, {CIK: 전체 공시 줄 수}).
+
+    머리말 줄과 모양이 다른 줄은 건너뛴다. 제출일은 YYYY-MM-DD 로 맞춘다(오래된 색인의 YYYYMMDD 도 읽는다).
+    """
+    found: dict[int, tuple[str, str]] = {}
+    counts: dict[int, int] = {}
+    wanted = frozenset(forms)
+    for line in lines:
+        parts = line.rstrip("\r\n").split("|")
+        if len(parts) != 5 or not parts[0].isdigit():
+            continue
+        cik = int(parts[0])
+        counts[cik] = counts.get(cik, 0) + 1
+        if parts[2] not in wanted:
+            continue
+        filed = parts[3].strip()
+        if len(filed) == 8 and filed.isdigit():
+            filed = f"{filed[:4]}-{filed[4:6]}-{filed[6:]}"
+        if cik not in found or filed >= found[cik][1]:
+            found[cik] = (" ".join(parts[1].split()), filed)
+    return found, counts
 
 
 def list_13f_filings(client: SecClient, cik: int) -> list[Filing13F]:
@@ -500,63 +560,141 @@ def parse_info_table(
     return [p for p, ok in _parse_rows(xml_text, filing_date) if ok or include_unusable]
 
 
-def check_value_unit(positions: list[Position], filing_date: str | None, schema_version: str = "") -> dict:
-    """금액 단위 점검. 제출일 규칙으로 읽은 단위와, 주당 금액이 가리키는 단위를 비교한다.
+_UNIT_WORDS = {"USD": "달러", "USD_THOUSANDS": "천 달러"}
+_VALUE_UNITS = {(1.0, False): "dollars", (1000.0, False): "thousands",  # 제출일 규칙 그대로
+                (1000.0, True): "thousands_detected", (1.0, True): "dollars_detected"}  # 주당 금액으로 고쳐 읽음
 
-    주식(SH) 현물 행마다 (공시에 적힌 금액 ÷ 주식 수)를 구해 1 미만인 행의 비율을 본다.
-    - 65% 이상이면 '천 달러'로 적은 공시, 35% 이하이면 '달러'로 적은 공시로 추정한다. 그 사이는 판단하지 않는다.
-    - 계산 가능한 행이 5개 미만이면 판단하지 않는다.
-    반환: assumed/implied 는 "USD" | "USD_THOUSANDS" (implied 는 "AMBIGUOUS" | None 도 가능),
-          suspect 가 True 이면 note 에 담당자용 문구가 들어 있다. 금액은 고쳐 쓰지 않는다.
+
+def _is_common_stock(p: Position) -> bool:
+    """주당 금액으로 단위를 판단할 수 있는 행: 주식(SH) 현물, 주식 수·금액 > 0, 워런트·권리·유닛·채권이 아님."""
+    return (p.share_type == "SH" and not p.put_call and p.shares > 0 and p.value_usd > 0
+            and not _NOT_COMMON.search(p.title_class or ""))
+
+
+def _near(ratio: float, target: float) -> bool:
+    return target / UNIT_COVER_BAND <= ratio <= target * UNIT_COVER_BAND
+
+
+def _price_text(x: float) -> str:
+    """주당 가격 → '0.0884달러', '88.4달러', '69,785달러'."""
+    if x >= 1000:
+        return f"{x:,.0f}달러"
+    text = f"{x:,.2f}" if x >= 1 else f"{x:.4f}" if x >= 0.001 else f"{x:.7f}"
+    return text.rstrip("0").rstrip(".") + "달러"
+
+
+def check_value_unit(
+    positions: list[Position],
+    filing_date: str | None,
+    schema_version: str = "",
+    *,
+    cover_total: float | None = None,
+    rows_total_usd: float | None = None,
+) -> dict:
+    """금액 단위 판단. 제출일 규칙으로 읽은 단위가 맞는지 공시 자신의 주당 금액으로 확인하고, 분명히 반대이면 고쳐 읽는다.
+
+    positions 의 금액은 제출일 규칙으로 환산한 달러다(_parse_rows). 보통주 종목(같은 종목코드는 합산)마다
+    적힌 금액 ÷ 주식 수(주당 금액)를 구해 그 중앙값으로 판단한다(기준값과 근거는 이 파일 머리의 UNIT_* 설명).
+    - 1 미만이고 10 이상인 종목이 max(1개, 10%) 이하 → '천 달러'로 적은 공시(USD_THOUSANDS)
+    - 5 이상이고 0.5 미만인 종목이 max(1개, 10%) 이하 → '달러'로 적은 공시(USD)
+    - 그 밖은 판단 보류(AMBIGUOUS). 보통주 종목이 5개 미만이면 판단하지 않는다(None)
+    판단이 제출일 규칙과 다르면 표지 합계(cover_total, 표지에 적힌 숫자)와 보유내역 합계(rows_total_usd, 제외한 행까지
+    모든 행, 제출일 규칙의 달러)를 견준다. 같은 단위(약 1배)이거나 표지만 제출일 규칙의 단위(약 1,000배·1/1,000배)이면
+    고쳐 읽고(applied), 어느 쪽도 아니면 고쳐 쓰지 않고 suspect 로 알린다. 표지 합계가 없으면 주당 금액만으로 고쳐 읽는다.
+
+    반환(JSON 으로 옮길 수 있는 값만)
+      assumed / implied: 제출일 규칙의 단위 / 주당 금액이 가리키는 단위
+      value_unit: 최종 단위 "dollars" | "thousands"(제출일 규칙 그대로) | "thousands_detected" | "dollars_detected"(고쳐 읽음)
+      applied, multiplier(적힌 금액 → 달러), cover_multiplier(표지 합계 → 달러), factor(제출일 규칙으로 읽은 금액에 곱할 수)
+      priceable_rows(판단에 쓴 보통주 종목 수), share_below_1, median_price_as_filed(적힌 숫자 그대로의 주당 금액 중앙값)
+      median_price_before / median_price_after: 제출일 규칙으로 / 최종 단위로 읽었을 때의 주당 가격 중앙값(달러)
+      cover_ratio(표지 합계 ÷ 보유내역 합계, 적힌 숫자끼리), suspect, note(고쳐 읽었거나 확인이 필요할 때의 담당자용 문구)
     """
     mult = value_multiplier(filing_date)
     assumed = "USD_THOUSANDS" if mult == 1000.0 else "USD"
-    raw_prices = [
-        p.value_usd / mult / p.shares
-        for p in positions
-        if p.share_type == "SH" and not p.put_call and p.shares > 0 and p.value_usd > 0
-    ]
-    n = len(raw_prices)
-    share = (sum(1 for x in raw_prices if x < 1.0) / n) if n else None
+    book: dict[str, list[float]] = {}
+    for p in positions:
+        if _is_common_stock(p):
+            b = book.setdefault(p.cusip, [0.0, 0.0])
+            b[0] += p.value_usd / mult
+            b[1] += p.shares
+    prices = sorted(v / s for v, s in book.values())
+    n = len(prices)
+    median = statistics.median(prices) if n else None
     implied = None
     if n >= UNIT_CHECK_MIN_ROWS:
-        if share >= UNIT_CHECK_THOUSANDS_AT:
+        allow = max(1.0, UNIT_FAR_SHARE * n)
+        if median < UNIT_THOUSANDS_BELOW and sum(x >= 10 * UNIT_THOUSANDS_BELOW for x in prices) <= allow:
             implied = "USD_THOUSANDS"
-        elif share <= UNIT_CHECK_DOLLARS_AT:
+        elif median >= UNIT_DOLLARS_FROM and sum(x < UNIT_DOLLARS_FROM / 10 for x in prices) <= allow:
             implied = "USD"
         else:
             implied = "AMBIGUOUS"
-    suspect = implied in ("USD", "USD_THOUSANDS") and implied != assumed
+    raw_total = (sum(p.value_usd for p in positions) if rows_total_usd is None else rows_total_usd) / mult
+    cover_ratio = cover_total / raw_total if cover_total and raw_total > 0 else None
+    table_mult = cover_mult = mult
+    applied = suspect = False
+    if implied in _UNIT_WORDS and implied != assumed:
+        new_mult = 1000.0 if implied == "USD_THOUSANDS" else 1.0
+        if cover_ratio is None or _near(cover_ratio, 1.0):  # 표지도 같은 단위로 적었다(또는 표지 합계가 없다)
+            table_mult = cover_mult = new_mult
+            applied = True
+        elif _near(cover_ratio, new_mult / mult):  # 표지 합계만 제출일 규칙의 단위로 적었다
+            table_mult = new_mult
+            applied = True
+        else:
+            suspect = True
+    before = median * mult if median is not None else None
+    after = median * table_mult if median is not None else None
     note = ""
-    if suspect:
-        names = {"USD": "달러", "USD_THOUSANDS": "천 달러"}
-        side = "미만" if implied == "USD_THOUSANDS" else "이상"
-        pct = share if implied == "USD_THOUSANDS" else 1 - share
-        note = (
-            f"금액 단위 확인 필요: 제출일({filing_date}) 기준으로 '{names[assumed]}' 단위로 읽었으나, "
-            f"주식 {n}개 행 가운데 {pct * 100:.0f}%가 주당 1달러 {side}으로 계산되어 "
-            f"'{names[implied]}' 단위로 적은 공시일 수 있음. 금액은 고쳐 쓰지 않았음"
-        )
+    if applied:
+        basis = f"주당 가격 중앙값 {_price_text(before)} → {_price_text(after)}, 보통주 {n}종목 기준"
+        if table_mult == 1000.0:
+            note = f"이 공시는 금액을 천 달러 단위로 적은 것으로 보여 1,000배로 환산했다({basis})"
+        else:
+            note = (f"이 공시는 2023-01-03 이전 제출분이지만 금액을 달러 단위로 적은 것으로 보여 천 달러 단위 규칙(×1,000)을 "
+                    f"적용하지 않았다({basis})")
+        if cover_mult != table_mult:
+            cover_word = _UNIT_WORDS["USD_THOUSANDS" if cover_mult == 1000.0 else "USD"]
+            note += f". 표지 합계는 {cover_word} 단위로 적혀 있어 그 단위로 대조했다"
+    elif suspect:
+        note = (f"금액 단위 확인 필요: 제출일({filing_date}) 기준 '{_UNIT_WORDS[assumed]}' 단위로 읽었으나 보통주 {n}종목의 "
+                f"주당 가격 중앙값이 {_price_text(before)}여서 '{_UNIT_WORDS[implied]}' 단위로 적은 공시로 보임. 표지 합계와 "
+                "보유내역 합계가 어느 단위로도 맞지 않아 금액은 고쳐 쓰지 않았음(실제 금액과 1,000배 다를 수 있음)")
     return {
         "assumed": assumed,
         "implied": implied,
+        "value_unit": _VALUE_UNITS[(table_mult, applied)],
+        "applied": applied,
+        "multiplier": table_mult,
+        "cover_multiplier": cover_mult,
+        "factor": table_mult / mult,
         "priceable_rows": n,
-        "share_below_1": share,
+        "share_below_1": (sum(1 for x in prices if x < 1.0) / n) if n else None,
+        "median_price_as_filed": median,
+        "median_price_before": before,
+        "median_price_after": after,
+        "cover_ratio": cover_ratio,
         "schema_version": schema_version,
         "suspect": suspect,
         "note": note,
     }
 
 
-def _reconcile(rows_parsed: int, value_parsed_usd: float, cover: CoverPage | None, multiplier: float):
-    """표지 합계와 대조 → (표지 행 수, 표지 금액(달러), 일치 여부, 설명)."""
+def _reconcile(rows_parsed: int, value_parsed_usd: float, cover: CoverPage | None, multiplier: float,
+               rounding: float | None = None):
+    """표지 합계와 대조 → (표지 행 수, 표지 금액(달러), 일치 여부, 설명).
+
+    multiplier: 표지 합계에 곱해 달러로 바꾸는 수. rounding: 행마다 허용하는 반올림 단위(없으면 multiplier).
+    """
     if cover is None or (cover.table_entry_total is None and cover.table_value_total is None):
         return None, None, None, "표지 합계가 없어 대조하지 못함"
     entry_total = cover.table_entry_total
     value_total = cover.table_value_total * multiplier if cover.table_value_total is not None else None
     rows_ok = entry_total is None or entry_total == rows_parsed
     # 행마다 반올림 차이를 1단위(달러 또는 천 달러)까지 허용
-    value_ok = value_total is None or abs(value_parsed_usd - value_total) <= max(rows_parsed, 1) * multiplier
+    unit = multiplier if rounding is None else rounding
+    value_ok = value_total is None or abs(value_parsed_usd - value_total) <= max(rows_parsed, 1) * unit
     if rows_ok and value_ok:
         return entry_total, value_total, True, f"표지 합계와 일치: {rows_parsed}개 행, {_usd(value_parsed_usd)}"
     parts = []
@@ -578,20 +716,26 @@ def build_holdings(
     cover: CoverPage | None = None,
     usable: list[bool] | None = None,
 ) -> Holdings:
-    """공시에 적힌 모든 행(rows, 금액은 달러)으로 Holdings 를 만든다: 분석 불가 행 분리, 표지 대조, 단위 점검.
+    """공시에 적힌 모든 행(rows, 금액은 제출일 규칙으로 환산한 달러)으로 Holdings 를 만든다:
+    금액 단위 판단(필요하면 고쳐 읽음), 분석 불가 행 분리, 표지 대조.
 
     usable 을 주지 않으면 주식 수 > 0 이고 금액 ≥ 0 인 행을 분석 가능으로 본다.
     """
     if usable is None:
         usable = [_row_usable(p.value_usd, p.shares) for p in rows]
+    unit = check_value_unit([p for p, ok in zip(rows, usable) if ok], filing.filing_date,
+                            cover.schema_version if cover else "", cover_total=cover.table_value_total if cover else None,
+                            rows_total_usd=sum(p.value_usd for p in rows))
+    if unit["applied"]:  # 주당 금액으로 단위를 고쳐 읽는다(천 달러로 적은 공시 ×1000, 2023년 이전 달러 공시 ÷1000)
+        mult = value_multiplier(filing.filing_date)
+        rows = [replace(p, value_usd=p.value_usd * unit["multiplier"] / mult) for p in rows]
     positions = [p for p, ok in zip(rows, usable) if ok]
     excluded = [p for p, ok in zip(rows, usable) if not ok]
     rows_parsed = len(rows)
     value_parsed = sum(p.value_usd for p in rows)
     entry_total, value_total, reconciled, reconcile_note = _reconcile(
-        rows_parsed, value_parsed, cover, value_multiplier(filing.filing_date)
+        rows_parsed, value_parsed, cover, unit["cover_multiplier"], max(unit["multiplier"], unit["cover_multiplier"])
     )
-    unit = check_value_unit(positions, filing.filing_date, cover.schema_version if cover else "")
     notes = []
     if reconciled is False:
         notes.append(reconcile_note)
@@ -600,7 +744,7 @@ def build_holdings(
             f"주식 수가 0이거나 금액이 없는 행 {len(excluded)}개(금액 합계 {_usd(sum(p.value_usd for p in excluded))})는 "
             "주가를 계산할 수 없어 분석에서 제외함"
         )
-    if unit["suspect"]:
+    if unit["note"]:  # 단위를 고쳐 읽었거나(applied) 확인이 필요할 때(suspect)
         notes.append(unit["note"])
     if cover is not None:
         if cover.confidential_omitted:
@@ -644,6 +788,30 @@ def get_holdings(client: SecClient, filing: Filing13F) -> Holdings:
     if cover is None:
         h.notes.append("표지(primary_doc.xml)를 읽지 못해 행 수·금액 합계를 대조하지 못함")
     return h
+
+
+_COVER_TOTALS: dict[tuple[str, str], float] = {}  # (캐시 폴더, 접수번호) → 보유내역 표로 단위를 판단한 표지 총액(달러)
+
+
+def cover_total_usd(client: SecClient, filing: Filing13F) -> float | None:
+    """공시 표지(primary_doc.xml)의 보고 총액(달러). 합계 칸이 비었으면 None, 표지를 읽지 못하면 예외.
+
+    보유내역 표까지 읽을 수 있으면 그 표로 판단한 금액 단위(check_value_unit)를 따르고, 읽지 못하면(오프라인 캐시에 아직
+    없음 등) 제출일 규칙으로 환산한다. 표로 판단한 값은 공시마다 기억한다(같은 접수번호의 원문은 바뀌지 않는다).
+    """
+    key = (str(getattr(client, "cache_dir", "")), filing.accession)
+    if key in _COVER_TOTALS:
+        return _COVER_TOTALS[key]
+    cover = parse_cover_page(client.get(_filing_base(filing) + PRIMARY_DOC).text)
+    if cover.table_value_total is None:
+        return None
+    try:
+        url = find_info_table_url(client, filing)
+        h = holdings_from_xml(filing, client.get(url).text, url, "", cover)
+    except (SecAccessError, etree.XMLSyntaxError, KeyError, ValueError):  # NoInfoTableError 도 ValueError
+        return cover.table_value_total * value_multiplier(filing.filing_date)
+    _COVER_TOTALS[key] = h.table_value_total_usd
+    return h.table_value_total_usd
 
 
 # ---------------------------------------------------------------- 정정 공시 반영

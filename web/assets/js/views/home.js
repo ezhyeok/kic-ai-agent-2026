@@ -12,6 +12,7 @@ import { num, quarter, duration, dateOnly, metricValue, usdCents, isNum } from '
 import { DEMO_THESIS } from '../wording.js';
 import { runPath } from '../routes.js';
 import { READONLY } from '../mode.js';
+import { showcaseHint } from '../runload.js';
 import { byReference } from './shell.js';
 
 const DEMO_REPLAY_SPEED = 20;                 // '조사 과정 다시 보기' 링크의 배속
@@ -30,10 +31,27 @@ export function pickShowcase(runs) {
     || ordered.find(ok) || null;
 }
 
-/** state: 'loading' | 'ready' | 'none' */
+// 배포한 화면: 실행 목록(서버 API)이 오기 전에 먼저 읽을 시연용 실행. 배포 때 pickShowcase 와 같은 규칙으로 골라 index.html 에 적는다(runload.js)
+const HINT = READONLY ? null : showcaseHint();
+const inflight = new Map();  // 실행 번호 → 받는 중인 화면 모델(목록이 와서 다시 고를 때 같은 실행을 두 번 받지 않게)
+
+function loadModel(id) {
+  if (!inflight.has(id)) {
+    inflight.set(id, api.getSavedRun(id).then(doc => {      // 다시 보기 주소에서도 '실행 중'으로 꾸미지 않은 저장본
+      const model = buildModel(doc);
+      if (!RECOMMENDATION[model.recommendation]) throw new Error('no brief');
+      models.set(id, model);
+      return model;
+    }).finally(() => inflight.delete(id)));
+  }
+  return inflight.get(id);
+}
+
+/** state: 'loading' | 'ready' | 'none'. 목록이 오기 전에는 미리 고른 시연용 실행(HINT)을 보여 주고, 목록이 오면 목록으로 고른 실행을 따른다(대개 같다). */
 function useShowcase(runs) {
+  const listed = runs != null;
   const pick = useMemo(() => pickShowcase(runs), [runs]);
-  const id = pick?.run_id || null;
+  const id = listed ? pick?.run_id || null : HINT;
   const [m, setM] = useState(() => (id && models.get(id)) || null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -41,18 +59,13 @@ function useShowcase(runs) {
     if (models.has(id)) { setM(models.get(id)); return undefined; }
     let alive = true;
     setFailed(false);
-    api.getSavedRun(id).then(doc => {            // 다시 보기 주소에서도 '실행 중'으로 꾸미지 않은 저장본
-      const model = buildModel(doc);
-      if (!RECOMMENDATION[model.recommendation]) throw new Error('no brief');
-      models.set(id, model);
-      if (alive) setM(model);
-    }).catch(() => { if (alive) setFailed(true); });
+    loadModel(id).then(model => { if (alive) setM(model); }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [id]);
+  }, [id, listed]);
   const ready = m && m.id === id;
-  const state = runs == null ? 'loading' : !id || failed ? 'none' : ready ? 'ready' : 'loading';
-  // hypothetical: 이 실행의 선정 논리가 시연용 가상 글인지(시연용으로 지정된 실행이거나, 예시 글 그대로일 때)
-  const hypothetical = Boolean(ready && (pick?.demo || String(m.thesis || '').trim() === DEMO_THESIS));
+  const state = !listed ? (ready ? 'ready' : 'loading') : !id || failed ? 'none' : ready ? 'ready' : 'loading';
+  // hypothetical: 이 실행의 선정 논리가 시연용 가상 글인지(시연용으로 지정된 실행이거나, 예시 글 그대로일 때). HINT 는 시연용 실행이다
+  const hypothetical = Boolean(ready && ((listed ? pick?.demo : true) || String(m.thesis || '').trim() === DEMO_THESIS));
   return { state, id: state === 'none' ? null : id, m: state === 'ready' ? m : null, hypothetical };
 }
 
@@ -205,6 +218,7 @@ function Hero({ show, ctx }) {
               <span class="lp-replay-icon"><${Icon} name="play" size=${10} /></span>조사 과정 다시 보기
               <span class="lp-replay-sub">${m && isNum(m.stats.durationSec) ? `실제 기록 ${duration(m.stats.durationSec)} · ` : ''}${DEMO_REPLAY_SPEED}배속</span>
             </a>`}
+          <p class="lp-fund"><span class="lp-fund-tag">펀드·ETF</span><span>미국 등록 펀드·ETF도 점검합니다. 투자설명서에 적힌 약속을 N-PORT 보유내역과 월간 수익률로 대조합니다.${!READONLY && html` <a href="#/new/fund" onClick=${inApp(() => ctx.go('#/new/fund'))}>펀드 점검 시작<${Icon} name="arrowRight" size=${12} /></a>`}</span></p>
         </div>
         <div class="lp-hero-stage">
           ${state === 'ready' ? html`<${Preview} m=${m} href=${savedHref(id)} onOpen=${open} rc=${rc} />`
@@ -344,7 +358,7 @@ function How({ show }) {
             <p class="lp-trace-cap">이 점검에서 에이전트가 고른 조회 순서<span>${m.manager}</span></p>
             ${traces.map(([agent, steps]) => html`<div class="lp-trace-row">
               <span class=${'lp-who tone-' + AGENTS[agent].tone}><span class="dot"></span>${AGENTS[agent].label}</span>
-              <ol class="lp-trace-steps">${steps.map(st => html`<li>${st.label}${st.n > 1 && html`<b class="num">×${st.n}</b>`}</li>`)}</ol>
+              <ol class="lp-trace-steps">${steps.map((st, i) => html`<li>${i > 0 && html`<span class="lp-trace-to" aria-hidden="true"><${Icon} name="arrowRight" size=${11} /></span>`}<span class="lp-trace-step">${st.label}${st.n > 1 && html`<b class="num">×${st.n}</b>`}</span></li>`)}</ol>
             </div>`)}
           </div>`}
         </div>
@@ -444,7 +458,8 @@ function ExNumbers({ m, rc }) {
         <p class="lp-ground-k">브리프에 실린 문장${a && html`<span class="ref ref-asm">${a.label}</span>`}</p>
         <p class="lp-ground-text">${withNumbers(sentence, rc)}</p>
         <p class="lp-ground-foot">
-          ${g && g.checked > 0 && html`<span class=${cx('lp-ground-seal', g.pass ? 'tone-good' : 'tone-warn')}><${Icon} name=${g.pass ? 'shieldCheck' : 'alert'} size=${14} />브리프 전체 숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 일치</span>`}
+          ${g && g.checked > 0 && html`<span class=${cx('lp-ground-seal', g.pass ? 'tone-good' : 'tone-warn')}><${Icon} name=${g.pass ? 'shieldCheck' : 'alert'} size=${14} />${g.matched === g.checked
+            ? `브리프 숫자 ${num(g.checked)}개 모두 출처 확인` : `브리프 숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 출처 확인`}</span>`}
           <span>밑줄 친 숫자는 제출할 때 코드가 근거 데이터와 대조합니다</span>
         </p>
       </div>`}
@@ -517,6 +532,8 @@ function DataLimits({ show }) {
           <ul class="lp-sources">
             <li><span class="lp-source-icon"><${Icon} name="doc" /></span><div><b>Form 13F 보유내역</b><span>SEC EDGAR · 분기별 보유 종목과 금액, 제출 이력</span></div></li>
             <li><span class="lp-source-icon"><${Icon} name="building" /></span><div><b>투자자문사 등록 정보</b><span>SEC IAPD · 등록 상태, 징계·분쟁 공시 여부</span></div></li>
+            <li><span class="lp-source-icon"><${Icon} name="layers" /></span><div><b>펀드·ETF의 N-PORT 공시</b><span>SEC EDGAR · 분기말 보유 종목, 월간 수익률, 자금 유출입</span></div></li>
+            <li><span class="lp-source-icon"><${Icon} name="doc" /></span><div><b>투자설명서(497K)·Form N-CEN</b><span>SEC EDGAR · 펀드가 밝힌 투자 목표·전략, 투자자문사</span></div></li>
           </ul>
           <p class="lp-data-note">SEC의 공정 접근 정책에 맞춰 요청자를 밝히고 초당 10회 미만으로 요청합니다.</p>
         </div>
@@ -542,7 +559,7 @@ function Closing({ show, ctx }) {
         <div class="lp-end-in card">
           <div>
             <h2 class="lp-end-t">선정 논리 한 편이면 시작할 수 있습니다.</h2>
-            <p class="lp-end-s">운용사명과 고른 이유를 적으면, 2~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다.${READONLY && ' 이 데모에서는 저장된 실제 점검 기록을 둘러볼 수 있습니다.'}</p>
+            <p class="lp-end-s">운용사명과 고른 이유를 적으면, 보통 3~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다. 펀드·ETF는 티커만 넣어도 투자설명서의 약속으로 점검합니다.${READONLY && ' 이 데모에서는 저장된 실제 점검 기록을 둘러볼 수 있습니다.'}</p>
           </div>
           <div class="lp-end-cta">
             ${!READONLY && html`<a class="btn btn-primary btn-lg" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>`}

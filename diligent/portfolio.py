@@ -17,22 +17,26 @@ from __future__ import annotations
 import asyncio
 import calendar
 import json
+import logging
 import os
 import re
 import statistics
+import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timezone
 from pathlib import Path
 
 from . import edgar
+from . import review_basis
 from .sec_client import SecClient
 
 STATUSES = ("HOLDS", "WEAKENED", "BROKEN", "UNVERIFIABLE")
 # 가정 상태의 나쁜 정도. '확인 불가'는 좋고 나쁨으로 견주지 않는다(새로 약화·훼손으로 판정된 경우만 나빠진 것으로 본다).
 STATUS_RANK = {"HOLDS": 0, "WEAKENED": 1, "BROKEN": 2}
 REC_RANK = {"MAINTAIN": 1, "WATCH": 2, "REVIEW": 3}
-DIRECTION_RANK = {"worse": 4, "mixed": 3, "changed": 2, "better": 1, "same": 0, "first": -1}
+# not_comparable: 지난 점검이 있지만 선정 논리(또는 확정한 가정)가 달라 견주지 않음(변화·나아짐·나빠짐에 세지 않는다)
+DIRECTION_RANK = {"worse": 4, "mixed": 3, "changed": 2, "better": 1, "same": 0, "first": -1, "not_comparable": -1}
 DEFAULT_ESTIMATE_S = 300.0  # 걸린 시간 기록이 하나도 없을 때의 예상(5분)
 TOP_SIGNALS = 3
 HISTORY = 12  # 한 줄에 싣는 점검 이력 수
@@ -43,8 +47,8 @@ _SUMMARIES: dict[str, tuple[int, int, dict | None]] = {}  # 파일 경로 → (�
 
 
 def _review_date(as_of, created_at) -> str:
-    """점검의 기준일(YYYY-MM-DD): 과거 시점 분석이면 그 시점, 아니면 실행일(tools._review_date 와 같은 규칙)."""
-    return str(as_of or created_at or "")[:10]
+    """점검의 기준일(YYYY-MM-DD): 과거 시점 분석이면 그 시점, 아니면 한국 시각 실행일(tools._review_date 와 같은 규칙)."""
+    return review_basis.review_day(as_of, created_at)
 
 
 def summarize(doc: dict) -> dict | None:
@@ -97,6 +101,8 @@ def summarize(doc: dict) -> dict | None:
                                if isinstance(r.get("assumptions_source"), dict) else None),
         "duration_s": last.get("t") if isinstance(last.get("t"), (int, float)) else None,
         "review_date": _review_date(inp.get("as_of"), r.get("created_at")),
+        # 지난 점검과 견줄 수 있는지 가리는 기준(선정 논리 지문, 확정한 가정의 기준 지문. diligent/review_basis.py)
+        "basis": review_basis.basis_of(r),
     }
 
 
@@ -226,11 +232,25 @@ def _rec_direction(prev, cur) -> str:
     return "worse" if REC_RANK[cur] > REC_RANK[prev] else "better"
 
 
+def not_comparable_change(reason: str | None, skipped: dict | None) -> dict:
+    """지난 점검이 있지만 선정 논리(또는 확정한 가정)가 달라 견주지 않을 때. 다른 이유로 고른 점검끼리의 차이는 운용사의 변화가
+    아니므로 변화·나아짐·나빠짐에 세지 않는다. skipped: 견주지 않은 가장 최근 지난 점검(링크용)."""
+    reason = reason if reason in review_basis.NOT_COMPARABLE else "thesis_changed"
+    return {"basis": "not_comparable", "first": False, "changed": False, "direction": "not_comparable",
+            "recommendation": None, "assumptions": [], "worse": 0, "better": 0, "other": 0,
+            "reason": reason, "message": review_basis.NOT_COMPARABLE[reason], "skipped": _run_ref(skipped) if skipped else None}
+
+
 def compare_reviews(latest: dict, previous: dict | None) -> dict:
-    """최근 점검과 지난 점검의 차이. basis: brief(브리프가 기록한 변화) | computed(가정끼리 견줌) | none(첫 점검)."""
+    """최근 점검과 지난 점검의 차이. basis: brief(브리프가 기록한 변화) | computed(가정끼리 견줌) | none(첫 점검) |
+    not_comparable(선정 논리가 달라 견주지 않음, diligent/review_basis.py)."""
     if previous is None:
         return {"basis": "none", "first": True, "changed": False, "direction": "first", "recommendation": None,
                 "assumptions": [], "worse": 0, "better": 0, "other": 0}
+    if "basis" in latest and "basis" in previous:
+        ok, why = review_basis.comparable(latest["basis"], previous["basis"])
+        if not ok:
+            return not_comparable_change(why, previous)
     by_id = {a["id"]: a for a in latest.get("assumptions") or []}
     pr = latest.get("previous_review") or {}
     csl = latest.get("changes_since_last")
@@ -358,6 +378,22 @@ def cached_state(key: tuple[bool, int]) -> dict | None:
     return None
 
 
+def peek_state(key: tuple) -> dict | None:
+    """저장해 둔 신선도(저장 기한이 지났어도). 확인 시각(checked_at)과 상태(status)가 함께 실린다. 운용사 현황의 첫 응답은 이것으로
+    채우고, 새 값은 뒤에서 받아 둔다(FreshnessRefresher, serve.py 가 켠다)."""
+    hit = _FRESH.get(key)
+    return hit["state"] if hit else None
+
+
+def _stale_answer(key: tuple) -> dict | None:
+    """뒤에서 새로 받아 두는 작업(FreshnessRefresher)이 돌고 있으면 기한이 지난 값으로 바로 답하고 새로 받게 깨운다."""
+    if _REFRESHER is None:
+        return None
+    old = peek_state(key)
+    _REFRESHER.nudge()
+    return old
+
+
 def _remember(key: tuple[bool, int], state: dict) -> None:
     ttl = FRESH_TTL_S if state.get("status") == "ok" else STALE_TTL_S if state.get("status") == "stale" else 60
     _FRESH[key] = {"at": time.monotonic(), "ttl": ttl, "state": state}
@@ -428,7 +464,7 @@ async def freshness(cik: int, synthetic: bool, reviewed_period: str | None, *, f
     """한 운용사의 13F 신선도. 한 시간 안에 확인한 값이 있으면 그대로, 없으면 EDGAR 에 묻되 budget_s 안에 답이 없으면
     저장해 둔 공시 목록으로 답한다(그동안 받던 응답은 끝나면 저장해 둔다)."""
     key = (bool(synthetic), int(cik))
-    state = cached_state(key)
+    state = cached_state(key) or _stale_answer(key)
     if state is None:
         budget = budget_s if budget_s is not None else float(os.environ.get("DILIGENT_FRESHNESS_BUDGET_S", "5"))
         loop = asyncio.get_running_loop()
@@ -551,7 +587,7 @@ async def fund_freshness(series_id: str, synthetic: bool, reviewed_period: str |
                          budget_s: float | None = None, today: date | None = None) -> dict:
     """펀드 한 개의 N-PORT 신선도(freshness 와 같은 규칙: 한 시간 저장, budget_s 안에 답이 없으면 저장된 공시 목록으로)."""
     key = fund_key(synthetic, series_id)
-    state = cached_state(key)
+    state = cached_state(key) or _stale_answer(key)
     if state is None:
         budget = budget_s if budget_s is not None else float(os.environ.get("DILIGENT_FRESHNESS_BUDGET_S", "5"))
 
@@ -601,15 +637,31 @@ def _median(values: list[float]) -> float | None:
     return float(statistics.median(vals)) if vals else None
 
 
+def pick_previous(latest: dict, earlier: list[dict]) -> dict | None:
+    """견줄 지난 점검: 최근 점검이 견준 점검(previous_review)이 같은 선정 논리면 그것, 아니면 같은 선정 논리로 한 가장 최근 점검
+    (tools.Investigation.previous_context 와 같은 규칙). 같은 선정 논리로 한 점검이 없으면 가장 최근 점검을 돌려주고 compare_reviews 가
+    견주지 않음(not_comparable)으로 낸다. 지난 점검이 없으면 None."""
+    if not earlier:
+        return None
+    cur = latest.get("basis")
+
+    def same(s: dict) -> bool:
+        return cur is None or s.get("basis") is None or review_basis.comparable(cur, s["basis"])[0]
+
+    pr = latest.get("previous_review") or {}
+    if pr.get("found") and pr.get("comparable") is not False and pr.get("run_id") and pr["run_id"] != latest["run_id"]:
+        hit = next((s for s in earlier if s["run_id"] == pr["run_id"]), None)
+        if hit is not None and same(hit):
+            return hit
+    return next((s for s in earlier if same(s)), earlier[0])
+
+
 def build_row(key: str, runs: list[dict], fallback_estimate: float) -> dict:
     latest = runs[0]
-    pr = latest.get("previous_review") or {}
-    previous = None
-    if pr.get("found") and pr.get("run_id") and pr["run_id"] != latest["run_id"]:
-        previous = next((s for s in runs[1:] if s["run_id"] == pr["run_id"]), None)
-    if previous is None and len(runs) > 1:
-        previous = runs[1]
+    previous = pick_previous(latest, runs[1:])
     change = compare_reviews(latest, previous)
+    if change["basis"] == "not_comparable":
+        previous = None  # 견주지 않은 점검은 '비교 대상'이 아니다(change.skipped 에 남긴다)
     signals = latest.get("signals") or []
     top = _top_signal(signals)
     return {
@@ -667,7 +719,8 @@ def public_row(row: dict) -> dict:
 
 
 def build_portfolio(dirs: Iterable[Path], *, active: dict | None = None, today: date | None = None) -> dict:
-    """GET /api/portfolio 의 본문. 네트워크를 부르지 않는다(13F 신선도는 저장해 둔 값만, 없으면 None)."""
+    """GET /api/portfolio 의 본문. 네트워크를 부르지 않는다. 13F·N-PORT 신선도는 저장해 둔 값을 기한이 지났어도 싣는다(확인 시각과
+    함께). 화면은 값이 없는 줄만 따로 묻는다. 뒤에서 새로 받아 두는 작업이 돌면 값이 없는 줄이 있을 때 깨운다(FreshnessRefresher)."""
     today = today or date.today()
     rows = build_rows(dirs)
     running = []
@@ -675,15 +728,18 @@ def build_portfolio(dirs: Iterable[Path], *, active: dict | None = None, today: 
         meta = getattr(rec, "meta", None) or {}
         running.append((normalize_name(meta.get("manager")), bool(meta.get("synthetic")), rid, meta.get("created_at"),
                         "fund" if meta.get("mode") == "fund" else "manager"))
+    missing = False
     for row in rows:
         if row.get("mode") == "fund" and row.get("series_id"):
-            st = cached_state(fund_key(row["synthetic"], row["series_id"]))
+            st = peek_state(fund_key(row["synthetic"], row["series_id"]))
             if st is not None:
                 row["freshness"] = with_review(st, row["latest"]["period_new"])
+            missing = missing or st is None
         elif row["cik"]:
-            st = cached_state((row["synthetic"], row["cik"]))
+            st = peek_state((row["synthetic"], row["cik"]))
             if st is not None:
                 row["freshness"] = with_review(st, row["latest"]["period_new"])
+            missing = missing or st is None
         else:
             row["freshness"] = {"status": "unavailable", "source": None, "checked_at": None, "reviewed_period":
                                 row["latest"]["period_new"], "new_filing": False, "newer_periods": [],
@@ -692,6 +748,8 @@ def build_portfolio(dirs: Iterable[Path], *, active: dict | None = None, today: 
                     and r[4] == (row.get("mode") or "manager")), None)
         if hit:
             row["running"] = {"run_id": hit[2], "started_at": hit[3]}
+    if missing and _REFRESHER is not None:
+        _REFRESHER.nudge()
     real = [r for r in rows if not r["synthetic"]]
     funds = [r for r in real if r.get("mode") == "fund"]
     by_rec = {k: sum(1 for r in real if r["latest"]["recommendation"] == k) for k in ("REVIEW", "WATCH", "MAINTAIN")}
@@ -708,3 +766,109 @@ def build_portfolio(dirs: Iterable[Path], *, active: dict | None = None, today: 
                     "freshness_pending": sum(1 for r in real if r["freshness"] is None)},
         "schedule": filing_schedule(today),
     }
+
+
+# ---------------------------------------------------------------- 신선도를 뒤에서 미리 받아 두기(serve.py 가 켠다)
+_REFRESHER: FreshnessRefresher | None = None
+
+
+def row_key(row: dict) -> tuple | None:
+    """현황 한 줄의 신선도 열쇠(운용사: (가상 여부, CIK), 펀드: fund_key). 신선도를 볼 수 없는 줄은 None."""
+    if row.get("mode") == "fund" and row.get("series_id"):
+        return fund_key(row["synthetic"], row["series_id"])
+    if row.get("cik"):
+        return (bool(row["synthetic"]), int(row["cik"]))
+    return None
+
+
+def refresh_row(row: dict, *, fixture_dir, fund_fixture_dir, stored_only: bool = False,
+                today: date | None = None) -> dict | None:
+    """한 줄의 신선도를 받아 저장해 두고 돌려준다. stored_only: 네트워크 없이 저장해 둔 공시 목록만 읽는다(저장본도 없으면 남기지
+    않고 None). 펀드 줄은 지난 점검 분기까지만 거슬러 본다(fund_freshness 와 같다)."""
+    key = row_key(row)
+    if key is None:
+        return None
+    reviewed = (row.get("latest") or {}).get("period_new")
+    if row.get("mode") == "fund" and row.get("series_id"):
+        series = row["series_id"]
+        st = (_fund_fixture_state(series, fund_fixture_dir, today) if row["synthetic"]
+              else _fund_sec_state(series, today, reviewed, stored_only=stored_only))
+    else:
+        st = (_fixture_state(row["cik"], fixture_dir, today) if row["synthetic"]
+              else _sec_state(row["cik"], today, stored_only=stored_only))
+    if stored_only and st.get("status") == "unavailable":
+        return None
+    _remember(key, st)
+    return st
+
+
+class FreshnessRefresher:
+    """운용사 현황의 13F·N-PORT 신선도를 뒤에서 받아 둔다. 그래서 GET /api/portfolio 의 첫 응답이 저장해 둔 값으로 모든 줄을 채우고
+    (화면이 줄마다 따로 묻지 않는다), 기한이 지나기 전에 새 값으로 바뀐다.
+    - 켤 때: 메모리에 값이 없는 줄은 저장해 둔 공시 목록(디스크)으로 먼저 채운다(네트워크 없음).
+    - 그다음 interval_s 마다(또는 깨우면): 값이 없거나 다음 차례 전에 기한이 지나는 줄을 SEC 에서 새로 받는다(SecClient 간격 규칙을
+      그대로 따른다)."""
+
+    def __init__(self, dirs_fn: Callable[[], Iterable[Path]], *, fixture_dir, fund_fixture_dir, interval_s: float = 600.0):
+        self.dirs_fn, self.fixture_dir, self.fund_fixture_dir = dirs_fn, fixture_dir, fund_fixture_dir
+        self.interval_s = float(interval_s)
+        self._wake = threading.Event()
+        self.rounds = 0
+
+    def nudge(self) -> None:
+        self._wake.set()
+
+    def due(self, rows: list[dict]) -> list[dict]:
+        now = time.monotonic()
+        out = []
+        for row in rows:
+            key = row_key(row)
+            hit = _FRESH.get(key) if key else None
+            if key and (hit is None or now - hit["at"] >= hit["ttl"] - self.interval_s):
+                out.append(row)
+        return out
+
+    def run_once(self, *, prime: bool = False) -> int:
+        """한 차례: prime 이면 값이 없는 줄을 저장본으로 먼저 채우고, 새로 받을 차례인 줄을 받는다. 받은 줄 수를 돌려준다."""
+        rows = build_rows(self.dirs_fn())
+        kw = {"fixture_dir": self.fixture_dir, "fund_fixture_dir": self.fund_fixture_dir}
+        if prime:
+            for row in rows:
+                key = row_key(row)
+                if key and key not in _FRESH:
+                    try:
+                        refresh_row(row, stored_only=True, **kw)
+                    except Exception:  # noqa: BLE001 - 저장본을 못 읽으면 네트워크로 받는다
+                        pass
+        n = 0
+        for row in self.due(rows):
+            try:
+                refresh_row(row, **kw)
+                n += 1
+            except Exception:  # noqa: BLE001 - 한 줄이 실패해도 다음 줄은 받는다
+                logging.getLogger("diligent.portfolio").warning("신선도를 받지 못함: %s", row.get("key"), exc_info=True)
+        self.rounds += 1
+        return n
+
+    def _run(self) -> None:
+        prime = True
+        while True:
+            try:
+                self.run_once(prime=prime)
+            except Exception:  # noqa: BLE001
+                logging.getLogger("diligent.portfolio").exception("신선도 미리 받기 실패")
+            prime = False
+            self._wake.wait(self.interval_s)
+            self._wake.clear()
+
+    def start(self) -> FreshnessRefresher:
+        threading.Thread(target=self._run, name="freshness", daemon=True).start()
+        return self
+
+
+def start_refresher(dirs_fn: Callable[[], Iterable[Path]], **kw) -> FreshnessRefresher:
+    """신선도를 뒤에서 받아 두는 작업을 한 번만 켠다(serve.py). 켜 두면 신선도 요청이 기한 지난 값으로 바로 답하고 새로 받게 깨운다."""
+    global _REFRESHER
+    if _REFRESHER is None:
+        _REFRESHER = FreshnessRefresher(dirs_fn, **kw).start()
+    return _REFRESHER

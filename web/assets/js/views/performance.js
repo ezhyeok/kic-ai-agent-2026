@@ -215,8 +215,8 @@ export function FundPerformance({ m, ctx }) {
         ${same
           ? html`<${Kpi} label="달별 차이가 가장 컸던 달" value=${trk ? ppAbs2(trk.max_abs_monthly_difference_pct) : '—'}
               sub=${trk ? `${monthText(trk.max_month)} · ${num(trk.months_compared)}개월 평균 ${ppAbs2(trk.mean_abs_monthly_difference_pct)}` : ''} />`
-          : html`<${Kpi} label="벤치마크보다 높았던 기간" value=${isNum(k?.months_compared) ? `${num(k.months_beat)}/${num(k.months_compared)}개월` : '—'}
-              sub=${ret.quarters_compared ? `공시 분기 ${num(ret.quarters_beat)}/${num(ret.quarters_compared)}개` : ''} />`}
+          : html`<${Kpi} label="벤치마크보다 높았던 기간" value=${isNum(k?.months_compared) ? `${num(k.months_compared)}개월 중 ${num(k.months_beat || 0)}개월` : '—'}
+              sub=${ret.quarters_compared ? `공시 분기 ${num(ret.quarters_compared)}개 중 ${num(ret.quarters_beat || 0)}개` : ''} />`}
       </div>
 
       <div class="pf-chart-wrap">

@@ -11,6 +11,8 @@ import argparse
 import asyncio
 import hashlib
 import json
+import logging
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -164,18 +166,107 @@ def session_models(events: list[dict]) -> dict:
     return {e["agent"]: e["model"] for e in events if e.get("kind") == "session_end" and e.get("model")}
 
 
+# 실행이 중단된 까닭 → 담당자가 읽는 문장(무슨 일이 있었는지, 무엇을 하면 되는지). 결과의 error·failure 와 실행 기록의 error 에는 이
+# 문장만 남기고, 프로그램 오류 원문(예외 이름, 영어 응답)은 서버 기록(logging, diligent.run)에만 남긴다.
+FAILURES = {
+    "manager_not_found": "운용사의 13F 제출 법인을 찾지 못해 점검을 멈췄습니다. 새 점검에서 운용사 이름을 입력한 뒤 목록에서 법인을 골라 "
+                         "다시 시작해 주십시오.",
+    "decompose_failed": "선정 논리를 점검할 가정으로 나누지 못해 점검을 멈췄습니다. 선정 이유를 항목별로 조금 더 구체적으로 적어 다시 "
+                        "시작해 주십시오.",
+    "investigation_incomplete": "조사 에이전트가 판정을 내지 못하고 멈췄습니다. 잠시 뒤 같은 입력으로 다시 시작해 주십시오.",
+    "model_quota": "모델 이용 한도에 걸려 점검을 멈췄습니다. 한도가 다시 열린 뒤 다시 시작해 주십시오.",
+    "model_login": "모델 로그인이 만료되어 점검을 멈췄습니다. 운영자에게 알려 주십시오.",
+    "model_unavailable": "설정된 모델을 쓸 수 없어 점검을 멈췄습니다. 운영자에게 알려 주십시오.",
+    "timeout": "응답이 늦어 시간 제한에 걸려 점검을 멈췄습니다. 잠시 뒤 다시 시작해 주십시오.",
+    "sec_unavailable": "SEC 공시 서버에서 자료를 받지 못해 점검을 멈췄습니다. 잠시 뒤 다시 시작해 주십시오.",
+    "network": "외부 서버에 연결하지 못해 점검을 멈췄습니다. 잠시 뒤 다시 시작해 주십시오.",
+    "agent_environment": "에이전트 실행 환경에 문제가 생겨 점검을 멈췄습니다. 운영자에게 알려 주십시오.",
+    "unexpected": "예상하지 못한 문제로 점검을 멈췄습니다. 잠시 뒤 다시 시작하고, 같은 일이 되풀이되면 운영자에게 알려 주십시오.",
+}
+_FAILURE_RULES = (  # (까닭, 오류 문구에서 찾을 말). 위에서부터 처음 맞는 것
+    ("model_quota", re.compile(r"usage limit|rate.?limit|too many requests|사용 한도|\b429\b|quota", re.I)),
+    ("model_login", re.compile(r"로그인|unauthori[sz]ed|\b401\b|\blogin\b", re.I)),
+    ("model_unavailable", re.compile(r"쓸 수 없는 모델|model\b.*\b(?:not found|not supported|does not exist)", re.I)),
+    ("timeout", re.compile(r"timed? ?out|timeout|시간 안에 끝나지|deadline exceeded", re.I)),
+    ("sec_unavailable", re.compile(r"sec\.gov|edgar|iapd|adviserinfo|SecAccess", re.I)),
+    ("network", re.compile(r"connect|network|socket|dns|ssl|unreachable|reset by peer|stream disconnected|error sending request",
+                           re.I)),
+    # 모델 실행 계층(Codex CLI 등)을 띄우지 못했거나 알 수 없는 사유로 끝남: 서버 설정(PATH, DILIGENT_CODEX_CLI) 문제일 수 있다
+    ("agent_environment", re.compile(r"no such file|not found|permission denied|exit code|종료 코드|subprocess|spawn", re.I)),
+)
+FAILURE_LOG = "_logs/run_failures.log"  # 실행 기록 폴더 안. 실행 목록(*.json)·화면이 읽지 않는 곳
+log = logging.getLogger("diligent.run")
+
+
+def _log_failure(out_dir: Path, run_id: str, code: str, e: BaseException) -> None:
+    """프로그램 오류 원문(예외 이름·메시지·호출 경로)을 서버 기록에 남긴다: 로거(diligent.run)와 실행 기록 폴더의 FAILURE_LOG.
+    사용자 서비스의 표준 오류는 보관되지 않을 수 있어 파일에도 쓴다. 쓰지 못해도 실행 결과 저장은 막지 않는다."""
+    import traceback
+
+    log.warning("점검 %s 중단(%s): %s: %s", run_id, code, type(e).__name__, e, exc_info=e)
+    try:
+        path = Path(out_dir) / FAILURE_LOG
+        path.parent.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().astimezone().replace(microsecond=0).isoformat()
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(f"=== {stamp} run={run_id} code={code}\n{''.join(traceback.format_exception(e)).rstrip()}\n")
+    except OSError:
+        pass
+
+
+def failure_code(e: BaseException, inv: Investigation) -> str:
+    """실행을 멈춘 예외 → FAILURES 의 까닭. 조사·판정 단계가 끝나지 않았는데 13F 분기를 하나도 읽지 않았으면 법인을 찾지 못한 것으로 본다."""
+    if isinstance(e, RuntimeError) and str(e) == "가정 분해 실패":
+        return "decompose_failed"
+    if isinstance(e, RuntimeError) and str(e) == "조사·판정 단계가 제출 없이 끝남":
+        read = getattr(inv, "focus", None) or any(x.get("type") in ("quarter_list", "filing", "compare")
+                                                  for x in inv.store.all())
+        return "investigation_incomplete" if read else "manager_not_found"
+    if isinstance(e, (TimeoutError, asyncio.TimeoutError)):
+        return "timeout"
+    if isinstance(e, SecAccessError):
+        return "sec_unavailable"
+    if isinstance(e, (FileNotFoundError, PermissionError)):  # 모델 실행 계층(Codex CLI 등)을 띄우지 못함
+        return "agent_environment"
+    text = f"{type(e).__name__}: {e}"
+    return next((code for code, pattern in _FAILURE_RULES if pattern.search(text)), "unexpected")
+
+
+async def resolve_by_name(inv: Investigation) -> None:
+    """목록에서 고르지 않고 운용사 이름만 적은 실데이터 점검: 그 이름과 맞는 최근 13F 제출 법인이 하나뿐이면 자동완성에서 고른 것처럼
+    manager_hint 로 넘긴다(by='name', diligent/resolve.py). 여럿이거나 없으면 그대로 둔다(조사 에이전트가 운용사 검색으로 찾는다).
+    이름 찾기가 실패해도 점검은 그대로 시작한다."""
+    if mode_of(inv) != "manager" or getattr(inv, "manager_hint", None) or not isinstance(inv.source, SecSource):
+        return
+    from . import resolve
+
+    try:
+        hint = resolve.hint_of(await asyncio.to_thread(resolve.resolve_manager, inv.manager_query))
+    except Exception:  # noqa: BLE001
+        log.warning("운용사 이름으로 법인을 정하지 못함: %s", inv.manager_query, exc_info=True)
+        return
+    if hint:
+        inv.manager_hint = hint
+
+
 async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run_id: str | None = None) -> dict:
     run_id = run_id or datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
-    status, error = "completed", None
+    status, error, failure = "completed", None, None
     before = await plan_snapshot(backend)  # Codex: 실행 앞의 요금제 한도 사용률(5시간 창·주간 창)
+    await resolve_by_name(inv)  # 목록에서 고르지 않고 이름만 적었으면, 맞는 최근 13F 제출 법인이 하나일 때 그 법인을 정해 둔다
     try:
         await run_pipeline(inv, backend, rec.emit)
         if inv.brief is None:
             status = "incomplete"
-    except Exception as e:  # 실패도 기록으로 남긴다
-        status, error = "failed", f"{type(e).__name__}: {e}"
-        rec.emit("harness", "error", error=error)
+    except Exception as e:  # 실패도 기록으로 남긴다. 화면에는 담당자가 읽는 사유만, 프로그램 오류 원문은 서버 기록에만
+        code = failure_code(e, inv)
+        failure = {"code": code, "message": FAILURES[code]}
+        status, error = "failed", failure["message"]
+        _log_failure(out_dir, run_id, code, e)
+        rec.emit("harness", "error", error=error, code=code)
     result = build_result(inv, run_id, backend.name, status, error)
+    if failure:
+        result["failure"] = failure
     result["model"] = getattr(backend, "model", None)  # 어떤 모델로 돌렸는지 기록(비교 실험의 '같은 모델' 근거)
     # 사용량: 토큰 합계(역할별). Codex 면 실행 앞뒤의 요금제 한도 사용률과 차이(금액 없음, 계정 전체 사용률)
     result["usage"] = usage_section(backend, rec.events, before, await plan_snapshot(backend))

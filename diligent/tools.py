@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -18,6 +19,7 @@ from . import brochure as _brochure, nport as _nport  # 브로셔·핵심 인력
 from . import performance as _performance
 from . import sectors as _sectors
 from . import grounding as _grounding
+from . import review_basis as _review_basis  # 지난 점검과 견줄 수 있는지(같은 선정 논리·확정 가정), 점검일(한국 시각)
 from . import skills as _skills
 from .analytics import (HOLDING_AGE_WINDOW, METRIC_NAMES, METRIC_SPECS, THRESHOLDS, adv_facts, adv_metric, age_view,
                         check_wording, compare, coverage_view, days_late_text, equity_book, filing_brief, filing_facts,
@@ -43,7 +45,10 @@ METRICS = {key: f"{spec['label']} — {_UNIT_HINT[spec['unit']]}. {spec['definit
 OPS = ("<=", ">=", "between", "==", "none")
 MAX_TREND_QUARTERS = 16
 
-LABEL_MAX = 14  # 가정 label(화면의 짧은 이름) 최대 글자 수
+# 가정 label(화면의 짧은 이름): 공백 포함 최대 LABEL_MAX 자. 14자 상한은 GPT 가 '1년 이상 보유 80% 이상'(15자) 같은 이름을 자주 넘겨
+# 피할 수 있는 반려를 낳았다(2026-11-12). 화면의 이름표는 20자까지 한 줄에 들어가고(좁은 칸은 말줄임), 권하는 길이는 LABEL_TARGET 자 안팎이다.
+LABEL_MAX = 20
+LABEL_TARGET = 14
 HEADLINE_MAX = 60  # 브리프 한 줄 결론 최대 글자 수
 SUMMARY_MAX_SENTENCES = 4
 _EVIDENCE_ID = re.compile(r"(?<![A-Za-z0-9])E\d+(?![A-Za-z0-9])")
@@ -143,6 +148,24 @@ FUND_FLOWS_DESCRIPTION = (
     "시리즈 ID 를 넣고, 펀드가 전환·합병으로 시리즈가 바뀌었으면(예: 뮤추얼 펀드 → ETF) 쉼표로 이어 넣는다(최대 3개). 한 달 판매나 환매가 "
     "순자산의 25% 이상이면 합병·전환·대형 고객 이동일 수 있다는 메모가 붙는다. 분석 기준 시점(as_of)이 있으면 그날까지 SEC 가 접수한 공시만 "
     "쓴다(분기말 약 60일 뒤 공개). 가정 점검의 등록 펀드 순유출입 비율은 마지막으로 조회한 펀드로 잰다.")
+# 가정의 기준 수치가 어디서 왔는지(코드가 붙이는 표시, _accept_assumptions): threshold_origin 은 thesis(선정 논리의 숫자) | mandate
+# (위탁 가이드라인) | implied(여부·0 기준처럼 말로 정해진 조건) | proposed(선정 논리·가이드라인에 없어 가정 분해 단계가 제안한 값),
+# threshold_proposed 는 proposed 인지. 저장된 가정을 확정 가정으로 다시 불러올 때는 떼고 다시 계산한다.
+ASSUMPTION_NOTES = ("threshold_origin", "threshold_proposed")
+PROPOSED_TAG = "에이전트 제안 기준"
+_LIST_MARK = re.compile(r"\(\s*\d{1,2}\s*\)|(?:^|(?<=\s))\d{1,2}[.)](?=\s)")  # '(1)', '1.' 같은 항목 번호
+_RANGE = re.compile(r"(\d+(?:\.\d+)?)\s*[~∼〜\-–]\s*(\d+(?:\.\d+)?)\s*(%|퍼센트|프로|개|종목|건|일|분기|년)?")
+_NUMBER = re.compile(r"(\d+(?:\.\d+)?)\s*(%|퍼센트|프로|개|종목|건|일|분기|년)?")
+# 운용사 검색(search_manager): 실데이터는 새 점검 화면의 자동완성과 같은 순서(diligent/search.py)로 찾는다
+MANAGER_LOOKUPS = 8  # 13F 제출 건수를 다시 세는 후보 수(이름 검색 순서의 앞쪽부터)
+NAME_MATCH = {0: "같은 이름", 1: "이름 앞부분 일치", 2: "글자 앞부분 일치", 3: "낱말마다 앞부분 일치", 4: "이름 안에 포함",
+              5: "다른 이름으로 찾음"}
+MANAGER_SEARCH_HINT = (
+    "후보는 최근 13F 보유내역을 낸 법인(recent_13f_filer=true, 분석 기준 시점이 있으면 그 시점 기준) → 이름이 잘 맞는 순서다. 최근 13F를 "
+    "낸 법인 가운데 담당자가 적은 이름에 맞는 법인을 고른다. 이름만 비슷한 개인·상장사·펀드나 최근 13F가 없는 법인(other_entities, "
+    "latest_13f_period가 오래됨)은 고르지 않는다. best_match가 있으면 이름이 맞는 최근 13F 제출 법인이 하나뿐이라는 뜻이다. iapd_firms는 "
+    "그 13F 제출 법인과 이어진 SEC 등록 투자자문사(cik가 같은 회사)이고, other_firms는 이름만 비슷한 다른 자문사다(같은 회사라는 근거가 "
+    "없으면 쓰지 않는다). iapd_firms가 비어 있으면 그 13F 제출 법인과 이어진 등록 투자자문사를 찾지 못한 것이다.")
 
 
 def _signal_metrics(sig: dict) -> tuple:
@@ -219,6 +242,35 @@ def _num_in(v: float, pool: list[float]) -> bool:
     return False
 
 
+def _text_numbers(text) -> list[tuple[float, str]]:
+    """선정 논리 글의 숫자와 단위: [(값, 단위)]. 항목 번호('(1)', '1.')는 빼고, 범위('15~25개', '10~20%')는 두 끝에 같은 단위를
+    붙인다. '절반'·'과반'은 50%로 본다."""
+    s = _LIST_MARK.sub(" ", str(text or ""))
+    out: list[tuple[float, str]] = []
+    for m in _RANGE.finditer(s):
+        out += [(float(m.group(1)), m.group(3) or ""), (float(m.group(2)), m.group(3) or "")]
+    for m in _NUMBER.finditer(_RANGE.sub(" ", s)):
+        out.append((float(m.group(1)), m.group(2) or ""))
+    if re.search(r"절반|과반", s):
+        out.append((50.0, "%"))
+    return out
+
+
+def _number_in_text(v: float, unit: str, nums: list[tuple[float, str]]) -> bool:
+    """기준값 v(지표 단위 unit)가 글의 숫자 가운데 있는가. 비율(%) 지표는 '20%'처럼 퍼센트로 적힌 숫자만, 개수·일수는 단위가 맞거나
+    없는 숫자, 분기는 '8분기'나 '2년'(×4)."""
+    for n, u in nums:
+        if unit == "%" and u in ("%", "퍼센트", "프로") and abs(abs(v) * 100 - n) < 0.051:
+            return True
+        if unit in ("개", "건") and u in ("개", "종목", "건", "") and abs(v - n) < 1e-9:
+            return True
+        if unit == "일" and u in ("일", "") and abs(v - n) < 1e-9:
+            return True
+        if unit == "분기" and ((u == "분기" and abs(v - n) < 1e-9) or (u == "년" and abs(v - n * 4) < 1e-9)):
+            return True
+    return False
+
+
 def _same_criterion(asm: dict, previous: list[dict]) -> dict | None:
     """지난 점검의 가정 가운데 이번 가정과 같은 기준(같은 지표·비교 방식·기준값, 측정 불가면 같은 이름)인 것."""
     for p in previous:
@@ -232,12 +284,22 @@ def _same_criterion(asm: dict, previous: list[dict]) -> dict | None:
 
 
 def _review_date(r: dict) -> date | None:
-    """저장된 실행의 기준일: 과거 시점 분석이면 그 시점, 아니면 실행일."""
-    s = (r.get("input") or {}).get("as_of") or str(r.get("created_at") or "")
+    """저장된 실행의 기준일: 과거 시점 분석이면 그 시점, 아니면 실행일(한국 시각)."""
+    s = _review_basis.review_day((r.get("input") or {}).get("as_of"), r.get("created_at"))
     try:
         return date.fromisoformat(str(s)[:10])
     except ValueError:
         return None
+
+
+def _not_comparable_payload(r: dict, reason: str) -> dict:
+    """지난 점검이 있지만 선정 논리(또는 확정한 가정)가 달라 견주지 않을 때의 요약: 그 점검이 언제였는지만 싣는다(권고·가정 상태는
+    다른 선정 논리로 낸 것이라 싣지 않는다)."""
+    focus = r.get("focus") or {}
+    return {"run_id": r.get("run_id"), "reviewed_on": _review_basis.kst_day(r.get("created_at")),
+            "as_of": (r.get("input") or {}).get("as_of"), "period_old": focus.get("period_old"),
+            "period_new": focus.get("period_new"), "recommendation": None, "comparable": False, "reason": reason,
+            "message": _review_basis.NOT_COMPARABLE[reason], "assumptions": [], "open_questions": []}
 
 
 def _previous_payload(r: dict) -> dict:
@@ -252,10 +314,10 @@ def _previous_payload(r: dict) -> dict:
                   "signal_id": q.get("signal_id") or None, "priority": q.get("priority")}
                  for q in brief.get("ddq_questions") or [] if not q.get("catch_all")]
     overall = brief.get("overall") or {}
-    return {"run_id": r.get("run_id"), "reviewed_on": str(r.get("created_at") or "")[:10],
+    return {"run_id": r.get("run_id"), "reviewed_on": _review_basis.kst_day(r.get("created_at")),
             "as_of": (r.get("input") or {}).get("as_of"), "period_old": focus.get("period_old"),
             "period_new": focus.get("period_new"), "recommendation": overall.get("recommendation"),
-            "headline": overall.get("headline"), "assumptions": assumptions, "open_questions": questions}
+            "headline": overall.get("headline"), "comparable": True, "assumptions": assumptions, "open_questions": questions}
 
 
 @dataclass
@@ -529,17 +591,104 @@ class Investigation:
 
     # ------------------------------------------------------------------ tools
     def search_manager(self, a: dict) -> dict:
-        name = a["name"]
-        ents = []
-        for e in self.source.search_entities(name)[:6]:
-            n13f = len(edgar.filter_as_of(self.source.list_13f_filings(e.cik), self.as_of))
-            ents.append({"cik": e.cik, "name": e.name, "filings_13f": n13f})
-        firms = [{"crd": f.crd, "name": f.name, "sec_number": f.sec_number, "scope": f.scope}
-                 for f in self.source.search_firms(name)[:5]]
-        eid = self.store.add("search", f"운용사 검색: {name}", {"edgar_entities": ents, "iapd_firms": firms},
-                             type="manager_search", key=f"search:{name.lower()}")
-        return {"evidence_id": eid, "edgar_entities": ents, "iapd_firms": firms,
-                "hint": "13F를 실제로 제출하는 법인(filings_13f>0)과 IAPD 등록 법인을 이름으로 매칭하세요."}
+        name = " ".join(str(a.get("name") or "").split())
+        if not name:
+            raise ToolInputError("찾을 운용사 이름이 비어 있습니다. 영문 운용사 이름을 넣으세요.")
+        ranked = self._ranked_search(name)
+        if ranked is None:  # 가상 데이터·시험용 소스: 소스의 이름 검색 첫 쪽(예전 방식)
+            ents = []
+            for e in self.source.search_entities(name)[:6]:
+                n13f = len(edgar.filter_as_of(self.source.list_13f_filings(e.cik), self.as_of))
+                ents.append({"cik": e.cik, "name": e.name, "filings_13f": n13f})
+            firms = [{"crd": f.crd, "name": f.name, "sec_number": f.sec_number, "scope": f.scope}
+                     for f in self.source.search_firms(name)[:5]]
+            data = {"edgar_entities": ents, "iapd_firms": firms}
+            hint = "13F를 실제로 제출하는 법인(filings_13f>0)과 IAPD 등록 법인을 이름으로 매칭하세요."
+        else:
+            data, hint = self._ranked_view(name, ranked), MANAGER_SEARCH_HINT
+        eid = self.store.add("search", f"운용사 검색: {name}", data, type="manager_search", key=f"search:{name.lower()}")
+        return {"evidence_id": eid, **data, "hint": hint}
+
+    def _ranked_search(self, name: str) -> dict | None:
+        """새 점검 화면의 자동완성과 같은 순서로 찾은 후보(diligent/search.py: 최근 13F 제출 법인 → SEC 등록 투자자문사 → 그 밖, 묶음
+        안에서는 이름이 잘 맞는 순). 실데이터(SecSource)가 아니거나 검색이 실패하면 None(소스의 이름 검색으로 찾는다)."""
+        from .sources import SecSource
+
+        if not isinstance(self.source, SecSource):
+            return None
+        from . import search as _search
+
+        try:
+            out = _search.search(name, _search.LIMIT_MAX)
+            if out.get("pending"):  # 후보의 13F 요약·EDGAR 이름 검색을 뒤에서 받는 중: 잠깐 뒤 한 번 더(색인과 순서는 그대로)
+                time.sleep(1.5)
+                out = _search.search(name, _search.LIMIT_MAX)
+        except Exception:  # noqa: BLE001 - 검색 서비스를 쓰지 못하면 예전 방식으로 찾는다
+            return None
+        return out if out.get("candidates") else None  # 후보가 하나도 없으면 소스의 이름 검색으로 한 번 더 찾는다
+
+    def _ranked_view(self, name: str, out: dict) -> dict:
+        """검색 후보 → 도구 결과. 13F 건수·최근 분기는 이번 실행의 소스로 다시 센다(분석 기준 시점 as_of 이전 접수분). 최근 13F 를 낸
+        법인(as_of 가 있으면 그 시점 기준)이 있으면 edgar_entities 는 그 법인들만, 이름만 비슷한 법인은 other_entities 로 나눈다.
+        iapd_firms 는 그 13F 제출 법인과 이어진 SEC 등록 투자자문사만, 이름만 비슷한 자문사는 other_firms 로 둔다."""
+        from . import resolve as _resolve
+        from .search import STALE_QUARTERS, Name, expected_period, match_level, registration
+
+        cands = [c for c in out.get("candidates") or [] if isinstance(c, dict)]
+        due = expected_period(self.as_of or date.today())
+        rows: list[dict] = []
+        for c in [c for c in cands if c.get("cik")][:MANAGER_LOOKUPS]:
+            cik = int(c["cik"])
+            try:  # 13F 를 한 번도 내지 않았다고 확인된 법인(개인·일반 회사 등)은 공시 목록을 다시 받지 않는다
+                fs = [] if c.get("status") == "no_13f" else edgar.filter_as_of(self.source.list_13f_filings(cik), self.as_of)
+            except SecAccessError:
+                fs = None  # 공시 목록을 받지 못함: 건수 미확인
+            periods = sorted(f.period for f in fs or [] if f.form == "13F-HR" and f.period)
+            latest = periods[-1] if periods else None
+            row = {"cik": cik, "name": c.get("name"), "filings_13f": len(fs) if fs is not None else None,
+                   "latest_13f_period": latest,
+                   "recent_13f_filer": bool(latest) and quarters_between(latest, due) < STALE_QUARTERS,
+                   "crd": c.get("crd"), "name_match": NAME_MATCH.get(c.get("match"), NAME_MATCH[5])}
+            if c.get("alias"):
+                row["matched_name"] = c["alias"]
+            rows.append(row)
+        recent = [r for r in rows if r["recent_13f_filer"]]
+        ents = recent or rows
+        others = [r for r in rows if r not in ents][:6]
+        linked = {r["crd"]: r["cik"] for r in ents if r.get("crd")}
+        firms, other_firms = [], []
+        for c in cands:  # 이 서버의 Form ADV 월간 자료에 있는 SEC 등록 투자자문사(13F 제출 법인과 이름으로 이어진 것 포함)
+            if not c.get("crd") or any(f["crd"] == c["crd"] for f in firms + other_firms):
+                continue
+            f = {"crd": int(c["crd"]), "name": c.get("iapd_name") or c.get("name"), "sec_number": c.get("sec_number"),
+                 "scope": "ACTIVE" if c.get("registration") in ("sec", "era", "state") else (
+                     "INACTIVE" if c.get("registration") == "inactive" else None),
+                 "registration": c.get("registration")}
+            if c["crd"] in linked:
+                firms.append({**f, "cik": linked[c["crd"]]})
+            else:
+                other_firms.append(f)
+        try:  # IAPD 이름 검색: 월간 자료에 없는 자문사(보고 면제·주 등록 등)까지. 이름이 검색어와 맞는 것만 남긴다
+            q = Name(name)
+            for h in self.source.search_firms(name)[:10]:
+                if (any(x["crd"] == h.crd for x in firms + other_firms) or match_level([Name(h.name)], q) > 3
+                        or registration(h.scope, h.sec_number) is None):  # 투자자문사 등록이 없는 법인(증권사 등)은 뺀다
+                    continue
+                other_firms.append({"crd": h.crd, "name": h.name, "sec_number": h.sec_number, "scope": h.scope,
+                                    "registration": registration(h.scope, h.sec_number)})
+        except Exception:  # noqa: BLE001 - IAPD 검색 실패는 결과를 막지 않는다(월간 자료로 이은 자문사는 이미 있다)
+            pass
+        data = {"query": name, "ranking": "최근 13F 제출 법인 → SEC 등록 투자자문사 → 그 밖, 같은 묶음 안에서는 이름이 잘 맞는 순",
+                "as_of": str(self.as_of) if self.as_of else None, "edgar_entities": ents, "iapd_firms": firms}
+        if others:
+            data["other_entities"] = others
+        if other_firms:
+            data["other_firms"] = other_firms[:5]
+        res = _resolve.from_search(out)
+        best = res.get("candidate") if res["status"] == "resolved" else None
+        if best and any(r["cik"] == best["cik"] and r["recent_13f_filer"] for r in ents):
+            data["best_match"] = {"cik": int(best["cik"]), "name": best.get("name"), "crd": best.get("crd")}
+        return data
 
     def _amendment_type(self, f) -> dict:
         """정정 공시의 유형(표지에서 읽음): 전체 재작성 / 추가 보유 / 유형 미확인."""
@@ -652,7 +801,7 @@ class Investigation:
     def fund_flows_search(self, a: dict) -> dict:
         name = str(a.get("name") or "").strip()
         if not name:
-            raise ToolInputError("찾을 운용사 이름이나 펀드 이름·티커를 넣으세요.")
+            raise ToolInputError("찾을 이름이 비어 있습니다. 운용사 이름이나 펀드 이름·티커를 넣으세요.")
         try:
             hits = self.source.search_fund_series(name)
         except SecAccessError as e:
@@ -940,7 +1089,32 @@ class Investigation:
         self.assumptions_source = {"kind": "confirmed", "from_run": from_run}
         return out
 
+    def _threshold_origin(self, x: dict) -> str | None:
+        """가정의 기준 수치가 어디서 왔는지(ASSUMPTION_NOTES). 수치 기준이 없는 가정(측정 불가, 비교 방식 none)은 None.
+        가정 분해 단계가 statement 에 '(기준 수치는 담당자 확인 필요)'를 붙였거나, 기준값이 선정 논리 글·위탁 가이드라인 어디에도
+        없으면 proposed 다."""
+        if x.get("metric") == "qualitative" or x.get("operator") == "none" or x.get("threshold") is None:
+            return None
+        unit = metric_spec(x["metric"])["unit"]
+        vals = [float(v) for v in (x.get("threshold"), x.get("threshold_high"))
+                if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if unit == "여부" or (unit in ("개", "건", "일") and all(v == 0 for v in vals)):
+            return "implied"  # '옵션 미사용', '징계 이력 없음', '기한 안에 제출'처럼 말로 정해진 조건
+        if "담당자 확인" in str(x.get("statement") or ""):
+            return "proposed"
+        for rule, metrics in MANDATE_RULE_METRICS.items():
+            limit = (self.mandate or {}).get(rule)
+            if x["metric"] in metrics and isinstance(limit, (int, float)) and not isinstance(limit, bool) \
+                    and all(abs(v - float(limit)) < 1e-9 for v in vals):
+                return "mandate"
+        nums = _text_numbers(self.thesis)
+        return "thesis" if vals and all(_number_in_text(v, unit, nums) for v in vals) else "proposed"
+
     def _accept_assumptions(self, items: list[dict], flags: list[dict], title: str) -> dict:
+        for x in items:  # 기준 수치의 출처(에이전트가 제안한 기준값이 담당자가 준 기준처럼 보이지 않게 화면·브리프가 쓴다)
+            origin = self._threshold_origin(x)
+            if origin is not None:
+                x.update(threshold_origin=origin, threshold_proposed=origin == "proposed")
         self.assumptions = items
         self.thesis_bias_flags = flags
         data = {"assumptions": items}
@@ -958,7 +1132,7 @@ class Investigation:
         for i, raw in enumerate(items, 1):
             if not isinstance(raw, dict):
                 raise ToolInputError(f"{i}번째 가정이 객체가 아닙니다.")
-            x = dict(raw)
+            x = {k: v for k, v in raw.items() if k not in ASSUMPTION_NOTES}  # 코드가 붙인 표시는 떼고 다시 계산한다
             aid = str(x.get("id") or f"{i}번째 가정")
             missing = [k for k in ASSUMPTION_KEYS if k not in x and k not in ("label", "falsifier", "falsifiable_by")]
             if missing:
@@ -983,11 +1157,11 @@ class Investigation:
                 raise ToolInputError(f"{aid}: 중요도(importance)는 1~5의 정수입니다.")
             label = " ".join(str(x.get("label") or "").split())
             if not label:
-                raise ToolInputError(f"{aid}: 짧은 이름(label)이 필요합니다. 화면에 쓰는 이름을 {LABEL_MAX}자 이내 명사구로 "
-                                     "적으세요(예: '종목 수 15~25개', '옵션 미사용').")
+                raise ToolInputError(f"{aid}: 짧은 이름(label)이 필요합니다. 화면에 쓰는 이름을 {LABEL_TARGET}자 안팎(최대 {LABEL_MAX}자) "
+                                     "명사구로 적으세요(예: '종목 수 15~25개', '옵션 미사용').")
             if len(label) > LABEL_MAX:
-                raise ToolInputError(f"{aid}: 짧은 이름(label)이 {len(label)}자입니다('{label}'). {LABEL_MAX}자 이내 명사구로 "
-                                     "줄이세요(예: '회전율 20% 이하').")
+                raise ToolInputError(f"{aid}: 짧은 이름(label)이 {len(label)}자로 {LABEL_MAX}자를 넘습니다('{label}'). "
+                                     f"{LABEL_MAX}자 이내 명사구로 줄이세요(예: '회전율 20% 이하').")
             if label in labels:
                 raise ToolInputError(f"{aid}: {labels[label]}에 이미 쓴 짧은 이름(label)입니다('{label}'). "
                                      "가정마다 다른 이름을 쓰세요.")
@@ -1013,7 +1187,8 @@ class Investigation:
         if not isinstance(flags, list):
             raise ToolInputError("선정 논리 편향 표시(thesis_bias_flags)는 목록이어야 합니다. 없으면 빈 목록으로 내세요.")
         if len(flags) > BIAS_FLAGS_MAX:
-            raise ToolInputError(f"선정 논리 편향 표시가 {len(flags)}건입니다. 영향이 큰 것만 {BIAS_FLAGS_MAX}건 이내로 남기세요.")
+            raise ToolInputError(f"선정 논리 편향 표시가 {len(flags)}건으로 {BIAS_FLAGS_MAX}건을 넘습니다. 영향이 큰 것만 "
+                                 f"{BIAS_FLAGS_MAX}건 이내로 남기세요.")
         out: list[dict] = []
         for i, f in enumerate(flags, 1):
             if not isinstance(f, dict):
@@ -1075,7 +1250,8 @@ class Investigation:
                 if not j["evidence_ids"]:
                     raise ToolInputError(f"{sid}: 근거 ID가 필요합니다.")
                 if not j["assumption_ids"]:
-                    raise ToolInputError(f"{sid}: 어느 가정에 관한 판정인지 assumption_ids에 적으세요(어느 가정과도 무관하면 IRRELEVANT).")
+                    raise ToolInputError(f"{sid}: 판정에 관련 가정이 없습니다. 어느 가정에 관한 판정인지 assumption_ids에 적으세요"
+                                         "(어느 가정과도 무관하면 IRRELEVANT).")
             for k in ("magnitude", "confidence"):
                 v = j.get(k)
                 if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1:
@@ -1121,23 +1297,24 @@ class Investigation:
                     raise ToolInputError(f"{sid}: 조사 에이전트가 무관하다고 버린 신호에는 UPHOLD(버린 판단 유지)나 "
                                          "REINSTATE(되살림)만 씁니다.")
                 if CHECK_DISCARDED not in checks:
-                    raise ToolInputError(f"{sid}: 버린 신호가 정말 어느 가정도 건드리지 않는지 점검하고 checks_performed에 "
-                                         f"'{CHECK_DISCARDED}'를 적으세요.")
+                    raise ToolInputError(f"{sid}: 점검 항목(checks_performed)에 버린 신호 재검토('{CHECK_DISCARDED}')가 빠졌습니다. "
+                                         f"버린 신호가 정말 어느 가정도 건드리지 않는지 점검하고 '{CHECK_DISCARDED}'를 적으세요.")
             else:
                 if verdict == "REINSTATE":
                     raise ToolInputError(f"{sid}: 되살림(REINSTATE)은 조사 에이전트가 무관하다고 버린 신호에만 씁니다.")
                 if CHECK_REASONING not in checks:
-                    raise ToolInputError(f"{sid}: 조사 판단의 추론 오류(이야기 맞추기, 과한 확신, 기준점 고정, 형식적 처리)를 점검하고 "
-                                         f"checks_performed에 '{CHECK_REASONING}'를 적으세요. 찾은 것이 없으면 reasoning_flags는 "
-                                         "빈 목록입니다.")
+                    raise ToolInputError(f"{sid}: 점검 항목(checks_performed)에 추론 오류 점검('{CHECK_REASONING}')이 빠졌습니다. 조사 "
+                                         "판단의 추론 오류(이야기 맞추기, 과한 확신, 기준점 고정, 형식적 처리)를 점검하고 "
+                                         f"'{CHECK_REASONING}'를 적으세요. 찾은 것이 없으면 reasoning_flags는 빈 목록입니다.")
             if verdict == "REINSTATE":
                 if not aids:
-                    raise ToolInputError(f"{sid}: 되살린 신호가 건드리는 가정을 assumption_ids에 적으세요.")
+                    raise ToolInputError(f"{sid}: 되살린 신호에 관련 가정이 없습니다. 이 신호가 건드리는 가정을 assumption_ids에 적으세요.")
                 if not v["evidence_ids"]:
                     raise ToolInputError(f"{sid}: 되살린 근거 ID가 필요합니다.")
             if verdict == "NEEDS_MORE" and not request:
-                raise ToolInputError(f"{sid}: 추가 조사 요청(NEEDS_MORE)이면 무엇을 확인하면 판정이 정해지는지 request에 한 문장으로 "
-                                     "적으세요. 조사 에이전트가 최종 브리프 전에 이 요청으로 한 번 더 조회합니다.")
+                raise ToolInputError(f"{sid}: 추가 조사 요청(NEEDS_MORE)에 무엇을 확인할지(request)가 비어 있습니다. 무엇을 확인하면 "
+                                     "판정이 정해지는지 request에 한 문장으로 적으세요. 조사 에이전트가 최종 브리프 전에 이 요청으로 "
+                                     "한 번 더 조회합니다.")
             got.add(sid)
         missing = sorted(set(judged) - got, key=_signal_order)
         if missing:
@@ -1147,6 +1324,9 @@ class Investigation:
                 "reinstated": sum(1 for v in a["verdicts"] if v["verdict"] == "REINSTATE")}
 
     def submit_brief(self, a: dict) -> dict:
+        # 받은 제출을 고치지 않고 사본에 정리한다(실행 기록의 도구 호출 입력은 받은 그대로 남아야 해시 체인이 맞는다. 브리프에는
+        # 코드가 붙이는 구획(since_last)과 표시('에이전트 제안 기준')가 더해진다)
+        a = json.loads(json.dumps(a, ensure_ascii=False, default=str))
         asm_ids = {x["id"] for x in self.assumptions}
         status_of: dict[str, str] = {}
         for s in a["assumption_status"]:
@@ -1155,7 +1335,12 @@ class Investigation:
             self._check_ids(s["evidence_ids"], s["assumption_id"])
             status_of[s["assumption_id"]] = s["status"]
         if set(status_of) != asm_ids or len(a["assumption_status"]) != len(asm_ids):
-            raise ToolInputError("모든 가정의 상태를 하나씩 보고하세요.")
+            missing = sorted(asm_ids - set(status_of), key=lambda x: int(x[1:]))
+            ids = [s["assumption_id"] for s in a["assumption_status"]]
+            twice = sorted({x for x in ids if ids.count(x) > 1}, key=lambda x: int(x[1:]))
+            what = (f"상태를 보고하지 않은 가정이 있습니다({', '.join(missing)})" if missing
+                    else f"같은 가정의 상태를 두 번 보고했습니다({', '.join(twice)})")
+            raise ToolInputError(f"{what}. 모든 가정의 상태를 하나씩 보고하세요.")
         verdict_of = {v["signal_id"]: v["verdict"] for v in (self.verdicts or {}).get("verdicts", [])}
         for t in a["top_signals"]:
             sid = t["signal_id"]
@@ -1169,7 +1354,8 @@ class Investigation:
                 raise ToolInputError(f"신호 {sid}: 존재하지 않는 가정 {bad}")
             expected = verdict_of.get(sid, "NOT_REVIEWED")
             if t.get("redteam") != expected:
-                raise ToolInputError(f"신호 {sid}: 반대 측 판정(redteam)은 '{expected}'입니다. 반대 측 검증 결과를 그대로 적으세요.")
+                raise ToolInputError(f"신호 {sid}: 적은 반대 측 판정이 반대 측 검증 결과와 다릅니다. 반대 측 판정(redteam)은 "
+                                     f"'{expected}'입니다. 반대 측 검증 결과를 그대로 적으세요.")
             self._check_review_question(t)
         for d in a["discarded"]:
             if d["signal_id"] not in self.signals:
@@ -1179,7 +1365,8 @@ class Investigation:
         if not headline:
             raise ToolInputError(f"한 줄 결론(overall.headline)이 필요합니다. 결론을 {HEADLINE_MAX}자 이내 한 문장으로 적으세요.")
         if len(headline) > HEADLINE_MAX:
-            raise ToolInputError(f"한 줄 결론(overall.headline)이 {len(headline)}자입니다. {HEADLINE_MAX}자 이내 한 문장으로 줄이세요.")
+            raise ToolInputError(f"한 줄 결론(overall.headline)이 {len(headline)}자로 {HEADLINE_MAX}자를 넘습니다. {HEADLINE_MAX}자 "
+                                 "이내 한 문장으로 줄이세요.")
         if count_sentences(headline) > 1:
             raise ToolInputError("한 줄 결론(overall.headline)은 한 문장이어야 합니다. 나머지 내용은 종합 요약에 쓰세요.")
         if _EVIDENCE_ID.search(headline):
@@ -1187,11 +1374,12 @@ class Investigation:
         a["overall"]["headline"] = headline
         n_sent = count_sentences(a["overall"]["summary"])
         if n_sent > SUMMARY_MAX_SENTENCES:
-            raise ToolInputError(f"종합 요약(overall.summary)이 {n_sent}문장입니다. {SUMMARY_MAX_SENTENCES}문장 이내로 줄이세요. "
-                                 "세부 내용은 가정별 상태와 핵심 신호에 이미 있습니다.")
+            raise ToolInputError(f"종합 요약(overall.summary)이 {n_sent}문장으로 {SUMMARY_MAX_SENTENCES}문장을 넘습니다. "
+                                 f"{SUMMARY_MAX_SENTENCES}문장 이내로 줄이세요. 세부 내용은 가정별 상태와 핵심 신호에 이미 있습니다.")
         self._check_followups(a.get("ddq_questions") or [], status_of)
         self._check_followup_in_brief(a)
         a["changes_since_last"] = self._check_changes(a.get("changes_since_last") or [], status_of)
+        self._mark_proposed_criteria(a)
         g = self._ground_brief(a)
         self.brief_attempts += 1
         if not g.get("pass") and self.brief_attempts < 3:
@@ -1199,16 +1387,43 @@ class Investigation:
                 "수치 대조 실패: 아래 숫자가 근거 데이터에서 확인되지 않습니다. 도구 결과의 수치로 고치거나 숫자를 빼고, "
                 "빠진 근거 ID를 붙여 다시 제출하세요: "
                 + "; ".join(_unmatched_text(u) for u in g.get("unmatched", [])[:10])
-                + f" (수치 대조 반려 {self.brief_attempts}/2회. 세 번째 제출은 불일치가 남아도 접수되지만 맞지 않은 숫자는 "
+                + f" (수치 대조 반려 2회 중 {self.brief_attempts}회째. 세 번째 제출은 불일치가 남아도 접수되지만 맞지 않은 숫자는 "
                 "'근거 미확인 수치'로 표시되어 담당자에게 그대로 보인다.)"
             )
         self.brief = a
         self.grounding = g
+        since = self._since_last()  # 수치 대조 뒤에 붙인다(날짜 같은 숫자가 대조 대상이 되지 않게)
+        if since:
+            a["since_last"] = since
         out = {k: g.get(k) for k in ("numbers_checked", "numbers_unmatched", "pass")}
         if not g.get("pass"):
             out["unmatched"] = [_unmatched_text(u) for u in g.get("unmatched", [])[:10]]
             out["note"] = "두 번 반려된 뒤라 접수했다. 맞지 않은 숫자는 '근거 미확인 수치'로 표시되어 담당자에게 보인다."
         return {"accepted": True, "grounding": out}
+
+    def _mark_proposed_criteria(self, a: dict) -> None:
+        """기준 수치를 선정 논리·가이드라인이 아니라 가정 분해 단계가 제안한 가정(threshold_proposed): 브리프의 가정 상태 설명 앞에
+        '에이전트 제안 기준'을 밝힌다(담당자가 준 기준처럼 읽히지 않게). 조사 에이전트가 이미 그렇게 썼으면 그대로 둔다."""
+        proposed = {x["id"] for x in self.assumptions if x.get("threshold_proposed")}
+        for s in a["assumption_status"]:
+            text = " ".join(str(s.get("summary") or "").split())
+            if s["assumption_id"] in proposed and PROPOSED_TAG not in text:
+                s["summary"] = f"{PROPOSED_TAG}: {text}" if text else PROPOSED_TAG
+
+    def _since_last(self) -> dict | None:
+        """브리프의 지난 점검 대비 구획(화면·메모가 읽는다): 견준 지난 점검, 또는 선정 논리가 달라 견주지 않았다는 것. 지난 점검이
+        없으면 None. 조사 에이전트가 지난 점검을 불러오지 않았어도 견주지 않은 사실은 실행 결과(previous_review)에 남긴다."""
+        cik = self.focus.get("cik")
+        prev = self.previous_context(int(cik)) if cik else None
+        if prev is None:
+            return None
+        if not (self.previous or {}).get("found"):
+            self.previous = self._previous_record(int(cik), prev)
+        out = {"comparable": bool(prev.get("comparable")), "previous_run_id": prev.get("run_id"),
+               "reviewed_on": prev.get("reviewed_on"), "as_of": prev.get("as_of")}
+        if not prev.get("comparable"):
+            out.update(reason=prev.get("reason"), message=prev.get("message"))
+        return out
 
     def _ground_brief(self, a: dict) -> dict:
         """브리프 수치 대조. 인용 근거 범위로 대조하는 검사(grounding.check_brief_scoped)가 있으면 그 결과를, 없으면
@@ -1268,7 +1483,8 @@ class Investigation:
     def _check_followups(self, qs: list[dict], status_of: dict[str, str]) -> None:
         """운용사 추가 질의: 12개 이내, 우선순위, 가정·신호 연결, 번호 없는 문장, 마지막은 마무리 질문 하나."""
         if len(qs) > FOLLOWUP_MAX:
-            raise ToolInputError(f"추가 질의가 {len(qs)}개입니다. {FOLLOWUP_MAX}개 이내로 줄이세요(같은 가정을 묻는 질문은 합칩니다).")
+            raise ToolInputError(f"추가 질의가 {len(qs)}개로 {FOLLOWUP_MAX}개를 넘습니다. {FOLLOWUP_MAX}개 이내로 줄이세요"
+                                 "(같은 가정을 묻는 질문은 합칩니다).")
         tied: set[str] = set()
         for i, q in enumerate(qs, 1):
             text = " ".join(str(q.get("question") or "").split())
@@ -1293,7 +1509,8 @@ class Investigation:
                     raise ToolInputError("추가 질의의 마지막은 우리가 묻지 않았지만 알아야 할 것을 묻는 마무리 질문이어야 합니다"
                                          "(catch_all=true).")
                 if not aid and not sid:
-                    raise ToolInputError(f"추가 질의 {i}: 가정(assumption_id)이나 신호(signal_id) 중 하나 이상에 연결하세요.")
+                    raise ToolInputError(f"추가 질의 {i}: 연결된 가정이나 신호가 없습니다. 가정(assumption_id)이나 신호(signal_id) 중 "
+                                         "하나 이상에 연결하세요.")
                 if aid and aid not in status_of:
                     raise ToolInputError(f"추가 질의 {i}: 존재하지 않는 가정 {aid}")
                 if sid and sid not in self.signals:
@@ -1311,6 +1528,9 @@ class Investigation:
         cik = self.focus.get("cik")
         prev = self.find_previous_review(int(cik)) if cik else None
         if prev is None:
+            other = self.previous_context(int(cik)) if cik and changes else None
+            if other:  # 지난 점검은 있지만 선정 논리가 달라 견주지 않는다
+                raise ToolInputError(f"{self._not_comparable_note(other)} changes_since_last를 빈 목록으로 다시 제출하세요.")
             if changes:
                 raise ToolInputError("이 운용사의 지난 점검 기록이 없으므로 지난 점검 대비 변화(changes_since_last)는 빈 목록이어야 합니다.")
             return []
@@ -1331,16 +1551,16 @@ class Investigation:
                 raise ToolInputError(f"변화 {i}: 같은 가정을 두 번 적었습니다.")
             was, now = before[pid].get("status"), status_of[aid]
             if c.get("previous") != was:
-                raise ToolInputError(f"변화 {i}: 지난 점검에서 {pid}의 상태는 '{STATUS_WORDS.get(was, was)}'({was})였습니다. "
-                                     "previous를 지난 점검 기록대로 적으세요.")
+                raise ToolInputError(f"변화 {i}: 적은 지난 점검 상태가 기록과 다릅니다. 지난 점검에서 {pid}의 상태는 "
+                                     f"'{STATUS_WORDS.get(was, was)}'({was})였습니다. previous를 지난 점검 기록대로 적으세요.")
             if c.get("current") != now:
-                raise ToolInputError(f"변화 {i}: 이번 브리프에서 {aid}의 상태는 '{STATUS_WORDS[now]}'({now})입니다. current를 "
-                                     "가정별 상태와 같게 적으세요.")
+                raise ToolInputError(f"변화 {i}: 적은 이번 상태가 가정별 상태와 다릅니다. 이번 브리프에서 {aid}의 상태는 "
+                                     f"'{STATUS_WORDS[now]}'({now})입니다. current를 가정별 상태와 같게 적으세요.")
             if was == now:
                 raise ToolInputError(f"변화 {i}: 상태가 바뀌지 않은 가정은 넣지 않습니다.")
             note = " ".join(str(c.get("note") or "").split())
             if not note:
-                raise ToolInputError(f"변화 {i}: 무엇이 달라져 상태가 바뀌었는지(note) 한 문장으로 적으세요.")
+                raise ToolInputError(f"변화 {i}: 변화 설명(note)이 비어 있습니다. 무엇이 달라져 상태가 바뀌었는지 한 문장으로 적으세요.")
             nums = _grounding.extract_numbers(note, quoted)
             if nums:
                 raise ToolInputError(f"변화 {i}: 변화 설명(note)에는 수치를 쓰지 않습니다('{nums[0][0]}'). 수치는 가정별 상태 설명에 씁니다.")
@@ -1408,20 +1628,23 @@ class Investigation:
             finding = " ".join(str(it.get("finding") or "").split())
             question = " ".join(str(it.get("manager_question") or "").split())
             if not finding:
-                raise ToolInputError(f"{sid}: 무엇을 조회했고 무엇이 나왔는지, 또는 왜 공개 자료로 답할 수 없는지 finding에 적으세요.")
+                raise ToolInputError(f"{sid}: 추가 조사 결과(finding)가 비어 있습니다. 무엇을 조회했고 무엇이 나왔는지, 또는 왜 공개 "
+                                     "자료로 답할 수 없는지 finding에 적으세요.")
             if outcome == "RECHECKED":
                 if not looked:
                     raise ToolInputError(f"{sid}: 이번 추가 조사 단계에서 조회한 기록이 없습니다. 요청한 내용을 조회하거나, 공개 자료로 답할 수 "
                                          "없으면 outcome을 PUBLIC_DATA_UNAVAILABLE로 하고 그 이유를 적으세요.")
                 if not set(eids) & looked_ids:
-                    raise ToolInputError(f"{sid}: 다시 정한 판정의 근거(evidence_ids)에 이번 단계에서 조회한 근거 "
-                                         f"{sorted(looked_ids, key=lambda x: int(x[1:]))} 가운데 이 요청에 답한 것을 넣으세요.")
+                    raise ToolInputError(f"{sid}: 다시 정한 판정의 근거에 이번 단계에서 조회한 근거가 없습니다. 근거(evidence_ids)에 "
+                                         f"이번 단계에서 조회한 근거 {sorted(looked_ids, key=lambda x: int(x[1:]))} 가운데 이 요청에 "
+                                         "답한 것을 넣으세요.")
             elif label != "UNCERTAIN":
-                raise ToolInputError(f"{sid}: 공개 자료로 답할 수 없으면 판정(label)은 UNCERTAIN(판단 보류)입니다.")
+                raise ToolInputError(f"{sid}: 공개 자료로 답할 수 없다고 했는데 판정이 판단 보류가 아닙니다. 공개 자료로 답할 수 없으면 "
+                                     "판정(label)은 UNCERTAIN(판단 보류)입니다.")
             ask = outcome == "PUBLIC_DATA_UNAVAILABLE" or label == "UNCERTAIN"
             if ask and not question:
-                raise ToolInputError(f"{sid}: 판단을 보류하면 운용사에 보낼 질문(manager_question)을 쓰세요. 이 질문은 브리프의 추가 질의로 "
-                                     "들어갑니다.")
+                raise ToolInputError(f"{sid}: 판단을 보류했는데 운용사에 보낼 질문이 없습니다. 운용사에 보낼 질문(manager_question)을 "
+                                     "쓰세요. 이 질문은 브리프의 추가 질의로 들어갑니다.")
             if question and _ID_IN_TEXT.search(question):
                 raise ToolInputError(f"{sid}: 운용사에 보내는 질문에는 A#·S#·E# 같은 번호를 넣지 않습니다.")
             g = check_texts({f"{sid} 추가 조사 결과": finding}, self.store.numbers(), self.store.strings())
@@ -1489,18 +1712,19 @@ class Investigation:
             raise ToolInputError("판정을 제출한 뒤에는 새 신호를 등록할 수 없습니다(반대 측 검증을 거치지 않은 신호가 브리프에 "
                                  "들어가지 않게).")
         if not self.focus:
-            raise ToolInputError("후보 신호 선별을 먼저 하세요. 코드가 만든 신호와 같은 사실을 두 번 등록하지 않기 위해서입니다.")
+            raise ToolInputError("후보 신호 선별을 아직 하지 않았습니다. 후보 신호 선별을 먼저 하세요. 코드가 만든 신호와 같은 사실을 "
+                                 "두 번 등록하지 않기 위해서입니다.")
         if sum(1 for s in self.signals.values() if s.get("origin") == "agent") >= PROPOSED_MAX:
             raise ToolInputError(f"직접 등록한 신호가 이미 {PROPOSED_MAX}건입니다. 가장 중요한 것만 남기세요.")
         title = " ".join(str(a.get("title") or "").split())
         if not title:
             raise ToolInputError("신호 제목(title)이 필요합니다.")
         if len(title) > PROPOSED_TITLE_MAX:
-            raise ToolInputError(f"신호 제목이 {len(title)}자입니다. {PROPOSED_TITLE_MAX}자 이내로 줄이세요.")
+            raise ToolInputError(f"신호 제목이 {len(title)}자로 {PROPOSED_TITLE_MAX}자를 넘습니다. {PROPOSED_TITLE_MAX}자 이내로 줄이세요.")
         asm = {x["id"]: x for x in self.assumptions}
         aids = list(a.get("assumption_ids") or [])
         if not aids:
-            raise ToolInputError("이 신호가 건드리는 가정을 assumption_ids에 하나 이상 적으세요.")
+            raise ToolInputError("신호에 관련 가정이 없습니다. 이 신호가 건드리는 가정을 assumption_ids에 하나 이상 적으세요.")
         bad = [x for x in aids if x not in asm]
         if bad:
             raise ToolInputError(f"존재하지 않는 가정 {bad}")
@@ -1510,7 +1734,7 @@ class Investigation:
         self._check_ids(eids, "신호 등록")
         facts = a.get("facts")
         if not isinstance(facts, dict) or not facts:
-            raise ToolInputError("사실(facts)을 하나 이상 적으세요. 값은 인용한 근거에 있는 수치나 문구입니다.")
+            raise ToolInputError("신호를 이루는 사실(facts)이 없습니다. 사실을 하나 이상 적으세요. 값은 인용한 근거에 있는 수치나 문구입니다.")
         pool: list[float] = []
         strings: list[str] = []
         for e in eids:
@@ -1548,23 +1772,65 @@ class Investigation:
 
     def previous_review(self, a: dict) -> dict:
         cik = int(a["cik"])
-        prev = self.find_previous_review(cik)
+        prev = self.previous_context(cik)
         if prev is None:
             self.previous = {"found": False, "cik": cik}
             return {"found": False, "note": "이 운용사의 지난 점검 기록이 없다. 첫 점검으로 진행하고, 지난 점검 대비 변화는 빈 목록으로 둔다."}
-        self.previous = {"found": True, "cik": cik,
-                         **{k: prev[k] for k in ("run_id", "reviewed_on", "as_of", "period_old", "period_new", "recommendation")}}
+        self.previous = self._previous_record(cik, prev)
+        if not prev["comparable"]:
+            return {"found": True, **prev, "note": self._not_comparable_note(prev)}
         return {"found": True, **prev,
-                "note": "지난 점검의 가정 id는 이번 가정과 다를 수 있다. 같은 내용을 잰 가정끼리 견준다. 답변 기록이 없어 지난 추가 질의는 "
-                        "모두 답을 받지 못한 것으로 본다."}
+                "note": "지난 점검은 이번과 같은 선정 논리로 한 점검이다. 지난 점검의 가정 id는 이번 가정과 다를 수 있다. 같은 내용을 잰 "
+                        "가정끼리 견준다. 답변 기록이 없어 지난 추가 질의는 모두 답을 받지 못한 것으로 본다."}
+
+    @staticmethod
+    def _previous_record(cik: int, prev: dict) -> dict:
+        """실행 결과의 previous_review 에 남기는 요약."""
+        out = {"found": True, "cik": cik,
+               **{k: prev.get(k) for k in ("run_id", "reviewed_on", "as_of", "period_old", "period_new", "recommendation")},
+               "comparable": bool(prev.get("comparable"))}
+        if not prev.get("comparable"):
+            out.update(reason=prev.get("reason"), message=prev.get("message"))
+        return out
+
+    @staticmethod
+    def _not_comparable_note(prev: dict) -> str:
+        what = "확정한 가정이" if prev.get("reason") == "assumptions_changed" else "선정 논리가"
+        return (f"이 운용사의 지난 점검({prev.get('reviewed_on')})은 이번과 {what} 달라 견주지 않는다. 지난 점검 대비 변화"
+                "(changes_since_last)는 빈 목록으로 두고, 종합 요약과 가정 설명에 지난 점검과 견준 말(권고가 바뀌었다, 나아졌다 등)을 "
+                "쓰지 않는다.")
+
+    def previous_context(self, cik: int) -> dict | None:
+        """이 운용사의 지난 점검. 이번과 견줄 수 있는(같은 선정 논리, 둘 다 확정한 가정이면 같은 가정, diligent/review_basis.py) 가장
+        최근 점검이 있으면 그 요약(comparable=True, 가정별 상태 포함). 없고 다른 선정 논리로 한 점검만 있으면 가장 최근 것의 날짜와
+        견주지 않는 까닭(comparable=False). 지난 점검이 없으면 None."""
+        cur = _review_basis.basis(self.thesis, self.assumptions, (self.assumptions_source or {}).get("kind"))
+        key = (cik, cur["thesis"], cur["confirmed"])
+        if key not in self._previous_cache:
+            runs = self._previous_runs(cik)
+            same = next((r for r in runs if _review_basis.comparable(cur, _review_basis.basis_of(r))[0]), None)
+            if same is not None:
+                out = _previous_payload(same)
+            elif runs:
+                out = _not_comparable_payload(runs[0], _review_basis.comparable(cur, _review_basis.basis_of(runs[0]))[1])
+            else:
+                out = None
+            self._previous_cache[key] = out
+        return self._previous_cache[key]
 
     def find_previous_review(self, cik: int) -> dict | None:
-        """같은 운용사(CIK)의 지난 정기 점검(완료된 실행) 가운데 가장 최근 것. 분석 기준 시점보다 뒤의 점검은 쓰지 않는다
-        (과거 시점 분석에 미래 정보가 섞이지 않게). 가상 데이터 실행과 실데이터 실행은 섞지 않는다."""
-        if cik in self._previous_cache:
-            return self._previous_cache[cik]
+        """같은 운용사(CIK)의 지난 정기 점검 가운데 이번과 견줄 수 있는 가장 최근 것(previous_context 가 comparable=True 일 때).
+        선정 논리가 다른 점검과는 견주지 않는다(지난 점검 대비 변화·권고 변화를 말하지 않는다)."""
+        prev = self.previous_context(cik)
+        return prev if prev and prev.get("comparable") else None
+
+    def _previous_runs(self, cik: int) -> list[dict]:
+        """같은 운용사(CIK)의 지난 정기 점검(완료된 실행), 최근 것부터. 분석 기준 시점보다 뒤의 점검은 쓰지 않는다(과거 시점 분석에
+        미래 정보가 섞이지 않게). 가상 데이터 실행과 실데이터 실행, 운용사 점검과 펀드 점검은 섞지 않는다."""
+        if ("runs", cik) in self._previous_cache:
+            return self._previous_cache[("runs", cik)]
         ref = self.as_of or date.today()
-        best, seen = None, set()
+        found, seen = [], set()
         for d in self.runs_dirs:
             d = Path(d)
             for p in sorted(d.glob("*.json")) if d.is_dir() else []:
@@ -1585,11 +1851,10 @@ class Investigation:
                 when = _review_date(r)
                 if when is None or when > ref:
                     continue
-                rank = (when, str(r.get("created_at") or ""))
-                if best is None or rank > best[0]:
-                    best = (rank, r)
-        out = None if best is None else _previous_payload(best[1])
-        self._previous_cache[cik] = out
+                keep = ("run_id", "created_at", "input", "focus", "brief", "assumptions", "assumptions_source")
+                found.append(((when, str(r.get("created_at") or "")), {k: r.get(k) for k in keep}))
+        out = [r for _, r in sorted(found, key=lambda x: x[0], reverse=True)]
+        self._previous_cache[("runs", cik)] = out
         return out
 
     # ------------------------------------------------------------------ 도구 등록부의 공통 검사
@@ -1696,7 +1961,8 @@ class Investigation:
         }
         asm_item = _obj({
             "id": S_STR,
-            "label": {"type": "string", "description": f"화면에 쓰는 짧은 이름. {LABEL_MAX}자 이내 명사구(예: '종목 수 15~25개', '옵션 미사용')"},
+            "label": {"type": "string", "description": f"화면에 쓰는 짧은 이름. {LABEL_TARGET}자 안팎의 명사구, 공백 포함 최대 {LABEL_MAX}자"
+                                                       "(예: '종목 수 15~25개', '옵션 미사용')"},
             "statement": S_STR, "metric": {"type": "string", "enum": list(METRICS)},
             "operator": {"type": "string", "enum": list(OPS)},
             "threshold": {"type": ["number", "null"]}, "threshold_high": {"type": ["number", "null"]},

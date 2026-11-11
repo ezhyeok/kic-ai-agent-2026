@@ -1,7 +1,7 @@
 // 근거 자료: 색인(「근거 자료」 탭), 오른쪽 근거 서랍, 근거 종류별 전시.
 // 원자료(JSON)는 화면에 그리지 않는다. 감사·재현용으로 파일 내려받기만 둔다.
 import { html, cx, Component, useState, useEffect, useRef, useMemo } from '../lib.js';
-import { Chip, Icon, Empty, Notice, Segmented } from '../ui.js';
+import { Chip, Icon, Empty, Notice, Segmented, Skeleton } from '../ui.js';
 import { BulletBar, BarSeries, SplitBar, WeightBar } from '../charts.js';
 import {
   EVIDENCE_TYPES, CHECK_STATUS, ASSUMPTION_STATUS, METRICS, optionKind, metricShort,
@@ -807,6 +807,9 @@ function trendReading(rows, { withValue = true } = {}) {
 }
 
 const pct0 = (x, signed) => (Math.round(x * 100) === 0 ? '0%' : pct(x, { digits: 0, signed }));
+/** 기준선이 있는 차트의 값 표기: 정수 %로 반올림하면 기준과 같아 보이는 값(19.5% 대 기준 20%)은 소수 한 자리까지 적는다 */
+const pctNear = (x, t, signed) => (t && isNum(x) && isNum(t.value) && x !== t.value && Math.round(x * 100) === Math.round(t.value * 100)
+  ? pct(x, { digits: 1, signed }) : pct0(x, signed));
 
 function TrendChart({ title, latest, note, items, format, threshold }) {
   return html`<figure class="evb-chart">
@@ -887,7 +890,7 @@ function TrendBody({ e, m, compact }) {
   const lab = r => periodShort(r.period);
   const hasMax = rows.some(r => isNum(r.max_position_weight));
   const flowChart = html`<${TrendChart} title="순매매 비율" note="직전 분기 보유액 대비" latest=${pct(last.net_flow_ratio, { signed: true })} threshold=${tFlow}
-    format=${x => pct0(x, true)}
+    format=${x => pctNear(x, tFlow, true)}
     items=${rows.map(r => {
       const sgn = isNum(r.net_flow_ratio) ? shown(r.net_flow_ratio) : 0;
       return { label: lab(r), value: r.net_flow_ratio, title: periodLabel(r.period), tone: sgn < 0 ? 'bad' : sgn > 0 ? 'good' : 'neutral', dim: Boolean(tFlow) && !breach(tFlow, r.net_flow_ratio) };
@@ -906,7 +909,7 @@ function TrendBody({ e, m, compact }) {
         items=${rows.map((r, i) => ({ label: lab(r), value: r.equity_value_usd, tone: i === rows.length - 1 ? 'ink' : 'neutral', title: periodLabel(r.period) }))} />
       ${flowChart}
       <${TrendChart} title=${ttmKey === 'turnover_ttm' ? '최근 4개 분기 회전율' : '보유내역 기반 회전율 추정'} note=${tTurn && overTurn > 0 ? `${ttmNote} · ${overTurn}개 분기가 기준 초과` : ttmNote}
-        latest=${pct(last[ttmKey])} threshold=${tTurn} format=${x => pct0(x)}
+        latest=${pct(last[ttmKey])} threshold=${tTurn} format=${x => pctNear(x, tTurn)}
         items=${rows.map(r => ({ label: lab(r), value: r[ttmKey], tone: breach(tTurn, r[ttmKey]) ? 'warn' : 'neutral', title: periodLabel(r.period), note: turnTip(r) }))} />
     </div>
     <${WindowSection} w=${d.window} />
@@ -1291,7 +1294,7 @@ function PerformanceTrendBody({ e, m, compact }) {
     { label: '누적 수익률(추정)', value: pct(d.cumulative_return_pct, { signed: true }), sub: isNum(d.n_quarters) ? `${num(d.n_quarters)}개 분기 이어 붙임` : null },
     { label: '벤치마크 누적', value: isNum(d.cumulative_benchmark_return_pct) ? pct(d.cumulative_benchmark_return_pct, { signed: true }) : '비교 없음', sub: d.benchmark?.ticker ? `${d.benchmark.ticker} 총수익률` : null },
     { label: '누적 차이', value: isNum(d.cumulative_excess_return_pct) ? ppx(d.cumulative_excess_return_pct) : DASH, sub: '배당만큼 운용사 쪽이 낮게 나옴' },
-    { label: '벤치마크를 웃돈 분기', value: isNum(d.n_quarters_with_benchmark) && d.n_quarters_with_benchmark > 0 ? `${num(d.n_quarters_above_benchmark)}/${num(d.n_quarters_with_benchmark)}` : DASH,
+    { label: '벤치마크를 웃돈 분기', value: isNum(d.n_quarters_with_benchmark) && d.n_quarters_with_benchmark > 0 ? `${num(d.n_quarters_with_benchmark)}개 중 ${num(d.n_quarters_above_benchmark || 0)}개` : DASH,
       sub: isNum(d.n_quarters_with_benchmark) && d.n_quarters_with_benchmark > 0 ? '벤치마크 값이 있는 분기 기준' : '비교할 분기 없음' },
     { label: '평균 포착 비중', value: pct(d.covered_weight_avg, { digits: 0 }), sub: isNum(d.covered_weight_min) ? `가장 낮은 분기 ${pct(d.covered_weight_min, { digits: 0 })}` : null },
     { label: '구간 업종 비중 변화', value: pct(d.sector_drift_window_pct), sub: '처음과 끝 분기 비교' },
@@ -1859,6 +1862,8 @@ export function EvidenceDrawer({ e, missingId, m, ctx }) {
   const prevId = trail.current.at(-1);
   const generic = e ? exhibitOf(e).body === OtherBody : false;
   const src = e ? sourceLabel(e, m) : '';
+  // 가벼운 문서로 연 실행에서 이 근거의 표시(display)를 아직 받지 않았다: 제목과 출처만 먼저 보이고 본문 자리는 받는 동안 비워 둔다(app.js 가 받는다)
+  const pending = Boolean(e && m?.pendingEvidence?.has(String(e.id)));
 
   return html`
     <div class="drawer-backdrop evd-backdrop" onClick=${ctx.closeEvidence}>
@@ -1883,7 +1888,8 @@ export function EvidenceDrawer({ e, missingId, m, ctx }) {
               </p>
               <${Provenance} e=${e} m=${m} ctx=${ctx} onOpen=${jump} />
             </div>
-            <${EvidenceBody} e=${e} m=${m} ctx=${ctx} onOpen=${jump} />`
+            ${pending ? html`<div class="run-skeleton evd-wait" aria-busy="true" aria-label="불러오는 중"><${Skeleton} w="45%" h=${16} /><${Skeleton} h=${120} /><${Skeleton} h=${180} /></div>`
+              : html`<${EvidenceBody} e=${e} m=${m} ctx=${ctx} onOpen=${jump} />`}`
           : html`<div class="evd-missing">
               <${Icon} name="search" size=${26} />
               <h2 class="evd-title" id="evd-title">이 근거 자료를 찾을 수 없습니다</h2>
@@ -1891,7 +1897,7 @@ export function EvidenceDrawer({ e, missingId, m, ctx }) {
               <button type="button" class="btn" onClick=${() => { ctx.closeEvidence(); ctx.setTab('evidence'); }}>근거 자료 전체 보기</button>
             </div>`}
         </div>
-        ${e && !generic && html`<footer class="evd-foot">
+        ${e && !generic && !pending && html`<footer class="evd-foot">
           <${DownloadButton} e=${e} m=${m} ctx=${ctx} />
           <span class="evd-foot-note">화면에 보이는 내용의 원자료입니다 · 감사·재현용</span>
         </footer>`}
@@ -1919,6 +1925,7 @@ function IndexRow({ e, m, ctx, cites }) {
   const focus = e.id === m.compareEvidenceId;
   return html`<li>
     <button type="button" class="evi-row" data-ev=${e.id} onClick=${() => ctx.openEvidence(e.id)}
+      title=${[title, ...facts.filter(f => typeof f === 'string' && f)].join('\n')}
       aria-label=${`${e.id} ${title}${n ? `, 브리프 인용 ${n}곳` : ''}. 눌러서 자세히 보기`}>
       <span class="ref ref-ev evi-id">${e.id}</span>
       <span class="evi-title"><span class="evi-title-text">${title}</span>${focus && html`<span class="evi-flag">판정 기준 분기</span>`}</span>

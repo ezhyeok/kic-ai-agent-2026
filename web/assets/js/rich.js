@@ -5,7 +5,7 @@ import {
   RECOMMENDATION, ASSUMPTION_STATUS, DIRECTION, REDTEAM, CHECK_STATUS, SIGNAL_CODES, METRICS, MANDATE_RULES, TOOLS, FIELD_WORDS,
   magnitudeWord, confidenceWord,
 } from './labels.js';
-import { josa } from './format.js';
+import { josa, issuerName } from './format.js';
 
 /* ───────── 내부 표현 → 사용자용 말 (모든 화면이 같은 결과를 얻도록 여기 한 곳에서 한다) ───────── */
 
@@ -23,7 +23,11 @@ const KEY_WORDS = {
 /** 이름이 바뀐 낱말(예전 실행의 글에 남아 있다).
  *  13F는 운용사 전체 자료라 위탁 계좌의 가이드라인 '위반'을 확정할 수 없다. 예전 실행의 '위반'은 제품의 말인 '이탈'로 바꾼다. */
 const RETIRED = [[/운용사\s*질의서|질의서|\bDDQ\b/g, '추가 질의'], [/레드\s?팀|\bred[\s-]?team\b/gi, '반대 측'],
-  [/위반으로/g, '이탈로'], [/위반/g, '이탈']];
+  [/위반으로/g, '이탈로'], [/위반/g, '이탈'], [/브로셔\s*설명서/g, '핵심 인력 설명서']];
+/** 문장 속 공시 원문 그대로의 대문자 회사 이름("SPACE EXPLORATION TECHNOLOGIES CORP", "10X GENOMICS INC") → 표에 쓰는 이름("Space
+ *  Exploration Technologies", "10X Genomics"). 법인 형태로 끝나는 두 낱말 이상의 대문자 묶음만 바꾼다(S&P 500, ETF 같은 약어는 그대로). */
+const CAPS_NAME_RE = /(^|[^A-Za-z0-9&])((?:[A-Z0-9][A-Z0-9&'.-]*\s+){1,6}(?:INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LTD|LIMITED|PLC|LLC|LP|NV|SA|AG|HOLDINGS|HLDGS)\.?)(?![A-Za-z0-9])/g;
+const tidyCapsNames = s => s.replace(CAPS_NAME_RE, (all, pre, name) => (/[A-Z]{3}/.test(name) ? pre + (issuerName(name) || name) : all));
 
 const alt = keys => keys.slice().sort((a, b) => b.length - a.length).join('|');
 const JOSA_TAIL = `(?:(으로|이라|이다|을|를|이|가|은|는|와|과|로|라|다)(?=[\\s,.)!?·:;'"」]|$))?`;
@@ -39,7 +43,7 @@ const NUM = '([0-9]+(?:\\.[0-9]+)?)';
 const MAG_SHIFT_RE = new RegExp(`\\bmagnitude\\s*[:=]?\\s*${NUM}\\s*(?:→|->|에서)\\s*${NUM}${JOSA_TAIL}`, 'gi');   // magnitude 0.6→0.3
 const MAG_RE = new RegExp(`\\bmagnitude\\s*[:=]?\\s*${NUM}(?:\\s*~\\s*${NUM})?${JOSA_TAIL}`, 'gi');
 const CONF_RE = new RegExp(`\\bconfidence\\s*[:=]?\\s*${NUM}${JOSA_TAIL}`, 'gi');
-const NEEDS_WORK = /[A-Za-z_]|질의서|레드|위반/;
+const NEEDS_WORK = /[A-Za-z_]|질의서|레드|위반|브로셔/;
 
 /** 내부 표현을 읽을 수 있는 말로 바꾼다. 예전 실행의 글, 검증기 문구, 도구 오류 문구에 남아 있는
  *  코드값(HOLDS), 지표·필드 이름(net_flow_ratio), 도구 이름(compare_quarters), magnitude 0.5 같은 표현을 다룬다.
@@ -63,7 +67,7 @@ export function plain(text) {
     .replace(SNAKE_RE, (_, j) => '해당 항목' + josa('해당 항목', j))                                    // 그 밖의 내부 이름
     .replace(/^(\s*\|\s*)id(\s*\|)/gim, '$1번호$2');                                                  // 예전 실행의 표 머리
   for (const [re, word] of RETIRED) s = s.replace(re, word);
-  return s;
+  return tidyCapsNames(s);
 }
 
 /* ───────── 참조 번호와 간단한 마크다운 ───────── */
@@ -103,10 +107,17 @@ export function inline(text, ctx = {}) {
     REF_GROUP_RE.lastIndex = 0;
     while ((g = REF_GROUP_RE.exec(part))) {
       const ids = g[1].split(/\s*[,·]\s*/), before = part.slice(last, g.index);
+      let tail = '';
       if (ids.every(id => id[0] === 'E')) {
-        // 근거 번호 묶음: 괄호·쉼표 없이 번호 표식만 나란히
-        if (before) refs(before, `${pi}.${last}`, ctx, out);
-        out.push(html`<span class="ref-group" key=${`${pi}g${g.index}`}>${ids.map((id, k) => evRef(id, k, ctx))}</span>`);
+        // 근거 번호 묶음: 괄호·쉼표 없이 번호 표식만 나란히. 바로 앞 낱말과 바로 뒤의 마침표·쉼표는 표식과 한 덩어리로 둔다
+        // (줄이 '. 순매도로…'처럼 문장부호로, 또는 표식 하나로 시작하지 않게). 앞 낱말에 번호 표기가 있으면 붙이지 않는다.
+        const w = /[^\s([{]{1,16}$/.exec(before);
+        const lead = w && !/\b[EAS]\d{1,3}\b/.test(w[0]) ? w[0] : '';
+        const head = lead ? before.slice(0, before.length - lead.length) : before;
+        if (head) refs(head, `${pi}.${last}`, ctx, out);
+        tail = (/^[.,;:!?)\]」』]+/.exec(part.slice(g.index + g[0].length)) || [''])[0];
+        const group = html`<span class="ref-group" key=${`${pi}g${g.index}`}>${ids.map((id, k) => evRef(id, k, ctx))}</span>`;
+        out.push(lead || tail ? html`<span class="ref-tail" key=${`${pi}t${g.index}`}>${lead}${group}${tail}</span>` : group);
       } else {
         // "옵션 미사용(A5)"처럼 가정 이름 바로 뒤에 붙은 번호는 이름이 겹치므로 뺀다. 그 밖에는 원문대로(번호는 가정 이름 표식으로).
         const a = ids.length === 1 ? ctx.assumptionById?.[ids[0]] : null;
@@ -114,7 +125,7 @@ export function inline(text, ctx = {}) {
         if (name && before.trimEnd().endsWith(name)) { if (before) refs(before, `${pi}.${last}`, ctx, out); }
         else refs(before + g[0], `${pi}.${last}`, ctx, out);
       }
-      last = g.index + g[0].length;
+      last = g.index + g[0].length + tail.length;
     }
     if (last < part.length) refs(part.slice(last), `${pi}.${last}`, ctx, out);
   });

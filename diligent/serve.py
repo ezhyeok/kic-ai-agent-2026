@@ -21,6 +21,7 @@ import socket
 
 import uvicorn
 
+from .search import warm_up as warm_up_manager_search
 from .server import app
 
 
@@ -59,7 +60,38 @@ def main():
     if os.environ.get("DILIGENT_ACCESS_TOKEN", "").strip():  # 켜졌는지만 남긴다(코드 값은 남기지 않는다)
         where = "모든 포트" if os.environ.get("DILIGENT_ACCESS_ALL_PORTS") == "1" else f"공개용 포트({public})" if public else "없음(공개용 포트 꺼짐)"
         logging.getLogger("uvicorn.error").info("접근 코드 검사: %s", where)
+    # 운용사 찾기의 로컬 색인(13F 제출 법인, Form ADV 자문사)을 뒤에서 미리 만든다. 첫 검색이 색인을 기다리지 않게(실패해도 서버는 뜬다)
+    warm_up_manager_search()
+    warm_up_runs()
     uvicorn.Server(config).run(sockets=socks)
+
+
+def warm_up_runs() -> None:
+    """실행 기록 캐시와 운용사 현황의 신선도를 뒤에서 미리 채운다(첫 요청이 기다리지 않게. 실패해도 서버는 뜬다).
+    - 실행 목록 색인과 미리 압축한 끝난 실행 응답을 디스크에도 둔다: DILIGENT_CACHE_DIR(기본 <실행 기록 폴더>/_cache). 다시 켜도
+      파일을 다시 읽거나 압축하지 않는다(diligent/runstore.py).
+    - 신선도(13F·N-PORT)는 켤 때 저장해 둔 공시 목록으로 먼저 채우고, DILIGENT_FRESHNESS_REFRESH_S(기본 600초, 0 이면 끔)마다
+      기한이 다가온 것을 SEC 에서 새로 받는다(diligent/portfolio.py FreshnessRefresher).
+    DILIGENT_WARM=0 이면 아무것도 하지 않는다(요청이 올 때 메모리에서만 캐시)."""
+    if os.environ.get("DILIGENT_WARM", "1") == "0":
+        return
+    from pathlib import Path
+
+    from . import portfolio, server
+
+    log = logging.getLogger("uvicorn.error")
+    try:
+        cache = Path(os.environ.get("DILIGENT_CACHE_DIR") or server.RUNS / "_cache").resolve()
+        if server.RUNS.is_dir():
+            server.STORE.enable_persistence(cache)
+        server.STORE.start_background()
+        server.STORE.submit(lambda: log.info("실행 기록 캐시 준비: %s", server.STORE.warm([server.RUNS, server.DEMO_RUNS])))
+        interval = float(os.environ.get("DILIGENT_FRESHNESS_REFRESH_S", "600") or 0)
+        if interval > 0:
+            portfolio.start_refresher(lambda: (server.RUNS, server.DEMO_RUNS), fixture_dir=server.FIXTURE_DIR,
+                                      fund_fixture_dir=server.FUND_FIXTURE_DIR, interval_s=interval)
+    except Exception:  # noqa: BLE001 - 캐시는 없어도 서버는 돈다
+        log.exception("실행 기록 캐시를 준비하지 못함")
 
 
 if __name__ == "__main__":

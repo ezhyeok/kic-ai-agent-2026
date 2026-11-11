@@ -7,7 +7,7 @@ import { Rich, inline, plain } from '../rich.js';
 import { BulletBar, BarSeries, Sparkline, SplitBar, ChartKey } from '../charts.js';
 import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionKind, magnitudeWord, confidenceWord, redteamCheck } from '../labels.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
-import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
+import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum, runIdTime } from '../format.js';
 import { runPath } from '../routes.js';
 import { READONLY, runAvailable, ARCHIVED_RUN, ARCHIVED_RUN_TIP } from '../mode.js';
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
@@ -433,7 +433,7 @@ function ReviewBar({ m, ctx }) {
           <span>신호 <b class="num">${total}</b>건 중 <b class="num">${decided}</b>건을 결정했습니다</span>
           ${decided > 0 && html`<span class="bf-savebar-split num">승인 ${approved} · 기각 ${rejected}</span>`}
           ${savedAt && html`<span class="bf-savebar-split num">마지막 저장 ${dateTime(savedAt)}</span>`}
-          ${dirty && html`<span class="bf-savebar-split bf-savebar-dirty">저장하지 않은 변경이 있습니다</span>`}
+          ${dirty && html`<span class="bf-savebar-split bf-savebar-dirty" title="다른 화면에 다녀와도 이 브라우저에 남아 있습니다. 저장해야 다른 담당자도 볼 수 있습니다.">저장하지 않은 변경이 있습니다 · 이 브라우저에 임시 보관 중</span>`}
         </div>
       </div>
       <button type="button" class="btn btn-primary" onClick=${save} disabled=${saving || !dirty} aria-busy=${saving ? 'true' : undefined}>
@@ -461,11 +461,15 @@ function SinceLast({ m, ctx }) {
   const richCtx = { onEvidence: ctx.openEvidence, assumptionById: m.assumptionById };
   const changes = m.changesSinceLast || [];
   const was = RECOMMENDATION[pr.recommendation], now = RECOMMENDATION[m.recommendation];
+  // 점검일은 한국 시각: 실행 번호(서버 현지 시각 KST)로 정한다. 예전 기록의 reviewed_on 은 UTC 날짜였다
+  const day = runIdTime(pr.runId).slice(0, 10) || pr.reviewedOn;
   // 과거 시점으로 다시 본 점검이면 그 기준 시점이 점검한 날보다 뜻이 있다
-  const when = [pr.asOf ? `${pr.asOf} 기준 점검` : pr.reviewedOn && `${pr.reviewedOn} 점검`, periodRange(pr.periodOld, pr.periodNew)].filter(Boolean).join(' · ');
+  const when = [pr.asOf ? `${pr.asOf} 기준 점검` : day && `${day} 점검`, periodRange(pr.periodOld, pr.periodNew)].filter(Boolean).join(' · ');
   const status = (code, past) => (ASSUMPTION_STATUS[code] ? html`<${Chip} def=${ASSUMPTION_STATUS[code]} dot outline=${past} />` : html`<span class="faint">기록 없음</span>`);
   // 지난 점검 기록이 보관 폴더로 옮겨졌으면(서버가 available: false 로 알린다) 링크 대신 그렇다고만 적는다. 아직 모르면 둘 다 그리지 않는다
   const open = pr.runId ? runAvailable(pr.runId, ctx.runs, pr.available) : null;
+  // 선정 논리(또는 확정한 가정)가 다른 지난 점검: 권고·가정 상태를 견주지 않는다(서버 brief.since_last.comparable = false)
+  const skip = m.brief?.since_last?.comparable === false ? m.brief.since_last : null;
   return html`
     <section class="bf-since card" aria-label="지난 점검 대비">
       <header class="bf-since-hd">
@@ -474,7 +478,10 @@ function SinceLast({ m, ctx }) {
         ${open === true ? html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`
           : open === false && html`<span class="bf-since-archived" title=${ARCHIVED_RUN_TIP}>${ARCHIVED_RUN}</span>`}
       </header>
-      <ul class="bf-since-list">
+      ${skip ? html`<ul class="bf-since-list"><li class="bf-since-row is-none">
+          <span class="bf-since-k"><span class="bf-since-name">비교</span></span>
+          <span class="bf-since-note">${skip.message || '지난 점검과 선정 논리가 달라 비교하지 않음'}. 권고와 가정 상태는 이번 선정 논리로만 판단했습니다.</span>
+        </li></ul>` : html`<ul class="bf-since-list">
         ${was && now && html`<li class="bf-since-row">
           <span class="bf-since-k"><span class="bf-since-name">권고</span></span>
           <span class="bf-since-move"><${Chip} def=${was} outline /><${Icon} name="arrowRight" size=${13} /><${Chip} def=${now} /></span>
@@ -492,7 +499,7 @@ function SinceLast({ m, ctx }) {
           <span class="bf-since-k"><span class="bf-since-name">가정</span></span>
           <span class="bf-since-note">상태가 바뀐 가정은 없습니다.</span>
         </li>`}
-      </ul>
+      </ul>`}
     </section>`;
 }
 

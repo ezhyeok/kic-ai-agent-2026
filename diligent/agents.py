@@ -245,6 +245,9 @@ def _manager_hint(inv: Investigation) -> str:
     """담당자가 운용사 자동완성 후보에서 고른 법인 번호(있으면). 검색 결과로 확인한 번호만 도구에 쓸 수 있다."""
     h = getattr(inv, "manager_hint", None) or {}
     ids = " · ".join(f"{k.upper()} {h[k]}" for k in ("cik", "crd") if h.get(k))
+    if ids and h.get("by") == "name":  # 담당자는 이름만 적었고, 그 이름과 맞는 최근 13F 제출 법인이 하나뿐이라 서버가 정했다(run.resolve_by_name)
+        return (f"\n[이름으로 정한 법인] {ids} (담당자가 목록에서 고르지 않고 이름만 적었다. 그 이름과 맞는 최근 13F 제출 법인이 이 법인 "
+                "하나뿐이다. 운용사 검색 결과에서 같은 번호를 확인한 뒤 그 법인으로 점검한다. 검색 결과에 없으면 그 사실을 밝힌다)")
     return (f"\n[담당자가 고른 법인] {ids} (운용사 후보 목록에서 선택. 운용사 검색 결과에서 같은 번호를 확인한 뒤 그 법인으로 점검한다. "
             f"검색 결과에 없으면 그 사실을 밝힌다)") if ids else ""
 
@@ -254,6 +257,10 @@ def prompt_investigate(inv: Investigation) -> Prompt:
     origin = ("담당자가 확정한 가정" + (f"(실행 {src['from_run']}에서 불러옴)" if src.get("from_run") else "")
               if src.get("kind") == "confirmed" else "이번 실행에서 선정 논리를 분해한 가정")
     flags = [{k: f[k] for k in ("bias_label", "quote", "why")} for f in inv.thesis_bias_flags]
+    # 기준 수치를 가정 분해 단계가 제안한 가정(tools.Investigation._threshold_origin): 담당자가 준 기준처럼 쓰지 않게 알린다
+    proposed_note = (". threshold_proposed가 true인 가정의 기준 수치는 선정 논리·가이드라인에 없어 가정 분해 단계가 제안한 값이다. 그 "
+                     "가정의 상태를 설명할 때는 '에이전트 제안 기준'이라고 밝힌다"
+                     if any(a.get("threshold_proposed") for a in inv.assumptions) else "")
     if mode_of(inv) == "fund":
         origin = origin.replace("선정 논리를 분해한", "펀드의 약속을 분해한")
         text = f"""[대상 펀드] {_fund_target(inv)}
@@ -263,7 +270,7 @@ def prompt_investigate(inv: Investigation) -> Prompt:
 [위탁 가이드라인] {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
 [가정의 출처] {origin}
 
-[확정된 가정] (importance는 약속에서의 비중 1~5, falsifier는 반증 조건)
+[확정된 가정] (importance는 약속에서의 비중 1~5, falsifier는 반증 조건{proposed_note})
 {_json(inv.assumptions)}
 
 [문구 편향 점검] {"표시 없음" if not flags else ""}
@@ -277,7 +284,7 @@ def prompt_investigate(inv: Investigation) -> Prompt:
 [위탁 가이드라인] {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
 [가정의 출처] {origin}
 
-[확정된 가정] (importance는 선정 논리에서의 비중 1~5, falsifier는 반증 조건)
+[확정된 가정] (importance는 선정 논리에서의 비중 1~5, falsifier는 반증 조건{proposed_note})
 {_json(inv.assumptions)}
 
 [선정 논리 편향 점검] {"표시 없음" if not flags else ""}
@@ -373,7 +380,10 @@ def prompt_brief(inv: Investigation) -> Prompt:
     cik = inv.focus.get("cik")
     if cik:
         prev = inv.find_previous_review(int(cik))
-        if prev is None:
+        other = inv.previous_context(int(cik)) if prev is None and callable(getattr(inv, "previous_context", None)) else None
+        if other:  # 지난 점검은 있지만 선정 논리(또는 확정한 가정)가 달라 견주지 않는다
+            previous = inv._not_comparable_note(other).replace("이 운용사의", f"이 {who}의", 1)
+        elif prev is None:
             previous = f"이 {who}의 지난 점검 기록이 없다. changes_since_last는 빈 목록으로 낸다."
         elif inv.previous and inv.previous.get("run_id") == prev["run_id"]:
             previous = f"지난 점검({prev['reviewed_on']})을 이미 확인했다. 상태가 바뀐 가정을 changes_since_last에 적는다."

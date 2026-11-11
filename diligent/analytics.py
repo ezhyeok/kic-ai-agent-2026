@@ -134,7 +134,7 @@ METRIC_SPECS: dict[str, dict] = {
                       "공개된 순자산이다. 분기말 약 60일 뒤 공개되며, 가정 점검 전에 펀드를 골라 자금 유출입을 조회해야 잴 수 있다"},
     "key_person_departures": {
         "label": "핵심 인력 이탈(1년 전 브로셔 대비)", "unit": "건",
-        "definition": "Form ADV Part 2B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수. 두 판 모두 Part 2B 를 공개했을 때만 "
+        "definition": "Form ADV Part 2B(핵심 인력 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수. 두 판 모두 Part 2B 를 공개했을 때만 "
                       "잴 수 있다(제출 의무가 없어 공개하지 않는 운용사가 많다). 빠진 것이 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 "
                       "필요하다. '핵심 인력 유지' 가정은 operator '=='와 threshold 0으로 둔다"},
     "qualitative": {
@@ -890,10 +890,11 @@ def amendment_type_label(kind: str | None) -> str:
 
 
 def value_unit_text(check: dict | None) -> str:
-    """금액 단위 점검 결과를 한 문장으로. 의심이 있으면 데이터 계층의 주의 문구를 그대로 쓴다."""
+    """금액 단위 점검 결과를 한 문장으로. 주당 금액으로 단위를 고쳐 읽었거나(applied) 확인이 필요하면(suspect)
+    데이터 계층의 문구(예: '이 공시는 금액을 천 달러 단위로 적은 것으로 보여 1,000배로 환산했다(…)')를 그대로 쓴다."""
     if not check:
         return ""
-    if check.get("suspect"):
+    if check.get("applied") or check.get("suspect"):
         return check.get("note") or ""
     assumed = {"USD": "달러", "USD_THOUSANDS": "천 달러"}.get(check.get("assumed"), "달러")
     implied = check.get("implied")

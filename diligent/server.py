@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
-from . import nport, reuse
+from . import nport, reuse, runstore
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
@@ -111,13 +111,17 @@ class OriginGate:
             return
         path = scope.get("path", "") if scope["type"] == "http" else ""
         if path.startswith("/api/") or path.startswith("/assets/") or path == "/":
-            # API 응답은 앞단 프록시·CDN이 저장하지 못하게 하고, 화면 파일은 매번 최신인지 확인하게 한다
+            # API 응답은 앞단 프록시·CDN이 저장하지 못하게 하고, 화면 파일은 매번 최신인지 확인하게 한다.
+            # 끝난 실행처럼 경로가 private 으로 정한 응답(브라우저만 저장, CDN 은 저장하지 않음, diligent/runstore.py)은 그대로 둔다.
             policy = b"no-store" if path.startswith("/api/") else b"no-cache"
 
             async def send_no_store(message):
                 if message["type"] == "http.response.start":
-                    headers = [h for h in message.get("headers", []) if h[0].lower() != b"cache-control"]
-                    message = {**message, "headers": headers + [(b"cache-control", policy)]}
+                    headers = message.get("headers", [])
+                    own = next((v for k, v in headers if k.lower() == b"cache-control"), b"")
+                    if not (policy == b"no-store" and own.lower().startswith(b"private")):
+                        headers = [h for h in headers if h[0].lower() != b"cache-control"]
+                        message = {**message, "headers": headers + [(b"cache-control", policy)]}
                 await send(message)
 
             await self.inner(scope, receive, send_no_store)
@@ -126,6 +130,8 @@ class OriginGate:
 
 
 app.add_middleware(OriginGate)
+# 응답 압축(br, 없으면 gzip). OriginGate 바깥에 둔다(나중에 단 것이 바깥). 실행 기록 스트림은 압축하지 않는다(diligent/runstore.py)
+app.add_middleware(runstore.CompressMiddleware)
 PUBLIC_LIMITS = PublicLimits.from_env()  # 공개용 포트로 시작된 실행 수(하루 전체·접속 위치별, IP 는 소금 친 해시로만)
 
 
@@ -152,12 +158,20 @@ class Review(BaseModel):
     decisions: dict[str, dict]  # signal_id -> {"decision": "approve"|"reject", "memo": str}
 
 
-def _path(run_id: str) -> Path:
+def _find(run_id: str) -> Path | None:
+    """이 서버가 내주는 실행 파일(runs/ 먼저, 다음 demo_runs/). 없으면 None."""
     for d in (RUNS, DEMO_RUNS):
         p = d / f"{run_id}.json"
         if p.exists():
             return p
-    raise HTTPException(404, "run not found")
+    return None
+
+
+def _path(run_id: str) -> Path:
+    p = _find(run_id)
+    if p is None:
+        raise HTTPException(404, "run not found")
+    return p
 
 
 @app.get("/")
@@ -175,9 +189,14 @@ def _list_item(doc: dict, demo: bool) -> dict:
     overall = brief.get("overall") or {}
     statuses = [s.get("status") for s in brief.get("assumption_status") or []]
     events = doc.get("events") or []
+    try:  # 같은 운용사·펀드의 점검을 이름 표기가 달라도 한 묶음으로 보이게: 운용사는 CIK·CRD, 펀드는 시리즈 번호
+        target = reuse.stored_target(r)
+    except Exception:  # noqa: BLE001 - 예전 형식의 실행: 번호 없이 이름으로 묶는다
+        target = {}
     return {"run_id": r["run_id"], "created_at": r["created_at"], "status": r["status"],
             "manager": r["input"]["manager"], "as_of": r["input"]["as_of"],
             "mode": r["input"].get("mode") or "manager",  # 펀드 모드면 manager 자리에 펀드 이름(티커)이 있다
+            "cik": target.get("cik"), "crd": target.get("crd"), "series_id": target.get("series_id"),
             "synthetic": r["source"]["synthetic"], "demo": demo,
             "recommendation": overall.get("recommendation"),
             "headline": overall.get("headline"),
@@ -188,27 +207,34 @@ def _list_item(doc: dict, demo: bool) -> dict:
 
 
 @app.get("/api/runs")
-def list_runs():
+def list_runs(versions: bool = False):
+    """실행 목록. 파일마다 목록 한 줄을 색인에 두고 수정 시각·크기가 바뀐 파일만 다시 읽는다(diligent/runstore.py).
+    versions=1 이면 줄마다 판을 붙인다: rev(실행 파일의 판, 정적 사본의 rev 와 같은 값), v(GET /api/runs/{id}?v= 에 쓰는 응답 판).
+    진행 중인 실행은 둘 다 None. 기본 응답 모양은 바꾸지 않는다(읽기 전용 사이트의 runs.json 과 같아야 한다)."""
     found: dict[bool, list[dict]] = {True: [], False: []}
     demo_ids: set[str] = set()
     # 시연용 실행을 먼저 읽는다. 같은 실행 번호가 runs/ 에도 있으면 시연용으로 한 번만 보여준다.
     for d, demo in ((DEMO_RUNS, True), (RUNS, False)):
-        for p in sorted(d.glob("*.json"), reverse=True) if d.exists() else []:
-            try:
-                item = _list_item(json.loads(p.read_text(encoding="utf-8")), demo)
-            except Exception:
-                continue
+        for item in STORE.list_dir(d, demo):
             if demo:
                 demo_ids.add(item["run_id"])
             elif item["run_id"] in demo_ids:
                 continue
             found[demo].append(item)
+    STORE.flush()
     out = found[False] + found[True]
+    if versions:  # 같은 번호가 두 폴더에 있으면 서버가 내주는 파일(_path: runs/ 먼저)의 판
+        for item in out:
+            rid = str(item["run_id"])
+            item.update(STORE.versions(_find(rid) if _RUN_ID.fullmatch(rid) else None))
     for rid, rec in ACTIVE.items():
         out.insert(0, {"run_id": rid, "status": "running", "manager": rec.meta["manager"], "created_at": rec.meta["created_at"],
                        "as_of": rec.meta["as_of"], "mode": rec.meta.get("mode", "manager"),
+                       "cik": (rec.meta.get("manager_hint") or {}).get("cik"), "crd": (rec.meta.get("manager_hint") or {}).get("crd"),
+                       "series_id": (rec.meta.get("fund") or {}).get("series_id"),
                        "synthetic": rec.meta["synthetic"], "demo": False, "recommendation": None,
-                       "headline": None, "counts": None, "duration_s": rec.events[-1]["t"] if rec.events else None})
+                       "headline": None, "counts": None, "duration_s": rec.events[-1]["t"] if rec.events else None,
+                       **({"rev": None, "v": None} if versions else {})})
     return out
 
 
@@ -247,12 +273,68 @@ def _mark_previous_review(doc: dict, exists) -> dict:
     return doc
 
 
+def _served_doc(doc: dict, exists) -> dict:
+    """GET /api/runs/{id} 가 내주는 끝난 실행 문서: 예전 형식 채우기 + 지난 점검을 지금 열 수 있는지."""
+    return _mark_previous_review(_fill_legacy_fields(doc), exists)
+
+
+try:  # 첫 화면용 가벼운 문서와 나중에 받는 부분: 배포한 화면의 정적 사본과 같은 모양(diligent/snapshot.py, web/assets/js/runload.js)
+    from . import snapshot as _snapshot
+except ImportError:  # pragma: no cover - 없으면 ?parts=summary 와 부분 주소만 404
+    _snapshot = None
+
+# 실행 목록 색인과 미리 압축해 둔 끝난 실행의 응답(diligent/runstore.py). 함수는 부를 때 찾는다(시험이 RUNS 등을 바꿔 끼운다).
+STORE = runstore.RunStore(
+    list_item=lambda doc, demo: _list_item(doc, demo),
+    transform=lambda doc, exists: _served_doc(doc, exists),
+    exists=lambda run_id: _run_exists(run_id),
+    split=(lambda doc, run_id, rev: _snapshot.split(doc, run_id=run_id, rev=rev, base="/api/runs/")) if _snapshot else None,
+    code=(_list_item, _fill_legacy_fields, _mark_previous_review, _served_doc, *((_snapshot,) if _snapshot else ())))
+_EVIDENCE_ID = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
+
+
+def _saved_response(run_id: str, variant: str, request: Request, v: str | None):
+    """끝난 실행의 응답 하나(미리 압축해 둔 것, ETag·캐시 머리글은 runstore.RunStore.respond)."""
+    if run_id in ACTIVE:
+        raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 볼 수 있습니다.")
+    try:
+        return STORE.respond(_path(run_id), variant, request.headers, v=v)
+    except FileNotFoundError:
+        raise HTTPException(404, "run not found") from None
+    except runstore.NotFound:
+        raise HTTPException(404, "이 실행에 없는 자료입니다.") from None
+
+
 @app.get("/api/runs/{run_id}")
-def get_run(run_id: str):
+def get_run(run_id: str, request: Request, parts: str | None = None, v: str | None = None):
+    """실행 문서. 끝난 실행은 미리 압축해 둔 응답을 보낸다(ETag. ?v=<목록의 v> 로 부르면 브라우저가 하루 동안 다시 묻지 않는다).
+    parts=summary: 첫 화면용 가벼운 문서(정적 사본과 같은 모양: rev, parts). 남은 부분은 parts 에 적힌 주소에서 받는다."""
+    if parts not in (None, "", "full", "summary"):
+        raise HTTPException(400, "parts 는 summary 또는 full 입니다.")
     if run_id in ACTIVE:
         rec = ACTIVE[run_id]
         return {"result": {"run_id": run_id, "status": "running", "input": rec.meta}, "events": rec.events}
-    return _mark_previous_review(_fill_legacy_fields(json.loads(_path(run_id).read_text(encoding="utf-8"))), _run_exists)
+    return _saved_response(run_id, "summary" if parts == "summary" else "full", request, v)
+
+
+@app.get("/api/runs/{run_id}/events.json")
+def get_run_events_part(run_id: str, request: Request, v: str | None = None):
+    """가벼운 문서의 부분: 실행 기록 전체 {"events": [...]}"""
+    return _saved_response(run_id, "part/events", request, v)
+
+
+@app.get("/api/runs/{run_id}/evidence.json")
+def get_run_evidence_part(run_id: str, request: Request, v: str | None = None):
+    """가벼운 문서의 부분: 옮겨 둔 근거 표시 {"display": {근거 번호: display}}"""
+    return _saved_response(run_id, "part/evidence", request, v)
+
+
+@app.get("/api/runs/{run_id}/evidence/{eid}")
+def get_evidence(run_id: str, eid: str, request: Request, v: str | None = None):
+    """근거 한 건(GET /api/runs/{id} 의 result.evidence[] 항목 그대로)."""
+    if not _EVIDENCE_ID.fullmatch(eid):
+        raise HTTPException(404, "이 실행에 없는 자료입니다.")
+    return _saved_response(run_id, f"evidence/{eid}", request, v)
 
 
 def _public_limits() -> PublicLimits:
@@ -347,6 +429,7 @@ async def start_run(req: RunRequest, request: Request):
     rec.meta = {"manager": inv.manager_query, "thesis": inv.thesis, "as_of": str(req.as_of) if req.as_of else None,
                 "mandate": req.mandate, "synthetic": source.synthetic, "mode": req.mode, "fund": fund_input(inv),
                 "thesis_source": getattr(inv, "thesis_source", None),
+                "manager_hint": dict(getattr(inv, "manager_hint", None) or {}),
                 "created_at": datetime.now().astimezone().replace(microsecond=0).isoformat()}
     ACTIVE[run_id] = rec
 
@@ -366,6 +449,15 @@ async def stream(run_id: str, request: Request):
     # 그 번호 다음 이벤트부터 이어 보내 중복 없이 계속한다.
     last = request.headers.get("last-event-id", "")
     start = int(last) + 1 if last.isdigit() else 0
+    if start == 0 and run_id not in ACTIVE:
+        # 끝난 실행: 저장된 기록 전체와 끝 표시를 한 번에 보낸다(미리 만들어 압축해 둔 본문). 진행 중인 실행은 아래처럼 흘려 보낸다
+        # (압축하지도 모아 두지도 않는다).
+        path = _path(run_id)
+        try:
+            return await asyncio.to_thread(STORE.respond, path, "events", request.headers, cache=False,
+                                           media_type="text/event-stream")
+        except FileNotFoundError:
+            raise HTTPException(404, "run not found") from None
 
     async def gen():
         sent = start
@@ -396,10 +488,16 @@ def save_review(run_id: str, review: Review):
 # 새 점검 화면: 운용사 찾기(자동완성), 최근 점검한 운용사, 선정 논리 작성 도우미의 '현재 특징'(diligent/search.py)
 @app.get("/api/managers/search")
 def managers_search(q: str = "", limit: str = "8"):
+    """후보 목록 + resolution: 목록에서 고르지 않고 이 이름으로 시작했을 때 서버가 정할 법인(diligent/resolve.py).
+    resolved(최근 13F 제출 법인 하나 → candidate 를 고른 것처럼 manager_cik·manager_crd 로 보낸다) | ambiguous(candidates 가운데
+    담당자가 고른다) | none(맞는 최근 13F 제출 법인 없음) | pending(색인 준비 중)."""
+    from . import resolve
+
     try:
-        return manager_search.search(q, limit)
+        out = manager_search.search(q, limit)
     except manager_search.SearchError as e:
         raise HTTPException(e.status, e.message) from None
+    return {**out, "resolution": resolve.from_search(out)}
 
 
 @app.get("/api/managers/suggestions")

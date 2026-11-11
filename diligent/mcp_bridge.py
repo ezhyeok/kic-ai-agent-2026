@@ -344,15 +344,19 @@ class McpBridge:
         if not submit:
             self.lookups += 1
         async with self._lock:  # 조사 상태는 한 번에 한 도구만 고친다
+            # 여러 호출이 한꺼번에 들어오면 줄을 선다. 걸린 시간(ms)은 줄 선 시간을 빼고 이 도구가 실제로 돈 시간만 잰다.
+            t_run = time.monotonic()
+            wait_ms = int((t_run - t0) * 1000)
             try:
                 result = await asyncio.to_thread(spec.handler, clean)
             except ToolInputError as e:
-                return self._fail(name, args, t0, str(e), f"입력 오류: {e}")
+                return self._fail(name, args, t_run, str(e), f"입력 오류: {e}")
             except Exception as e:  # noqa: BLE001 - 데이터 접근 실패 등: 에이전트가 읽고 대응하도록 그대로 전달(Claude 경로와 같다)
                 msg = f"{type(e).__name__}: {e}"
-                return self._fail(name, args, t0, msg, f"도구 실행 실패: {msg}")
-        ms = int((time.monotonic() - t0) * 1000)
-        self.emit(self.agent, "tool_result", tool=name, ok=True, ms=ms, output=result)
+                return self._fail(name, args, t_run, msg, f"도구 실행 실패: {msg}")
+            ms = int((time.monotonic() - t_run) * 1000)
+        waited = {"wait_ms": wait_ms} if wait_ms >= 50 else {}   # 줄 선 시간이 눈에 띌 때만 남긴다
+        self.emit(self.agent, "tool_result", tool=name, ok=True, ms=ms, output=result, **waited)
         self._record(name, args, True, ms, output=result)
         if submit:
             self.accepted.append(name)

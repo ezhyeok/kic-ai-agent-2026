@@ -202,7 +202,12 @@ function Source({ m, ctx }) {
   const thesis = String(m.thesis || '').trim();
   const flags = Array.isArray(m.thesisBiasFlags) ? m.thesisBiasFlags : null;     // null = 편향 점검을 하지 않은 예전 실행
   const marks = useMemo(() => (flags && thesis ? biasMarks(thesis, flags) : []), [thesis, flags]);
-  const long = thesis.split('\n').length > 10 || thesis.length > 700;
+  // 펀드 모드에서 선정 논리를 비워 두면 투자설명서(497K, 없으면 485BPOS)의 투자 목표·전략 원문(영문)을 약속으로 쓴다.
+  // 담당자가 입력한 글이 아니므로 그렇게 부르지 않고, 긴 영문은 처음 몇 줄만 보인다(Word 메모 report.py 와 같은 제목).
+  const ts = m.thesisSource;
+  const prospectus = m.mode === 'fund' && ts?.kind === 'prospectus';
+  const heading = prospectus ? `투자설명서에 적힌 투자 목표·전략(${ts.form || '497K'})` : '담당자가 입력한 선정 논리';
+  const long = prospectus ? thesis.split('\n').length > 4 || thesis.length > 360 : thesis.split('\n').length > 10 || thesis.length > 700;
   const items = mandateItems(m.mandate);
   const n = m.assumptions.length;
   const listId = m.evidenceList.find(e => e.type === 'assumptions')?.id;
@@ -213,11 +218,15 @@ function Source({ m, ctx }) {
   const toItem = k => flash('bias-' + k);
   const toMark = k => { if (long && !open) { setOpen(true); setTimeout(() => flash('bias-mark-' + k), 60); } else flash('bias-mark-' + k); };
   return html`
-    <section class=${cx('asm-source card', flags && 'has-bias')} aria-label="담당자가 입력한 선정 논리">
+    <section class=${cx('asm-source card', flags && 'has-bias')} aria-label=${heading}>
       <div class="asm-source-main">
-        <h2 class="asm-source-title"><${Icon} name="user" />담당자가 입력한 선정 논리</h2>
+        <h2 class="asm-source-title"><${Icon} name=${prospectus ? 'doc' : 'user'} />${heading}</h2>
+        ${prospectus && html`<p class="asm-source-from">
+          <span>${ts.filing_date ? `${ts.filing_date} 제출 · ` : ''}담당자가 선정 논리를 비워 두어 펀드가 공시한 원문(영문)을 약속으로 점검했습니다.</span>
+          ${/^https:\/\/www\.sec\.gov\//.test(ts.source_url || '') && html`<a class="asm-source-link" href=${ts.source_url} target="_blank" rel="noopener noreferrer">SEC EDGAR 원문<${Icon} name="arrowUpRight" size=${12} /></a>`}
+        </p>`}
         ${thesis
-          ? html`<p class=${cx('asm-thesis', long && !open && 'is-clamped')}><${ThesisText} text=${thesis} marks=${marks} flags=${flags || []} onMark=${toItem} /></p>`
+          ? html`<p class=${cx('asm-thesis', prospectus && 'is-filing', long && !open && 'is-clamped')} lang=${prospectus ? 'en' : undefined}><${ThesisText} text=${thesis} marks=${marks} flags=${flags || []} onMark=${toItem} /></p>`
           : html`<p class="asm-thesis faint">입력된 선정 논리가 없습니다.</p>`}
         ${long && html`<button type="button" class="asm-more" aria-expanded=${open} onClick=${() => setOpen(o => !o)}>
           ${open ? '접기' : '전체 보기'}<${Icon} name="chevronDown" class=${open ? 'is-up' : ''} /></button>`}
@@ -375,7 +384,8 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
         ${hasValue ? html`<span class=${cx('asm-value num', WORD_UNITS.has(a.metricDef?.unit) && 'is-word')}>${valueText}</span>`
           : pending ? html`<span class="asm-value-wait"><${Skeleton} w=${104} h=${28} /></span>`
           : html`<span class="asm-value is-empty">${DASH}</span>`}
-        ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span></span>`}
+        ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span>${a.threshold_proposed && html`<span class="asm-crit-own" tabindex="0"
+          title="선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 기준입니다. 담당자가 확인해 확정합니다.">에이전트 제안</span>`}</span>`}
       </div>
       ${canBullet && (hasValue
         ? html`<div class="asm-bullet"><${BulletBar} value=${c.value} threshold=${a.threshold} thresholdHigh=${a.threshold_high}

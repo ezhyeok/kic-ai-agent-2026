@@ -91,29 +91,41 @@ def test_combination_report_is_noted():
 
 
 # ------------------------------------------------------------------ 금액 단위 점검
-def test_real_filing_in_thousands_after_the_switch_is_flagged_not_rescaled():
+def test_real_filing_in_thousands_after_the_switch_is_rescaled():
     h = get_holdings(FileClient(), filing(BAUPOST_THOUSANDS))  # 2026-08-13 제출, 금액은 천 달러로 적혀 있다
     u = h.value_unit_check
-    assert (u["assumed"], u["implied"], u["suspect"]) == ("USD", "USD_THOUSANDS", True)
+    assert (u["assumed"], u["implied"], u["value_unit"], u["applied"], u["suspect"]) == (
+        "USD", "USD_THOUSANDS", "thousands_detected", True, False)
     assert u["share_below_1"] == 1.0 and u["priceable_rows"] >= 5 and u["schema_version"] == "X0202"
-    assert any("금액 단위 확인 필요" in n and "천 달러" in n for n in h.notes)
-    # 고쳐 쓰지 않는다: 금액은 공시에 적힌 숫자 그대로이고, 표지와는 여전히 일치한다
-    assert h.value_parsed_usd == h.cover.table_value_total == 5_415_853
-    assert h.reconciled is True
+    assert u["median_price_before"] < 1 and u["median_price_after"] == pytest.approx(u["median_price_before"] * 1000)
+    # 표지도 천 달러로 적혀 있어 함께 ×1000 하고, 그래도 표지와 일치한다(표지의 원래 숫자는 그대로 남는다)
+    assert h.cover.table_value_total == 5_415_853
+    assert h.value_parsed_usd == h.table_value_total_usd == 5_415_853_000 and h.reconciled is True
+    note = next(n for n in h.notes if "환산했다" in n)
+    assert note.startswith("이 공시는 금액을 천 달러 단위로 적은 것으로 보여 1,000배로 환산했다(주당 가격 중앙값 0.")
+    assert "확인 필요" not in note
 
 
 def test_real_filings_in_the_expected_unit_are_not_flagged():
     for acc, unit in ((BRK_ORIGINAL, "USD"), (AKRE_2021_RESTATEMENT, "USD_THOUSANDS")):
         u = get_holdings(FileClient(), filing(acc)).value_unit_check
         assert (u["assumed"], u["implied"], u["suspect"], u["note"]) == (unit, unit, False, "")
+        assert (u["applied"], u["factor"], u["value_unit"]) == (False, 1.0, {"USD": "dollars"}.get(unit, "thousands"))
 
 
-def test_pre_2023_filing_written_in_dollars_is_flagged():
-    # 2022년 제출이라 ×1000 으로 읽었는데, 주당 금액(적힌 금액 ÷ 주식 수)이 모두 1달러를 넘는다 → 달러로 적은 공시
+def test_pre_2023_filing_written_in_dollars_is_read_as_dollars():
+    # 2022년 제출이라 ×1000 으로 읽었는데, 주당 금액(적힌 금액 ÷ 주식 수)이 모두 50 → 달러로 적은 공시(천 달러면 주당 5만 달러)
     rows = [pos(f"C{i}", 50.0 * 1_000 * 1000, 1_000) for i in range(6)]
     u = check_value_unit(rows, "2022-11-14")
-    assert (u["assumed"], u["implied"], u["suspect"]) == ("USD_THOUSANDS", "USD", True)
-    assert "달러" in u["note"] and "고쳐 쓰지 않았음" in u["note"]
+    assert (u["assumed"], u["implied"], u["value_unit"], u["applied"], u["suspect"]) == (
+        "USD_THOUSANDS", "USD", "dollars_detected", True, False)
+    assert (u["multiplier"], u["factor"]) == (1.0, 0.001)
+    assert "2023-01-03 이전 제출분이지만 금액을 달러 단위로 적은 것으로 보여" in u["note"]
+    assert "(주당 가격 중앙값 50,000달러 → 50달러, 보통주 6종목 기준)" in u["note"]
+    # 표지 합계가 어느 단위로도 맞지 않으면(적힌 숫자 합계 300,000 의 1/20) 고쳐 쓰지 않고 알리기만 한다
+    odd = check_value_unit(rows, "2022-11-14", cover_total=15_000.0)
+    assert (odd["implied"], odd["applied"], odd["suspect"], odd["multiplier"]) == ("USD", False, True, 1000.0)
+    assert "금액 단위 확인 필요" in odd["note"] and "고쳐 쓰지 않았음" in odd["note"]
 
 
 def test_unit_check_stays_silent_without_enough_evidence():

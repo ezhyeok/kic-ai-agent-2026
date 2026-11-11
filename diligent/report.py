@@ -69,6 +69,20 @@ def _isnum(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
+def _grounding_kpi(g: dict | None) -> tuple[str, str]:
+    """1쪽 숫자 칸의 수치 대조: (값, 설명). 화면(grounding.js 의 GroundingStat)처럼 비율과 말로 적고 분수(35/35)는 쓰지 않는다:
+    ("100%", "숫자 35개 모두 출처 확인"), ("94%", "숫자 35개 중 33개 출처 확인")."""
+    if not g:
+        return DASH, "수치 대조 기록 없음"
+    checked, matched = int(g.get("checked") or 0), int(g.get("matched") or 0)
+    if not checked:
+        return DASH, "브리프에 대조할 숫자 없음"
+    share = f"{matched * 100 // checked}%"
+    if matched == checked:
+        return share, f"숫자 {L.num(checked)}개 모두 출처 확인"
+    return share, f"숫자 {L.num(checked)}개 중 {L.num(matched)}개 출처 확인"
+
+
 def _by(items, key: str) -> dict:
     return {x[key]: x for x in _list(items) if isinstance(x, dict) and x.get(key) is not None}
 
@@ -659,6 +673,14 @@ def build_view(doc: dict) -> dict:
     status = r.get("status") or "incomplete"
     metrics_used = {a["metric"] for a in assumptions if a["measurable"]}
     hypothetical = synthetic or (_norm(thesis) in _sample_theses() if thesis else False)
+    # 펀드 모드에서 선정 논리를 비워 두면 투자설명서(497K, 없으면 485BPOS)의 투자 목표·전략 원문을 약속으로 쓴다(diligent/run.py).
+    # 그 글은 담당자가 입력한 것이 아니므로 그렇게 부르지 않는다(화면 assumptions.js 와 같은 제목).
+    tsrc = _dict(inp.get("thesis_source"))
+    from_prospectus = fund_mode and tsrc.get("kind") == "prospectus"
+    thesis_label = (f"투자설명서에 적힌 투자 목표·전략({tsrc.get('form') or '497K'})" if from_prospectus
+                    else "담당자가 입력한 선정 논리")
+    thesis_note = (" · ".join(x for x in (f"{tsrc['filing_date']} 제출" if tsrc.get("filing_date") else "", "SEC EDGAR 원문(영문)")
+                              if x) if from_prospectus else "")
     composition = _composition_view(r) if fund_mode else None
     performance = _performance_view(r, brief, refs) if fund_mode else None
     if performance:  # 화면처럼: 기여·부진 종목은 '구성 변화와 기여 종목'이 같은 숫자를 더 자세히 싣는다(그 구획이 없는 예전 실행만 성과 쪽 표로)
@@ -667,7 +689,8 @@ def build_view(doc: dict) -> dict:
         "run_id": r.get("run_id") or "", "status": status, "status_label": L.label_of(L.RUN_STATUS, status),
         "has_brief": bool(brief), "manager": manager or "운용사", "synthetic": synthetic,
         "hypothetical": hypothetical,
-        "thesis": thesis, "mandate": _mandate(inp.get("mandate")),
+        "thesis": thesis, "thesis_label": thesis_label, "thesis_note": thesis_note, "thesis_from_prospectus": from_prospectus,
+        "mandate": _mandate(inp.get("mandate")),
         "period_old": focus.get("period_old"), "period_new": focus.get("period_new"),
         "quarters": (L.period_range if fund_mode else L.quarter_range)(focus.get("period_old"), focus.get("period_new")),
         "mode": mode, "doc_title": "펀드 정기 점검 메모" if fund_mode else "위탁운용사 정기 점검 메모",
@@ -1428,8 +1451,7 @@ class _Memo:
         c, top, g = v["counts"], v["top_signals"], v["grounding"]
         kpis = [(f"{len(v['assumptions'])}개", "가정의 최종 판정"),
                 (f"{len(top)}건", "반대 측 검증을 거쳐 남은 신호"),
-                (f"{g['matched']}/{g['checked']}" if g else DASH,
-                 ("브리프 숫자, 근거와 일치" if g["pass"] else "브리프 숫자 중 근거와 일치") if g else "수치 대조 기록 없음"),
+                _grounding_kpi(g),
                 (f"{len(v['questions'])}건", "투자자문사에 물을 추가 질의" if v.get("mode") == "fund" else "운용사에 물을 추가 질의")]
         t = self.table([5.6, 3.6, 3.8, 3.6], rules=True, inner=False, pad=(70, 110))
 
@@ -1456,8 +1478,11 @@ class _Memo:
         p = self.v["performance"]
         t12, win = p["t12"] or {}, p["window"] or {}
         span = f" ({t12['start_month']}~{t12['end_month']})" if t12.get("start_month") else ""
-        beat = (f"{t12['months_beat']}/{t12['months_compared']}개월" if _isnum(t12.get("months_compared")) else DASH)
-        qtr = (f" · 공시 분기 {p['quarters_beat']}/{p['quarters_compared']}개" if p.get("quarters_compared") else "")
+        # 분수(7/12) 대신 말로: "12개월 중 7개월", "공시 분기 3개 중 2개"(화면 performance.js 와 같은 표기)
+        beat = (f"{L.num(t12['months_compared'])}개월 중 {L.num(t12.get('months_beat') or 0)}개월"
+                if _isnum(t12.get("months_compared")) else DASH)
+        qtr = (f" · 공시 분기 {L.num(p['quarters_compared'])}개 중 {L.num(p.get('quarters_beat') or 0)}개"
+               if p.get("quarters_compared") else "")
         ex = t12.get("excess_return_pct")
         t = self.table([4.15, 4.15, 4.15, 4.15], rules=True, inner=False, pad=(70, 110))
 
@@ -1590,10 +1615,17 @@ class _Memo:
             def thesis(cell):
                 p = cell.paragraphs[0]
                 p.paragraph_format.space_after = Pt(3)
-                self._run(p, "담당자가 입력한 선정 논리", size=8, bold=True, color=TEXT2)
+                self._run(p, v.get("thesis_label") or "담당자가 입력한 선정 논리", size=8, bold=True, color=TEXT2)
+                if v.get("thesis_note"):
+                    self._run(p, f"   {v['thesis_note']}", size=7.5, color=TEXT3)
                 if v["hypothetical"]:
                     self._run(p, "   시연용 가상 작성", size=7.5, bold=True, color=TONE["warn"][0])
-                for line in [x for x in v["thesis"].splitlines() if x.strip()]:
+                body = v["thesis"]
+                # 투자설명서 원문은 투자 목표·주요 투자전략까지만 싣는다(뒤의 주요 위험 설명은 제목과 맞지 않고 몇 쪽을 차지한다)
+                cut = re.search(r"\bPrincipal\s+Risks\b", body, re.I) if v.get("thesis_from_prospectus") else None
+                if cut and cut.start() > 200:
+                    body = body[:cut.start()].rstrip() + "\n(이하 주요 위험 설명은 싣지 않았습니다. 전문은 SEC EDGAR 원문에 있습니다.)"
+                for line in [x for x in body.splitlines() if x.strip()]:
                     q = cell.add_paragraph(style="표 본문")
                     q.paragraph_format.space_after = Pt(1)
                     self._run(q, line.strip(), size=8.5, color=BODY)
@@ -1604,6 +1636,7 @@ class _Memo:
             self.para("이 실행에는 선정 논리를 나눈 가정이 기록되지 않았습니다.", color=TEXT2, before=6)
             return
         lead = (f"담당자가 확정한 가정 {n}개로 점검했습니다." if v["assumption_source"] == "담당자가 확정한 가정"
+                else f"투자설명서의 투자 목표·전략을 점검할 수 있는 가정 {n}개로 나눴습니다." if v.get("thesis_from_prospectus")
                 else f"선정 논리를 점검할 수 있는 가정 {n}개로 나눴습니다.")
         scope = "이 펀드의 N-PORT" if v.get("mode") == "fund" else "운용사 전체"
         self.para(lead + f" 수치 점검은 코드가 공시 수치({scope})를 가정의 기준과 비교한 결과이고, 최종 판정은 에이전트가 "

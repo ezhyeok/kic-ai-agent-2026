@@ -1,5 +1,6 @@
 """운용사 찾기(diligent/search.py)와 새 점검 화면용 API. 네트워크 없이 가짜 소스로 확인한다."""
 
+import gzip
 import json
 import time
 import zlib
@@ -9,7 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from diligent import adv, search, server
+from diligent import adv, edgar, search, server
 from diligent.sec_client import Fetched, SecAccessError, SecClient
 from diligent.sources import FixtureSource
 
@@ -37,15 +38,15 @@ class StubSource:
         self.calls = []
         self.data = data or FixtureSource(DEV)
 
-    def entities(self, q):
+    def entities(self, q, *, network=True):
         self.calls.append(("entities", q.lower()))
         return self.ent.get(q.lower(), [])
 
-    def firms(self, q):
+    def firms(self, q, *, network=True):
         self.calls.append(("firms", q.lower()))
         return self.frm.get(q.lower(), [])
 
-    def filings(self, cik, *, network=True):
+    def filings(self, cik, *, network=True, newer_than=None):
         self.calls.append(("filings", cik, network))
         if network and self.delay:
             time.sleep(self.delay)
@@ -219,6 +220,206 @@ def test_statuses_for_notice_only_stale_iapd_only_and_unreachable():
     assert by["crd:77"]["status"] == "no_edgar" and not by["crd:77"]["selectable"] and by["crd:77"]["cik"] is None
     order = [c["key"] for c in search.search("sample")["candidates"]]
     assert order.index("cik:2") < order.index("cik:1") and order.index("cik:3") < order.index("crd:77")
+
+
+# ---------------------------------------------------------------- 로컬 색인: 최근 13F 제출 법인 → SEC 등록 자문사 → 그 밖
+def adviser(crd, name, aum, legal=None, sec="801-11111"):
+    return {"crd": crd, "name": name, "legal_name": legal or name, "sec_number": sec, "aum_usd": aum, "accounts": None,
+            "employees": None, "adv_filing_date": "2026-03-30"}
+
+
+class LocalStub(StubSource):
+    """로컬 색인(13F 제출 법인 목록, Form ADV 자문사 목록)도 주는 가짜 소스.
+    disk=False: 디스크 캐시가 비어 있는 것처럼 network=False 호출에 None. delay: SEC 에 묻는 호출(network=True)에 걸리는 시간."""
+
+    def __init__(self, *, filers=(), advisers=None, disk=True, broken=False, **kw):
+        super().__init__(**kw)
+        self.filer_rows, self.adviser_rows, self.disk, self.broken = list(filers), advisers, disk, broken
+
+    def filer_list(self):
+        self.calls.append(("filer_list",))
+        if self.broken:
+            raise SecAccessError("분기 색인을 받지 못함")
+        return {"filers": {str(cik): [name, filed, rows] for cik, name, filed, rows in self.filer_rows}}
+
+    def adviser_list(self):
+        return None if self.adviser_rows is None else {"file_id": 1, "file_date": "2026-11-02", "firms": list(self.adviser_rows)}
+
+    def entities(self, q, *, network=True):
+        if not network and not self.disk:
+            return None
+        if network and self.delay:
+            time.sleep(self.delay)
+        return super().entities(q, network=network)
+
+    def filings(self, cik, *, network=True, newer_than=None):
+        if not network and not self.disk:
+            return None
+        return super().filings(cik, network=network, newer_than=newer_than)
+
+
+# 'duq' 의 EDGAR 이름 검색 첫 쪽(실제 응답, 2026-11-11): 개인·전력회사·펀드뿐이고 13F 를 내는 Duquesne Family Office(CIK 1536411)는
+# 열한 번째 이후라 없다. IAPD 검색은 아무것도 주지 않는다(가족 사무소는 자문사 등록 면제).
+DUQ_PAGE = [{"cik": 1084936, "name": "DUQUIN JAMES A"}, {"cik": 1185120, "name": "DUQUES HENRY C"},
+            {"cik": 1141812, "name": "DUQUETTE DAVID"}, {"cik": 1633689, "name": "WI Duquesne, LLC"},
+            {"cik": 917747, "name": "DUQUESNE FUND LP"}, {"cik": 30573, "name": "DUQUESNE LIGHT CO"},
+            {"cik": 1439355, "name": "Duquette Donald R"}, {"cik": 1476806, "name": "Duquette Allison"},
+            {"cik": 734753, "name": "DUQUESNE LIGHT CO                                       /TA"},
+            {"cik": 922946, "name": "DUQUESNE CAPITAL L P"}]
+DUQ_FILERS = [(1536411, "Duquesne Family Office LLC", "2026-08-14", 6), (1112520, "AKRE CAPITAL MANAGEMENT LLC", "2026-08-14", 4),
+              (200217, "DODGE & COX", "2026-08-13", 31)]
+DUQ_ADVISERS = [adviser(104596, "DODGE & COX", 466e9), adviser(777001, "DUQUE WEALTH ADVISORS, LLC", 3e8)]
+DUQ_FILINGS = {1536411: summary(52, name="Duquesne Family Office LLC"), **{e["cik"]: summary(0) for e in DUQ_PAGE}}
+
+
+def duq_source(**kw):
+    return LocalStub(entities={"duq": DUQ_PAGE}, filers=DUQ_FILERS, advisers=DUQ_ADVISERS, filings=DUQ_FILINGS, **kw)
+
+
+def test_short_query_ranks_the_recent_13f_filer_first_even_when_name_search_misses_it():
+    search.set_source(duq_source())
+    r = search.search("duq")
+    cands = r["candidates"]
+    assert r["notice"] is None and len(cands) == 8
+    first = cands[0]
+    assert (first["cik"], first["group"], first["status"], first["selectable"]) == (1536411, "filer", "ready", True)
+    assert first["filings_13f"] == 52 and first["name"] == "Duquesne Family Office LLC"
+    # 그다음 13F 를 내지 않는 SEC 등록 자문사, 그 뒤에 개인·회사(이름이 맞는 정도 → EDGAR 이름 검색이 준 순서)
+    assert [c["group"] for c in cands] == ["filer", "adviser"] + ["other"] * 6
+    assert (cands[1]["crd"], cands[1]["status"], cands[1]["selectable"]) == (777001, "no_edgar", False)
+    assert [c["cik"] for c in cands[2:]] == [1084936, 1185120, 1141812, 917747, 30573, 1439355]  # 'WI Duquesne'(둘째 낱말)는 뒤로
+    assert all(c["status"] == "no_13f" and not c["selectable"] for c in cands[2:])
+    assert all(c["name"] == " ".join(c["name"].split()) for c in cands)
+
+
+def test_without_the_filer_index_search_falls_back_to_name_search_and_says_so():
+    search.set_source(duq_source(broken=True))
+    r = search.search("duq")
+    assert r["notice"] == "filer_index_unavailable" and r["pending"] is False
+    cands = r["candidates"]
+    assert len(cands) == 8 and all(c["group"] is None for c in cands)
+    # 예전 방식의 한계(이 수정 전의 결과): 이름 검색 첫 쪽에 없는 13F 제출 법인은 후보에 오르지 못한다
+    assert 1536411 not in [c["cik"] for c in cands] and all(c["status"] == "no_13f" for c in cands)
+
+
+def test_first_response_uses_only_local_data_and_statuses_fill_in_without_moving_candidates():
+    search.set_source(duq_source(disk=False, delay=0.3), budget=3.0)
+    search.search("akre")  # 색인을 만든다(첫 요청은 색인이 끝나기를 기다린다)
+    t = time.monotonic()
+    r = search.search("duq")
+    assert time.monotonic() - t < 0.25  # 시간 한도(3초)까지 SEC 를 기다리지 않는다
+    assert r["pending"] is True and r["sources"]["edgar"] == "pending"
+    first = [c["key"] for c in r["candidates"]]
+    assert first == ["cik:1536411", "crd:777001"]  # 로컬 색인만으로 먼저: 13F 제출 법인, SEC 등록 자문사
+    assert r["candidates"][0]["status"] == "pending" and not r["candidates"][0]["selectable"]
+    for _ in range(60):  # 이름 검색과 13F 확인은 뒤에서 이어 간다
+        time.sleep(0.1)
+        r = search.search("duq")
+        if not r["pending"]:
+            break
+    keys = [c["key"] for c in r["candidates"]]
+    assert r["pending"] is False and len(keys) == 8
+    assert keys[:2] == first  # 확인이 끝나도 먼저 보인 후보의 자리는 그대로(상태는 순서에 쓰지 않는다)
+    assert r["candidates"][0]["status"] == "ready" and r["candidates"][0]["selectable"]
+
+
+def test_groups_come_first_then_match_quality_then_registered_size():
+    src = LocalStub(
+        entities={"polar": [{"cik": 9, "name": "POLAR POWER INC"}, {"cik": 8, "name": "Polaris Inc."}]},
+        filers=[(1, "POLARIS CAPITAL MANAGEMENT LLC", "2026-08-01", 3), (2, "POLAR ASSET MANAGEMENT PARTNERS INC", "2026-08-14", 49),
+                (3, "Polar Capital Holdings Plc", "2026-08-14", 8), (4, "ARCTIC POLAR FUND LLC", "2026-08-10", 2)],
+        advisers=[adviser(11, "POLARIS CAPITAL MANAGEMENT, LLC", 5e9), adviser(12, "POLAR ASSET MANAGEMENT PARTNERS INC.", 38e9),
+                  adviser(13, "POLAR CAPITAL", 43e9, legal="POLAR CAPITAL LLP"), adviser(14, "POLARITY WEALTH LLC", 1e8)],
+        filings={k: summary(8) for k in (1, 2, 3, 4)} | {9: summary(0), 8: summary(0)},
+    )
+    search.set_source(src)
+    got = [(c["group"], c["match"], c["cik"] or c["crd"]) for c in search.search("polar")["candidates"]]
+    assert got == [("filer", 1, 2),  # 낱말이 같고, Form ADV 자문사와 이어진 법인(운용자산이 보인다)
+                   ("filer", 1, 3),  # 낱말이 같은 법인이 글자 앞부분만 같은 법인보다 먼저(규모와 상관없이)
+                   ("filer", 2, 1), ("filer", 3, 4),
+                   ("adviser", 1, 13), ("adviser", 2, 14),  # 13F 를 내지 않는 등록 자문사
+                   ("other", 1, 9), ("other", 2, 8)]
+    by = {c["cik"]: c for c in search.search("polar")["candidates"] if c["cik"]}
+    assert (by[2]["crd"], by[2]["aum_usd"], by[2]["registration"]) == (12, 38e9, "sec") and by[3]["crd"] is None
+
+
+def test_local_search_never_refuses_for_the_request_limit(monkeypatch):
+    search.set_source(duq_source(disk=False))
+    search.search("dodge")  # 색인을 만든다
+    monkeypatch.setattr(search, "SEARCH_LIMIT", search.RateLimit(0, 0.0001))
+    r = search.search("duq")  # SEC 이름 검색은 묻지 않고(한도) 로컬 후보만 준다
+    assert r["sources"]["edgar"] == "skipped" and [c["key"] for c in r["candidates"]] == ["cik:1536411", "crd:777001"]
+
+
+MASTER_Q3 = """Description:           Master Index of EDGAR Dissemination Feed
+Last Data Received:    September 30, 2026
+
+CIK|Company Name|Form Type|Date Filed|Filename
+--------------------------------------------------------------------------------
+1536411|Duquesne Family Office LLC|13F-HR|2026-08-14|edgar/data/1536411/0001536411-26-000004.txt
+1536411|Duquesne Family Office LLC|SC 13G|2026-08-20|edgar/data/1536411/0001536411-26-000005.txt
+1112520|AKRE CAPITAL MANAGEMENT LLC|13F-HR/A|2026-09-02|edgar/data/1112520/0001112520-26-000010.txt
+1112520|AKRE CAPITAL MGMT LLC|13F-HR|2026-08-14|edgar/data/1112520/0001112520-26-000009.txt
+30573|DUQUESNE LIGHT CO|10-Q|2026-08-01|edgar/data/30573/0000030573-26-000012.txt
+999|NOTICE ONLY ADVISERS LLC|13F-NT|2026-08-14|edgar/data/999/0000000999-26-000001.txt
+"""
+MASTER_Q2 = """CIK|Company Name|Form Type|Date Filed|Filename
+--------------------------------------------------------------------------------
+1536411|DUQUESNE FAMILY OFFICE LLC|13F-HR|2026-05-15|edgar/data/1536411/0001536411-26-000002.txt
+424242|OLD QUARTER PARTNERS LP|13F-HR|20260514|edgar/data/424242/0000424242-26-000001.txt
+"""
+
+
+def test_scan_form_index_keeps_holdings_reports_with_the_latest_name():
+    found, counts = edgar.scan_form_index(MASTER_Q3.splitlines(keepends=True))
+    assert found == {1536411: ("Duquesne Family Office LLC", "2026-08-14"), 1112520: ("AKRE CAPITAL MANAGEMENT LLC", "2026-09-02")}
+    assert counts[1536411] == 2 and counts[30573] == 1 and 999 not in found  # 13F-NT(통지)는 보유내역 보고가 아니다
+    assert edgar.scan_form_index(MASTER_Q2.splitlines())[0][424242] == ("OLD QUARTER PARTNERS LP", "2026-05-14")
+
+
+def test_complete_quarters():
+    assert edgar.complete_quarters(date(2026, 11, 12)) == [(2026, 3), (2026, 2)]
+    assert edgar.complete_quarters(date(2026, 1, 2)) == [(2025, 4), (2025, 3)]
+    assert edgar.complete_quarters(date(2026, 3, 31), 1) == [(2025, 4)]  # 그날 끝나는 분기는 아직 끝나지 않았다
+    assert (edgar.quarter_last_day(2026, 1), edgar.quarter_last_day(2026, 4)) == (date(2026, 3, 31), date(2026, 12, 31))
+
+
+def _seed_bytes(client, url, data, fetched_at):
+    path = client._bytes_cache_path(url)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    meta = {"url": url, "fetched_at": fetched_at, "size": len(data), "content_type": "application/x-gzip"}
+    path.with_name(path.name + ".json").write_text(json.dumps(meta), encoding="utf-8")
+
+
+def test_filer_list_comes_from_the_last_two_complete_quarters_and_is_kept_on_disk(tmp_path):
+    client = SecClient(cache_dir=tmp_path, offline=True)
+    _seed_bytes(client, edgar.FULL_INDEX.format(year=2026, qtr=3), gzip.compress(MASTER_Q3.encode()), "2026-11-11T15:46:59+00:00")
+    _seed_bytes(client, edgar.FULL_INDEX.format(year=2026, qtr=2), gzip.compress(MASTER_Q2.encode()), "2026-11-11T15:47:00+00:00")
+    got = search.load_13f_filers(client, today=date(2026, 11, 12))
+    assert got["quarters"] == ["2026Q3", "2026Q2"] and all(s["final"] for s in got["sources"])
+    assert got["filers"]["1536411"] == ["Duquesne Family Office LLC", "2026-08-14", 3]  # 가장 늦은 제출의 이름, 두 분기 공시 수
+    assert set(got["filers"]) == {"1536411", "1112520", "424242"}
+    for p in tmp_path.rglob("*.bin"):  # 같은 분기들의 목록은 디스크에 둔 것을 쓴다(색인 원문을 다시 읽지 않는다)
+        p.unlink()
+    assert search.load_13f_filers(client, today=date(2026, 11, 12))["filers"] == got["filers"]
+    with pytest.raises(SecAccessError):  # 새 분기가 끝나면 그 분기 색인이 있어야 한다(없으면 예전 방식으로 찾는다)
+        search.load_13f_filers(client, today=date(2027, 1, 5))
+    index = search.LocalIndex(got, None)
+    hits, _ = index.find(search.Name("duq"))
+    assert [index.filers.items[i]["cik"] for _, i in hits] == [1536411]
+
+
+def test_cached_submissions_are_trusted_only_if_fetched_after_the_last_13f_in_the_index(tmp_path):
+    src = search.SecSearchSource(SecClient(cache_dir=tmp_path, offline=True))
+    sub = {"name": "Duquesne Family Office LLC", "filings": {"recent": {"form": ["13F-HR"], "reportDate": ["2026-03-31"],
+                                                                         "filingDate": ["2026-05-15"], "accessionNumber": ["a1"]}}}
+    url = edgar.SUBMISSIONS.format(cik=1536411)
+    src.cached._write_cache(Fetched(url=url, fetched_at="2026-06-01T00:00:00+00:00", text=json.dumps(sub), from_cache=False))
+    assert search._disk_summary(src, 1536411, None)["filings_13f"] == 1  # 색인에 없는 법인은 캐시를 그대로 쓴다
+    assert search._disk_summary(src, 1536411, "2026-05-15")["fetched_at"].startswith("2026-06-01")
+    assert search._disk_summary(src, 1536411, "2026-08-14") is None  # 색인에 더 늦은 13F 가 있다: 뒤에서 다시 받는다
+    assert search._disk_summary(src, 4242, None) is None  # 캐시에 없음
 
 
 # ---------------------------------------------------------------- 입력 검사, 기억, 시간 한도, 요청 한도

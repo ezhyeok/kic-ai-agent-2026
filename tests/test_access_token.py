@@ -294,7 +294,8 @@ def test_link_code_flows_into_every_api_call_and_a_401_asks_for_the_code():
     assert got["replaced"] == ["/#run=r1"]                # 주소창에서 k 만 지운다
     assert got["stored"] == TOKEN and got["token"] == TOKEN
     assert got["cookie"] == f"dg_access={TOKEN}; Path=/; Max-Age=31536000; SameSite=Lax; Secure"
-    assert [s["url"] for s in got["seen"]] == ["/api/runs", "/api/limits", "/api/runs/r1/export.docx", "/api/runs"]
+    # 실행 목록은 판(rev)을 함께 묻는다(versions=1, 정적 사본과 견줄 때. web/assets/js/api.js)
+    assert [s["url"] for s in got["seen"]] == ["/api/runs?versions=1", "/api/limits", "/api/runs/r1/export.docx", "/api/runs?versions=1"]
     assert all(s["access"] == TOKEN for s in got["seen"])
     assert got["denied"] == ["wrong"]                     # 코드를 보냈는데 거절됐다
     assert got["err"] == {"status": 401, "message": "접근 코드가 필요합니다"}

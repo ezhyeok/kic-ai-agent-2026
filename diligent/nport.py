@@ -314,9 +314,12 @@ def _age(fetched_at: str) -> timedelta:
     return datetime.now(timezone.utc) - when
 
 
-def get_fresh(client: SecClient, url: str, max_age: timedelta = LIST_MAX_AGE, *, newer_than: str | None = None):
-    """캐시가 있으면 쓰되, 받은 지 max_age 가 지났고 newer_than(날짜) 뒤에 받은 것이 아니면 다시 받는다(실패하면 캐시)."""
-    cached = client.get(url)
+def get_fresh(client: SecClient, url: str, max_age: timedelta = LIST_MAX_AGE, *, newer_than: str | None = None,
+              binary: bool = False):
+    """캐시가 있으면 쓰되, 받은 지 max_age 가 지났고 newer_than(날짜) 뒤에 받은 것이 아니면 다시 받는다(실패하면 캐시).
+    binary=True 면 이진 원문(get_bytes: 캐시 파일 경로를 돌려준다)으로 받는다. 요청 간격·캐시 규칙은 같다."""
+    fetch = client.get_bytes if binary else client.get
+    cached = fetch(url)
     if client.offline or not cached.from_cache:
         return cached
     if newer_than and cached.fetched_at[:10] > newer_than:
@@ -324,7 +327,7 @@ def get_fresh(client: SecClient, url: str, max_age: timedelta = LIST_MAX_AGE, *,
     if _age(cached.fetched_at) <= max_age:
         return cached
     try:
-        return client.get(url, refresh=True)
+        return fetch(url, refresh=True)
     except (SecAccessError, OSError, ValueError):  # 네트워크 실패: 가진 목록으로 진행
         return cached
     except Exception:  # noqa: BLE001  (httpx 오류 등)

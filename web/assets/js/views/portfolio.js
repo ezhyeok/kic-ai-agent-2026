@@ -334,6 +334,14 @@ function RecentCell({ latest }) {
 function ChangeCell({ row }) {
   const ch = row.change || {};
   const prev = row.previous;
+  // 지난 점검이 있지만 선정 논리(또는 확정한 가정)가 달라 견주지 않았다(서버 change.basis = 'not_comparable', 변화 수에 세지 않는다)
+  if (ch.basis === 'not_comparable') {
+    const skipped = ch.skipped;
+    const why = ch.reason === 'assumptions_changed' ? '확정한 가정이 다름' : '선정 논리가 다름';
+    return html`<div class="pf-c pf-c-chg" role="cell" title=${ch.message || ''}><span class="pf-muted">비교하지 않음</span>
+      ${skipped?.run_id ? html`<a class="pf-sub pf-prev" href=${runPath(skipped.run_id)} onClick=${stop} title=${`${ch.message || ''}. 지난 점검 열기(${reviewWhen(skipped)})`}>${why}</a>`
+        : html`<span class="pf-sub">${why}</span>`}</div>`;
+  }
   if (ch.first || !prev) {
     return html`<div class="pf-c pf-c-chg" role="cell"><span class="pf-muted">첫 점검</span><span class="pf-sub">비교할 지난 점검 없음</span></div>`;
   }

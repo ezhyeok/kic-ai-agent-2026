@@ -9,7 +9,7 @@
 import { html, cx, useState, useEffect, useRef, useCallback } from '../lib.js';
 import { Icon, Segmented } from '../ui.js';
 import { PHASES, STAGES, agentName } from '../labels.js';
-import { num } from '../format.js';
+import { num, quarter } from '../format.js';
 import { DEMO_THESIS, runsLeft, startFailure } from '../wording.js';
 import { runPath } from '../routes.js';
 import * as api from '../api.js';
@@ -69,6 +69,26 @@ function validDate(v) {
 }
 const asPercent = v => { const t = v.replace(/[^\d.]/g, ''); const i = t.indexOf('.'); return i < 0 ? t.slice(0, 3) : t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, '').slice(0, 2); };
 
+const THESIS_MIN = 20;
+/** 선정 논리로 점검을 시작할 수 없는 까닭(괜찮으면 null): 20자 미만이거나, 같은 글자만 되풀이한 글("아아아…", "테스트 테스트 …") */
+export function thesisProblem(text) {
+  const t = String(text || '').trim();
+  if (t.length < THESIS_MIN) return `고른 이유를 ${THESIS_MIN}자 이상 적어 주십시오(지금 ${t.length}자).`;
+  if (new Set(t.replace(/[\s\p{P}\p{S}\d]/gu, '')).size < 6) return '같은 글자를 되풀이한 글로는 점검할 수 없습니다. 고른 이유를 문장으로 적어 주십시오.';
+  return null;
+}
+
+/** 목록에서 고르지 않고 적은 이름을 서버가 어떻게 정할지(GET /api/managers/search 의 resolution, diligent/resolve.py):
+ *  resolved(최근 13F 제출 법인 하나 → 고른 것처럼 보낸다) | ambiguous(여럿 → 담당자가 고른다) | none | pending. 묻지 못하면 null */
+async function resolveTyped(q, lastRes) {
+  const same = lastRes?.resolution && String(lastRes.query || '').trim().toLowerCase() === q.toLowerCase();
+  if (same && lastRes.resolution.status !== 'pending') return lastRes.resolution;
+  try { return (await api.searchManagers(q))?.resolution || null; } catch { return null; }
+}
+/** 고를 후보 한 줄의 사실: 13F 건수·최근 분기, IAPD 등록 */
+const choiceFacts = c => [c.filings_13f > 0 ? `13F ${num(c.filings_13f)}건` : '최근 13F 제출 법인',
+  c.latest_13f_period && `최근 ${quarter(c.latest_13f_period)}`, c.crd && 'SEC 등록 투자자문사'].filter(Boolean);
+
 /** 이름만 적고 고르지 않았는데, 그 이름이 13F 보유내역이 없는 법인과 같으면 그 후보 */
 function blockedBy(text, sel, lastRes) {
   if (sel || !text.trim()) return null;
@@ -82,7 +102,7 @@ export function validate(f, sel, lastRes, fsel = null) {
     const fund = (f.fund || '').trim();
     if (!fund) e.fund = '펀드를 찾아 고르거나 티커·시리즈 ID를 적어 주십시오.';
     else if (!fsel && !FUND_ID.test(fund)) e.fund = '목록에서 펀드를 고르거나 티커(예: ARKK)나 시리즈 ID(예: S000042977)를 적어 주십시오.';
-    if (thesis && thesis.length < 20) e.thesis = '고른 이유를 조금 더 적어 주십시오. 비워 두면 투자설명서의 문구를 씁니다.';
+    if (thesis && thesisProblem(thesis)) e.thesis = `${thesisProblem(thesis)} 비워 두면 투자설명서의 문구를 씁니다.`;
     if (asOf && !validDate(asOf)) e.asOf = '2025-08-15처럼 연-월-일로 적어 주십시오.';
     else if (asOf && asOf > todayIso()) e.asOf = '오늘보다 뒤의 날짜는 쓸 수 없습니다.';
     return e;
@@ -92,7 +112,7 @@ export function validate(f, sel, lastRes, fsel = null) {
   else if (manager.length < 2) e.manager = '운용사 이름을 두 글자 이상 적어 주십시오.';
   else if (blocked) e.manager = `${managerName(blocked)}: ${statusLine(blocked)}. 목록에서 13F를 내는 운용사를 고르십시오.`;
   if (!thesis) e.thesis = '선정 논리를 적어 주십시오.';
-  else if (thesis.length < 20) e.thesis = '고른 이유를 조금 더 적어 주십시오. 한두 문장이면 됩니다.';
+  else if (thesisProblem(thesis)) e.thesis = thesis.length < THESIS_MIN ? `${thesisProblem(thesis)} 한두 문장이면 됩니다.` : thesisProblem(thesis);
   if (limit && !(Number(limit) > 0 && Number(limit) <= 100)) e.limit = '0보다 크고 100 이하인 숫자로 적어 주십시오.';
   if (asOf && !validDate(asOf)) e.asOf = '2025-08-15처럼 연-월-일로 적어 주십시오.';
   else if (asOf && asOf > todayIso()) e.asOf = '오늘보다 뒤의 날짜는 쓸 수 없습니다.';
@@ -155,6 +175,7 @@ export function NewRun({ ctx, initialMode = null }) {
   const [helper, setHelper] = useState(() => draft?.helper || EMPTY_HELPER);
   const [inserted, setInserted] = useState(() => draft?.inserted || '');   // 도우미가 넣은 글(고치지 않았는지 보려고)
   const [lastRes, setLastRes] = useState(null);                      // 가장 최근 검색 응답(이름만 적은 경우 검사용)
+  const [choices, setChoices] = useState(null);   // 이름만 적고 시작했는데 맞는 13F 제출 법인이 여럿일 때 { message, candidates }
   const [before, setBefore] = useState(null);     // 예시로 덮어쓰기 전 내용(되돌리기용)
   const [touched, setTouched] = useState({});
   const [tried, setTried] = useState(false);
@@ -187,15 +208,19 @@ export function NewRun({ ctx, initialMode = null }) {
   const errLine = name => err(name) && html`<p class="nr-err" id=${`nr-${name}-err`} role="alert"><${Icon} name="alert" size=${13} />${err(name)}</p>`;
   const fixture = DEV && f.source === 'fixture';
 
-  // 예시로 고른 법인처럼 후보 정보가 덜 채워져 있으면 같은 이름으로 한 번 찾아 채운다(13F 건수·운용자산)
+  // 예시로 고른 법인처럼 후보 정보가 덜 채워져 있으면 같은 이름으로 찾아 채운다(13F 건수·운용자산). 서버가 13F 를 아직
+  // 확인하는 중('확인 중')이면 잠시 뒤 다시 묻고, 끝내 확인되지 않으면 고른 그대로 둔다.
   useEffect(() => {
     if (!sel?.cik || sel.filings_13f !== undefined || fixture) return undefined;
-    let alive = true;
-    api.searchManagers(managerName(sel)).then(b => {
+    let alive = true, tries = 0, timer = 0;
+    const look = () => api.searchManagers(managerName(sel)).then(b => {
       const full = (b?.candidates || []).find(c => c.cik === sel.cik);
-      if (alive && full) setSel(s => (s && s.cik === full.cik ? { ...full, ...(s.recommendation ? { recommendation: s.recommendation } : {}) } : s));
+      if (!alive || !full) return;
+      if (full.status === 'pending') { if (tries++ < 6) timer = setTimeout(look, 800); return; }
+      setSel(s => (s && s.cik === full.cik ? { ...full, ...(s.recommendation ? { recommendation: s.recommendation } : {}) } : s));
     }).catch(() => {});
-    return () => { alive = false; };
+    look();
+    return () => { alive = false; clearTimeout(timer); };
   }, [sel?.cik, sel?.filings_13f]);
 
   const used = Object.values(PRESETS).find(p => f.thesis.trim() === p.thesis && f.manager.trim() === (p.pick ? managerName(p.pick) : p.manager)) || null;
@@ -213,10 +238,12 @@ export function NewRun({ ctx, initialMode = null }) {
   const onText = useCallback(v => {
     setF(prev => ({ ...prev, manager: v }));
     setFail(null);
+    setChoices(null);
     setSel(s => (s && managerName(s) !== v ? null : s));            // 고른 뒤에 글을 고치면 고른 것을 푼다
   }, []);
   const onSelect = useCallback(c => {
     setSel(c);
+    setChoices(null);
     setF(prev => ({ ...prev, manager: managerName(c) }));
     setTouched(t => ({ ...t, manager: true }));
     setFail(null);
@@ -251,8 +278,22 @@ export function NewRun({ ctx, initialMode = null }) {
     const first = (fundMode ? ['fund', 'thesis', 'asOf'] : ['manager', 'thesis', 'limit', 'asOf']).find(k => errors[k]);
     if (first) { document.getElementById('nr-' + first)?.focus(); return; }
     setBusy(true); setFail(null); setCodeErr(null);
+    // 목록에서 고르지 않고 이름만 적었으면 서버의 운용사 찾기로 정한다: 하나면 고른 것처럼 보내고, 여럿이면 고르게 한다
+    let pick = sel, form = f;
+    if (!fundMode && !sel && !fixture) {
+      const r = await resolveTyped(f.manager.trim(), lastRes);
+      if (r?.status === 'resolved' && r.candidate?.cik) {
+        pick = r.candidate; form = { ...f, manager: managerName(pick) };
+        onSelect(pick);
+      } else if (r?.status === 'ambiguous' && r.candidates?.length) {
+        setChoices({ message: r.message, candidates: r.candidates });
+        setBusy(false);
+        setTimeout(() => document.getElementById('nr-choices')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+        return;
+      }
+    }
     try {
-      await ctx.startRun(toPayload(f, sel, fsel), needCode && code.trim() ? { code: code.trim() } : {});
+      await ctx.startRun(toPayload(form, pick, fsel), needCode && code.trim() ? { code: code.trim() } : {});
       draft = null;                                   // 성공하면 그 점검의 조사 과정 화면으로 넘어간다
     } catch (ex) {
       const fx = startFailure(ex, { perIp: pub?.per_ip_limit ?? null });
@@ -281,7 +322,7 @@ export function NewRun({ ctx, initialMode = null }) {
   const mandateSet = touched.limit || f.limit.trim() || f.noOptions;
   const mandatePreset = mandateSet ? MANDATE_PRESETS.find(p => p.limit === f.limit.trim() && p.noOptions === f.noOptions)?.key || null : null;
   const freeText = !sel && !fixture && f.manager.trim().length >= 2 && !err('manager');
-  const managerHelp = err('manager') ? 'nr-manager-err' : sel ? 'nr-manager-ok' : freeText ? 'nr-manager-free' : undefined;
+  const managerHelp = err('manager') ? 'nr-manager-err' : sel ? 'nr-manager-ok' : choices ? 'nr-choices-msg' : freeText ? 'nr-manager-free' : undefined;
   const fundFree = fundMode && !fsel && (f.fund || '').trim() && !err('fund');
   const fundHelp = err('fund') ? 'nr-fund-err' : fsel ? 'nr-fund-ok' : fundFree ? 'nr-fund-free' : undefined;
   // 시작이 거절됐을 때 다음에 할 일: 진행 중인 점검 보기, 저장된 점검 결과 보기
@@ -350,7 +391,15 @@ export function NewRun({ ctx, initialMode = null }) {
                 onBlur=${touch('manager')} invalid=${Boolean(err('manager'))} describedBy=${managerHelp} searchable=${!fixture} />
               ${err('manager') ? errLine('manager')
                 : sel ? html`<${SelectedLine} c=${sel} id="nr-manager-ok" />`
-                : freeText ? html`<p class="nr-hint nr-free" id="nr-manager-free"><${Icon} name="info" size=${13} />목록에서 고르지 않았습니다. 점검을 시작하면 에이전트가 이 이름으로 SEC에서 법인을 찾습니다. 목록에서 고르면 더 빠르고 정확합니다.</p>` : null}
+                : choices ? html`<div class="nr-choices" id="nr-choices" role="group" aria-labelledby="nr-choices-msg">
+                    <p class="nr-err" id="nr-choices-msg" role="alert"><${Icon} name="alert" size=${13} />${choices.message}</p>
+                    <div class="nr-choices-list">${choices.candidates.map(c => html`<button type="button" class="mgr-opt nr-choice" key=${c.key || c.cik}
+                      onClick=${() => onSelect(c)}><span class="mgr-mono" aria-hidden="true"><${Icon} name="building" size=${15} /></span>
+                      <span class="mgr-opt-main"><span class="mgr-opt-name">${managerName(c)}</span>
+                        <span class="mgr-opt-meta">${choiceFacts(c).map(t => html`<span>${t}</span>`)}</span></span>
+                      <span class="nr-choice-go">고르기</span></button>`)}</div>
+                  </div>`
+                : freeText ? html`<p class="nr-hint nr-free" id="nr-manager-free"><${Icon} name="info" size=${13} />목록에서 고르지 않았습니다. 점검을 시작하면 이 이름과 맞는 최근 13F 제출 법인을 찾아 정하고, 여러 곳이 맞으면 고르도록 묻습니다. 맞는 법인이 없으면 끝까지 찾지 못할 수 있습니다.</p>` : null}
             <//>`}
             <${Row} title="선정 논리" optional=${fundMode} desc=${fundMode
               ? '비워 두면 펀드의 요약 투자설명서(497K)에 적힌 투자목적·주요 투자전략을 약속으로 써서 점검합니다. 이 펀드를 고른 이유가 따로 있으면 적으십시오.'
@@ -441,7 +490,7 @@ export function NewRun({ ctx, initialMode = null }) {
               </div></div>`}
             <div class="nr-foot-row">
               <ul class="nr-next">
-                <li><${Icon} name="clock" size=${14} />2~5분쯤 걸립니다</li>
+                <li><${Icon} name="clock" size=${14} />보통 3~5분 걸립니다</li>
                 <li><${Icon} name="activity" size=${14} />조사 과정을 실시간으로 볼 수 있습니다</li>
                 <li><${Icon} name="layers" size=${14} />결과는 근거 자료와 함께 나옵니다</li>
               </ul>

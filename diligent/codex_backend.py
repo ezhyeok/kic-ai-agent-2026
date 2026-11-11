@@ -11,8 +11,13 @@ llm.ClaudeCodeBackend 와 같은 모양이다: backend.session(agent, system, to
   고쳐 다시 부른다(Claude 경로와 같다). 턴이 제출 없이 끝나면 하네스가 준 재촉 문구로 다시 돈다(최대 max_nudges 번).
 - 같은 세션의 다음 send()(조사 → 최종 브리프, 재촉)에는 앞선 대화(요청, 발화, 도구 호출과 결과)를 다시 붙여 보낸다. Codex 세션
   파일을 남기지 않으므로(--ephemeral) 이어 하기(exec resume)는 쓰지 않는다.
-- JSONL 이벤트 → 실행 기록: agent_message → text, reasoning → thinking, turn.completed → usage. 도구 호출·결과(tool_call,
-  tool_result)는 MCP 다리가 실제로 실행한 입력·결과로 남긴다.
+- JSONL 이벤트 → 실행 기록: agent_message → text, turn.completed → usage. 도구 호출·결과(tool_call, tool_result)는 MCP 다리가
+  실제로 실행한 입력·결과로 남긴다. 실행 오류(turn.failed, error)는 CodexError 로 하네스에 넘기고(화면은 한국어 사유로 바꿔 보인다),
+  멈추지 않는 경고(item error)와 끈 기능의 도구 항목은 사용량 기록에만 남긴다.
+- 추론 요약(reasoning)은 요청하지 않는다(model_reasoning_summary="none"). 이 모델들의 요약은 "**Clarifying 13F count scope**" 같은
+  영어 소제목뿐이라 담당자 화면에 보일 말이 아니다. 요약은 표시용 글이고, 이 경로는 요약을 앞선 대화(render_history)로 다시 보내지도
+  않으므로 끄면 그 글만 생기지 않는다. 디버깅으로 DILIGENT_CODEX_REASONING_SUMMARY=auto 를 주면 kind="reasoning_summary" 로
+  실행 기록에만 남는다(조사 과정 화면은 그리지 않는다).
 
 Codex 실행 방식(설정은 실행 인자로만 바꾼다. ~/.codex 의 파일은 고치거나 복사하지 않고, CODEX_HOME 도 바꾸지 않는다)
 - 빈 작업 폴더(--cd, 늘 같은 경로), 읽기 전용 샌드박스(--sandbox read-only), 세션 파일 남기지 않음(--ephemeral), 사용자 설정
@@ -71,6 +76,10 @@ CONFIG = (
     ("tool_output_token_limit", "40000"),  # 기본(모델 정보: 1만 토큰)보다 크게: 큰 도구 결과가 잘려 숫자를 놓치지 않게
 )
 OUTSIDE_ITEMS = ("command_execution", "file_change", "web_search")  # 끈 기능이라 나오면 안 되는 Codex 자체 도구
+# 추론 요약: Codex CLI 0.167 이 받는 값(auto | concise | detailed | none). 기본은 요청하지 않음(none, 모듈 설명 참고)
+REASONING_SUMMARIES = ("auto", "concise", "detailed", "none")
+DEFAULT_REASONING_SUMMARY = "none"
+REASONING_EVENT = "reasoning_summary"  # 요약을 켰을 때의 실행 기록 이름(화면이 그리지 않는 기록. 'thinking' 은 화면이 그린다)
 REPLAY_RESULT_CHARS = 20_000  # 앞선 대화를 다시 붙일 때 도구 결과 하나의 최대 글자 수
 EMPTY_DIR = "empty"  # 모든 codex exec 가 함께 쓰는 빈 작업 폴더(작업 폴더 상위 아래). 읽기 전용 샌드박스라 아무것도 쓰이지 않는다
 # 지시문을 맨 앞에 둔 요청(agents.Prompt)에 앞선 대화를 붙일 때, 맨 끝에서 지시문이 어디 있는지 다시 알린다
@@ -163,20 +172,26 @@ def exec_dir(workroot: Path):
         yield Path(tmp)
 
 
+def reasoning_summary_value(value: str | None) -> str:
+    """추론 요약 설정 값 → Codex 가 받는 값. 비었거나 끔(off, 0, false)이거나 모르는 값이면 'none'(요청하지 않음)."""
+    v = (value or "").strip().lower()
+    return v if v in REASONING_SUMMARIES else DEFAULT_REASONING_SUMMARY
+
+
 def codex_argv(cli: str, workdir: Path, *, model: str | None, effort: str, developer: str, mcp_args=(),
-               reasoning_summary: str | None = None, output_schema: Path | None = None,
+               reasoning_summary: str | None = DEFAULT_REASONING_SUMMARY, output_schema: Path | None = None,
                last_message: Path | None = None) -> list[str]:
     """모든 Codex 호출이 쓰는 실행 인자(도구를 쓰는 세션과 도구 없는 반대 측(codex.py)이 같은 것을 쓴다).
 
     mcp_args: MCP 다리 설정(-c mcp_servers.diligent.…). output_schema/last_message: 최종 답을 정해진 JSON 으로 받을 때
-    (--output-schema, --output-last-message. 도구 없는 반대 측)."""
+    (--output-schema, --output-last-message. 도구 없는 반대 측). reasoning_summary 는 늘 명시한다: 빼면 CLI 가 모델 기본값(auto)으로
+    영어 추론 요약을 만든다."""
     argv = [cli, "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
             "--sandbox", "read-only", "--cd", str(workdir), "--color", "never"]
     if model:
         argv += ["--model", model]
     argv += ["-c", f"model_reasoning_effort={toml_string(effort)}"]
-    if reasoning_summary:
-        argv += ["-c", f"model_reasoning_summary={toml_string(reasoning_summary)}"]
+    argv += ["-c", f"model_reasoning_summary={toml_string(reasoning_summary_value(reasoning_summary))}"]
     keep_env = _env("DILIGENT_CODEX_ENV_CONTEXT") in ("1", "true", "on")
     for key, value in CONFIG:
         if key == "include_environment_context" and keep_env:
@@ -430,10 +445,10 @@ class CodexAgentSession:
                     run.messages.append(text)
                     self.history.append({"role": "assistant", "text": text})
                     self.emit(self.agent, "text", text=text)
-            elif itype == "reasoning":
+            elif itype == "reasoning":  # 요약을 켰을 때만 온다(기본은 요청하지 않음). 영어 소제목이라 화면에는 보이지 않는 기록으로
                 text = str(item.get("text") or "").strip()
                 if text:
-                    self.emit(self.agent, "thinking", text=text)
+                    self.emit(self.agent, REASONING_EVENT, text=text)
             elif itype == "mcp_tool_call":
                 run.tool_items += 1
                 if item.get("error"):
@@ -489,10 +504,9 @@ class CodexBackend:
         root = workdir or _env("DILIGENT_CODEX_CWD") or Path(_env("DILIGENT_AGENT_CWD") or "data/agent_cwd") / "codex"
         self.workroot = Path(root).resolve()
         self.timeout = float(timeout or _env("DILIGENT_CODEX_TIMEOUT") or DEFAULT_TIMEOUT_S)
-        self.reasoning_summary = reasoning_summary if reasoning_summary is not None else (
-            _env("DILIGENT_CODEX_REASONING_SUMMARY") or "auto")
-        if self.reasoning_summary in ("none", "off", "0"):
-            self.reasoning_summary = None
+        # 추론 요약: 기본은 요청하지 않음('none'). DILIGENT_CODEX_REASONING_SUMMARY=auto|concise|detailed 로 켠다(실행 기록에만 남음)
+        self.reasoning_summary = reasoning_summary_value(
+            reasoning_summary if reasoning_summary is not None else _env("DILIGENT_CODEX_REASONING_SUMMARY"))
 
     def model_for(self, agent: str) -> str:
         v = strip_codex_prefix(_env(f"DILIGENT_MODEL_{agent.upper()}"))

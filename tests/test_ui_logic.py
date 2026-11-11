@@ -96,3 +96,32 @@ def test_runs_left_and_run_links():
     assert got["available"] == [None, False, True, False, True, False]
     assert got["open"] == [True, True, False]
     assert got["archived"] == "지난 점검 기록(보관됨)"
+
+
+def test_manager_picker_keeps_shown_candidates_in_place_while_statuses_fill_in():
+    """운용사 찾기: 첫 응답(로컬 색인)에 보인 후보는 13F 확인이 끝나 다시 받은 응답에서도 제자리에 둔다. 뒤늦게 온 후보는 자기 묶음 끝에."""
+    got = _node(f"""
+      globalThis.location = new URL('http://127.0.0.1/');            // api.js 가 주소의 replay 값을 읽는다
+      const P = await import({json.dumps((JS / 'views' / 'newrun-picker.js').as_uri())});
+      const first = {{ query: 'duq', candidates: [
+        {{ key: 'cik:1536411', group: 'filer', status: 'pending', selectable: false }},
+        {{ key: 'crd:7', group: 'adviser', status: 'no_edgar', selectable: false }}] }};
+      const later = {{ query: 'DUQ', candidates: [                     // 서버가 뒤늦게 찾은 제출 법인을 앞에 두었다
+        {{ key: 'cik:99', group: 'filer', status: 'ready', selectable: true }},
+        {{ key: 'cik:1536411', group: 'filer', status: 'ready', selectable: true }},
+        {{ key: 'crd:7', group: 'adviser', status: 'no_edgar', selectable: false }},
+        {{ key: 'cik:5', group: 'other', status: 'no_13f', selectable: false }}] }};
+      const byName = {{ query: 'duq', candidates: [{{ key: 'a', group: null, status: 'no_13f', selectable: false }},
+                                                 {{ key: 'b', group: null, status: 'pending', selectable: false }},
+                                                 {{ key: 'c', group: null, status: 'ready', selectable: true }}] }};
+      console.log(JSON.stringify({{
+        kept: P.keepOrder(first, later).candidates.map(c => c.key + ' ' + c.status),
+        otherQuery: P.keepOrder({{ ...first, query: 'duqu' }}, later).candidates.map(c => c.key),
+        groups: P.candidateGroups(later.candidates).map(g => [g.id, g.label, g.items.length]),
+        byName: P.candidateGroups(byName.candidates).map(g => [g.id, g.items.map(c => c.key)]),
+      }}));""")
+    assert got["kept"] == ["cik:1536411 ready", "cik:99 ready", "crd:7 no_edgar", "cik:5 no_13f"]
+    assert got["otherQuery"] == ["cik:99", "cik:1536411", "crd:7", "cik:5"]  # 다른 검색어의 응답은 서버 순서 그대로
+    assert got["groups"] == [["filer", "13F를 내는 운용사", 2], ["adviser", "SEC 등록 투자자문사(최근 13F 없음)", 1],
+                             ["other", "그 밖의 법인·개인", 1]]
+    assert got["byName"] == [["ok", ["c"]], ["wait", ["b"]], ["no", ["a"]]]  # 예전 방식 응답(group 없음)은 상태로 묶는다

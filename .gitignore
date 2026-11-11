@@ -19,6 +19,8 @@ deploy/preview/
 # 읽기 전용 시연 사이트(scripts/make_readonly_site.py 가 만든 정적 사본, 만드는 동안의 임시 폴더, 프로젝트 연결 정보)
 deploy/readonly_site/
 deploy/.readonly_site-*/
+# Vercel 화면 폴더를 만드는 동안의 임시 폴더(scripts/build_vercel_site.py)
+deploy/.vercel_site-*/
 
 # 운영 서버 배포 폴더(scripts/make_release.py 가 만든 코드 사본과 링크)
 deploy/release/

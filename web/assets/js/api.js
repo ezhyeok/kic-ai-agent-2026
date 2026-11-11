@@ -1,6 +1,7 @@
 // 서버 API. 화면은 이 모듈만 통해 서버와 이야기한다.
 import { READONLY } from './mode.js';
 import { accessToken, withAccess, isCodeRequired, accessDenied } from './access.js';
+import { fetchSnapshot, fetchPart, loadAllParts } from './runload.js';
 
 /** 이 모듈의 모든 API 요청이 거치는 곳. 접근 코드(access.js)를 머리글 x-dg-access 로 붙이고(읽기 전용 데모에서는 붙이지 않는다),
  *  서버가 접근 코드를 요구하면(401, code_required) 화면에 알린다(app.js 가 접근 안내로 바꾼다).
@@ -43,9 +44,11 @@ async function json(res) {
   return body;
 }
 
-/** 실행 목록. 같은 실행 번호가 두 번 오면(시연용 사본) 한 번만 남기고, 시연용 표시는 살린다. */
+/** 실행 목록. 같은 실행 번호가 두 번 오면(시연용 사본) 한 번만 남기고, 시연용 표시는 살린다.
+ *  versions=1: 끝난 실행마다 판(rev: 실행 파일의 판, 정적 사본의 rev 와 같은 값)을 싣게 한다. app.js 가 정적 사본과 견준다.
+ *  이를 모르는 서버·읽기 전용 데모(정적 runs.json)는 판 없이 같은 목록을 준다. */
 export async function listRuns() {
-  const rows = await fetch('/api/runs').then(json);
+  const rows = await fetch(READONLY ? '/api/runs' : '/api/runs?versions=1').then(json);
   const seen = new Map();
   for (const r of Array.isArray(rows) ? rows : []) {
     if (!r || !r.run_id) continue;
@@ -64,11 +67,25 @@ export async function listRuns() {
 export const REPLAY_SPEED = Number(new URLSearchParams(location.search).get('replay')) || 0;
 const replayDocs = new Map();   // 실행 번호 → 저장된 전체 문서(다시 보기가 끝나기 전까지)
 
-/** 저장된 실행 문서 그대로(다시 보기 주소에서도 '실행 중'으로 꾸미지 않는다). 소개 화면처럼 결과만 필요한 곳에서 쓴다. */
-export const getSavedRun = id => fetch(`/api/runs/${encodeURIComponent(id)}`).then(json);
+/** 저장된 실행 문서 그대로(다시 보기 주소에서도 '실행 중'으로 꾸미지 않는다). 소개 화면처럼 결과만 필요한 곳에서도 쓴다.
+ *  배포한 화면은 끝난 실행의 정적 사본(첫 화면용 가벼운 문서, runload.js)을 먼저 읽고, 없으면 서버에 묻는다.
+ *  full: 남은 부분(실행 기록 전체, 근거 표시)까지 받아 합친다. 부분을 받지 못하면 서버의 전체 문서로 바꾼다. */
+export async function getSavedRun(id, { full = false } = {}) {
+  const doc = (!READONLY && await fetchSnapshot(id)) || await getServerRun(id, { light: !full && !READONLY });
+  return full ? loadAllParts(doc, { apiFetch: fetch }).catch(() => getServerRun(id, { fresh: true })) : doc;
+}
+
+/** 서버의 실행 문서(정적 사본을 거치지 않는다). fresh: 브라우저에 저장해 둔 응답이 있어도 서버에 다시 확인한다(사본과 맞춰 볼 때).
+ *  light: 끝난 실행이면 첫 화면용 가벼운 문서(parts 가 있는 문서, runload.js)를 달라고 묻는다(?parts=summary). 이를 모르는 서버는
+ *  전체 문서를 주고, 화면은 어느 쪽이든 같이 다룬다. */
+export const getServerRun = (id, { fresh = false, light = false } = {}) =>
+  fetch(`/api/runs/${encodeURIComponent(id)}${light ? '?parts=summary' : ''}`, fresh ? { cache: 'no-cache' } : {}).then(json);
+
+/** 가벼운 문서의 남은 부분 하나('events' | 'evidence', runload.js). 받은 본문을 돌려준다(합치기는 runload.mergePart). */
+export const getRunPart = (doc, name) => fetchPart(doc, name, { apiFetch: fetch });
 
 export async function getRun(id) {
-  const d = await getSavedRun(id);
+  const d = await getSavedRun(id, { full: REPLAY_SPEED > 0 });   // 다시 보기는 실행 기록 전체를 흘려 보낸다
   if (!REPLAY_SPEED || d.result.status === 'running' || replayDocs.get(id) === 'done') return d;
   replayDocs.set(id, d);
   return { result: { run_id: id, status: 'running',
@@ -87,8 +104,10 @@ export const startRun = live((payload, { code } = {}) => fetch('/api/runs', {
  *  public 이 false 면 로컬 주소다(제한이 없고, '다시 점검'처럼 로컬에서만 쓰는 기능을 보여 준다). */
 export const getLimits = live(() => fetch('/api/limits').then(json));
 
-/** 운용사 찾기(새 점검 화면의 자동완성): SEC EDGAR 법인 + IAPD 자문사 후보. signal 로 지난 요청을 끊는다.
- *  응답: { query, candidates[], pending(확인 중인 후보가 있으면 true, 잠시 뒤 다시 물으면 채워짐), sources, notice } */
+/** 운용사 찾기(새 점검 화면의 자동완성): 최근 13F 제출 법인 → SEC 등록 투자자문사 → 그 밖의 법인·개인 순서의 후보. signal 로 지난 요청을 끊는다.
+ *  응답: { query, candidates[{ key, group('filer' | 'adviser' | 'other', 예전 방식이면 null), status, selectable, … }],
+ *          pending(확인 중인 후보가 있으면 true, 잠시 뒤 다시 물으면 채워짐), sources,
+ *          notice('english' | 'filer_index_building' | 'filer_index_unavailable' | null) } */
 export const searchManagers = live((q, { signal } = {}) =>
   fetch(`/api/managers/search?q=${encodeURIComponent(q)}`, { signal }).then(json));
 

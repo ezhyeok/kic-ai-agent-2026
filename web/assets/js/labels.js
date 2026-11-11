@@ -180,9 +180,16 @@ export const MANAGER_STATUS = {
   stale: { label: '최근 13F 없음', tone: 'warn', line: '최근 13F가 오래되어 지금의 운용과 다를 수 있습니다' },
   unverified: { label: '13F 확인 못 함', tone: 'warn', line: '13F 제출 여부를 지금 확인하지 못했습니다. 점검을 시작하면 다시 확인합니다' },
   pending: { label: '13F 확인 중', tone: 'neutral', line: '13F 제출 여부를 확인하고 있습니다' },
-  no_13f: { label: '13F 미제출', tone: 'neutral', line: '13F 미제출 — 공시로 점검할 보유내역이 없습니다' },
+  // 13F 는 미국 상장주식을 1억 달러 이상 운용하는 기관만 낸다. 개인·일반 회사·작은 자문사에는 원래 없는 공시라 '미제출'(빠뜨림)로 읽히지 않게 쓴다
+  no_13f: { label: '13F 없음', tone: 'neutral', line: '13F 없음 — 13F 보유내역을 내지 않는 법인이라 공시로 점검할 수 없습니다' },
   notice_only: { label: '13F 통지만 제출', tone: 'neutral', line: '13F 통지만 제출 — 보유내역은 다른 운용사가 보고합니다' },
-  no_edgar: { label: '13F 법인 없음', tone: 'neutral', line: 'EDGAR에서 13F 제출 법인을 찾지 못함 — 공시로 점검할 보유내역이 없습니다' },
+  no_edgar: { label: '13F 없음', tone: 'neutral', line: '13F 없음 — 13F를 내는 EDGAR 법인을 찾지 못해 공시로 점검할 수 없습니다' },
+};
+/** 운용사 후보 묶음(서버 diligent/search.py 의 group). 서버가 13F 제출 법인 색인으로 줄 세운 순서 그대로 보여 준다. */
+export const MANAGER_GROUP = {
+  filer: '13F를 내는 운용사',
+  adviser: 'SEC 등록 투자자문사(최근 13F 없음)',
+  other: '그 밖의 법인·개인',
 };
 /** IAPD 등록 구분 */
 export const REGISTRATION = { sec: 'SEC 등록 투자자문사', era: '보고 면제 자문사', state: '주 등록 자문사', inactive: '등록 종료' };
@@ -215,12 +222,14 @@ Object.assign(TOOLS, {
   adv_brochure: { label: '운용 안내서 조회', verb: '운용 안내서(Form ADV 2부)를 읽는 중' },
   fund_flows_search: { label: '공모펀드 찾기', verb: '운용하는 공모펀드를 찾는 중' },
   fund_flows: { label: '펀드 자금 흐름 조회', verb: '펀드 자금 흐름을 확인하는 중' },
-  performance: { label: '펀드 성과 조회', verb: '펀드 성과를 확인하는 중' },
-  performance_trend: { label: '펀드 성과 추이 조회', verb: '펀드 성과 추이를 보는 중' },
+  // 운용사 모드의 수익률 도구는 펀드가 아니라 13F 보유 종목으로 추정한 수익률이다(서버 diligent/performance.py)
+  performance: { label: '보유 종목 수익률 추정', verb: '보유 종목 기준 수익률을 계산하는 중' },
+  performance_trend: { label: '보유 종목 수익률 추이', verb: '보유 종목 기준 수익률 추이를 보는 중' },
   consult_playbook: { label: '참고 자료 확인', verb: '참고 자료를 읽는 중' },
   previous_review: { label: '지난 점검 불러오기', verb: '지난 점검을 불러오는 중' },
   propose_signal: { label: '신호 직접 등록', verb: '찾은 사실을 신호로 등록하는 중' },
   fund_profile: { label: '펀드 개요 조회', verb: '펀드 개요와 투자자문사를 확인하는 중' },
+  fund_returns: { label: '펀드 수익률 조회', verb: '펀드의 월간 수익률을 확인하는 중' },
   fund_performance: { label: '성과와 요인 계산', verb: '성과와 그 요인을 계산하는 중' },
 });
 
@@ -299,7 +308,7 @@ Object.assign(METRICS, {
   fund_net_flow_ratio: { label: '등록 펀드 순유출입 비율', short: '펀드 순유출입', unit: 'pct_signed',
     help: '운용사가 운용하는 등록 펀드(뮤추얼 펀드·ETF) 한 개의 분기 순유출입(판매 + 분배금 재투자 − 환매)을 직전 분기말 순자산으로 나눈 값입니다(Form N-PORT). 그 펀드 한 개만의 값이며 일임 계좌·다른 펀드의 자금 흐름은 들어 있지 않습니다.' },
   key_person_departures: { label: '핵심 인력 이탈(1년 전 브로셔 대비)', short: '핵심 인력 이탈', unit: 'count', suffix: '건',
-    help: 'Form ADV 2부 B(브로셔 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.' },
+    help: 'Form ADV 2부 B(핵심 인력 설명서)에 1년 전에는 실렸지만 지금 판에는 없는 인물 수입니다. 퇴사가 아니라 역할 변경일 수 있어 운용사 확인이 필요합니다.' },
   // 등록 펀드 점검(펀드 모드, 서버 diligent/fund_review.py): N-PORT 보유내역과 수익률로 잰다
   fund_equity_share: { label: '주식 비중(순자산 대비)', short: '주식 비중', unit: 'pct',
     help: 'N-PORT 보고 기준일의 보통주·우선주 평가액을 순자산으로 나눈 값입니다. 다른 ETF·펀드와 현금성 자산은 넣지 않습니다.' },

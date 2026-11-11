@@ -26,7 +26,48 @@ export function nudgeText(text) {
 }
 
 const ids = v => String(v).replace(/'/g, '');
+
+/* ───────── 스키마 검사에서 걸린 제출(필수 항목 빠짐 등): 내부 필드 이름 대신 말로 ─────────
+   서버 문구(diligent/mcp_bridge.rejection_text, llm.schema_rejection): "입력 형식 오류로 접수되지 않았습니다: 필수 항목이
+   빠졌습니다(falsifier, assumptions[1])" → "필수 항목이 빠졌습니다: 2번째 가정의 반증 조건." */
+const SCHEMA_WORDS = {
+  assumptions: '가정', thesis_bias_flags: '편향 표시', judgments: '판정', verdicts: '반대 측 판정', followups: '추가 조사 결과',
+  top_signals: '핵심 신호', discarded: '버린 신호', ddq_questions: '추가 질의', assumption_status: '가정 상태',
+  changes_since_last: '지난 점검 대비 변화', overall: '종합 결론', performance: '성과 해석', facts: '사실',
+  id: '번호', label: '짧은 이름', statement: '가정 문장', metric: '지표', operator: '비교 방식', threshold: '기준값',
+  threshold_high: '기준 상한', importance: '중요도', evidence_needed: '확인할 자료', falsifier: '반증 조건',
+  falsifiable_by: '반증 관찰의 출처', bias: '편향', quote: '인용', why: '이유', question: '질문', signal_id: '신호 번호',
+  assumption_ids: '관련 가정', assumption_id: '가정 번호', evidence_ids: '근거 번호', magnitude: '영향 크기', confidence: '확신도',
+  rationale: '판정 사유', verdict: '판정', checks_performed: '점검 항목', reasoning_flags: '추론 오류 표시', argument: '논거',
+  request: '추가 조사 요청', outcome: '결과 구분', finding: '조사 결과', manager_question: '운용사 질문', headline: '제목',
+  why_it_matters: '중요한 이유', direction: '방향', redteam: '반대 측 판정', redteam_note: '반대 측 메모',
+  review_question: '담당자 검토 질문', review_evidence_id: '검토 질문의 근거', reason: '사유', priority: '우선순위',
+  catch_all: '마무리 질문 표시', summary: '요약', recommendation: '권고', status: '상태', note: '설명', previous: '지난 상태',
+  current: '이번 상태', previous_assumption_id: '지난 가정 번호', title: '제목', drivers: '성과 요인', promise_link: '약속과의 연결',
+  investigation_summary: '조사 요약',
+};
+/** 'assumptions[1].falsifier' → '2번째 가정의 반증 조건'. 모르는 이름이 섞이면 '' (위치를 말하지 않는다) */
+function schemaPath(path) {
+  const words = String(path || '').split('.').filter(Boolean).map(p => {
+    const m = /^(\w+)\[(\d+)\]$/.exec(p);
+    return m ? (SCHEMA_WORDS[m[1]] ? `${Number(m[2]) + 1}번째 ${SCHEMA_WORDS[m[1]]}` : null) : SCHEMA_WORDS[p] || null;
+  });
+  return words.length && words.every(Boolean) ? words.join('의 ') : '';
+}
+function schemaText(s) {
+  let m;
+  if ((m = /필수 항목이 빠졌습니다\((\w+)(?:,\s*([\w.[\]]+))?\)/.exec(s))) {
+    const where = [m[2] && schemaPath(m[2]), SCHEMA_WORDS[m[1]]].filter(Boolean).join('의 ');
+    return `필수 항목이 빠졌습니다${where ? `: ${where}` : ''}.`;
+  }
+  if (/정해진 양식에 없는 항목/.test(s)) return '정해진 양식에 없는 항목이 들어 있었습니다.';
+  if ((m = /맞지 않습니다\(([\w.[\]]+):/.exec(s)) && schemaPath(m[1])) return `값이 정해진 형식과 맞지 않았습니다: ${schemaPath(m[1])}.`;
+  return '입력이 정해진 양식과 맞지 않았습니다.';
+}
+
 const ERROR_RULES = [
+  [/이 세션에서 쓸 수 없는 도구입니다[\s\S]*$/, () => '이 단계에서 쓸 수 없는 도구를 불렀습니다.'],
+  [/\s*:?\s*https?:\/\/\S+/g, () => ''],                                   // 주소(URL)는 담당자에게 뜻이 없다
   [/옵션 포지션은 compare_quarters 결과의 option_positions_old\/new를 보세요\.?/, () => '옵션 포지션은 「두 분기 비교」 결과에 따로 나옵니다.'],
   [/(\d{4}-\d{2}-\d{2}) 분기 13F(?:-HR| 보유내역 공시)[이가] 없습니다\(.*?\)\.\s*(?:list_quarters로|13F 제출 이력에서 분기를) 확인하세요\.?/,
     (_, p) => `${quarter(p)} 13F 공시가 없습니다(기준 시점까지 접수된 공시 기준).`],
@@ -54,8 +95,10 @@ const ENGLISH_RUN = /[A-Za-z][A-Za-z']+(?:[\s,:;]+[A-Za-z(][A-Za-z']*\)?){2,}[.:
 export function errorText(raw) {
   let s = String(raw ?? '').trim();
   if (!s) return '요청이 받아들여지지 않았습니다.';
+  if (/^입력 형식 오류로 접수되지 않았습니다/.test(s)) return schemaText(s);   // 스키마 검사: 필드 이름 대신 말로
   const cls = /^[A-Za-z_.]*(?:Error|Exception|Timeout|Interrupt)\w*:\s*/.exec(s);     // 프로그램 오류 이름은 떼어 낸다
   if (cls) {
+    if (/SecAccess|HTTP|Connect|Timeout/i.test(cls[0])) return 'SEC 공시 서버에서 자료를 받지 못했습니다(일시적인 접근 문제일 수 있습니다).';
     s = s.slice(cls[0].length).trim();
     if (!/[가-힣]/.test(s)) return '자료를 가져오는 중 문제가 생겼습니다.';
   }
@@ -68,12 +111,40 @@ export function errorText(raw) {
   return /[.?!]$/.test(s) ? s : s + '.';
 }
 
-/** 브리프 수치 대조 실패 문구 → [{ field, text }] (그 문구가 아니면 null) */
+/** 브리프 수치 대조 실패 문구 → [{ field, text, reason }] (그 문구가 아니면 null).
+ *  예전 문구 "signal[S4].headline → '13'"와 지금 문구 "신호 S6 중요한 이유의 '25.9%'(근거 데이터에 없는 값) (수치 대조 반려 1/2회. …)"를
+ *  모두 읽는다. reason 은 숫자마다 붙은 사유(없으면 ''). */
 export function parseGrounding(raw) {
   const m = /^수치 대조 실패:[^:]*:\s*(.+)$/s.exec(String(raw ?? ''));
   if (!m) return null;
-  const rows = m[1].split(/;\s*/).map(s => /^(.*?)(?:\s*→\s*|의\s*)'(.*)'$/s.exec(s.trim())).filter(Boolean).map(x => ({ field: x[1], text: x[2] }));
+  const body = m[1].replace(/\s*\(수치 대조 반려[\s\S]*$/, '');
+  const rows = body.split(/;\s*/).map(s => /^(.*?)(?:\s*→\s*|의\s*)'(.*?)'\s*(?:\((.*)\))?\s*$/s.exec(s.trim())).filter(Boolean)
+    .map(x => ({ field: x[1], text: x[2], reason: (x[3] || '').trim() }));
   return rows.length ? rows : null;
+}
+
+/** 첫 문장(마침표가 한글·닫는 괄호·따옴표 뒤에 올 때만 끊는다: 25.9% 같은 숫자 안에서 끊지 않는다) */
+const firstSentence = s => (/^([\s\S]+?[가-힣)'"’”\]][.!?])(?=\s|$)/.exec(s)?.[1] || s).trim();
+
+/** 검증기가 돌려보낸 제출(submit_*)을 담당자가 읽는 한 단계로: 어느 점검에서 돌려보냈는지(check), 짧은 사유 한 문장(reason),
+ *  자세히 볼 전체 사유(detail: 사유와 같으면 ''), 숫자 대조라면 숫자별 행(rows)과 몇 번째 반려인지(round: '1/2'). */
+export function returnedSubmit(raw) {
+  const s = String(raw ?? '').trim();
+  const rows = parseGrounding(s);
+  if (rows) {
+    const old = /수치 대조 반려 (\d+)\/(\d+)회/.exec(s);                 // 예전 기록의 문구
+    const now = /수치 대조 반려 (\d+)회 중 (\d+)회째/.exec(s);          // 지금 문구: '2회 중 1회째'
+    const round = now ? [null, now[2], now[1]] : old;
+    return { check: '숫자 대조', rows, round: round ? `${round[1]}/${round[2]}` : '',
+             reason: `근거 자료에서 확인되지 않는 숫자 ${rows.length >= 10 ? '10개 이상' : `${rows.length}개`}`, detail: '' };
+  }
+  const detail = errorText(s);
+  const reason = firstSentence(detail);
+  const check = /^입력 형식 오류/.test(s) ? '형식 점검'
+    : /근거 (?:ID|번호)|근거에 없|근거 데이터에 없|인용/.test(s) ? '근거 점검'
+    : /판정하지 않은|검증하지 않은|보고하지 않은|브리프에 없습니다|답하지 않은|연결된 추가 질의가 없/.test(s) ? '누락 점검'
+    : '형식 점검';
+  return { check, reason, detail: detail === reason ? '' : detail, rows: null, round: '' };
 }
 
 /** 공개 주소에서 오늘 더 시작할 수 있는 실행 수(GET /api/limits): 하루 전체 남은 수와 접속 위치별 남은 수 가운데 작은 쪽.
@@ -124,12 +195,23 @@ const FAILURES = [
   [/connect|network|socket|dns|ssl|unreachable|reset by peer|\bhttp\b/i, '외부 서버에 연결하지 못해 점검을 끝내지 못했습니다.'],
   [/process|cli|exit code|subprocess|spawn|not found|permission/i, '에이전트 실행 환경에 문제가 생겨 점검을 끝내지 못했습니다.'],
 ];
+// 모델 실행 계층(Codex CLI)의 운영 문제: 서버 문구(diligent/codex_backend.explain_failure)에 API 의 영어 원문이 괄호로 붙어 온다.
+// 한국어가 섞였어도 원문을 보이지 않고 정해진 말로 바꾼다(원문은 '자세히'에 남는다).
+const OPERATIONAL = [
+  [/사용 한도|usage limit|rate.?limit|too many requests/i, FAILURES[1][1]],
+  [/로그인이 필요|\bunauthori[sz]ed\b|\b401\b/i, '모델 로그인이 만료되어 점검을 끝내지 못했습니다. 운영자에게 알려 주십시오.'],
+  [/쓸 수 없는 모델|model\b.*\b(?:not found|not supported|does not exist)/i, '설정된 모델을 쓸 수 없어 점검을 끝내지 못했습니다. 운영자에게 알려 주십시오.'],
+];
 /** 실행 실패 사유(프로그램 오류 문구) → { text: 담당자가 읽는 한 문장, detail: 원문(자세히 보기용, 없으면 '') } */
 export function failureText(raw) {
   const detail = String(raw ?? '').trim();
   if (!detail) return { text: '점검을 끝내지 못했습니다.', detail: '' };
+  const op = OPERATIONAL.find(([re]) => re.test(detail));
+  if (op) return { text: op[1], detail };
   const body = detail.replace(/^[A-Za-z_.]*(?:Error|Exception|Timeout|Interrupt)\w*:\s*/, '');
-  if (/[가-힣]{2,}/.test(body) && !ENGLISH_RUN.test(body)) { ENGLISH_RUN.lastIndex = 0; return { text: errorText(body), detail }; }
+  // 프로그램 오류 이름이 없으면 서버가 이미 담당자가 읽는 사유로 바꿔 둔 문장이다(diligent/run.py FAILURES): '자세히'에 같은 말을 두지 않는다
+  const sentence = body === detail;
+  if (/[가-힣]{2,}/.test(body) && !ENGLISH_RUN.test(body)) { ENGLISH_RUN.lastIndex = 0; return { text: errorText(body), detail: sentence ? '' : detail }; }
   ENGLISH_RUN.lastIndex = 0;
   const hit = FAILURES.find(([re]) => re.test(detail));
   return { text: hit ? hit[1] : '예상하지 못한 문제로 점검을 끝내지 못했습니다.', detail };

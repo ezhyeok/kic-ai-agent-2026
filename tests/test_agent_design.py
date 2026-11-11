@@ -451,7 +451,7 @@ def _plain_brief_inv():
 
 @pytest.mark.parametrize("questions, message", [
     (_questions(*[{"question": f"질문 {i}을 설명해 주십시오.", "priority": "must", "assumption_id": "A4", "signal_id": "",
-                   "reason": "r", "catch_all": False} for i in range(11)]), "13개입니다"),
+                   "reason": "r", "catch_all": False} for i in range(11)]), "13개로 12개를 넘습니다"),
     ([{"question": "배경을 설명해 주십시오.", "priority": "must", "assumption_id": "A4", "signal_id": "", "reason": "r",
        "catch_all": False}], "마무리 질문이어야"),
     (_questions()[::-1], "마지막에 하나만"),
@@ -505,7 +505,7 @@ def test_brief_uses_scoped_checker_when_present_and_accepts_third_try_marked(mon
     monkeypatch.setattr(grounding, "check_brief_scoped", fake, raising=False)
     inv, signals, eid = _plain_brief_inv()
     for n in (1, 2):
-        with pytest.raises(ToolInputError, match=f"종합 요약의 '25.5%'\\(인용하지 않은 근거 E7에 있는 값.*반려 {n}/2회"):
+        with pytest.raises(ToolInputError, match=f"종합 요약의 '25.5%'\\(인용하지 않은 근거 E7에 있는 값.*반려 2회 중 {n}회째"):
             inv.submit_brief(_brief(inv, eid))
     r = inv.submit_brief(_brief(inv, eid))  # 세 번째는 접수하되 표시한다
     assert r["accepted"] and r["grounding"]["pass"] is False and "근거 미확인 수치" in r["grounding"]["note"]
@@ -535,12 +535,14 @@ def test_real_scoped_checker_is_detected():
 
 
 # ================================================================ 지난 점검(실행 사이의 기억)
-def _prev_doc(run_id, created, *, cik=CIK, status="completed", synthetic=True, as_of=None, statuses=None):
+def _prev_doc(run_id, created, *, cik=CIK, status="completed", synthetic=True, as_of=None, statuses=None, thesis=THESIS,
+              source_kind="decomposed"):
     statuses = statuses or {"A1": "HOLDS", "A2": "WEAKENED", "A3": "HOLDS", "A4": "UNVERIFIABLE"}
     keep = ("id", "label", "metric", "operator", "threshold", "threshold_high")
     return {"result": {
         "run_id": run_id, "created_at": created, "status": status, "source": {"synthetic": synthetic},
-        "input": {"as_of": as_of}, "focus": {"cik": cik, "period_old": "2025-12-31", "period_new": "2026-03-31"},
+        "input": {"as_of": as_of, "thesis": thesis}, "assumptions_source": {"kind": source_kind},
+        "focus": {"cik": cik, "period_old": "2025-12-31", "period_new": "2026-03-31"},
         "assumptions": [{k: a[k] for k in keep} for a in _asm()],
         "brief": {"overall": {"recommendation": "WATCH", "headline": "지난 결론"},
                   "assumption_status": [{"assumption_id": k, "status": v, "summary": "지난 설명"} for k, v in statuses.items()],
@@ -574,7 +576,8 @@ def test_previous_review_finds_latest_completed_run_of_same_manager(tmp_path):
     assert out["open_questions"] == [{"question": "인력 변동을 알려 주십시오.", "assumption_id": "A4", "signal_id": None,
                                       "priority": "must"}]  # 마무리 질문은 빼고
     assert inv.previous == {"found": True, "cik": CIK, "run_id": "latest", "reviewed_on": "2026-11-05", "as_of": None,
-                            "period_old": "2025-12-31", "period_new": "2026-03-31", "recommendation": "WATCH"}
+                            "period_old": "2025-12-31", "period_new": "2026-03-31", "recommendation": "WATCH",
+                            "comparable": True}
 
 
 def test_previous_review_respects_as_of_and_missing_history(tmp_path):

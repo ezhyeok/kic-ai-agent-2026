@@ -35,7 +35,9 @@
 .act-phase-meta { display: flex; align-items: center; gap: 0; margin-left: auto; flex: none; font-size: var(--fs-12); font-weight: 500; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .act-phase-meta > span + span::before { content: "·"; margin: 0 7px; color: var(--n-300); }
 .act-phase-agent { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--tone-fg); }
-.act-phase-rej { color: var(--bad-fg); font-weight: 600; }
+/* 검증기가 돌려보낸 제출: 고쳐 통과했으면 평범한 글자색, 고치는 중이면 정보색, 끝내 통과하지 못했을 때만 주의색(빨강은 쓰지 않는다) */
+.act-phase-ret { color: var(--text-2); }
+.act-phase-ret.tone-info, .act-phase-ret.tone-warn { color: var(--tone-fg); font-weight: 600; }
 .act-chevron { margin-left: 8px; color: var(--n-400); transition: transform .2s var(--ease); }
 .act-chevron.is-closed { transform: rotate(-90deg); }
 
@@ -95,13 +97,35 @@ button.act-card:hover .act-ev { background: var(--info-bg); box-shadow: inset 0 
 .act-mile .act-card-side .chip .icon { width: 13px; height: 13px; }
 .act-mile .act-ev { height: 24px; padding: 0 8px; font-size: var(--fs-12); }
 .act-err-list { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 5px; font-size: var(--fs-13); }
-.act-err-list li { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+.act-err-list li { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }   /* 가정 이름표(최대 20자)가 들어가는 너비 */
 .act-err-where { color: var(--text-2); }
 .act-err-where .ref { margin-left: 0; }
 .act-err-nums { display: flex; flex-wrap: wrap; gap: 4px; }
 .act-quote { padding: 1px 6px; border-radius: 5px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--tone-border); color: var(--tone-fg); font: 600 var(--fs-12)/18px var(--font-mono); }
 .act-after { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--fs-12); font-weight: 600; color: var(--text-2); }
 .act-notice .act-card { border-color: var(--tone-border); background: color-mix(in srgb, var(--tone-bg) 55%, var(--surface)); }
+/* 검증기가 돌려보낸 제출: 오류가 아니라 점검의 한 단계다(사유를 읽고 고쳐 다시 내면 통과). 점선 테두리의 조용한 카드, 끝내 통과하지
+   못했을 때만 주의색. 사유 한 줄 → 고친 결과 → '자세히'(검증기 사유 전문, 숫자 대조라면 걸린 숫자 목록) */
+.act-ret .act-card { border-style: dashed; border-color: var(--border-strong); background: var(--surface); }
+.act-ret .act-node-icon { background: var(--surface); color: var(--text-2); box-shadow: inset 0 0 0 1px var(--border-strong), 0 0 0 4px var(--bg); }
+.act-ret.is-open .act-card { border-color: var(--warn-border); }
+.act-ret.is-open .act-node-icon { color: var(--warn-fg); box-shadow: inset 0 0 0 1px var(--warn-border), 0 0 0 4px var(--bg); }
+.act-ret .act-card-title b { font-weight: 650; }
+.act-ret .act-card-side .chip { height: 22px; gap: 4px; }
+.act-ret-reason { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 1px; font-size: var(--fs-13); line-height: 1.55; color: var(--n-800); }
+.act-ret-reason .act-err-nums { display: inline-flex; }
+.act-ret-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 5px; }
+.act-ret .act-after { margin-top: 0; color: var(--tone-fg); }
+.act-ret .act-after.tone-neutral { color: var(--text-2); }
+.act-ret-toggle { display: inline-flex; align-items: center; gap: 2px; padding: 1px 0; border: 0; background: none; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
+.act-ret-toggle:hover { color: var(--text); }
+.act-ret-toggle .icon { transition: transform .15s var(--ease); }
+.act-ret-toggle.is-open .icon { transform: rotate(180deg); }
+.act-ret-more { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--n-150); }
+.act-ret-detail, .act-ret-note { max-width: 820px; font-size: var(--fs-13); line-height: 1.6; color: var(--text-2); }
+.act-ret-k { display: block; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
+.act-ret-note { margin-top: 6px; font-size: var(--fs-12); color: var(--text-3); }
+.act-ret-more .act-err-list { margin: 0; }
 /* 검증기 응답이 기록되지 않은 제출: 매듭 모양은 두되 색을 빼서 조용히 */
 .act-mile.is-silent .act-card { border-color: var(--border); background: var(--surface); }
 .act-mile.is-silent .act-node-icon { background: var(--n-200); color: var(--n-600); }
@@ -111,6 +135,7 @@ button.act-card:hover .act-ev { background: var(--info-bg); box-shadow: inset 0 
 .act-tail .act-body { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--fs-13); color: var(--text-2); }
 .act-tail .act-body b { color: var(--text); font-weight: 700; }
 .act-now .act-body b { color: var(--tone-fg); }
+.act-quiet { margin-left: 2px; font-size: var(--fs-12); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .act-now-node { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); }
 .act-now-node i { width: 10px; height: 10px; border-radius: 50%; background: var(--tone-solid); animation: act-ring 1.6s infinite; }
 .act-end-node { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--tone-solid); color: var(--n-0); box-shadow: 0 0 0 4px var(--bg); }

@@ -305,15 +305,15 @@ def test_as_of_investigation_sees_only_filings_public_at_that_time():
 
 
 def test_previous_reviews_are_not_mixed_between_modes(tmp_path):
-    def doc(rid, mode):
+    def doc(rid, mode, thesis):  # 지난 점검은 같은 선정 논리(약속 문구)로 한 점검이어야 견준다(diligent/review_basis.py)
         return {"result": {"run_id": rid, "created_at": "2026-11-01T00:00:00+00:00", "status": "completed",
-                           "input": {"as_of": None, **({"mode": mode} if mode else {})}, "source": {"synthetic": True},
-                           "focus": {"cik": KEY, "period_old": "2025-12-31", "period_new": OLD},
+                           "input": {"as_of": None, "thesis": thesis, **({"mode": mode} if mode else {})},
+                           "source": {"synthetic": True}, "focus": {"cik": KEY, "period_old": "2025-12-31", "period_new": OLD},
                            "assumptions": [], "brief": {"overall": {"recommendation": "WATCH"}, "assumption_status": []}}}
 
-    (tmp_path / "m.json").write_text(json.dumps(doc("manager-run", None)), encoding="utf-8")
+    (tmp_path / "m.json").write_text(json.dumps(doc("manager-run", None, "t")), encoding="utf-8")
     assert _inv(runs_dirs=(tmp_path,)).find_previous_review(KEY) is None
-    (tmp_path / "f.json").write_text(json.dumps(doc("fund-run", "fund")), encoding="utf-8")
+    (tmp_path / "f.json").write_text(json.dumps(doc("fund-run", "fund", _inv().thesis)), encoding="utf-8")
     assert _inv(runs_dirs=(tmp_path,)).find_previous_review(KEY)["run_id"] == "fund-run"
     manager = Investigation(source=FixtureSource(MANAGER_FX), manager_query="x", thesis="t", runs_dirs=(tmp_path,))
     assert manager.find_previous_review(KEY)["run_id"] == "manager-run"

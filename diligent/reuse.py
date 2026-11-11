@@ -131,10 +131,14 @@ def signature_from_events(events: list[dict], *, default_model: str | None = Non
 # ---------------------------------------------------------------- 요청 열쇠
 def input_parts(*, mode: str, synthetic: bool, thesis, mandate, as_of, confirmed: bool, assumptions, bias_flags,
                 backend: dict | None) -> dict:
-    """대상을 뺀 요청 열쇠. 같은 입력이면 같은 사전이 나온다(선정 논리는 공백·호환 문자를 정규화한다)."""
+    """대상을 뺀 요청 열쇠. 같은 입력이면 같은 사전이 나온다(선정 논리는 공백·호환 문자를 정규화한다). 가정에 코드가 붙이는 표시
+    (기준 수치의 출처, tools.ASSUMPTION_NOTES)는 입력이 아니라서 열쇠에 넣지 않는다."""
+    from .tools import ASSUMPTION_NOTES
+
+    items = [{k: v for k, v in a.items() if k not in ASSUMPTION_NOTES} if isinstance(a, dict) else a for a in assumptions or []]
     return {"v": KEY_VERSION, "mode": mode, "data": "fixture" if synthetic else "sec", "thesis": normalize_text(thesis),
             "mandate": mandate or {}, "as_of": _day(as_of),
-            "assumptions": {"items": assumptions or [], "bias_flags": bias_flags or []} if confirmed else None,
+            "assumptions": {"items": items, "bias_flags": bias_flags or []} if confirmed else None,
             "backend": backend}
 
 

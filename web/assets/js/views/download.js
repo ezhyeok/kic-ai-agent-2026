@@ -90,7 +90,7 @@ export function DownloadMenu({ m, ctx }) {
     <div class="dl" ref=${root} title=${disabled ? '점검이 끝나면 내려받을 수 있습니다' : undefined}>
       <button type="button" class="btn btn-sm dl-trigger" aria-haspopup="menu" aria-expanded=${open ? 'true' : 'false'}
         aria-busy=${busy ? 'true' : undefined} disabled=${disabled || Boolean(busy)} onClick=${() => setOpen(o => !o)}>
-        <${Icon} name="download" />${busy ? '파일을 만드는 중' : '내려받기'}<${Icon} name="chevronDown" class=${cx('dl-caret', open && 'is-open')} />
+        <${Icon} name="download" /><span class="dl-label">${busy ? '파일을 만드는 중' : '내려받기'}</span><${Icon} name="chevronDown" class=${cx('dl-caret', open && 'is-open')} />
       </button>
       ${open && html`<div class="dl-menu" role="menu" aria-label="내려받기">
         ${EXPORTS.map(x => html`<button type="button" role="menuitem" class="dl-item" key=${x.key} onClick=${() => pick(x)}>
