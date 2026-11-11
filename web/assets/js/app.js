@@ -10,6 +10,11 @@ import { NewRun } from './views/newrun.js';
 import { RunView } from './views/run.js';
 import { EvidenceDrawer } from './views/evidence.js';
 import { Portfolio } from './views/portfolio.js';
+import { READONLY } from './mode.js';
+import { ReadonlyBanner, ReadonlyNotice } from './views/readonly.js';
+
+// 읽기 전용 데모: 안내 띠 높이에 맞춰 붙는 요소들(shell.css)이 이 표시를 본다
+if (READONLY) document.documentElement.classList.add('is-readonly');
 
 /** 다른 화면에서 건너온 자리(신호 카드, 가정 줄, 질문)를 찾아 화면에 올리고 잠깐 짚어 준다.
  *  탭이 막 바뀐 뒤라 아직 그려지지 않았을 수 있어 잠시 기다리며 찾는다. 접힌 묶음 안에 있으면 펼친다. */
@@ -136,9 +141,11 @@ function App() {
 
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;
+  else if (READONLY && (route.name === 'new' || route.name === 'portfolio')) page = html`<${ReadonlyNotice} what=${route.name} ctx=${ctx} />`;
   else if (route.name === 'new') page = html`<${NewRun} ctx=${ctx} initialMode=${route.mode} />`;
   else if (route.name === 'portfolio') page = html`<${Portfolio} ctx=${ctx} />`;
   else page = html`<${RunView} m=${model} tab=${route.tab} error=${loadError} ctx=${ctx} />`;
+  if (READONLY) page = html`<${ReadonlyBanner} />${page}`;
 
   const evidence = evidenceId && model ? model.evidence[evidenceId] : null;
   return html`

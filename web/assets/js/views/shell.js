@@ -7,6 +7,7 @@ import { RECOMMENDATION, RUN_STATUS } from '../labels.js';
 import { plain } from '../rich.js';
 import { dateTime, dateOnly, duration, isNum } from '../format.js';
 import { runPath } from '../routes.js';
+import { READONLY } from '../mode.js';
 
 export const Logo = ({ onDark }) => html`
   <span class=${cx('logo', onDark && 'logo-dark')}>
@@ -93,13 +94,13 @@ export function Shell({ ctx, currentRunId, children }) {
     <div class="shell">
       <aside class="sidebar">
         <a class="sidebar-brand" href="#/" aria-label="DiliGent 소개"><${Logo} /></a>
-        <a class="btn btn-primary sidebar-new" href="#/new"><${Icon} name="plus" />새 점검 시작</a>
+        ${!READONLY && html`<a class="btn btn-primary sidebar-new" href="#/new"><${Icon} name="plus" />새 점검 시작</a>`}
         <nav class="sidebar-nav">
           <a class=${cx('nav-item', ctx.route.name === 'home' && 'is-active')} href="#/"><${Icon} name="home" />소개</a>
-          <a class=${cx('nav-item', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio" aria-current=${ctx.route.name === 'portfolio' ? 'page' : undefined}><${Icon} name="building" />운용사 현황</a>
+          ${!READONLY && html`<a class=${cx('nav-item', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio" aria-current=${ctx.route.name === 'portfolio' ? 'page' : undefined}><${Icon} name="building" />운용사 현황</a>`}
         </nav>
         <div class="sidebar-scroll">
-          <a class=${cx('pf-mobile-entry', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio"><${Icon} name="building" size=${15} />운용사 현황</a>
+          ${!READONLY && html`<a class=${cx('pf-mobile-entry', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio"><${Icon} name="building" size=${15} />운용사 현황</a>`}
           <div class="sidebar-label">점검 기록</div>
           ${runs == null && html`<div class="sidebar-empty">불러오는 중입니다.</div>`}
           ${runs && !runs.length && html`<div class="sidebar-empty">아직 점검 기록이 없습니다.</div>`}

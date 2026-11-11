@@ -1,4 +1,12 @@
 // 서버 API. 화면은 이 모듈만 통해 서버와 이야기한다.
+import { READONLY } from './mode.js';
+
+/** 읽기 전용 데모(정적 사본)에는 없는 경로: 서버에 쓰거나 공시를 새로 조회하는 요청. 그 데모에서는 보내지 않고 바로 실패시킨다
+ *  (그 기능을 쓰는 화면은 숨겨 두므로 닿지 않는 것이 정상이다). 평소에는 받은 함수를 그대로 돌려준다. */
+const live = fn => (READONLY
+  ? () => Promise.reject(Object.assign(new Error('읽기 전용 데모에서는 쓸 수 없는 기능입니다.'), { status: 403 }))
+  : fn);
+
 async function json(res) {
   let body = null;
   try { body = await res.json(); } catch { /* 본문 없음 */ }
@@ -40,30 +48,30 @@ export async function getRun(id) {
   return { result: { run_id: id, status: 'running',
     input: { ...d.result.input, synthetic: d.result.source?.synthetic, created_at: new Date().toISOString() } }, events: [] };
 }
-export const startRun = payload => fetch('/api/runs', {
+export const startRun = live(payload => fetch('/api/runs', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-}).then(json);
+}).then(json));
 
 /** 운용사 찾기(새 점검 화면의 자동완성): SEC EDGAR 법인 + IAPD 자문사 후보. signal 로 지난 요청을 끊는다.
  *  응답: { query, candidates[], pending(확인 중인 후보가 있으면 true, 잠시 뒤 다시 물으면 채워짐), sources, notice } */
-export const searchManagers = (q, { signal } = {}) =>
-  fetch(`/api/managers/search?q=${encodeURIComponent(q)}`, { signal }).then(json);
+export const searchManagers = live((q, { signal } = {}) =>
+  fetch(`/api/managers/search?q=${encodeURIComponent(q)}`, { signal }).then(json));
 
 /** 펀드 찾기(새 점검 화면의 펀드·ETF 자동완성): SEC 투자회사 시리즈·클래스 목록에서 이름·티커로 찾은 후보.
  *  응답: { query, synthetic, source, candidates[{ series_id, name, registrant_name, registrant_cik, tickers[], classes[] }] } */
-export const searchFunds = (q, { signal, source } = {}) =>
-  fetch(`/api/funds/search?q=${encodeURIComponent(q)}&limit=12${source === 'fixture' ? '&source=fixture' : ''}`, { signal }).then(json);
+export const searchFunds = live((q, { signal, source } = {}) =>
+  fetch(`/api/funds/search?q=${encodeURIComponent(q)}&limit=12${source === 'fixture' ? '&source=fixture' : ''}`, { signal }).then(json));
 
 /** 이 서버에서 점검을 마친 운용사(운용사마다 최신 점검의 권고). 응답: { suggestions[] } */
-export const managerSuggestions = () => fetch('/api/managers/suggestions').then(json);
+export const managerSuggestions = live(() => fetch('/api/managers/suggestions').then(json));
 
 /** 공시로 계산한 운용사의 현재 특징. 처음에는 계산 중일 수 있다: { status: 'pending', progress: { done, total } } */
-export const managerProfile = (cik, crd, { signal } = {}) =>
-  fetch(`/api/managers/profile?cik=${encodeURIComponent(cik)}${crd ? `&crd=${encodeURIComponent(crd)}` : ''}`, { signal }).then(json);
+export const managerProfile = live((cik, crd, { signal } = {}) =>
+  fetch(`/api/managers/profile?cik=${encodeURIComponent(cik)}${crd ? `&crd=${encodeURIComponent(crd)}` : ''}`, { signal }).then(json));
 
 /** 담당자 검토 저장. decisions: { 신호 번호: { decision: 'approve' | 'reject', memo } | { memo } }.
  *  결정이 없는 항목에 decision: null 을 실어 보내지 않는다(무엇을 보낼지는 app.js 가 정한다). */
-export function saveReview(id, decisions) {
+export const saveReview = live((id, decisions) => {
   const clean = {};
   for (const [signalId, d] of Object.entries(decisions || {})) {
     if (!d || typeof d !== 'object') continue;
@@ -74,7 +82,7 @@ export function saveReview(id, decisions) {
   return fetch(`/api/runs/${encodeURIComponent(id)}/review`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decisions: clean }),
   }).then(json);
-}
+});
 
 /** 실행 기록 실시간 구독. 연결이 끊기면 브라우저가 마지막 번호 다음부터 다시 받는다. 반환값을 호출하면 구독을 끝낸다. */
 export function followRun(id, { onEvent, onEnd, onError }) {
@@ -96,18 +104,18 @@ export function followRun(id, { onEvent, onEnd, onError }) {
 /* ───────── 운용사 현황(#/portfolio)과 일괄 다시 점검 ───────── */
 
 /** 운용사별 최근 점검 한 줄. 13F 신선도는 서버가 저장해 둔 값만 실린다(없으면 null → getFreshness 로 따로 묻는다). */
-export const getPortfolio = () => fetch('/api/portfolio').then(json);
+export const getPortfolio = live(() => fetch('/api/portfolio').then(json));
 /** 한 운용사의 13F 신선도(EDGAR 최신 공시 목록과 지난 점검 분기 비교, 다음 제출 기한) */
-export const getFreshness = (cik, synthetic) =>
-  fetch(`/api/portfolio/freshness?cik=${encodeURIComponent(cik)}${synthetic ? '&synthetic=true' : ''}`).then(json);
+export const getFreshness = live((cik, synthetic) =>
+  fetch(`/api/portfolio/freshness?cik=${encodeURIComponent(cik)}${synthetic ? '&synthetic=true' : ''}`).then(json));
 /** 한 펀드의 N-PORT 공개 공시 신선도(최근 공개 분기와 지난 점검 분기 비교, 다음 공개 예정일: 회계 분기말 + 60일) */
-export const getFundFreshness = (series, synthetic) =>
-  fetch(`/api/portfolio/freshness?series=${encodeURIComponent(series)}${synthetic ? '&synthetic=true' : ''}`).then(json);
+export const getFundFreshness = live((series, synthetic) =>
+  fetch(`/api/portfolio/freshness?series=${encodeURIComponent(series)}${synthetic ? '&synthetic=true' : ''}`).then(json));
 /** 일괄 다시 점검 대기열: { jobs, waiting_for, batch: { allowed, reason, assumptions } } */
-export const listBatch = () => fetch('/api/portfolio/reviews').then(json);
+export const listBatch = live(() => fetch('/api/portfolio/reviews').then(json));
 /** 고른 운용사(운용사 현황의 key 목록)를 최근 점검의 입력으로 다시 점검하도록 대기열에 넣는다 */
-export const startBatch = managers => fetch('/api/portfolio/reviews', {
+export const startBatch = live(managers => fetch('/api/portfolio/reviews', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ managers }),
-}).then(json);
+}).then(json));
 /** 대기 중인 점검 취소(id 가 없으면 대기 중인 것 전부) */
-export const cancelBatch = id => fetch(`/api/portfolio/reviews${id ? `?id=${encodeURIComponent(id)}` : ''}`, { method: 'DELETE' }).then(json);
+export const cancelBatch = live(id => fetch(`/api/portfolio/reviews${id ? `?id=${encodeURIComponent(id)}` : ''}`, { method: 'DELETE' }).then(json));

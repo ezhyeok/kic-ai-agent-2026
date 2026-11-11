@@ -11,6 +11,7 @@ import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, RE
 import { num, quarter, duration, dateOnly, metricValue, usdCents, isNum } from '../format.js';
 import { DEMO_THESIS } from '../wording.js';
 import { runPath } from '../routes.js';
+import { READONLY } from '../mode.js';
 import { byReference } from './shell.js';
 
 const DEMO_REPLAY_SPEED = 20;                 // '조사 과정 다시 보기' 링크의 배속
@@ -18,11 +19,15 @@ const IN_REPLAY = api.REPLAY_SPEED > 0;      // 지금 주소가 다시 보기 �
 const models = new Map();   // 실행 번호 → 화면 모델. 소개 화면으로 돌아올 때 다시 받지 않는다.
 
 /** 소개 화면에 쓸 실행: 끝난 SEC 실데이터 실행 가운데 시연용으로 지정된 것, 없으면 가장 최근 점검.
+ *  시연용 가운데서는 운용사 점검(주 사용처)을 펀드 점검보다 먼저 고른다. 펀드 점검이 더 최근이어도 첫 화면은 운용사 점검.
  *  '최근'은 기준일 순서다(과거 시점으로 다시 본 점검은 그 기준 시점으로 센다, shell.byReference). */
 export function pickShowcase(runs) {
   const ok = r => !r.synthetic && r.status === 'completed' && RECOMMENDATION[r.recommendation];
+  const manager = r => (r.mode || 'manager') === 'manager';
   const ordered = (runs || []).slice().sort(byReference);
-  return ordered.find(r => r.demo && ok(r)) || ordered.find(ok) || null;
+  return ordered.find(r => r.demo && manager(r) && ok(r))
+    || ordered.find(r => r.demo && ok(r))
+    || ordered.find(ok) || null;
 }
 
 /** state: 'loading' | 'ready' | 'none' */
@@ -166,8 +171,8 @@ const PreviewAnatomy = () => html`
         <div><dt>추가 질의</dt><dd class="pv-anatomy-text">공시로 확인할 수 없는 것을 운용사 면담에서 물을 질문으로</dd></div>
       </dl>
       <footer class="pv-foot">
-        <span class="pv-ground tone-neutral">첫 점검이 끝나면 실제 결과가 이 자리에 표시됩니다</span>
-        <a class="pv-open" href="#/new">시작<${Icon} name="arrowRight" size=${14} /></a>
+        <span class="pv-ground tone-neutral">${READONLY ? '저장된 점검 기록을 불러오면 실제 결과가 이 자리에 표시됩니다' : '첫 점검이 끝나면 실제 결과가 이 자리에 표시됩니다'}</span>
+        ${!READONLY && html`<a class="pv-open" href="#/new">시작<${Icon} name="arrowRight" size=${14} /></a>`}
       </footer>
     </article>
   </div>`;
@@ -183,14 +188,16 @@ function Hero({ show, ctx }) {
           <p class="lp-kicker"><span class="lp-kicker-dot"></span>위탁운용사 정기 점검 에이전트</p>
           <h1 class="lp-h1">운용사를 고른 이유,<br />이번 분기에도 유효합니까?</h1>
           <p class="lp-lead">DiliGent는 분기마다 담당자가 쓴 선정 논리를 다시 읽고, SEC 공시를 스스로 조사합니다. 별도의 반대 측 에이전트가 판정을 하나씩 반박하고, 남은 결론은 숫자마다 근거를 붙여 보여 줍니다.</p>
-          ${state === 'none' ? html`
+          ${state === 'none' && READONLY ? html`
+            <p class="lp-replay lp-replay-note">저장된 점검 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.</p>`
+          : state === 'none' ? html`
             <div class="lp-cta">
               <a class="btn btn-lg lp-btn-solid" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>
             </div>
             <p class="lp-replay lp-replay-note">저장된 실데이터 점검이 아직 없습니다. 첫 점검을 시작하면 결과가 이 화면에 나타납니다.</p>` : html`
             <div class="lp-cta">
               <a class=${cx('btn btn-lg lp-btn-solid', !id && 'is-pending')} href=${id ? savedHref(id) : undefined} onClick=${id ? open : undefined} aria-disabled=${id ? undefined : 'true'}>시연 결과 보기<${Icon} name="arrowRight" /></a>
-              <a class="btn btn-lg lp-btn-line" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작</a>
+              ${!READONLY && html`<a class="btn btn-lg lp-btn-line" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작</a>`}
             </div>
             <a class=${cx('lp-replay', !id && 'is-pending')} href=${id ? replayHref(id) : undefined} aria-hidden=${id ? undefined : 'true'} tabindex=${id ? undefined : -1}>
               <span class="lp-replay-icon"><${Icon} name="play" size=${10} /></span>조사 과정 다시 보기
@@ -532,11 +539,13 @@ function Closing({ show, ctx }) {
         <div class="lp-end-in card">
           <div>
             <h2 class="lp-end-t">선정 논리 한 편이면 시작할 수 있습니다.</h2>
-            <p class="lp-end-s">운용사명과 고른 이유를 적으면, 2~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다.</p>
+            <p class="lp-end-s">운용사명과 고른 이유를 적으면, 2~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다.${READONLY && ' 이 데모에서는 저장된 실제 점검 기록을 둘러볼 수 있습니다.'}</p>
           </div>
           <div class="lp-end-cta">
-            <a class="btn btn-primary btn-lg" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>
-            ${id && html`<a class="btn btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기</a>`}
+            ${!READONLY && html`<a class="btn btn-primary btn-lg" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>`}
+            ${id && (READONLY
+              ? html`<a class="btn btn-primary btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기<${Icon} name="arrowRight" /></a>`
+              : html`<a class="btn btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기</a>`)}
           </div>
         </div>
         <p class="lp-disclaimer"><${Icon} name="info" size=${15} /><span>DiliGent는 투자 의견을 내지 않습니다. 시연에 쓴 선정 논리는 설명을 위해 가상으로 쓴 것이며, 해당 운용사에 대한 실제 평가가 아닙니다. 최종 판단은 담당자가 합니다.</span></p>

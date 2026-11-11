@@ -10,6 +10,7 @@ import { num, pct, usd, usdCents, quarter, periodLabel, duration, issuerName, is
 import { signalTitle } from '../model.js';
 import { errorText, nudgeText, parseGrounding, failureText } from '../wording.js';
 import { runPath } from '../routes.js';
+import { canOpenRun } from '../mode.js';
 import { evidenceSummary } from './evidence.js';
 import { copyText } from './questions.js';
 
@@ -226,7 +227,7 @@ const LOOKUPS = {
         open > 0 && fact('답을 받지 못한 추가 질의', `${num(open)}개`),
       ];
     },
-    href: it => (it.output?.found && it.output.run_id ? runPath(it.output.run_id) : null),
+    href: (it, ctx) => (it.output?.found && it.output.run_id && canOpenRun(it.output.run_id, ctx?.runs) ? runPath(it.output.run_id) : null),
     hrefLabel: '지난 점검 열기',
   },
   propose_signal: {
@@ -299,7 +300,7 @@ function describeLookup(it, m, ctx) {
     detail: safe(() => (def.generic ? genericDetail(it) : def.detail?.(it))) || '',
     facts,
     who: Boolean(def.who),
-    href: it.status === 'ok' ? safe(() => def.href?.(it)) || null : null, hrefLabel: def.hrefLabel,
+    href: it.status === 'ok' ? safe(() => def.href?.(it, ctx)) || null : null, hrefLabel: def.hrefLabel,
     go: it.status === 'ok' && ctx ? safe(() => def.go?.(it, m, ctx)) || null : null, goLabel: def.goLabel,
   };
 }
@@ -576,7 +577,7 @@ function LoadedItem({ it, m, ctx }) {
             <span class="act-card-title"><b>${n ? `확정된 가정 ${num(n)}개 불러옴` : '확정된 가정 불러옴'}</b></span>
             <span class="act-facts">담당자가 확정한 가정으로 점검합니다. 선정 논리를 다시 나누는 단계는 건너뜁니다.</span>
           </span>
-          ${it.fromRun && html`<span class="act-card-side">
+          ${it.fromRun && canOpenRun(it.fromRun, ctx.runs) && html`<span class="act-card-side">
             <a class="act-open" href=${runPath(it.fromRun)} title="가정을 확정한 점검 열기">${runLabel(it.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>
           </span>`}
         </div>
@@ -743,7 +744,7 @@ function PlanSummary({ m, ctx, plans, onJump, richCtx }) {
           ${src && html`<div>
             <dt><${Icon} name="user" size=${13} /><span>가정</span></dt>
             <dd>담당자가 확정한 가정${n ? ` ${num(n)}개` : ''}로 시작했습니다.
-              ${src.fromRun && html`<a class="act-open" href=${runPath(src.fromRun)}>${runLabel(src.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>`}</dd>
+              ${src.fromRun && canOpenRun(src.fromRun, ctx.runs) && html`<a class="act-open" href=${runPath(src.fromRun)}>${runLabel(src.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>`}</dd>
           </div>`}
           ${books.length > 0 && html`<div>
             <dt><${Icon} name="book" size=${13} /><span>참고 자료 <span class="num">${num(books.length)}</span>건</span></dt>

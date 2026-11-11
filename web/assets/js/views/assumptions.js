@@ -10,6 +10,7 @@ import { Rich, plain } from '../rich.js';
 import { SegmentBar, BarSeries, BulletBar, ChartKey } from '../charts.js';
 import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS, FALSIFIABLE_BY, THESIS_BIASES } from '../labels.js';
 import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, periodLabel, periodShort, isNum, DASH } from '../format.js';
+import { canOpenRun } from '../mode.js';
 
 /* ───────── 표기 도우미 ───────── */
 
@@ -207,7 +208,7 @@ function Source({ m, ctx }) {
   const listId = m.evidenceList.find(e => e.type === 'assumptions')?.id;
   const src = m.assumptionsSource;
   const confirmed = src?.kind === 'confirmed';
-  const fromRun = confirmed && src.fromRun && src.fromRun !== m.id ? src.fromRun : null;
+  const fromRun = confirmed && src.fromRun && src.fromRun !== m.id && canOpenRun(src.fromRun, ctx.runs) ? src.fromRun : null;
   // 원문 속 구절 → 아래 편향 항목, 편향 항목의 인용 → 원문 속 구절(접혀 있으면 펼친 뒤)
   const toItem = k => flash('bias-' + k);
   const toMark = k => { if (long && !open) { setOpen(true); setTimeout(() => flash('bias-mark-' + k), 60); } else flash('bias-mark-' + k); };

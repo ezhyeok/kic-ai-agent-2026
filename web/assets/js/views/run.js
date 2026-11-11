@@ -6,6 +6,7 @@ import { SegmentBar } from '../charts.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES } from '../labels.js';
 import { periodLabel, dateTime, duration, num } from '../format.js';
 import { failureText } from '../wording.js';
+import { READONLY, canOpenRun } from '../mode.js';
 import { Brief } from './brief.js';
 import { Assumptions } from './assumptions.js';
 import { Activity } from './activity.js';
@@ -97,7 +98,7 @@ function RunHeader({ m, ctx }) {
         ${m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
           : s.durationSec != null && html`<div><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`}
         ${!m.running && s.lookups > 0 && html`<div><dt>에이전트 조회</dt><dd class="num">${s.lookups}회</dd></div>`}
-        ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${m.assumptionsSource.fromRun
+        ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${m.assumptionsSource.fromRun && canOpenRun(m.assumptionsSource.fromRun, ctx.runs)
           ? html`<a href=${'#/runs/' + m.assumptionsSource.fromRun} title="가정을 확정한 점검 열기">확정된 가정으로 점검<${Icon} name="arrowUpRight" size=${12} /></a>`
           : '확정된 가정으로 점검'}</dd></div>`}
       </dl>
@@ -115,6 +116,8 @@ function FailedNotice({ m }) {
 }
 
 export function RunView({ m, tab, error, ctx }) {
+  if (error && READONLY) return html`<div class="page"><${Empty} icon="info" title="이 점검 기록을 열 수 없습니다">
+    읽기 전용 데모에는 저장된 시연 점검만 들어 있습니다. 점검 기록 목록에서 다른 점검을 골라 주십시오. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
   if (error) return html`<div class="page"><${Empty} icon="alert" title="점검 기록을 불러오지 못했습니다">
     주소가 바뀌었거나 기록이 지워졌을 수 있습니다. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
   if (!m) return html`<div class="page"><div class="run-skeleton"><${Skeleton} w=${180} h=${14} /><${Skeleton} w=${420} h=${34} /><${Skeleton} h=${140} /><${Skeleton} h=${260} /></div></div>`;

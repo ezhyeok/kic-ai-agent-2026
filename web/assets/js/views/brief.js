@@ -9,6 +9,7 @@ import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MAND
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
 import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum } from '../format.js';
 import { runPath } from '../routes.js';
+import { READONLY, canOpenRun } from '../mode.js';
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 import { FundComposition } from './composition.js';  // 펀드 모드의 구성 변화와 기여 종목(구성 변화 구획이 없는 예전 실행은 그리지 않는다)
 
@@ -281,8 +282,10 @@ function FullReasoning({ s, ctx, richCtx }) {
     </details>`;
 }
 
-/** 담당자 검토: 승인·기각(다시 누르면 취소)과 메모. onApprove 는 승인으로 바꿀 때 한 번 불린다. */
+/** 담당자 검토: 승인·기각(다시 누르면 취소)과 메모. onApprove 는 승인으로 바꿀 때 한 번 불린다.
+ *  읽기 전용 데모에서는 저장할 수 없으므로 그리지 않는다(목록 아래 ReviewOff 가 까닭을 적는다). */
 function ReviewControls({ s, ctx, onApprove }) {
+  if (READONLY) return null;
   const r = ctx.review?.[s.id] || {};
   const pick = d => {
     if (d === 'approve' && r.decision !== 'approve' && onApprove) onApprove();
@@ -438,6 +441,15 @@ function ReviewBar({ m, ctx }) {
     </section>`;
 }
 
+/** 읽기 전용 데모에서 검토 저장 띠 자리: 담당자 검토가 무엇인지와, 이 데모에서는 꺼 두었다는 것만 알린다 */
+const ReviewOff = () => html`
+  <section class="bf-savebar card bf-savebar-off" aria-label="담당자 검토">
+    <div class="bf-savebar-text">
+      <div class="bf-savebar-title"><${Icon} name="user" size=${15} />담당자 검토</div>
+      <div class="bf-savebar-sub"><span>운영 화면에서는 담당자가 신호마다 승인하거나 기각하고 메모를 남깁니다. 이 읽기 전용 데모에서는 검토 기능을 꺼 두었습니다.</span></div>
+    </div>
+  </section>`;
+
 /** 지난 점검 대비: 권고와, 상태가 바뀐 가정(전 → 지금, 바뀐 까닭). 지난 점검이 없으면 조용한 한 줄.
  *  지난 점검 기록 자체가 없는 예전 실행에는 그리지 않는다(첫 점검인지 알 수 없다). */
 function SinceLast({ m, ctx }) {
@@ -457,7 +469,7 @@ function SinceLast({ m, ctx }) {
       <header class="bf-since-hd">
         <span class="bf-since-title"><${Icon} name="history" size=${15} />지난 점검 대비</span>
         ${when && html`<span class="bf-since-when num">${when}</span>`}
-        ${pr.runId && html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`}
+        ${pr.runId && canOpenRun(pr.runId, ctx.runs) && html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`}
       </header>
       <ul class="bf-since-list">
         ${was && now && html`<li class="bf-since-row">
@@ -541,7 +553,7 @@ export function Brief({ m, ctx }) {
         <ol class="bf-list">
           ${m.topSignals.map((s, i) => html`<${SignalCard} s=${s} rank=${i + 1} m=${m} ctx=${ctx} key=${s.id} />`)}
         </ol>
-        <${ReviewBar} m=${m} ctx=${ctx} />`
+        ${READONLY ? html`<${ReviewOff} />` : html`<${ReviewBar} m=${m} ctx=${ctx} />`}`
       : html`
         <section class="bf-state card">
           <span class="bf-state-mark tone-good"><${Icon} name="shieldCheck" size=${20} /></span>

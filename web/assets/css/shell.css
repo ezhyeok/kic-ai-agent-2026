@@ -59,7 +59,42 @@
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slide { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 
+/* 읽기 전용 데모(views/readonly.js, mode.js). 평소 화면에는 이 요소와 html.is-readonly 가 없다.
+   안내 띠는 넓은 화면에서 본문 위에 붙어 따라오고, 그 높이(--ro-h, readonly.js 가 잰다)만큼 실행 화면의 탭 띠와 그 아래 띠를 내려 붙인다. */
+html.is-readonly { --ro-h: 0px; }
+.ro-banner {
+  position: sticky; top: 0; z-index: 8; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px;
+  min-height: 40px; padding: 7px var(--s-6); border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px);
+  font-size: var(--fs-13); line-height: 1.45; color: var(--text-2); text-align: center;
+}
+.ro-banner-tag {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; height: 24px; padding: 0 10px 0 8px; border-radius: var(--r-full);
+  background: var(--ink); color: var(--text-on-dark); font-size: var(--fs-12); font-weight: 700;
+}
+.ro-banner-text { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.ro-banner-sep { color: var(--n-300); }
+html.is-readonly .tabs { top: var(--ro-h); }
+html.is-readonly .act-toolbar { top: calc(var(--ro-h) + var(--tabs-h)); }
+html.is-readonly .lp-pillar-copy { top: calc(var(--ro-h) + var(--s-8)); }
+html.is-readonly .tab-body [id^="sig-"], html.is-readonly .tab-body [id^="asm-"], html.is-readonly .tab-body [id^="q-"],
+html.is-readonly .cp { scroll-margin-top: calc(var(--ro-h) + var(--tabs-h) + var(--s-4)); }
+html.is-readonly .asm-row { scroll-margin-top: calc(var(--ro-h) + 64px); }
+/* 꺼 둔 기능의 주소(#/new, #/portfolio)로 들어왔을 때의 안내 */
+.ro-page { display: flex; justify-content: center; }
+.ro-card { max-width: 560px; margin-top: var(--s-8); padding: var(--s-8); }
+.ro-card-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-lg); background: var(--n-100); color: var(--text); }
+.ro-card-t { margin-top: var(--s-4); font-size: var(--fs-20); font-weight: 800; letter-spacing: -.03em; line-height: 1.35; text-wrap: balance; }
+.ro-card-s { margin-top: var(--s-2); font-size: var(--fs-14); line-height: 1.7; color: var(--text-2); text-wrap: pretty; }
+.ro-card-cta { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-6); }
+/* 브리프의 검토 저장 띠 자리(검토 기능을 꺼 두었다는 안내) */
+.bf-savebar-off { background: var(--surface-sunken); border-style: dashed; box-shadow: none; }
+
 @media (max-width: 960px) {
+  .ro-banner { position: static; padding: 8px var(--s-4); }
+  .ro-banner-text { display: contents; }      /* 좁은 화면: 표식과 두 문장이 따로 줄을 바꾼다(가운뎃점은 뺀다) */
+  .ro-banner-sep { display: none; }
+  .ro-card { margin-top: 0; padding: var(--s-6); }
   .shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: var(--s-3) var(--s-4); border-right: 0; border-bottom: 1px solid var(--border); }
   .sidebar-brand { padding: 0; margin-right: auto; }
