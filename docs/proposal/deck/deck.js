@@ -113,19 +113,24 @@
   // ------------------------------------------------------------ 1쪽: 보유액 막대
   function coverChart(el, D) {
     const q = D.run.quarters, drop = D.run.drop;
-    const W = 5.25, H = 3.4, y0 = 2.96, k = 0.0175;
+    // 상자 크기를 따른다(높이가 바뀌어도 막대·괄호·연도가 상자 안에)
+    const W = parseFloat(el.style.getPropertyValue('--w')) || 5.25, H = parseFloat(el.style.getPropertyValue('--h')) || 3.4;
+    const y0 = H - 0.36, k = (y0 - 0.78) / Math.max(...q.map((r) => r.equity_eok));
     const bw = 0.34, gap = (W - bw * q.length) / (q.length - 1);
     const x = (i) => i * (bw + gap);
     const top = (i) => y0 - q[i].equity_eok * k;
     const iFrom = q.findIndex((r) => r.period === drop.from_period);
     const last = q.length - 1;
     let s = svgOpen(W, H);
-    s += text(0, 0.13, '13F 주식 보유액 · 분기말 · 억 달러', 9.5, 'f-on2');
+    s += text(0, 0.13, '미국 주식 보유액(SEC 13F) · 분기말 · 억 달러', 10, 'f-on2');
     q.forEach((r, i) => { s += rect(x(i), top(i), bw, r.equity_eok * k, i > iFrom ? 'f-accent-on-dark' : 'f-ctx-dark'); });
     s += line(0, y0, W, y0, 's-ctx-dark', 0.75);
     // 값 표기 두 곳
     s += text(x(iFrom), top(iFrom) - 0.08, `${drop.from_eok}억 달러`, 12, 'f-white w6');
-    s += text(x(last) + bw, top(last - 1) - 0.08, `${drop.to_eok}억 달러`, 12, 'f-white w6', 'end');
+    // 마지막 막대(가장 최근 분기)의 값: 앞 막대보다 낮으므로 앞 막대 위로 띄워 쓰고 선으로 마지막 막대에 잇는다
+    const yl = Math.min(top(last), top(last - 1)) - 0.12;
+    s += text(x(last) + bw, yl, `${drop.to_eok}억 달러`, 12, 'f-white w6', 'end');
+    s += line(x(last) + bw / 2, yl + 0.05, x(last) + bw / 2, top(last) - 0.03, 's-on2', 0.75);
     // 범위 괄호
     const by = top(iFrom) - 0.42, bx1 = x(iFrom) + bw / 2, bx2 = x(last) + bw / 2;
     s += line(bx1, by, bx2, by, 's-on2', 0.75) + line(bx1, by, bx1, by + 0.08, 's-on2', 0.75) + line(bx2, by, bx2, by + 0.08, 's-on2', 0.75);
@@ -194,7 +199,7 @@
     const rows = R4.assumptions, pit = D.exhibits.pit;
     // 기준 시점 열이 여섯 개여도 이름이 겹치지 않게(열마다 약 .47in)
     const nPit = (D.exhibits.pit && D.exhibits.pit.columns.length) || 5;
-    const cols = nPit > 5 ? '.42in 2.8in 3.0in .9in 2.12in 2.85in' : '.42in 2.95in 3.12in .9in 2.25in 2.45in';
+    const cols = nPit > 5 ? '.42in 2.66in 2.92in 1.1in 1.97in 3.02in' : '.42in 2.95in 3.12in .9in 2.25in 2.45in';
     // 가정 수가 바뀌어도 표가 상자 안에 들어가게 행 높이를 나눈다(0.24~0.31in)
     const boxH = parseFloat(el.style.getPropertyValue('--h')) || 2.9;
     const capH = pit && pit.n_matched < pit.n_rows ? 0.17 : 0;  // 기준 시점 열 설명 줄 자리
@@ -213,7 +218,7 @@
     rows.forEach((r) => {
       const item = r.item === 'G' ? '<span class="no-circle sm soft" title="가이드라인">G</span>' : (r.item ? `<span class="no-circle sm line">${esc(r.item)}</span>` : '');
       const fu = [];
-      if (r.verdict_ko) fu.push(`반대 측 <b>${esc(r.verdict_ko)}</b>`);
+      if (r.verdict_ko) fu.push(`반대 측 <b>${esc(r.verdict === 'UPHOLD' ? '신호 유지' : r.verdict_ko)}</b>`);
       if (r.asked) fu.push('추가 질의');
       const cells = pit ? (pitById[r.id] || []).map((c) => (c.status ? `<span><i class="sq ${c.status}"></i></span>` : '<span class="na">—</span>')).join('') : '';
       h += `<div class="r${hotIds.has(r.id) ? ' hot' : ''}" style="grid-template-columns:${cols};height:${rowH}in">` +
@@ -299,9 +304,9 @@
       return;
     }
     const head = [
-      ['(가) 단일 LLM 호출', `보유내역 표 ${b.plain.n_periods}개 분기만`],
+      ['(가) 단일 LLM 호출', `보유내역 표 ${b.plain.n_periods}개 분기만. 차입을 확인하지 못했고 숫자를 대조할 수단이 없었음`],
       ['(나) 단일 LLM 호출', `DiliGent가 13F 원문 ${D.run.evidence.filing}건으로 만든 추이·IAPD·Form ADV와 같은 해석 규칙을 사람이 붙여 줌`],
-      ['(다) DiliGent', '운용사명과 선정 논리만 입력, 나머지는 에이전트가'],
+      ['(다) DiliGent', '운용사명·선정 논리·가이드라인 입력, 나머지는 에이전트가'],
     ];
     let h = '<table class="t b3"><colgroup><col style="width:1.18in"><col style="width:3.05in"><col style="width:3.6in"><col></colgroup><tr><th></th>' +
       head.map((x, i) => `<th class="${i === 2 ? 'us' : ''}"><div class="t">${esc(x[0])}</div><div class="s">${esc(x[1])}</div></th>`).join('') + '</tr>';
@@ -419,48 +424,53 @@
   function toolsTable(el, D) {
     const c = D.facts.code, fams = D.facts.tool_families_present || [];
     const known = !!c.tool_roles;
-    const dot = (on) => (!known || on === null ? '<span class="ph-inline">PLACEHOLDER</span>' : (on ? '<span class="dot"></span>' : '<span class="dash">–</span>'));
+    const dot = (on) => (!known || on === null ? '<span class="ph-inline">PLACEHOLDER</span>'
+      : on === 'some' ? '<span class="dot half"></span>' : (on ? '<span class="dot"></span>' : '<span class="dash">–</span>'));
     let h = '<colgroup><col style="width:1.62in"><col style="width:3.95in"><col style="width:1.5in"><col style="width:.46in"><col></colgroup>' +
       `<tr><th>도구 묶음 · ${esc(c.n_tools)}종</th><th>입력 → 출력</th><th>호출 조건</th><th class="c">조사</th><th class="c">반대 측</th></tr>`;
     fams.forEach((f) => {
-      h += `<tr><td class="k">${esc(f.name)}<div class="tn">${esc(f.tools.join(' · '))}</div></td>` +
+      h += `<tr><td class="k">${esc(f.name)}</td>` +
         `<td>${f.io ? esc(f.io) : '<span class="ph-inline">PLACEHOLDER tool_families</span>'}</td><td>${esc(f.when || '')}</td>` +
         `<td class="c">${dot(f.investigator)}</td><td class="c">${dot(f.redteam)}</td></tr>`;
     });
-    h += `<tr class="grp"><td class="k">제출 · ${esc(c.n_submit_tools)}종<div class="tn">submit_*</div></td><td>가정 · 판정 · 반박 · 브리프 → 검증 결과와 반려 사유</td><td>단계 종료</td><td class="c" colspan="2" style="font-size:10pt;color:var(--slate-600)">역할마다 하나</td></tr>`;
+    h += `<tr class="grp"><td class="k">제출 · ${esc(c.n_submit_tools)}종</td><td>가정 · 판정 · 반박 · 브리프 → 검증 결과와 반려 사유</td><td>단계 종료</td><td class="c" colspan="2" style="font-size:10pt;color:var(--slate-600)">단계마다 하나</td></tr>`;
+    h += `<tr class="lg"><td colspan="5"><span class="dot"></span> 묶음의 도구를 모두 씀 <span class="dot half" style="margin-left:.12in"></span> 일부만 씀 · 펀드 모드 전용 도구 ${esc(c.n_fund_tools)}종은 따로</td></tr>`;
     el.innerHTML = h;
   }
 
   function injection(el, D) {
     const x = D.exhibits.injection;
     if (!x || !x.kinds || !x.kinds.length) { el.innerHTML = ph('수치 대조 주입 실험', 'exhibits.injection', '숫자를 인용 근거에 묶기 전과 후의 검출률'); return; }
-    // 종류마다 한 줄: 이름 | 전(옅은 막대) · 후(강조 막대). 이름은 짧게
+    // 종류마다 한 줄: 이름 | 막대(뒤: 전, 앞: 후) | 전 → 후 탐지율
     const short = { absent: '근거에 없는 값', misplaced: '다른 항목의 값', misplaced_cited: '인용 근거 안 다른 값' };
-    const kinds = x.kinds.slice(0, 3), W = 3.86, bx = 1.42, bwMax = 1.45, rowH = 0.34, top = 0.2;
-    const rateLabel = (b) => { const p = b.n ? (100 * b.detected) / b.n : 0; return `${p >= 99.95 ? '100' : p.toFixed(1)}% (${b.detected}/${b.n})`; };
+    const kinds = x.kinds.slice(0, 3), W = parseFloat(el.style.getPropertyValue('--w')) || 6.2;
+    const bx = 1.55, bwMax = W - bx - 1.75, rowH = 0.2, top = 0.2;
+    const pctx = (b) => { const p = b.n ? (100 * b.detected) / b.n : 0; return `${p >= 99.95 ? '100' : p.toFixed(1)}%`; };
     let s = svgOpen(W, top + rowH * kinds.length + 0.02);
-    s += rect(bx, 0.04, 0.09, 0.09, 'f-ctx') + text(bx + 0.13, 0.125, '전: 저장소 전체와 대조', 9, 'f-s6');
-    s += rect(bx + 1.3, 0.04, 0.09, 0.09, 'f-accent') + text(bx + 1.43, 0.125, '후: 인용 근거 안에서', 9, 'f-s6');
+    s += text(0, 0.12, '탐지율', 9.5, 'f-s6 w6');
+    s += rect(bx, 0.045, 0.09, 0.09, 'f-ctx') + text(bx + 0.13, 0.125, '전: 저장소 전체와 대조', 9.5, 'f-s6');
+    s += rect(bx + 1.55, 0.045, 0.09, 0.09, 'f-accent') + text(bx + 1.68, 0.125, '후: 인용 근거 안에서', 9.5, 'f-s6');
     kinds.forEach((kd, i) => {
-      const y = top + i * rowH;
-      s += text(0, y + 0.2, short[kd.key] || kd.label, 10, 'f-ink w6');
-      [[kd.before, 'f-ctx', 'f-s6', 0.05], [kd.after, 'f-accent', 'f-accent-dark', 0.18]].forEach((b) => {
-        const rate = b[0].n ? b[0].detected / b[0].n : 0;
-        s += rect(bx, y + b[3], Math.max(bwMax * rate, 0.012), 0.11, b[1]);
-        s += text(bx + bwMax * rate + 0.06, y + b[3] + 0.095, rateLabel(b[0]), 9, b[2] + ' w6');
-      });
+      const y = top + i * rowH, rb = kd.before.n ? kd.before.detected / kd.before.n : 0, ra = kd.after.n ? kd.after.detected / kd.after.n : 0;
+      s += text(0, y + 0.15, short[kd.key] || kd.label, 10, 'f-ink w6');
+      s += rect(bx, y + 0.04, Math.max(bwMax * ra, 0.012), 0.12, 'f-accent');
+      s += rect(bx, y + 0.07, Math.max(bwMax * rb, 0.012), 0.06, 'f-ctx');
+      s += text(bx + bwMax + 0.08, y + 0.15, `${pctx(kd.before)} → ${pctx(kd.after)}`, 10, 'f-accent-dark w6');
+      s += text(W, y + 0.15, `${kd.after.detected}/${kd.after.n}`, 9, 'f-s6', 'end');
     });
-    const foot = [x.n_cases ? `변형 ${x.n_cases}건` : null, x.inputs && x.inputs.n_runs ? `브리프 ${x.inputs.n_runs}건` : null].filter(Boolean).join(' · ');
-    el.innerHTML = s + '</svg>' + (foot ? `<div class="src" style="position:absolute;left:0;bottom:0">${esc(foot)}</div>` : '');
+    const parts = [x.n_runs_in ? `브리프 ${x.n_runs_in}건` : null,
+      x.n_synthetic_in || x.n_old_fixture_in ? `(가상 데이터 ${x.n_synthetic_in}건 · 옛 형식 시험 자료 ${x.n_old_fixture_in}건 포함)` : null].filter(Boolean).join('');
+    el.innerHTML = s + '</svg>';
+    $$('[data-injection-note]').forEach((n) => { n.textContent = parts ? `시험 자료: ${parts}.` : ''; });
   }
 
   function finos(el, D) {
     const x = D.exhibits.finos;
     if (!x) { el.innerHTML = ph('FINOS AI Governance Framework 통제 대응표', 'exhibits.finos', '위험 항목 → DiliGent의 통제'); return; }
-    const cells = (x.rows || []).map((r) => `<div class="fc"><span class="${r.status === 'done' ? 'ck2' : 'pd'}">${r.status === 'done' ? '✓' : '·'}</span>` +
-      `<span class="fn">${esc(r.short)}</span><span class="fi">${esc(r.mi)}</span></div>`).join('');
-    const na = (x.not_applicable || []).map((r) => `<b>해당 없음</b> ${esc(r.mi)} ${esc(r.short)}: ${esc(r.why)}`).join(' ');
-    el.innerHTML = `<div class="fgrid">${cells}</div>` + (na ? `<div class="fna">${na}</div>` : '');
+    // 한 줄: 대응한 항목 이름(MI 번호), 초안 항목 표시, 해당 없음
+    const done = (x.rows || []).filter((r) => r.status === 'done').map((r) => `${esc(r.short)} ${esc(r.mi)}${r.draft ? '(초안)' : ''}`).join(' · ');
+    const na = (x.not_applicable || []).map((r) => `${esc(r.mi)} ${esc(r.short)}`).join(' · ');
+    el.innerHTML = `<div class="finos1"><b>통제 대응</b> FINOS AI Governance Framework ${esc(x.n_done)}개 항목: ${done}${na ? ` · <b>해당 없음</b> ${na}(외부로 행동하지 않음)` : ''}</div>`;
   }
 
   // ------------------------------------------------------------ 10쪽: 일정
@@ -486,16 +496,16 @@
         '규모·스타일이 다른 운용사 · 권고 · 가정 상태 · 에이전트가 고른 조회 · 반대 측 판정 · 시간 · 비용');
       return;
     }
-    let h = '<table class="t mtable"><colgroup><col style="width:1.18in"><col style="width:.72in"><col style="width:1.2in"><col style="width:1.24in"><col style="width:.5in"><col></colgroup>' +
-      '<tr><th>운용사</th><th>13F 규모</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측</th></tr>';
+    let h = '<table class="t mtable"><colgroup><col style="width:1.0in"><col style="width:.64in"><col style="width:1.08in"><col style="width:1.26in"><col style="width:.44in"><col></colgroup>' +
+      '<tr><th>운용사</th><th>13F 규모<br>(억 달러)</th><th>권고</th><th>가정 상태</th><th>조회</th><th>반대 측 판정</th></tr>';
     x.rows.slice(0, 6).forEach((r) => {
       const strip = (r.strip || []).map((st) => `<i class="sq sm ${st || 'NONE'}"></i>`).join('');
-      h += `<tr${r.control ? ' class="ctl"' : ''}><td class="k">${esc(r.manager_short || r.manager)}</td><td>${r.size_eok ? esc(r.size_eok) + '억' : '—'}</td>` +
+      h += `<tr${r.control ? ' class="ctl"' : ''}><td class="k">${esc(r.manager_short || r.manager)}</td><td>${r.size_eok ? esc(r.size_eok) : '—'}</td>` +
         `<td>${esc(r.recommendation_label || '')}</td><td>${strip}</td><td>${esc(r.lookups || '')}</td>` +
         `<td>${esc(r.verdicts_short || r.verdicts_label || '—')}</td></tr>`;
     });
     const cap = x.source === 'batch'
-      ? `운용사별 실행 묶음(같은 코드, 최신 공시)${x.includes_headline ? '' : '. 위 띠의 숫자는 시연 실행 1건 기준'}. 선정 논리는 시연용 가상`
+      ? `운용사별 실행(최신 공시, 실행마다 코드 판이 다를 수 있음)${x.includes_headline ? '' : '. 위 띠의 숫자는 시연 실행 1건 기준'}. 선정 논리·가이드라인은 시연용 가상`
       : '운용사마다 최신 실데이터 실행. 선정 논리는 시연용 가상';
     el.innerHTML = h + `</table><div class="src" style="margin-top:.03in">${esc(cap)}</div>`;
   }
@@ -513,12 +523,12 @@
     const unv = x.n_unverifiable ? `${esc(x.n_unverifiable)}개는 질의로` : '모두 공시로 확인';
     const bench = String(x.bench_short || '').replace(/^.*\((.*)\)$/, '$1');
     el.innerHTML = '<div class="fx">' +
-      cell('약속', `${esc(x.n_promises)}개`, `${esc(x.promise_form)} 목표·전략`) + arrow +
+      cell('약속·점검 항목', `${esc(x.n_promises)}개`, `${esc(x.promise_form)} 목표·전략 외`) + arrow +
       cell('공시로 점검', held, unv) + arrow +
-      cell(`최근 ${esc(x.t12_months)}개월`, `${esc(x.t12_fund)}`, `${esc(bench)} ${esc(x.t12_bench)} · ${esc(x.t12_excess)}`) + arrow +
-      cell('권고', esc(x.recommendation_label), `대조 ${esc(x.grounding_label)}`, 'rec') +
+      cell(`최근 ${esc(x.t12_months)}개월 수익률`, `${esc(x.t12_fund)}`, `${esc(bench)} ${esc(x.t12_bench)} · ${esc(x.t12_excess)}<br>상위 ${esc(x.top_n)}종목 기여 ${esc(x.top_pp)}(추정)`) + arrow +
+      cell('권고', esc(x.recommendation_label), `투자 의견 아님<br>대조 ${esc(x.grounding_label)}`, 'rec') +
       '</div>' +
-      `<div class="fxn">최근 공시 분기 요인 상위 ${esc(x.top_n)}종목 ${esc(x.top_pp)} · 나머지 ${esc(x.rest_pp)}. N-PORT·${esc(x.promise_form)} 공개 자료, 보수 차감 후 총수익</div>`;
+      '';
   }
 
   // ------------------------------------------------------------ 9쪽: 보유 종목 기준 수익률(추정)과 기여
@@ -528,19 +538,19 @@
     const above = f.with_b ? (f.above === 0 ? `${f.with_b}개 분기 모두 벤치마크 아래` : `${f.with_b}개 분기 중 ${f.above}개만 벤치마크 위`) : '';
     const det = (f.detractors || []).slice(0, 2).map((d) => `${esc(d.name)} ${esc(d.label)}`).join(', ');
     const tile = `<div style="position:absolute;left:0;top:0;width:2.2in">` +
-      `<div style="font-size:9pt;font-weight:600;color:var(--slate-600);line-height:1.2">${esc(f.short)} · ${esc(x.window_quarters)}개 분기 누적(추정)</div>` +
+      `<div style="font-size:10pt;font-weight:600;color:var(--slate-600);line-height:1.2">${esc(f.short)} · ${esc(x.window_quarters)}개 분기 누적(추정)</div>` +
       `<div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-dark);line-height:1;margin-top:.05in">${esc(f.label)}</div>` +
-      (b.return_label ? `<div style="font-size:9pt;color:var(--slate-600);line-height:1.2;margin-top:.05in;white-space:nowrap">같은 기간 ${esc(b.short)} <b style="color:var(--ink-900);font-weight:700">${esc(b.return_label)}</b></div>` : '') +
-      `<div style="font-size:9pt;color:var(--ink-700);line-height:1.3;margin-top:.04in;text-wrap:pretty">${esc(above)}${det ? `. 가장 크게 깎은 종목 ${det}` : ''}</div>` +
+      (b.return_label ? `<div style="font-size:10pt;color:var(--slate-600);line-height:1.2;margin-top:.05in;white-space:nowrap">같은 기간 ${esc(b.short)} <b style="color:var(--ink-900);font-weight:700">${esc(b.return_label)}</b></div>` : '') +
+      (det ? `<div style="font-size:10pt;color:var(--ink-700);line-height:1.3;margin-top:.04in;text-wrap:pretty">가장 크게 깎은 종목 ${det}</div>` : '') +
       `</div>`;
     // 오른쪽: 이름 | 막대(0 기준, 점선 = 벤치마크) | 값 | 계산에 든 비중 | 업종 미분류
     const W = 4.57, nameR = 0.95, z = 1.85, half = 0.85, valR = 3.2, covR = 3.85, unR = W;
     const maxAbs = Math.max(0.25, ...x.rows.map((r) => Math.abs(r.ret)), Math.abs(b.return || 0));
     const k = half / maxAbs, top = 0.24, rowH = Math.min(0.15, (H - top - 0.02) / Math.max(x.rows.length, 1));
     let s = svgOpen(W, H);
-    s += text(z - half, 0.11, '누적(추정)', 8.5, 'f-s5');
-    s += text(covR, 0.11, '계산에 든 비중', 8.5, 'f-s5', 'end');
-    s += text(unR, 0.11, '업종 미분류', 8.5, 'f-s5', 'end');
+    s += text(z - half, 0.11, '누적(추정)', 9.5, 'f-s5');
+    s += text(covR, 0.11, '계산에 든 비중', 9.5, 'f-s5', 'end');
+    s += text(unR, 0.11, '업종 미분류', 9.5, 'f-s5', 'end');
     const yEnd = top + rowH * x.rows.length - 0.02;
     s += line(z, top - 0.06, z, yEnd, 's-s4', 0.75);
     x.rows.forEach((r, i) => {
@@ -554,7 +564,7 @@
     if (b.return != null) {
       const xb = z + b.return * k;
       s += line(xb, top - 0.06, xb, yEnd, 's-ink', 0.75, 'stroke-dasharray="2 2"');
-      s += text(xb - 0.04, 0.11, `${b.short.replace(/^.*\((.*)\)$/, '$1')} ${b.return_label}`, 8.5, 'f-ink w6', 'end');
+      s += text(xb - 0.04, 0.11, `${b.short.replace(/^.*\((.*)\)$/, '$1')} ${b.return_label}`, 9.5, 'f-ink w6', 'end');
     }
     el.innerHTML = tile + `<div style="position:absolute;left:2.4in;top:0">${s}</svg></div>`;
   }
@@ -596,7 +606,7 @@
   function scaleNote(el, D) {
     const s = D.runs.scale;
     if (!s) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div style="font-size:10.5pt;color:var(--on-dark-2);line-height:1.3">운용사 ${esc(s.n)}곳을 일괄 점검하면</div>` +
+    el.innerHTML = `<div style="font-size:10.5pt;color:var(--on-dark-2);line-height:1.3">예시 환산 · 운용사 ${esc(s.n)}곳을 일괄 점검하면</div>` +
       `<div style="font-size:21pt;font-weight:800;letter-spacing:-.03em;color:var(--accent-on-dark);line-height:1.1;margin-top:.07in;white-space:nowrap">${withUnits(s.cost_label)}</div>` +
       `<div style="font-size:9pt;color:var(--on-dark-3);line-height:1.35;margin-top:.07in">실데이터 실행의 비용 범위를 그대로 환산. 차례로 돌리면 ${esc(s.hours_label)}</div>`;
   }
@@ -606,7 +616,8 @@
     const oss = D.exhibits.oss, F = D.facts;
     const join = (xs, f) => (xs || []).map(f).join(' · ');
     // 이름 앞에 기관명 (이름이 기관명으로 시작하면 그대로)
-    const named = (o) => esc(o.owner && !String(o.name).startsWith(o.owner) ? `${o.owner} ${o.name}` : o.name);
+    const disp = F.oss_display_names || {};
+    const named = (o) => esc(disp[o.name] || (o.owner && !String(o.name).startsWith(o.owner) ? `${o.owner} ${o.name}` : o.name));
     // 라이선스별로 묶기: "MIT: a, b · Apache-2.0: c". "A / B" 이름·라이선스 목록은 짝지어 나누고,
     // "Apache-2.0 (NOTICE: …)" 처럼 덧붙인 조건은 그 항목 뒤에 둔다.
     const byLicence = (items) => {
@@ -659,7 +670,15 @@
       const name = el.dataset.shot, wIn = parseFloat(el.style.getPropertyValue('--w'));
       const bar = `<div class="bar"><i></i><i></i><i></i><span>${esc(el.dataset.caption || '')}</span></div>`;
       if (D.shots && D.shots[name]) {
-        el.innerHTML = bar + `<div class="view"><img src="shots/${esc(name)}.png" alt=""></div>`;
+        // 표시점(shots/<이름>.json 의 marks): 그림 안 비율 위치에 번호 동그라미
+        const mk = (D.shots[name] && D.shots[name].marks) || {};
+        const order = [['evidence', 1], ['redteam', 2], ['decision', 3]];
+        const dots = order.filter((o) => mk[o[0]]).map((o) => { const m = mk[o[0]];
+          const above = true;  // 표시점은 대상 바로 위에(글자를 가리지 않게)
+          const left = above ? `calc(${((m.x + m.w / 2) * 100).toFixed(2)}% - .1in)` : `calc(${(m.x * 100).toFixed(2)}% - .24in)`;
+          const top = above ? `calc(${(m.y * 100).toFixed(2)}% - .24in)` : `calc(${((m.y + m.h / 2) * 100).toFixed(2)}% - .1in)`;
+          return `<span class="mk" style="left:${left};top:${top}">${o[1]}</span>`; }).join('');
+        el.innerHTML = bar + `<div class="view"><img src="shots/${esc(name)}.png" alt="">${dots}</div>`;
       } else {
         // 캡처 규칙: 슬라이드 위에서 UI 글자가 9.5pt 이상 → 뷰포트 너비 ≤ 72 × UI px × 놓는 너비 ÷ 9.5
         const vw = Math.floor((72 * 15 * wIn) / 9.5 / 10) * 10;

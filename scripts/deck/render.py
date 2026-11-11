@@ -89,7 +89,8 @@ def overlay(frame_pdf: Path, content_pdf: Path, out_pdf: Path, pages: list[int] 
         for i in reversed(range(len(w.pages))):
             if i + 1 not in keep:
                 del w.pages[i]
-    w.add_metadata({"/Title": "DiliGent 예선 기획서", "/Producer": "DiliGent deck pipeline (LibreOffice + Chromium + pypdf)"})
+    w.add_metadata({"/Title": "DiliGent 예선 기획서", "/Author": "DiliGent", "/Creator": "DiliGent",
+                    "/Producer": "DiliGent deck pipeline (LibreOffice + Chromium + pypdf)"})
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     with open(out_pdf, "wb") as f:
         w.write(f)

@@ -40,7 +40,7 @@
     {"label": "숫자 추적", "plain": "대조 수단 없음", "rich": "숫자 {exhibits.baseline3.rich.numbers_checked}개 중 {exhibits.baseline3.rich.numbers_unmatched}개는 붙여 준 자료에 없는 값. 대부분 보유내역 표로 직접 계산한 값이며 틀렸다는 뜻은 아님", "ours": "숫자 {run.grounding.checked}개 모두 그 항목이 인용한 근거 안의 값(코드 대조). {run.grounding.retry_label}"},
     {"label": "반대 측 검증", "plain": "없음", "rich": "없음", "ours": "별도 컨텍스트에서 {run.verdicts.total}건 재검토({run.verdicts_label}). 버린 신호 {run.discarded.n}건도 다시 확인"},
     {"label": "분기 간 비교", "plain": "자유 서술 브리프", "rich": "자유 서술 브리프", "ours": "같은 가정·상태·질의 구조. 지난 점검 대비 {run.changes_label}"},
-    {"label": "비용 · 시간", "plain": "{exhibits.baseline3.plain.cost_label} · {exhibits.baseline3.plain.duration_label}", "rich": "{exhibits.baseline3.rich.cost_label} · {exhibits.baseline3.rich.duration_label}", "ours": "{run.cost_label} · {run.duration_label}. 새 버전 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"}
+    {"label": "비용 · 시간", "plain": "{exhibits.baseline3.plain.cost_label} · {exhibits.baseline3.plain.duration_label}", "rich": "{exhibits.baseline3.rich.cost_label} · {exhibits.baseline3.rich.duration_label}", "ours": "{run.cost_label} · {run.duration_label}. 운용사 모드 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"}
   ],
 
   "kic": {
@@ -66,9 +66,43 @@
    "source_short": "한국거래소 「KRX ETF·ETN Monthly」 제185호"},
     "krx_retail_net_buy": {"value": "35.2조원", "asof": "2025년", "source": "한국거래소 「KRX ETF·ETN Monthly」"},
     "ksd_us_stocks": {"value": "1,800억 달러", "asof": "2026-10-30", "top50_etf": "19개(461억 달러)", "source": "한국예탁결제원 SEIBro 외화증권 보관금액·종목별 보관내역(TOP50), 2026.11.11 조회"},
-    "fss_guidance": {"quote": "ETF의 구성종목이 투자설명서에 기재된 운용전략에 부합하는지", "date": "2025.9.9", "source": "금융감독원 보도자료 「ETF에 대한 정보를 제대로 잘 알고 투자하는 것이 중요합니다」(2025.9.9)",
-   "source_short": "금융감독원 보도자료(2025.9.9)"}
+    "fss_guidance": {"quote": "ETF의 구성종목이 투자설명서에 기재된 운용전략에 부합하는지", "date": "2025-09-09", "source": "금융감독원 보도자료 「ETF에 대한 정보를 제대로 잘 알고 투자하는 것이 중요합니다」(2025-09-09)",
+   "source_short": "금융감독원 보도자료(2025-09-09)"}
   },
+
+  "_oversight_note": "3쪽 문제 정의의 출처 사실(코디네이터 확인). 숫자는 출처와 함께만 쓴다. 부록에 출처를 적는다.",
+  "oversight": {
+    "kic_policy": {
+      "title": "KIC 투자정책서(5차 개정, 2019-09-24)",
+      "monitor_quote": "공사는 외부자산운용사를 지속적으로 모니터링하여야 하며",
+      "n_report_items": "7",
+      "report_items_quote": "(5) 주요 운용인력의 변동, (6) 법규 또는 규정의 위반",
+      "cadence": "월별·분기별·연도별"
+    },
+    "audit": {
+      "source": "서울신문 2018-05-30(감사원 ‘공공자금 해외투자실태’ 감사)",
+      "n_managers": "3",
+      "quote": "반기별 모니터에서 최하 등급을 받아 주요 관찰 대상으로 지정됐음에도"
+    },
+    "backstop": {
+      "source": "Backstop·Mercer 설문(2022-11-01, 기관 배분 담당자 100명, 업체 후원)",
+      "hours_now": "9",
+      "year_prev": "2020",
+      "hours_2020": "5",
+      "fact_share": "약 절반"
+    },
+    "sbai": {
+      "source": "SBAI 운영실사 설문(2024-04, 국부펀드 포함 44개 기관)",
+      "pct_no_time": "41"
+    },
+    "ked": {
+      "source": "한경 KED Global 2023-10-13(국회의원실 자료)",
+      "n_alt_managers": "137",
+      "year": "2022"
+    }
+  },
+  "hit_definition": "적중: 기준 시점 뒤 공시로 확인된 변화(핵심 운용역 교체·징계·운용자산 기준 이탈)를 그 전 점검이 ‘약화’ 이상으로 짚었는가. 놓침과 오경보를 함께 보고",
+  "oss_display_names": {"Pretendard": "Pretendard(길형진)"},
 
   "contest": {
     "finals_due": "12/22"
@@ -156,7 +190,12 @@
     "_note": "그 실행에서만 맞는 문장. 키는 실행 번호. 주 실행을 바꾸면 그 실행의 기록을 읽고 새로 쓴다(없으면 PLACEHOLDER).",
     "20261111-101456-2d5ed2": {
       "p7_headline": "계획부터 놓친 신호 등록까지, 판단은 에이전트가 했습니다",
-      "quality": "반대 측이 에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})를 기준 안이라며 낮췄습니다.",
+      "quality": "에이전트가 직접 등록한 운용자산 감소 신호({run.by_metric.raum_change_pct.value_text})를 반대 측이 기준 안이라며 낮췄습니다.",
+      "cover_path": [
+        "조사: 13F {run.proposed.facts.net_selling_quarters}개 분기 순매도와 Form ADV 운용자산 {run.by_metric.raum_change_pct.value_text}를 함께 봄",
+        "반박: 규제 운용자산은 기준({run.by_metric.raum_change_pct.threshold_label}) 안 → 운용 규모 신호를 낮춤",
+        "결론: {run.broken_short_label} 어긋남 → {run.recommendation_label} 권고"
+      ],
       "cover_note": "Form ADV 운용자산은 직전 제출 대비 {run.by_metric.raum_change_pct.value_text}로 기준 안이어서, 반대 측이 운용자산 감소 신호의 영향을 낮춤"
     },
     "20261111-100651-77d978": {
@@ -184,7 +223,7 @@
   "tool_families": [
     {"name": "운용사 식별 · 공시 목록", "tools": ["search_manager", "list_quarters"], "io": "운용사명 → EDGAR·IAPD 법인, 분기별 13F와 정정·지연 제출", "when": "조사 시작, 비교 분기 선택"},
     {"name": "13F 분석", "tools": ["compare_quarters", "position_detail", "trend"], "io": "분기·종목 → 주가·매매 효과, 집중도, 회전율, 여러 분기 추이", "when": "핵심 비교, 확대 조사, 추세 판단"},
-    {"name": "보유 종목 기준 성과", "tools": ["performance", "performance_trend"], "io": "두 분기 → 연속 보유분 수익률(추정)·기여·섹터, 벤치마크 ETF 대비", "when": "성과 설명이 필요할 때"},
+    {"name": "보유 종목 기준 성과", "tools": ["performance", "performance_trend"], "io": "두 분기 → 연속 보유분 수익률(추정)·기여·업종, 벤치마크 ETF 대비", "when": "성과 설명이 필요할 때"},
     {"name": "등록 · Form ADV", "tools": ["adviser_profile", "form_adv", "adv_brochure"], "io": "등록 번호 → 등록·징계 이력, 운용자산·계좌·인력, 차입·파생, 설명서", "when": "운용 규모·인력·규제 이력"},
     {"name": "펀드(N-PORT)", "tools": ["fund_flows_search", "fund_flows"], "io": "펀드명 → 시리즈, 분기 공개분의 월별 수익률·설정환매", "when": "벤치마크, 펀드 모드"},
     {"name": "가정 · 신호", "tools": ["evaluate_assumptions", "screen_signals"], "io": "가정 → 측정값·기준 충족 여부, 비교 결과 → 후보 신호", "when": "가정 점검, 신호 후보"},
@@ -243,8 +282,8 @@
 
   "appendix": [
     ["데이터",
-     "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률) · SEC IAPD와 Form ADV Part 1, SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
-     "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집일 {run.collected_on}"],
+     "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률), N-CEN, 요약 투자설명서(497K) · SEC IAPD와 Form ADV Part 1·Part 2(브로슈어), SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
+     "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 {facts.sec.edgar_max_requests_per_s}회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집 {run.collected_range}"],
     ["AI 모델·API",
      "Anthropic {run.model_label}({run.model}): 에이전트 실행 모델. Claude Agent SDK(Python)로 도구 연결",
      "Anthropic 이용 약관(SDK 포함). 예선 시연은 서버의 Claude Code 로그인으로 구동, 공개 시연은 API 키로 전환한 뒤 개방"],
@@ -254,15 +293,15 @@
     ["@oss"],
     ["이미지·도표",
      "기획서의 화면은 모두 본 MVP의 실행 결과. 도표는 실행 기록과 SEC 공시 자료로 직접 작성",
-     "외부 이미지 없음"],
+     "양식의 KIC 로고 외 외부 이미지 없음"],
     ["시연 사례",
-     "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳 사례는 SEC 공개 공시 실데이터에 시연용 가상의 선정 논리와 가이드라인을 적용한 결과. 단일 LLM 호출 비교는 같은 모델, 같은 출처로 각 {baseline.n_runs}회 실행",
-     "실제 기관의 선정 사유나 투자 의견이 아님. 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
-    ["참고자료",
-     "KIC 운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 자산 {facts.kic.external_eok}억 달러, 국내 운용사 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source}",
-     "언론 보도 인용. 두 수치의 기준 시점이 다름. 해외 운용사 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산"],
+     "{run.manager} 등 운용사 {exhibits.managers_comparison.n}곳, 펀드 {runs.n_fund}개({runs.fund_labels})를 SEC 공시 실데이터로 실행. 운용사의 선정 논리·가이드라인은 시연용 가상, 펀드의 약속은 그 펀드의 요약 투자설명서. 단일 LLM 호출 비교는 같은 모델·출처로 각 {baseline.n_runs}회",
+     "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"],
+    ["참고 자료",
+     "KIC 운용자산 {facts.kic.aum_eok}억 달러({facts.kic.aum_asof}): {facts.kic.aum_source} · 위탁운용 자산 {facts.kic.external_eok}억 달러, 국내 운용사 비중 {facts.kic.domestic_share_pct}%({facts.kic.external_asof}): {facts.kic.external_source} · {facts.oversight.kic_policy.title} · {facts.oversight.audit.source} · {facts.oversight.backstop.source} · {facts.oversight.sbai.source}",
+     "언론 보도·공개 문서 인용. 두 KIC 수치의 기준 시점이 다름. 해외 비중 약 {facts.kic.foreign_share_pct}%는 국내 비중에서 계산. 설문 하나는 업체 후원"],
     ["ETF 확장 근거",
-     "국내 상장 ETF 순자산 {facts.etf_market.krx_net_assets.value}({facts.etf_market.krx_net_assets.count}, {facts.etf_market.krx_net_assets.asof}): {facts.etf_market.krx_net_assets.source_short} · 투자자 안내 “{facts.etf_market.fss_guidance.quote}” 확인: {facts.etf_market.fss_guidance.source_short}",
+     "국내 상장 ETF 순자산 {facts.etf_market.krx_net_assets.value}({facts.etf_market.krx_net_assets.count}, {facts.etf_market.krx_net_assets.asof}): {facts.etf_market.krx_net_assets.source_short} · 구성종목이 투자설명서 운용전략에 맞는지 확인하라는 투자자 안내: {facts.etf_market.fss_guidance.source_short}",
      "스타일 이탈 점검 자체는 새로운 방법이 아님(펀드 평가 회사들이 오래 해 온 일)"],
     ["기존·신규 구분",
      "기존 공개 서비스를 기반으로 하지 않음. 에이전트, 도구, 분석, 화면은 대회 기간에 새로 개발",

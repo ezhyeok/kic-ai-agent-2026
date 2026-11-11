@@ -67,7 +67,7 @@ FALLBACK_RUN = "demo_runs/20261110-111535-5208ab.json"
 
 MINUS = "−"
 STATUS_KO = {"HOLDS": "유지", "WEAKENED": "약화", "BROKEN": "훼손", "UNVERIFIABLE": "확인 불가"}
-VERDICT_KO = {"UPHOLD": "유지", "DOWNGRADE": "하향", "DISMISS": "기각", "NEEDS_MORE": "추가 조사"}
+VERDICT_KO = {"UPHOLD": "유지", "DOWNGRADE": "하향", "DISMISS": "기각", "NEEDS_MORE": "추가 조사", "REINSTATE": "되살림"}
 AGENT_KEY = {"decomposer": "D", "investigator": "I", "redteam": "R"}
 AGENT_NAME = {v: k for k, v in AGENT_KEY.items()}
 PHASE_KO = {"decompose": "가정 분해", "investigate": "조사·판정", "redteam": "반대 측 검증", "brief": "브리프·수치 대조"}
@@ -278,7 +278,7 @@ def summarize(run: dict, facts: dict) -> dict:
         "status": status_counts(res),
         "strip": [st.get(a["id"]) for a in res.get("assumptions") or []],
         "verdicts": vc,
-        "verdicts_label": " · ".join(f"{VERDICT_KO[k]} {vc[k]}" for k in VERDICT_KO if vc[k]),
+        "verdicts_label": " · ".join(f"{VERDICT_KO[k]} {vc[k]}" for k in VERDICT_KO if vc[k]).replace("유지 ", "판정 유지 ", 1),
         "n_discarded": len((res.get("brief") or {}).get("discarded") or []),
         "grounding": {"checked": g.get("numbers_checked"), "unmatched": g.get("numbers_unmatched")},
         "brief_submits": sum(1 for c in calls if c["tool"] == "submit_brief"),
@@ -412,7 +412,7 @@ def qualitative_basis(evs: list) -> str | None:
             pc = d["personnel_changes"]
             same = not pc.get("added") and not pc.get("removed")
             # 4쪽 칸에 들어가게 짧게(비교한 판의 날짜와 전략 문구 유사도는 근거 화면에)
-            return f"브로셔 핵심 인력 명단, 직전 판과 {'같음' if same else '다름'}"
+            return f"브로슈어 핵심 인력 명단, 직전 판과 {'같음' if same else '다름'}"
     return None
 
 
@@ -439,8 +439,8 @@ def measured_text(a: dict, check: dict, ctx: dict) -> str:
         if o.get("streak_start") and o.get("gap_before"):
             # 4쪽 칸 너비에 맞게 짧게: 공백 기간은 기준 시점 열과 9쪽에서 보인다
             tail = "다시" if o.get("had_earlier") else f"(앞선 {o['gap_before']}개 분기 없음)"
-            return f"{o['issuer']} {o['kind']} {v:.0f}행 · {short_date(o['streak_start'])}부터 {tail}"
-        return f"{o['issuer']} {o['kind']} {v:.0f}행, {o['first_period']}부터"
+            return f"{o['issuer']} {o['kind']} {v:.0f}건 · {short_date(o['streak_start'])}부터 {tail}"
+        return f"{o['issuer']} {o['kind']} {v:.0f}건, {o['first_period']}부터"
     if metric == "turnover_ttm":
         prev = [r.get("turnover_ttm") for r in rows[-3:-1] if r.get("turnover_ttm") is not None]
         return f"{pct(v)}. 직전 {len(prev)}개 분기 " + " · ".join(num(x * 100) for x in prev) + "%" if prev else pct(v)
@@ -486,8 +486,10 @@ def quote_before(events: list[dict], call: dict) -> dict | None:
 
 
 def typo(text: str) -> str:
-    """인용문의 글자 모양만 맞춘다: 숫자 앞 붙임표(-17.8%) → 빼기표(−17.8%). 뜻은 바꾸지 않는다."""
-    return re.sub(r"(?<![\w-])-(?=\d)", "−", text or "")
+    """인용문의 글자 모양만 맞춘다: 숫자 앞 붙임표(-17.8%) → 빼기표(−17.8%), 가정·신호 번호 괄호((A4), (S6)) 생략.
+    번호는 실행마다 달라 4쪽 표의 번호와 섞이므로 뺀다. 뜻은 바꾸지 않는다."""
+    t = re.sub(r"(?<![\w-])-(?=\d)", "−", text or "")
+    return re.sub(r"\s*\((?:[AS]\d+)(?:\s*[,·]\s*[AS]\d+)*\)", "", t)
 
 
 def clip(text: str, n: int = 62) -> str:
@@ -545,7 +547,7 @@ def build_decisions(run: dict, facts: dict, ctx: dict) -> list[dict]:
     # 조사 계획(계획 이벤트)
     plan = next((e for e in ev if e.get("kind") == "plan" and e.get("agent") == "investigator"), None)
     if plan:
-        add("plan", "조사 계획", plan["t"], quote=clip(plan.get("text", ""), 64))
+        add("plan", "조사 계획", plan["t"], quote=clip(typo(plan.get("text", "")), 64))
 
     # 지난 점검 대조
     prev = next((c for c in inv if c["tool"] == "previous_review"), None)
@@ -596,7 +598,7 @@ def build_decisions(run: dict, facts: dict, ctx: dict) -> list[dict]:
         if nq > 1:
             bits = [f"분기 분해 {nq}회"] + [x for x in bits if not x.endswith(" 분기 분해")]
         t0 = rplan["t"] if rplan else (quote_before(ev, rt_look[0]) or {"t": rt_look[0]["t"]})["t"]
-        quote = typo(clip(rplan.get("text", ""), 60)) if rplan else (quote_before(ev, rt_look[0]) or {}).get("text")
+        quote = clip(typo(rplan.get("text", "")), 60) if rplan else (quote_before(ev, rt_look[0]) or {}).get("text")
         down = vc.get("DOWNGRADE", 0)
         add("redteam", "반대 측의 검증 계획", t0, text=" · ".join(bits), quote=quote,
             suffix=" · ".join(bits) + (f" → 하향 {down}건" if down else ""))
@@ -704,9 +706,9 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
             "months": DROP_LOOKBACK_QUARTERS * 3, "quarters": DROP_LOOKBACK_QUARTERS,
             "pct": round(p, 4), "pct_label": pct(p, 0), "pct_label1": pct(p, 1),
             "trade_share": round(share, 3) if share is not None else None,
-            # 5% 단위로 반올림(10% 단위면 76% 가 '약 80%' 로 부풀려진다)
-            "trade_share_label": f"약 {5 * round(share * 20):.0f}%" if share is not None else None,
-            "price_share_label": f"약 {100 - 5 * round(share * 20):.0f}%" if share is not None else None,
+            # 1% 단위, 반올림은 0.5 올림(76.5% → 77%)
+            "trade_share_label": f"약 {int(share * 100 + 0.5)}%" if share is not None else None,
+            "price_share_label": f"약 {100 - int(share * 100 + 0.5)}%" if share is not None else None,
         }
 
     def quarter_facts(q):
@@ -863,7 +865,8 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
         is_prev = prev and rt_cmp["input"].get("period_new") == prev["period"]
         scope_bits.append(f"반대 측은 {'직전 분기' if is_prev else rt_cmp['input'].get('period_new') + ' 분기'}를 분해")
 
-    n_unverifiable_q = sum(1 for q in brief.get("ddq_questions", []) if status.get(q["assumption_id"]) == "UNVERIFIABLE")
+    n_unverifiable_q = sum(1 for q in brief.get("ddq_questions", []) if not q.get("catch_all") and status.get(q["assumption_id"]) == "UNVERIFIABLE")
+    n_catch_q = sum(1 for q in brief.get("ddq_questions", []) if q.get("catch_all"))
     kinds: dict[str, int] = {}
     for e in evidence:
         kinds[e.get("kind", "?")] = kinds.get(e.get("kind", "?"), 0) + 1
@@ -880,9 +883,14 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
     for a in asm:
         if a.get("metric") and a["metric"] != "qualitative":
             c = checks.get(a["id"], {})
+            th = a.get("threshold")
             by_metric[a["metric"]] = {"id": a["id"], "label": assumption_label(a, {}), "value_text": neg(c.get("value_text") or "") or None,
                                       "criterion_text": c.get("criterion_text"), "status": status.get(a["id"]),
-                                      "status_ko": STATUS_KO.get(status.get(a["id"]))}
+                                      "status_ko": STATUS_KO.get(status.get(a["id"])),
+                                      "threshold_label": (pct(th, 0) if isinstance(th, (int, float)) and abs(th) <= 1.5 and a["metric"].endswith(("_pct", "_ttm", "_weight", "_share"))
+                                                          else (f"{th:g}" if isinstance(th, (int, float)) else None)),
+                                      "question": next((q.get("question") for q in brief.get("ddq_questions") or [] if q.get("assumption_id") == a["id"]), None)}
+    broken_short = [METRIC_SHORT.get(m, v["label"]) for m, v in by_metric.items() if v["status"] == "BROKEN"]
     # 에이전트가 직접 등록한 신호(숫자는 표기용 글자로)
     proposed_sig = None
     for sg in res.get("signals") or []:
@@ -891,8 +899,8 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
             labels = {k: (pct(v) if k.endswith(("_pct", "_ratio")) else (eok(v) + "억 달러" if k.endswith("_usd") else str(v)))
                       for k, v in f.items() if isinstance(v, (int, float))}
             verdict = next((v["verdict"] for v in (res.get("verdicts") or {}).get("verdicts", []) if v["signal_id"] == sg["id"]), None)
-            proposed_sig = {"id": sg["id"], "title": sg.get("title"), "labels": labels, "verdict": verdict,
-                            "verdict_ko": VERDICT_KO.get(verdict)}
+            proposed_sig = {"id": sg["id"], "title": typo(sg.get("title") or ""), "labels": labels, "verdict": verdict,
+                            "verdict_ko": VERDICT_KO.get(verdict), "facts": {k: v for k, v in f.items() if isinstance(v, (int, float, str))}}
             break
     rej = [e for e in ev if e.get("kind") == "tool_result" and e.get("tool") == "submit_brief" and e.get("ok") is False]
     flags = sorted({fl for v in (res.get("verdicts") or {}).get("verdicts", []) for fl in (v.get("reasoning_flags") or [])})
@@ -904,6 +912,9 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
                                 "verdicts_label", "n_discarded", "n_assumptions")},
         "date": kst_date(res.get("created_at")),
         "collected_on": kst_date(max(fetched)) if fetched else None,
+        "collected_range": (kst_date(min(fetched)) + ("~" + kst_date(max(fetched))[-2:] if kst_date(min(fetched))[:8] == kst_date(max(fetched))[:8]
+                            and kst_date(min(fetched)) != kst_date(max(fetched)) else ("~" + kst_date(max(fetched)) if kst_date(min(fetched)) != kst_date(max(fetched)) else "")))
+                           if fetched else None,
         "model": model, "model_label": model_label(model),
         "model_recorded": bool(res.get("model")),
         "source": (res.get("source") or {}).get("name"),
@@ -913,8 +924,12 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
         "n_thesis": len(items), "thesis": thesis, "mandate": mandate_chips,
         "assumptions": table,
         "n_signals": len(brief.get("top_signals") or []),
-        "ddq": {"n": len(brief.get("ddq_questions") or []), "unverifiable": n_unverifiable_q,
-                "signal": len(brief.get("ddq_questions") or []) - n_unverifiable_q},
+        "ddq": {"n": len(brief.get("ddq_questions") or []), "unverifiable": n_unverifiable_q, "catch_all": n_catch_q,
+                "signal": len(brief.get("ddq_questions") or []) - n_unverifiable_q - n_catch_q,
+                "breakdown_label": " · ".join(x for x in [f"확인 불가 {n_unverifiable_q}" if n_unverifiable_q else None,
+                                                           f"신호 {len(brief.get('ddq_questions') or []) - n_unverifiable_q - n_catch_q}",
+                                                           f"마무리 {n_catch_q}" if n_catch_q else None] if x),
+                "by_assumption": {q["assumption_id"]: q.get("question") for q in brief.get("ddq_questions") or [] if q.get("assumption_id")}},
         "evidence": {"n": len(evidence), "filing": kinds.get("filing", 0), "computed": kinds.get("computed", 0),
                      "adviser": kinds.get("adviser", 0), "search": kinds.get("search", 0),
                      "with_url": sum(1 for e in evidence if e.get("url"))},
@@ -927,6 +942,7 @@ def detail(run: dict, facts: dict, code: dict, hist: dict) -> dict:
                       "scope_label": "그 항목이 인용한 근거 안의" if g.get("scope") == "cited-evidence" else "근거 저장소에 있는"},
         "by_metric": by_metric,
         "proposed": proposed_sig,
+        "broken_short_label": "·".join(broken_short) or None,
         "changes": brief.get("changes_since_last") or [],
         "n_changes": len(brief.get("changes_since_last") or []),
         "bias_flags": [b.get("bias_label") or b.get("bias") for b in res.get("thesis_bias_flags") or []],
@@ -1033,9 +1049,15 @@ def code_facts() -> dict:
     red_skill = next((Path(f).read_text(encoding="utf-8") for f in skill_files if "red-team" in f), "")
     out["n_skills"] = len(skill_files) or None
     out.update(tool_registry(tools_src))
+    fund_src = read("diligent/fund_review.py") or ""
+    fund_names = set(re.findall(r'ToolSpec\(\s*"(\w+)"', fund_src)) - set(out.get("tool_names") or [])
+    out["fund_tool_names"] = sorted(fund_names)
+    out["n_fund_tools"] = len(fund_names)
+    out["n_tools_label"] = f"{out.get('n_tools')}종" + (f"(펀드 모드 전용 {len(fund_names)}종 별도)" if fund_names else "")
     turns = re.findall(r"max_turns=(\d+)", agents_src)
     out["max_turns"] = [int(x) for x in turns] or None
     out["max_turns_label"] = " · ".join(turns) if turns else None
+    out["max_turns_named"] = (f"분해 {turns[0]}·조사 {turns[1]}·반대 측 {turns[2]}턴" if len(turns) == 3 else None)
     m = re.search(r"max_nudges:\s*int\s*=\s*(\d+)", llm_src)
     out["max_nudges"] = int(m.group(1)) if m else None
     m = re.search(r"brief_attempts\s*<\s*(\d+)", tools_src)
@@ -1306,7 +1328,13 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
     def sig(r):
         return tuple((c["agent"], c["tool"]) for c in r["calls"])
     picked = [main]
-    for r in sorted([r for r in real if r["id"] != main_id], key=lambda r: (-len({c["tool"] for c in r["calls"] if c["agent"] == "R"}), r["id"])):
+    same_input = [r for r in run_set(facts.get("repeat_sources") or [], runs, main_id) if r["id"] != main_id]
+    for r in sorted(same_input, key=lambda r: r["id"]):  # 같은 입력(반복 실행)에서 경로가 다른 것 둘
+        if len(picked) >= 3:
+            break
+        if all(sig(r) != sig(p) for p in picked):
+            picked.append(r)
+    for r in sorted([r for r in real if r["id"] != main_id and r not in same_input], key=lambda r: (-len({c["tool"] for c in r["calls"] if c["agent"] == "R"}), r["id"])):
         if len(picked) >= 3:
             break
         if all(sig(r) != sig(p) for p in picked):
@@ -1317,12 +1345,26 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
 
     def path_row(r):
         rid = r["id"] or ""
-        return {"id": rid, "label": r["manager_short"], "main": rid == main_id, "synthetic": r["synthetic"],
+        k = next((i + 1 for i, x in enumerate(sorted(same_input, key=lambda x: x["id"])) if x["id"] == rid), None)
+        return {"id": rid, "label": r["manager_short"] + (f" · 반복 {k}" if k and rid != main_id else ""), "main": rid == main_id,
+                "synthetic": r["synthetic"], "same_input": bool(k) and rid != main_id,
                 "when": f"{rid[4:6]}/{rid[6:8]} {rid[9:11]}:{rid[11:13]}",
                 "calls": r["calls"], "inv_lookups": r["inv_lookups"], "rt_lookups": r["rt_lookups"],
                 "brief_submits": r["brief_submits"], "duration_label": r["duration_label"]}
 
     rej = [k for r in runs for k in r["rejections"]]
+    fund_runs = [r for r in real if (r["_raw"]["result"].get("input") or {}).get("mode") == "fund"]
+    # 펀드 모드의 '구성 변화와 기여 종목'(회사 기준: 같은 회사의 주식 종류를 합친 수)
+    fund_comp = []
+    for r in fund_runs:
+        comp = next((e for e in r["_raw"]["result"].get("evidence") or [] if e.get("type") == "composition"), None)
+        if comp:
+            d = comp.get("data") or {}
+            tk = ((r["_raw"]["result"].get("input") or {}).get("fund") or {}).get("ticker") or r["manager"]
+            fund_comp.append({"ticker": tk, "run_id": r["id"], "evidence_id": comp.get("id"), "period_old": d.get("period_old"),
+                              "period_new": d.get("period_new"), "added": d.get("added_count"), "removed": d.get("removed_count")})
+    pref = {k: i for i, k in enumerate(facts.get("fund_comp_order") or ["VOO", "QQQ"])}
+    fund_comp.sort(key=lambda x: (pref.get(x["ticker"], 99), x["ticker"]))
     if facts.get("range_mode") == "all_real":
         # 읽은 실데이터 실행 전부(고정본에는 현재 코드 실행만 있다). 펀드 모드 실행은 '운용사 1곳' 범위에서 뺀다
         rng_runs = [r for r in real if (r["_raw"]["result"].get("input") or {}).get("mode") != "fund"]
@@ -1330,6 +1372,8 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
         rng_runs = run_set([{"run": main_id}] + [{"run": x} for x in facts.get("range_runs") or []]
                            + [{"case_file": f} for f in facts.get("range_case_files") or []], runs)
     trange = time_cost_range(rng_runs)
+    if trange:
+        trange["mode_label"] = f"운용사 모드 {trange['n']}건"
     rep_runs = run_set(facts.get("repeat_sources") or [], runs, main_id)
     repeat = repeat_summary(facts, rep_runs, main)
     scale = None
@@ -1346,6 +1390,9 @@ def aggregate(runs: list[dict], main_id: str, facts: dict) -> dict:
     first_try = [r for r in real if r["brief_submits"] == 1 and not r["rejections"]]
     return {
         "n": len(runs), "n_real": len(real), "n_synthetic": len(syn),
+        "n_fund": len(fund_runs), "fund_labels": " · ".join(sorted({((r["_raw"]["result"].get("input") or {}).get("fund") or {}).get("ticker") or r["manager"] for r in fund_runs})),
+        "fund_comp": fund_comp, "fund_comp_label": ", ".join(f"{x['ticker']} 편입 {x['added']}·편출 {x['removed']}" for x in fund_comp[:2]) or None,
+        "n_manager_mode": len(real) - len(fund_runs),
         "n_label": (f"{len(runs)}건(실데이터 {len(real)} · 개발용 가상 데이터 {len(syn)})" if syn else f"{len(runs)}건(모두 SEC 실데이터)"),
         "gates": {"rejections": len(rej), "grounding": rej.count("grounding"), "structure": rej.count("structure"),
                   "grounding_real": sum(r["rejections"].count("grounding") for r in real),
@@ -1444,7 +1491,7 @@ def latest_equity_eok(run: dict) -> str | None:
     pn = (res.get("focus") or {}).get("period_new")
     c = comparisons(res.get("evidence") or []).get(pn)
     v = ((c or {}).get("equity_value_usd") or {}).get("new") if c else None
-    return eok(v) if v else None
+    return f"{v / 1e8:,.1f}" if v else None
 
 
 def build_managers(runs: list[dict], main: dict, facts: dict) -> dict | None:
@@ -1461,7 +1508,7 @@ def build_managers(runs: list[dict], main: dict, facts: dict) -> dict | None:
     style = facts.get("manager_style") or {}
     rows = []
     for r in picked[:6]:
-        short_v = {"UPHOLD": "유지", "DOWNGRADE": "하향", "DISMISS": "기각", "NEEDS_MORE": "추가"}
+        short_v = {"UPHOLD": "유지", "DOWNGRADE": "하향", "DISMISS": "기각", "NEEDS_MORE": "추가 조사", "REINSTATE": "되살림"}  # 열 이름이 '반대 측 판정
         rows.append({"manager": r["manager"], "manager_short": r["manager_short"], "style": style.get(r["manager"]),
                      "size_eok": latest_equity_eok(r),
                      "verdicts_short": " · ".join(f"{short_v[k]} {r['verdicts'][k]}" for k in short_v if r["verdicts"].get(k)) or "—",
@@ -1756,6 +1803,7 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
         ex["finos"] = {"attribution": f"{fin.get('framework')} {fin.get('version')}, {fin.get('license')}",
                        "verified_on": fin.get("verified_on"),
                        "rows": [{"mi": r["mi"], "short": short.get(r["mi"]) or r.get("title"), "title": r.get("title"),
+                                 "draft": "(Draft)" in (r.get("title") or ""),
                                  "status": r.get("status"), "control": r.get("diligent"), "limit": r.get("limit")} for r in fin.get("rows") or []],
                        "not_applicable": [{"mi": r["mi"], "short": short.get(r["mi"]) or r.get("title"), "why": r.get("why")}
                                           for r in fin.get("not_applicable") or []]}
@@ -1769,6 +1817,11 @@ def load_exhibits(runs, main, facts, p4ref=None) -> dict:
             d = load_json(inj)
             if isinstance(d.get("kinds"), list):
                 ex["injection"] = d
+                ins = (d.get("inputs") or {}).get("runs") or []
+                d["n_runs_in"] = len(ins)
+                d["n_synthetic_in"] = sum(1 for x in ins if x.get("source") == "synthetic")
+                d["n_old_fixture_in"] = sum(1 for x in ins if x.get("source") != "synthetic" and "fixtures" in str(x.get("file") or ""))
+                d["n_cases_label"] = f"{d.get('n_cases', 0):,}"
             else:
                 print(f"warn: {inj} 의 형식이 다르다(kinds 목록 필요). exhibits.injection 은 비워 둔다", file=sys.stderr)
         except Exception as e:
@@ -1817,6 +1870,8 @@ def fill(obj, data):
 def derived_labels(r: dict) -> None:
     """문장 틀에서 쓰는 짧은 말(0일 때 어색하지 않게)."""
     g = r.get("grounding") or {}
+    if g.get("checked") is not None and g.get("matched") is not None:
+        g["unmatched"] = g["checked"] - g["matched"]
     n = g.get("rejections") or 0
     g["retry_label"] = f"반려 {n}회 뒤 고쳐 냄" if n else "첫 제출에 통과"
     c = r.get("n_changes") or 0
@@ -1875,6 +1930,8 @@ def main():
     p4 = detail(p4ref["_raw"], facts, code, merge_history(p4ref["_raw"], [r["_raw"] for r in runs], quiet=True)) if p4ref else run
     if p4 is not run:
         derived_labels(p4)
+    q = ((p4.get("by_metric") or {}).get(facts.get("p4_ddq_metric") or "adv_sma_borrowings") or {}).get("question")
+    p4["ddq_example"] = (q if len(q) <= 120 else clip(q, 110)) if q else None
     facts["kic"]["foreign_share_pct"] = round(100 - float(facts["kic"]["domestic_share_pct"]))
     data = {
         "meta": {
@@ -1891,7 +1948,8 @@ def main():
         "runs": aggregate(runs, run["id"], facts),
         "exhibits": load_exhibits(runs, main_sum, facts, p4ref),
         "p4": p4,
-        "shots": {p.stem: True for p in sorted((DECK / "shots").glob("*.png"))},
+        "shots": {p.stem: (load_json(p.with_suffix(".json")) if p.with_suffix(".json").exists() else True)
+                  for p in sorted((DECK / "shots").glob("*.png"))},
     }
     data["facts"] = {k: v for k, v in facts.items() if not k.startswith("_") and k not in ("run_copy",)}
     data["facts"]["code"] = code
@@ -1902,9 +1960,10 @@ def main():
         present = [x for x in fam["tools"] if x in (code.get("tool_names") or [])]
         known.update(fam["tools"])
         if present:
-            fams.append({**fam, "tools": present,
-                         "investigator": any(x in roles.get("investigator", []) for x in present) if roles else None,
-                         "redteam": any(x in roles.get("redteam", []) for x in present) if roles else None})
+            def cover(role):  # 묶음의 도구를 모두 쓰면 "all", 일부만 쓰면 "some"
+                n = sum(1 for x in present if x in roles.get(role, []))
+                return ("all" if n == len(present) else "some" if n else False) if roles else None
+            fams.append({**fam, "tools": present, "investigator": cover("investigator"), "redteam": cover("redteam")})
     unknown = [x for x in code.get("tool_names") or [] if x not in known and not x.startswith("submit_")]
     if unknown:
         fams.append({"name": "새 도구", "tools": unknown, "io": None, "when": None,

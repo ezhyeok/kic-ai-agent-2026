@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-11T03:57:25+00:00",
+  "generated_at": "2026-11-11T05:38:40+00:00",
   "run_id": "20261111-101456-2d5ed2",
   "run_file": "demo_runs/20261111-101456-2d5ed2.json",
   "history_runs": [
@@ -12,13 +12,13 @@
    "20261111-092402-17116d"
   ],
   "baseline_file": "docs/eval/baseline_akre_single_llm.json",
-  "n_run_files": 19,
+  "n_run_files": 22,
   "runs_source": {
    "mode": "frozen",
    "main_in_demo": true,
-   "demo_files": 13,
+   "demo_files": 16,
    "live_files": 0,
-   "from_demo": 13,
+   "from_demo": 16,
    "from_live": 0,
    "fixed_dirs": [
     "runs/eval"
@@ -51,13 +51,15 @@
    "DOWNGRADE": 2,
    "DISMISS": 0,
    "NEEDS_MORE": 0,
+   "REINSTATE": 0,
    "total": 7
   },
-  "verdicts_label": "유지 5 · 하향 2",
+  "verdicts_label": "판정 유지 5 · 하향 2",
   "n_discarded": 1,
   "n_assumptions": 9,
   "date": "2026-11-11",
   "collected_on": "2026-11-11",
+  "collected_range": "2026-11-10~11",
   "model": "claude-opus-5-5",
   "model_label": "Claude Opus 5.5",
   "model_recorded": true,
@@ -138,7 +140,7 @@
     "label": "옵션 미사용",
     "item": null,
     "metric": "option_rows",
-    "measured": "Salesforce 콜옵션 1행 · '26.03부터 다시",
+    "measured": "Salesforce 콜옵션 1건 · '26.03부터 다시",
     "status": "BROKEN",
     "status_ko": "훼손",
     "verdict": "UPHOLD",
@@ -203,7 +205,18 @@
   "ddq": {
    "n": 8,
    "unverifiable": 1,
-   "signal": 7
+   "catch_all": 1,
+   "signal": 6,
+   "breakdown_label": "확인 불가 1 · 신호 6 · 마무리 1",
+   "by_assumption": {
+    "A5": "최근 두 분기 보고서에 Salesforce 콜옵션이 공시되었습니다. 이 포지션을 보유하게 된 경위와 목적, 함께 보고된 다른 운용사와의 관계, 옵션 사용에 관한 내부 원칙, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오.",
+    "A6": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. 차입이 이루어지는 계좌의 범위와 규모, 목적, 시작 시점, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오.",
+    "A3": "지난 1년간 포트폴리오 매매가 늘어난 배경과 신규 편입 종목의 선정 경위, 앞으로의 포트폴리오 교체 계획을 설명해 주십시오.",
+    "A9": "창업자께서 일선에서 물러나신 이후 투자 판단 기준, 투자 의사결정 구조, 운용 책임자 승계 과정에서 바뀐 점이 있는지 설명해 주십시오.",
+    "A4": "가장 최근 기준의 운용자산 규모와 지난 1년간 고객 자금 흐름을 알려 주시고, 미국 상장주식 보유가 여러 분기에 걸쳐 줄어든 배경을 설명해 주십시오.",
+    "A2": "단일 종목 비중을 관리하는 내부 기준이 있다면 설명해 주시고, 주가 변동이나 다른 종목 매도로 비중이 높아질 때 어떻게 대응하시는지 알려 주십시오.",
+    "A8": "현재 투자 인력 전원의 이름과 역할, 최근 1년 안의 입사·퇴사·역할 변경을 알려 주십시오."
+   }
   },
   "evidence": {
    "n": 24,
@@ -221,6 +234,7 @@
    "rejections": 0,
    "scope": "cited-evidence",
    "scope_label": "그 항목이 인용한 근거 안의",
+   "unmatched": 0,
    "retry_label": "첫 제출에 통과"
   },
   "by_metric": {
@@ -230,7 +244,9 @@
     "value_text": "19개",
     "criterion_text": "15~25개",
     "status": "HOLDS",
-    "status_ko": "유지"
+    "status_ko": "유지",
+    "threshold_label": "15",
+    "question": null
    },
    "max_position_weight": {
     "id": "A2",
@@ -238,7 +254,9 @@
     "value_text": "20.01%",
     "criterion_text": "20.00% 이하",
     "status": "WEAKENED",
-    "status_ko": "약화"
+    "status_ko": "약화",
+    "threshold_label": "20%",
+    "question": "단일 종목 비중을 관리하는 내부 기준이 있다면 설명해 주시고, 주가 변동이나 다른 종목 매도로 비중이 높아질 때 어떻게 대응하시는지 알려 주십시오."
    },
    "turnover_ttm": {
     "id": "A3",
@@ -246,7 +264,9 @@
     "value_text": "20.5%",
     "criterion_text": "20.0% 이하",
     "status": "BROKEN",
-    "status_ko": "훼손"
+    "status_ko": "훼손",
+    "threshold_label": "20%",
+    "question": "지난 1년간 포트폴리오 매매가 늘어난 배경과 신규 편입 종목의 선정 경위, 앞으로의 포트폴리오 교체 계획을 설명해 주십시오."
    },
    "raum_change_pct": {
     "id": "A4",
@@ -254,7 +274,9 @@
     "value_text": "−17.8%",
     "criterion_text": "−20.0% 이상",
     "status": "WEAKENED",
-    "status_ko": "약화"
+    "status_ko": "약화",
+    "threshold_label": "−20%",
+    "question": "가장 최근 기준의 운용자산 규모와 지난 1년간 고객 자금 흐름을 알려 주시고, 미국 상장주식 보유가 여러 분기에 걸쳐 줄어든 배경을 설명해 주십시오."
    },
    "option_rows": {
     "id": "A5",
@@ -262,7 +284,9 @@
     "value_text": "1건",
     "criterion_text": "0건",
     "status": "BROKEN",
-    "status_ko": "훼손"
+    "status_ko": "훼손",
+    "threshold_label": "0",
+    "question": "최근 두 분기 보고서에 Salesforce 콜옵션이 공시되었습니다. 이 포지션을 보유하게 된 경위와 목적, 함께 보고된 다른 운용사와의 관계, 옵션 사용에 관한 내부 원칙, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오."
    },
    "adv_sma_borrowings": {
     "id": "A6",
@@ -270,7 +294,9 @@
     "value_text": "해당 있음",
     "criterion_text": "해당 없음",
     "status": "BROKEN",
-    "status_ko": "훼손"
+    "status_ko": "훼손",
+    "threshold_label": "0",
+    "question": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. 차입이 이루어지는 계좌의 범위와 규모, 목적, 시작 시점, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오."
    },
    "adv_disclosures": {
     "id": "A7",
@@ -278,7 +304,9 @@
     "value_text": "해당 없음",
     "criterion_text": "해당 없음",
     "status": "HOLDS",
-    "status_ko": "유지"
+    "status_ko": "유지",
+    "threshold_label": "0",
+    "question": null
    },
    "key_person_departures": {
     "id": "A8",
@@ -286,12 +314,14 @@
     "value_text": "0건",
     "criterion_text": "0건",
     "status": "HOLDS",
-    "status_ko": "유지"
+    "status_ko": "유지",
+    "threshold_label": "0",
+    "question": "현재 투자 인력 전원의 이름과 역할, 최근 1년 안의 입사·퇴사·역할 변경을 알려 주십시오."
    }
   },
   "proposed": {
    "id": "S6",
-   "title": "7개 분기 연속 순매도와 규제 기준 운용자산 1년 -17.8%",
+   "title": "7개 분기 연속 순매도와 규제 기준 운용자산 1년 −17.8%",
    "labels": {
     "net_selling_quarters": "7",
     "equity_change_pct": "−57.5%",
@@ -301,8 +331,17 @@
     "coverage_13f": "0.432"
    },
    "verdict": "DOWNGRADE",
-   "verdict_ko": "하향"
+   "verdict_ko": "하향",
+   "facts": {
+    "net_selling_quarters": 7,
+    "equity_change_pct": -0.5751,
+    "trade_effect_usd": -5515656019,
+    "price_effect_usd": -1395463697,
+    "raum_change_pct": -0.1778,
+    "coverage_13f": 0.432
+   }
   },
+  "broken_short_label": "회전율·옵션·별도 계좌 차입",
   "changes": [],
   "n_changes": 0,
   "bias_flags": [
@@ -537,7 +576,7 @@
     "t": 39.74,
     "label": "0:40",
     "text": null,
-    "quote": "중요도가 가장 높은 종목 수(A1)와 회전율(A3)의 반증 조건을 최근 분기 비교와 여러 분기 추이로 먼저…",
+    "quote": "중요도가 가장 높은 종목 수와 회전율의 반증 조건을 최근 분기 비교와 여러 분기 추이로 먼저 확인하고…",
     "suffix": null
    },
    {
@@ -573,7 +612,7 @@
     "t": 127.55,
     "label": "2:08",
     "text": null,
-    "quote": "가장 약해 보이는 주장은 규제 기준 운용자산 1년 −17.8%로 운용자산 안정(A4)을 흔든다고…",
+    "quote": "가장 약해 보이는 주장은 규제 기준 운용자산 1년 −17.8%로 운용자산 안정을 흔든다고 본 판정이다. …",
     "suffix": "분기 분해 2회 → 하향 2건"
    }
   ],
@@ -807,8 +846,8 @@
    "pct_label": "−56%",
    "pct_label1": "−55.8%",
    "trade_share": 0.765,
-   "trade_share_label": "약 75%",
-   "price_share_label": "약 25%"
+   "trade_share_label": "약 76%",
+   "price_share_label": "약 24%"
   },
   "latest": {
    "period": "2026-06-30",
@@ -874,7 +913,12 @@
   "changes_label": "바뀐 가정 없음",
   "copy": {
    "p7_headline": "계획부터 놓친 신호 등록까지, 판단은 에이전트가 했습니다",
-   "quality": "반대 측이 에이전트가 직접 등록한 운용자산 감소 신호(−17.8%)를 기준 안이라며 낮췄습니다.",
+   "quality": "에이전트가 직접 등록한 운용자산 감소 신호(−17.8%)를 반대 측이 기준 안이라며 낮췄습니다.",
+   "cover_path": [
+    "조사: 13F 7개 분기 순매도와 Form ADV 운용자산 −17.8%를 함께 봄",
+    "반박: 규제 운용자산은 기준(−20%) 안 → 운용 규모 신호를 낮춤",
+    "결론: 회전율·옵션·별도 계좌 차입 어긋남 → 심층 점검 상정 권고"
+   ],
    "cover_note": "Form ADV 운용자산은 직전 제출 대비 −17.8%로 기준 안이어서, 반대 측이 운용자산 감소 신호의 영향을 낮춤"
   }
  },
@@ -892,18 +936,42 @@
   "oneway_label": "18.5%"
  },
  "runs": {
-  "n": 19,
-  "n_real": 19,
+  "n": 22,
+  "n_real": 22,
   "n_synthetic": 0,
-  "n_label": "19건(모두 SEC 실데이터)",
+  "n_fund": 4,
+  "fund_labels": "ARKK · QQQ · VOO · VUG",
+  "fund_comp": [
+   {
+    "ticker": "VOO",
+    "run_id": "20261111-134602-c8d215",
+    "evidence_id": "E16",
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "added": 6,
+    "removed": 5
+   },
+   {
+    "ticker": "QQQ",
+    "run_id": "20261111-133800-191903",
+    "evidence_id": "E13",
+    "period_old": "2026-03-31",
+    "period_new": "2026-06-30",
+    "added": 8,
+    "removed": 7
+   }
+  ],
+  "fund_comp_label": "VOO 편입 6·편출 5, QQQ 편입 8·편출 7",
+  "n_manager_mode": 18,
+  "n_label": "22건(모두 SEC 실데이터)",
   "gates": {
-   "rejections": 33,
-   "grounding": 18,
-   "structure": 15,
-   "grounding_real": 18,
+   "rejections": 39,
+   "grounding": 22,
+   "structure": 17,
+   "grounding_real": 22,
    "grounding_synthetic": 0,
    "all_grounding_synthetic": false,
-   "runs_with_rejection": 18
+   "runs_with_rejection": 21
   },
   "scale": {
    "n": 50,
@@ -938,7 +1006,8 @@
     "20261111-094024-47dca1",
     "20261111-094544-cbe127",
     "20261111-094737-70da5a"
-   ]
+   ],
+   "mode_label": "운용사 모드 18건"
   },
   "repeat": {
    "n": 6,
@@ -965,17 +1034,18 @@
    ],
    "file": "docs/eval/akre_repeat.json"
   },
-  "n_managers_real": 7,
+  "n_managers_real": 10,
   "n_pit": 6,
   "verdicts": {
-   "UPHOLD": 67,
-   "DOWNGRADE": 32,
-   "DISMISS": 0,
-   "NEEDS_MORE": 2,
-   "total": 101
+   "UPHOLD": 75,
+   "DOWNGRADE": 34,
+   "DISMISS": 1,
+   "NEEDS_MORE": 3,
+   "REINSTATE": 0,
+   "total": 113
   },
   "n_review": 9,
-  "cost_real_label": "1.2~2.4달러",
+  "cost_real_label": "1.2~2.5달러",
   "duration_real_label": "3분 23초~9분 4초",
   "duration_max_label": "9분 4초",
   "repro": {
@@ -991,7 +1061,7 @@
   },
   "real_first_try": {
    "n": 1,
-   "of": 19
+   "of": 22
   },
   "paths": [
    {
@@ -999,6 +1069,7 @@
     "label": "Akre",
     "main": true,
     "synthetic": false,
+    "same_input": false,
     "when": "11/11 10:14",
     "calls": [
      {
@@ -1098,17 +1169,13 @@
     "duration_label": "3분 38초"
    },
    {
-    "id": "20261111-083926-29f010",
-    "label": "Davis",
+    "id": "20261111-093517-6c5272",
+    "label": "Akre · 반복 1",
     "main": false,
     "synthetic": false,
-    "when": "11/11 08:39",
+    "same_input": true,
+    "when": "11/11 09:35",
     "calls": [
-     {
-      "agent": "D",
-      "tool": "consult_playbook",
-      "kind": "lookup"
-     },
      {
       "agent": "D",
       "tool": "submit_assumptions",
@@ -1131,120 +1198,22 @@
      },
      {
       "agent": "I",
+      "tool": "evaluate_assumptions",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "screen_signals",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
       "tool": "compare_quarters",
       "kind": "lookup"
      },
      {
       "agent": "I",
-      "tool": "evaluate_assumptions",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "screen_signals",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
       "tool": "trend",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "form_adv",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "consult_playbook",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "propose_signal",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "propose_signal",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "submit_assessment",
-      "kind": "submit"
-     },
-     {
-      "agent": "R",
-      "tool": "list_quarters",
-      "kind": "lookup"
-     },
-     {
-      "agent": "R",
-      "tool": "trend",
-      "kind": "lookup"
-     },
-     {
-      "agent": "R",
-      "tool": "consult_playbook",
-      "kind": "lookup"
-     },
-     {
-      "agent": "R",
-      "tool": "position_detail",
-      "kind": "lookup"
-     },
-     {
-      "agent": "R",
-      "tool": "submit_verdicts",
-      "kind": "submit"
-     },
-     {
-      "agent": "I",
-      "tool": "submit_brief",
-      "kind": "submit"
-     },
-     {
-      "agent": "I",
-      "tool": "submit_brief",
-      "kind": "submit"
-     }
-    ],
-    "inv_lookups": 11,
-    "rt_lookups": 4,
-    "brief_submits": 2,
-    "duration_label": "5분 27초"
-   },
-   {
-    "id": "20261111-092402-17116d",
-    "label": "Akre",
-    "main": false,
-    "synthetic": false,
-    "when": "11/11 09:24",
-    "calls": [
-     {
-      "agent": "I",
-      "tool": "search_manager",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "previous_review",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "list_quarters",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "evaluate_assumptions",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "screen_signals",
       "kind": "lookup"
      },
      {
@@ -1255,11 +1224,6 @@
      {
       "agent": "I",
       "tool": "adv_brochure",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
-      "tool": "trend",
       "kind": "lookup"
      },
      {
@@ -1279,17 +1243,12 @@
      },
      {
       "agent": "I",
-      "tool": "propose_signal",
-      "kind": "lookup"
-     },
-     {
-      "agent": "I",
       "tool": "submit_assessment",
       "kind": "submit"
      },
      {
       "agent": "R",
-      "tool": "position_detail",
+      "tool": "compare_quarters",
       "kind": "lookup"
      },
      {
@@ -1299,12 +1258,7 @@
      },
      {
       "agent": "R",
-      "tool": "form_adv",
-      "kind": "lookup"
-     },
-     {
-      "agent": "R",
-      "tool": "adv_brochure",
+      "tool": "consult_playbook",
       "kind": "lookup"
      },
      {
@@ -1324,9 +1278,113 @@
      }
     ],
     "inv_lookups": 12,
-    "rt_lookups": 4,
+    "rt_lookups": 3,
     "brief_submits": 2,
-    "duration_label": "5분 28초"
+    "duration_label": "5분 5초"
+   },
+   {
+    "id": "20261111-093517-f9095a",
+    "label": "Akre · 반복 2",
+    "main": false,
+    "synthetic": false,
+    "same_input": true,
+    "when": "11/11 09:35",
+    "calls": [
+     {
+      "agent": "D",
+      "tool": "submit_assumptions",
+      "kind": "submit"
+     },
+     {
+      "agent": "I",
+      "tool": "search_manager",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "previous_review",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "list_quarters",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "compare_quarters",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "evaluate_assumptions",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "screen_signals",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "trend",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "form_adv",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "adv_brochure",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "fund_flows_search",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "fund_flows",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "propose_signal",
+      "kind": "lookup"
+     },
+     {
+      "agent": "I",
+      "tool": "submit_assessment",
+      "kind": "submit"
+     },
+     {
+      "agent": "R",
+      "tool": "position_detail",
+      "kind": "lookup"
+     },
+     {
+      "agent": "R",
+      "tool": "consult_playbook",
+      "kind": "lookup"
+     },
+     {
+      "agent": "R",
+      "tool": "submit_verdicts",
+      "kind": "submit"
+     },
+     {
+      "agent": "I",
+      "tool": "submit_brief",
+      "kind": "submit"
+     }
+    ],
+    "inv_lookups": 12,
+    "rt_lookups": 2,
+    "brief_submits": 1,
+    "duration_label": "4분 12초"
    }
   ]
  },
@@ -1716,9 +1774,10 @@
       "DOWNGRADE": 2,
       "DISMISS": 0,
       "NEEDS_MORE": 0,
+      "REINSTATE": 0,
       "total": 7
      },
-     "verdicts_label": "유지 5 · 하향 2",
+     "verdicts_label": "판정 유지 5 · 하향 2",
      "duration_label": "3분 38초",
      "cost_label": "1.32달러",
      "control": false,
@@ -1755,9 +1814,10 @@
       "DOWNGRADE": 3,
       "DISMISS": 0,
       "NEEDS_MORE": 0,
+      "REINSTATE": 0,
       "total": 5
      },
-     "verdicts_label": "유지 2 · 하향 3",
+     "verdicts_label": "판정 유지 2 · 하향 3",
      "duration_label": "5분 41초",
      "cost_label": "1.67달러",
      "control": false,
@@ -1768,7 +1828,7 @@
      "manager_short": "Weitz",
      "style": null,
      "size_eok": "14.4",
-     "verdicts_short": "유지 1 · 하향 1 · 추가 1",
+     "verdicts_short": "유지 1 · 하향 1 · 추가 조사 1",
      "recommendation": "MAINTAIN",
      "recommendation_label": "유지",
      "strip": [
@@ -1794,9 +1854,10 @@
       "DOWNGRADE": 1,
       "DISMISS": 0,
       "NEEDS_MORE": 1,
+      "REINSTATE": 0,
       "total": 3
      },
-     "verdicts_label": "유지 1 · 하향 1 · 추가 조사 1",
+     "verdicts_label": "판정 유지 1 · 하향 1 · 추가 조사 1",
      "duration_label": "3분 23초",
      "cost_label": "1.20달러",
      "control": true,
@@ -1834,9 +1895,10 @@
       "DOWNGRADE": 1,
       "DISMISS": 0,
       "NEEDS_MORE": 0,
+      "REINSTATE": 0,
       "total": 3
      },
-     "verdicts_label": "유지 2 · 하향 1",
+     "verdicts_label": "판정 유지 2 · 하향 1",
      "duration_label": "4분 42초",
      "cost_label": "1.38달러",
      "control": false,
@@ -1873,9 +1935,10 @@
       "DOWNGRADE": 1,
       "DISMISS": 0,
       "NEEDS_MORE": 0,
+      "REINSTATE": 0,
       "total": 4
      },
-     "verdicts_label": "유지 3 · 하향 1",
+     "verdicts_label": "판정 유지 3 · 하향 1",
      "duration_label": "5분 27초",
      "cost_label": "1.56달러",
      "control": false,
@@ -1885,7 +1948,7 @@
      "manager": "Dodge & Cox",
      "manager_short": "Dodge & Cox",
      "style": null,
-     "size_eok": "1910.1",
+     "size_eok": "1,910.1",
      "verdicts_short": "유지 2",
      "recommendation": "WATCH",
      "recommendation_label": "관찰대상 편입 검토",
@@ -1912,9 +1975,10 @@
       "DOWNGRADE": 0,
       "DISMISS": 0,
       "NEEDS_MORE": 0,
+      "REINSTATE": 0,
       "total": 2
      },
-     "verdicts_label": "유지 2",
+     "verdicts_label": "판정 유지 2",
      "duration_label": "5분 43초",
      "cost_label": "1.54달러",
      "control": false,
@@ -2251,7 +2315,7 @@
      "label": "반대 측 검증",
      "plain": "없음",
      "rich": "없음",
-     "ours": "별도 컨텍스트에서 7건 재검토(유지 5 · 하향 2). 버린 신호 1건도 다시 확인"
+     "ours": "별도 컨텍스트에서 7건 재검토(판정 유지 5 · 하향 2). 버린 신호 1건도 다시 확인"
     },
     {
      "label": "분기 간 비교",
@@ -2263,7 +2327,7 @@
      "label": "비용 · 시간",
      "plain": "0.24달러 · 1분 44초",
      "rich": "0.30달러 · 1분 49초",
-     "ours": "1.32달러 · 3분 38초. 새 버전 실측 18건 1.2~2.4달러, 3~9분"
+     "ours": "1.32달러 · 3분 38초. 운용사 모드 실측 18건 1.2~2.4달러, 3~9분"
     }
    ]
   },
@@ -4844,7 +4908,11 @@
     "git_blob": "ccfa5d7eab8c660ef41f077a1f2e91401bd2d2bb",
     "committed": true,
     "unchanged_since_commit": true
-   }
+   },
+   "n_runs_in": 15,
+   "n_synthetic_in": 1,
+   "n_old_fixture_in": 1,
+   "n_cases_label": "1,335"
   },
   "finos": {
    "attribution": "FINOS AI Governance Framework v3 (2026-10-26), CC BY 4.0",
@@ -4854,6 +4922,7 @@
      "mi": "MI-13",
      "short": "출처 추적",
      "title": "Providing Citations and Source Traceability for AI-Generated Information",
+     "draft": false,
      "status": "done",
      "control": "판정 항목마다 근거 번호(E#)를 붙이고, 근거는 SEC 원문 주소·수집 시각 또는 계산에 쓴 원자료 번호를 가진다. 브리프의 숫자는 그 항목이 인용한 근거 안에서만 코드로 대조하고, 숫자마다 어느 근거의 어느 값인지 기록한다.",
      "limit": null
@@ -4862,6 +4931,7 @@
      "mi": "MI-21",
      "short": "판단 기록",
      "title": "Agent Decision Audit and Explainability",
+     "draft": false,
      "status": "done",
      "control": "Tier 2 수준: 도구를 부르기 전에 이유를 먼저 말하고, 발화·도구 호출·결과·반려를 시간순으로 모두 저장한다. 이벤트 해시 체인으로 기록 변경을 확인한다.",
      "limit": "Tier 3(변경 불가 저장소)는 주장하지 않는다"
@@ -4870,6 +4940,7 @@
      "mi": "MI-18",
      "short": "최소 권한",
      "title": "Agent Authority Least Privilege Framework",
+     "draft": false,
      "status": "done",
      "control": "역할마다 허용 도구를 따로 준다. 파일·셸·웹 같은 범용 도구는 모두 끈다. 데이터 도구는 읽기 전용이고 외부로 행동하지 않는다.",
      "limit": null
@@ -4878,6 +4949,7 @@
      "mi": "MI-22",
      "short": "에이전트 분리",
      "title": "Multi-Agent Isolation and Segmentation",
+     "draft": false,
      "status": "done",
      "control": "반대 측 에이전트는 별도 세션에서 돌고, 조사 에이전트의 판정 사유가 아니라 주장(신호·판정·영향 크기)과 인용 근거만 받는다. 버린 판정도 다시 검토한다.",
      "limit": null
@@ -4886,6 +4958,7 @@
      "mi": "MI-11",
      "short": "담당자 피드백",
      "title": "Human Feedback Loop for AI Systems",
+     "draft": false,
      "status": "done",
      "control": "담당자가 신호마다 승인·기각과 메모를 남기고 실행 기록과 함께 저장한다. 최종 결정은 담당자가 한다.",
      "limit": null
@@ -4894,6 +4967,7 @@
      "mi": "MI-5",
      "short": "수용 시험",
      "title": "System Acceptance Testing",
+     "draft": false,
      "status": "done",
      "control": "단위 테스트, 같은 입력 반복 실행, 과거 시점 재현, 단일 호출 기준선 비교, 숫자 주입 시험.",
      "limit": null
@@ -4902,6 +4976,7 @@
      "mi": "MI-10",
      "short": "모델 고정",
      "title": "AI Model Version Pinning",
+     "draft": false,
      "status": "done",
      "control": "모델 ID를 설정으로 고정하고 실행마다 결과에 기록한다.",
      "limit": "같은 모델 ID 안에서 제공자 측 변경은 통제하지 않는다"
@@ -4910,6 +4985,7 @@
      "mi": "MI-25",
      "short": "스킬 무결성",
      "title": "Skill/Plugin Integrity and Governance (Draft)",
+     "draft": true,
      "status": "done",
      "control": "에이전트 지시문은 저장소 안의 자체 스킬 파일(공개 Agent Skills 형식, 출처 고지 포함)로만 불러온다. 외부 스킬을 실행 중에 설치하지 않는다.",
      "limit": null
@@ -4918,6 +4994,7 @@
      "mi": "MI-4",
      "short": "관측",
      "title": "AI System Observability",
+     "draft": false,
      "status": "done",
      "control": "실행마다 이벤트 기록, 세션별 사용량·비용, 13F 표지 합계 대조 결과를 남긴다.",
      "limit": null
@@ -5182,13 +5259,15 @@
    "DOWNGRADE": 3,
    "DISMISS": 0,
    "NEEDS_MORE": 0,
+   "REINSTATE": 0,
    "total": 6
   },
-  "verdicts_label": "유지 3 · 하향 3",
+  "verdicts_label": "판정 유지 3 · 하향 3",
   "n_discarded": 1,
   "n_assumptions": 10,
   "date": "2026-11-11",
   "collected_on": "2026-11-11",
+  "collected_range": "2026-11-10~11",
   "model": "claude-opus-5-5",
   "model_label": "Claude Opus 5.5",
   "model_recorded": true,
@@ -5282,7 +5361,7 @@
     "label": "옵션 미사용",
     "item": "4",
     "metric": "option_rows",
-    "measured": "Salesforce 콜옵션 1행 · '26.03부터 다시",
+    "measured": "Salesforce 콜옵션 1건 · '26.03부터 다시",
     "status": "BROKEN",
     "status_ko": "훼손",
     "verdict": "UPHOLD",
@@ -5334,7 +5413,7 @@
     "label": "핵심 운용역 유지",
     "item": "6",
     "metric": "qualitative",
-    "measured": "브로셔 핵심 인력 명단, 직전 판과 같음",
+    "measured": "브로슈어 핵심 인력 명단, 직전 판과 같음",
     "status": "HOLDS",
     "status_ko": "유지",
     "verdict": null,
@@ -5347,7 +5426,18 @@
   "ddq": {
    "n": 8,
    "unverifiable": 1,
-   "signal": 7
+   "catch_all": 1,
+   "signal": 6,
+   "breakdown_label": "확인 불가 1 · 신호 6 · 마무리 1",
+   "by_assumption": {
+    "A6": "최근 두 분기 보고서에 Salesforce 콜옵션이 공시되었습니다. 이 포지션을 보유하게 된 경위와 목적, 옵션 사용에 관한 내부 원칙, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오.",
+    "A7": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. 차입이 이루어지는 계좌의 범위와 규모, 목적, 시작 시점, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오.",
+    "A8": "운용하시는 펀드 안에서 차입, 공매도, 옵션 매도, 장외파생상품을 사용하는지와 이에 대한 내부 한도를 설명해 주십시오.",
+    "A5": "가장 최근 기준의 규제 기준 운용자산 규모와 지난 1년간 고객 자금 흐름을 알려 주시고, 미국 상장주식 보유가 여러 분기에 걸쳐 줄어든 배경을 설명해 주십시오.",
+    "A3": "지난 1년간 포트폴리오 매매가 늘어난 배경과 앞으로의 포트폴리오 교체 계획을 설명해 주십시오.",
+    "A2": "단일 종목 비중을 관리하는 내부 기준이 있다면 설명해 주시고, 주가 변동이나 다른 종목 매도로 비중이 높아질 때 어떻게 대응하시는지 알려 주십시오.",
+    "A10": "현재 포트폴리오 운용 책임자와 투자 의사결정 구조를 설명해 주시고, 최근 1년 안에 운용 책임자나 의사결정 방식에 변동이 있었는지 알려 주십시오. 창업자의 현재 역할과 승계 계획도 함께 설명해 주십시오."
+   }
   },
   "evidence": {
    "n": 27,
@@ -5365,6 +5455,7 @@
    "rejections": 2,
    "scope": "cited-evidence",
    "scope_label": "그 항목이 인용한 근거 안의",
+   "unmatched": 0,
    "retry_label": "반려 2회 뒤 고쳐 냄"
   },
   "by_metric": {
@@ -5374,7 +5465,9 @@
     "value_text": "19개",
     "criterion_text": "15~25개",
     "status": "HOLDS",
-    "status_ko": "유지"
+    "status_ko": "유지",
+    "threshold_label": "15",
+    "question": null
    },
    "max_position_weight": {
     "id": "A2",
@@ -5382,7 +5475,9 @@
     "value_text": "20.01%",
     "criterion_text": "20.00% 이하",
     "status": "WEAKENED",
-    "status_ko": "약화"
+    "status_ko": "약화",
+    "threshold_label": "20%",
+    "question": "단일 종목 비중을 관리하는 내부 기준이 있다면 설명해 주시고, 주가 변동이나 다른 종목 매도로 비중이 높아질 때 어떻게 대응하시는지 알려 주십시오."
    },
    "turnover_ttm": {
     "id": "A3",
@@ -5390,7 +5485,9 @@
     "value_text": "20.5%",
     "criterion_text": "20.0% 이하",
     "status": "BROKEN",
-    "status_ko": "훼손"
+    "status_ko": "훼손",
+    "threshold_label": "20%",
+    "question": "지난 1년간 포트폴리오 매매가 늘어난 배경과 앞으로의 포트폴리오 교체 계획을 설명해 주십시오."
    },
    "held_8q_share": {
     "id": "A4",
@@ -5398,7 +5495,9 @@
     "value_text": "82.3%",
     "criterion_text": "60.0% 이상",
     "status": "HOLDS",
-    "status_ko": "유지"
+    "status_ko": "유지",
+    "threshold_label": "60%",
+    "question": null
    },
    "raum_change_pct": {
     "id": "A5",
@@ -5406,7 +5505,9 @@
     "value_text": "−17.8%",
     "criterion_text": "−20.0% 이상",
     "status": "WEAKENED",
-    "status_ko": "약화"
+    "status_ko": "약화",
+    "threshold_label": "−20%",
+    "question": "가장 최근 기준의 규제 기준 운용자산 규모와 지난 1년간 고객 자금 흐름을 알려 주시고, 미국 상장주식 보유가 여러 분기에 걸쳐 줄어든 배경을 설명해 주십시오."
    },
    "option_rows": {
     "id": "A6",
@@ -5414,7 +5515,9 @@
     "value_text": "1건",
     "criterion_text": "0건",
     "status": "BROKEN",
-    "status_ko": "훼손"
+    "status_ko": "훼손",
+    "threshold_label": "0",
+    "question": "최근 두 분기 보고서에 Salesforce 콜옵션이 공시되었습니다. 이 포지션을 보유하게 된 경위와 목적, 옵션 사용에 관한 내부 원칙, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오."
    },
    "adv_sma_borrowings": {
     "id": "A7",
@@ -5422,7 +5525,9 @@
     "value_text": "해당 있음",
     "criterion_text": "해당 없음",
     "status": "BROKEN",
-    "status_ko": "훼손"
+    "status_ko": "훼손",
+    "threshold_label": "0",
+    "question": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. 차입이 이루어지는 계좌의 범위와 규모, 목적, 시작 시점, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오."
    },
    "adv_disclosures": {
     "id": "A9",
@@ -5430,12 +5535,14 @@
     "value_text": "해당 없음",
     "criterion_text": "해당 없음",
     "status": "HOLDS",
-    "status_ko": "유지"
+    "status_ko": "유지",
+    "threshold_label": "0",
+    "question": null
    }
   },
   "proposed": {
    "id": "S6",
-   "title": "7개 분기 연속 순매도와 운용자산 -17.8% 감소, 펀드 순유출 동반",
+   "title": "7개 분기 연속 순매도와 운용자산 −17.8% 감소, 펀드 순유출 동반",
    "labels": {
     "net_selling_quarters": "7",
     "window_trade_effect_usd": "−55.2억 달러",
@@ -5447,8 +5554,19 @@
     "coverage_13f": "0.432"
    },
    "verdict": "DOWNGRADE",
-   "verdict_ko": "하향"
+   "verdict_ko": "하향",
+   "facts": {
+    "net_selling_quarters": 7,
+    "window_trade_effect_usd": -5515656019,
+    "window_price_effect_usd": -1395463697,
+    "raum_change_pct": -0.1778,
+    "raum_to_usd": 11821915481,
+    "raum_from_usd": 14378542313,
+    "fund_net_flow_ratio_2026Q1": -0.1434,
+    "coverage_13f": 0.432
+   }
   },
+  "broken_short_label": "회전율·옵션·별도 계좌 차입",
   "changes": [
    {
     "assumption_id": "A2",
@@ -5710,7 +5828,7 @@
     "t": 3.92,
     "label": "0:04",
     "text": null,
-    "quote": "중요도 5인 종목 수(A1), 회전율(A3), 핵심 운용역 유지(A10)를 먼저 확인하고…",
+    "quote": "중요도 5인 종목 수, 회전율, 핵심 운용역 유지를 먼저 확인하고…",
     "suffix": null
    },
    {
@@ -5989,8 +6107,8 @@
    "pct_label": "−56%",
    "pct_label1": "−55.8%",
    "trade_share": 0.765,
-   "trade_share_label": "약 75%",
-   "price_share_label": "약 25%"
+   "trade_share_label": "약 76%",
+   "price_share_label": "약 24%"
   },
   "latest": {
    "period": "2026-06-30",
@@ -6054,6 +6172,7 @@
   "residual_zero": true,
   "residual_label": "잔차 0",
   "changes_label": "바뀐 가정 2건 표시",
+  "ddq_example": "Form ADV에 별도 운용 계좌 고객을 위한 차입 거래를 한다고 보고하셨습니다. 차입이 이루어지는 계좌의 범위와 규모, 목적, 시작 시점, 그리고 당사 위탁 계좌가 포함되는지 설명해 주십시오.",
   "copy": {
    "p4_lede": "회전율은 이번 분기에 처음, 근소하게 기준을 넘었습니다. 옵션 보유와 별도 계좌 차입은 그보다 먼저부터 선정 논리와 어긋나 있었습니다.",
    "p4_hot_metrics": [
@@ -6064,7 +6183,30 @@
   }
  },
  "shots": {
-  "brief": true,
+  "brief": {
+   "marks": {
+    "evidence": {
+     "x": 0.2572,
+     "y": 0.8136,
+     "w": 0.0469,
+     "h": 0.0545
+    },
+    "redteam": {
+     "x": 0.2809,
+     "y": 0.453,
+     "w": 0.1029,
+     "h": 0.0667
+    },
+    "decision": {
+     "x": 0.3368,
+     "y": 0.7924,
+     "w": 0.1,
+     "h": 0.097
+    }
+   },
+   "source": "http://127.0.0.1:8770/#run=20261111-101456-2d5ed2",
+   "note": "카드 세 부분을 잘라 이음(중략 표시)"
+  },
   "live": true
  },
  "facts": {
@@ -6158,7 +6300,7 @@
     "label": "비용 · 시간",
     "plain": "{exhibits.baseline3.plain.cost_label} · {exhibits.baseline3.plain.duration_label}",
     "rich": "{exhibits.baseline3.rich.cost_label} · {exhibits.baseline3.rich.duration_label}",
-    "ours": "{run.cost_label} · {run.duration_label}. 새 버전 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"
+    "ours": "{run.cost_label} · {run.duration_label}. 운용사 모드 실측 {runs.range.n}건 {runs.range.cost_label}, {runs.range.duration_label}"
    }
   ],
   "kic": {
@@ -6199,10 +6341,44 @@
    },
    "fss_guidance": {
     "quote": "ETF의 구성종목이 투자설명서에 기재된 운용전략에 부합하는지",
-    "date": "2025.9.9",
-    "source": "금융감독원 보도자료 「ETF에 대한 정보를 제대로 잘 알고 투자하는 것이 중요합니다」(2025.9.9)",
-    "source_short": "금융감독원 보도자료(2025.9.9)"
+    "date": "2025-09-09",
+    "source": "금융감독원 보도자료 「ETF에 대한 정보를 제대로 잘 알고 투자하는 것이 중요합니다」(2025-09-09)",
+    "source_short": "금융감독원 보도자료(2025-09-09)"
    }
+  },
+  "oversight": {
+   "kic_policy": {
+    "title": "KIC 투자정책서(5차 개정, 2019-09-24)",
+    "monitor_quote": "공사는 외부자산운용사를 지속적으로 모니터링하여야 하며",
+    "n_report_items": "7",
+    "report_items_quote": "(5) 주요 운용인력의 변동, (6) 법규 또는 규정의 위반",
+    "cadence": "월별·분기별·연도별"
+   },
+   "audit": {
+    "source": "서울신문 2018-05-30(감사원 ‘공공자금 해외투자실태’ 감사)",
+    "n_managers": "3",
+    "quote": "반기별 모니터에서 최하 등급을 받아 주요 관찰 대상으로 지정됐음에도"
+   },
+   "backstop": {
+    "source": "Backstop·Mercer 설문(2022-11-01, 기관 배분 담당자 100명, 업체 후원)",
+    "hours_now": "9",
+    "year_prev": "2020",
+    "hours_2020": "5",
+    "fact_share": "약 절반"
+   },
+   "sbai": {
+    "source": "SBAI 운영실사 설문(2024-04, 국부펀드 포함 44개 기관)",
+    "pct_no_time": "41"
+   },
+   "ked": {
+    "source": "한경 KED Global 2023-10-13(국회의원실 자료)",
+    "n_alt_managers": "137",
+    "year": "2022"
+   }
+  },
+  "hit_definition": "적중: 기준 시점 뒤 공시로 확인된 변화(핵심 운용역 교체·징계·운용자산 기준 이탈)를 그 전 점검이 ‘약화’ 이상으로 짚었는가. 놓침과 오경보를 함께 보고",
+  "oss_display_names": {
+   "Pretendard": "Pretendard(길형진)"
   },
   "contest": {
    "finals_due": "12/22"
@@ -6378,7 +6554,7 @@
      "performance",
      "performance_trend"
     ],
-    "io": "두 분기 → 연속 보유분 수익률(추정)·기여·섹터, 벤치마크 ETF 대비",
+    "io": "두 분기 → 연속 보유분 수익률(추정)·기여·업종, 벤치마크 ETF 대비",
     "when": "성과 설명이 필요할 때"
    },
    {
@@ -6518,8 +6694,8 @@
   "appendix": [
    [
     "데이터",
-    "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률) · SEC IAPD와 Form ADV Part 1, SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
-    "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 10회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집일 2026-11-11"
+    "SEC EDGAR: 제출 목록 API, 법인 검색, 13F 보유내역, N-PORT(펀드 보유·월별 수익률), N-CEN, 요약 투자설명서(497K) · SEC IAPD와 Form ADV Part 1·Part 2(브로슈어), SEC 월간 등록 투자자문사 자료 · OpenFIGI 매핑 API(Bloomberg 운영): CUSIP → 티커(업종 분류용)",
+    "SEC 공개 정보, EDGAR 접근 정책 준수(연락처 선언, 초당 10회 미만). OpenFIGI는 키 없이 이용(FIGI 식별자는 Bloomberg가 퍼블릭 도메인으로 공개, Bloomberg의 보증·제휴 아님). 수집 2026-11-10~11"
    ],
    [
     "AI 모델·API",
@@ -6537,21 +6713,21 @@
    [
     "이미지·도표",
     "기획서의 화면은 모두 본 MVP의 실행 결과. 도표는 실행 기록과 SEC 공시 자료로 직접 작성",
-    "외부 이미지 없음"
+    "양식의 KIC 로고 외 외부 이미지 없음"
    ],
    [
     "시연 사례",
-    "Akre Capital Management 등 운용사 6곳 사례는 SEC 공개 공시 실데이터에 시연용 가상의 선정 논리와 가이드라인을 적용한 결과. 단일 LLM 호출 비교는 같은 모델, 같은 출처로 각 1회 실행",
-    "실제 기관의 선정 사유나 투자 의견이 아님. 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"
+    "Akre Capital Management 등 운용사 6곳, 펀드 4개(ARKK · QQQ · VOO · VUG)를 SEC 공시 실데이터로 실행. 운용사의 선정 논리·가이드라인은 시연용 가상, 펀드의 약속은 그 펀드의 요약 투자설명서. 단일 LLM 호출 비교는 같은 모델·출처로 각 1회",
+    "실제 기관의 선정 사유나 투자 의견이 아님(펀드 권고 포함). 13F는 운용사 전체 합산이며 위탁 계좌의 준수 여부를 뜻하지 않음"
    ],
    [
-    "참고자료",
-    "KIC 운용자산 2,320억 달러(2025년 말): 아시아경제 2026-02-23 보도 · 위탁운용 자산 745.8억 달러, 국내 운용사 비중 1.6%(2025년 8월): 조세금융신문 2025-10-27 보도(국회 제출 자료 인용)",
-    "언론 보도 인용. 두 수치의 기준 시점이 다름. 해외 운용사 비중 약 98%는 국내 비중에서 계산"
+    "참고 자료",
+    "KIC 운용자산 2,320억 달러(2025년 말): 아시아경제 2026-02-23 보도 · 위탁운용 자산 745.8억 달러, 국내 운용사 비중 1.6%(2025년 8월): 조세금융신문 2025-10-27 보도(국회 제출 자료 인용) · KIC 투자정책서(5차 개정, 2019-09-24) · 서울신문 2018-05-30(감사원 ‘공공자금 해외투자실태’ 감사) · Backstop·Mercer 설문(2022-11-01, 기관 배분 담당자 100명, 업체 후원) · SBAI 운영실사 설문(2024-04, 국부펀드 포함 44개 기관)",
+    "언론 보도·공개 문서 인용. 두 KIC 수치의 기준 시점이 다름. 해외 비중 약 98%는 국내 비중에서 계산. 설문 하나는 업체 후원"
    ],
    [
     "ETF 확장 근거",
-    "국내 상장 ETF 순자산 426.9조원(1,183종목, 2026년 10월 말): 한국거래소 「KRX ETF·ETN Monthly」 제185호 · 투자자 안내 “ETF의 구성종목이 투자설명서에 기재된 운용전략에 부합하는지” 확인: 금융감독원 보도자료(2025.9.9)",
+    "국내 상장 ETF 순자산 426.9조원(1,183종목, 2026년 10월 말): 한국거래소 「KRX ETF·ETN Monthly」 제185호 · 구성종목이 투자설명서 운용전략에 맞는지 확인하라는 투자자 안내: 금융감독원 보도자료(2025-09-09)",
     "스타일 이탈 점검 자체는 새로운 방법이 아님(펀드 평가 회사들이 오래 해 온 일)"
    ],
    [
@@ -6661,12 +6837,20 @@
      "submit_verdicts"
     ]
    },
+   "fund_tool_names": [
+    "fund_performance",
+    "fund_profile",
+    "fund_returns"
+   ],
+   "n_fund_tools": 3,
+   "n_tools_label": "21종(펀드 모드 전용 3종 별도)",
    "max_turns": [
     10,
     60,
     40
    ],
    "max_turns_label": "10 · 60 · 40",
+   "max_turns_named": "분해 10·조사 60·반대 측 40턴",
    "max_nudges": 2,
    "max_brief_rejects": 2,
    "max_assumptions": 10,
@@ -6675,7 +6859,7 @@
    "screen_drop": -0.25,
    "redteam_checks": 9,
    "default_model": "claude-opus-5-5",
-   "n_tests": 644
+   "n_tests": 681
   },
   "tool_families_present": [
    {
@@ -6686,8 +6870,8 @@
     ],
     "io": "운용사명 → EDGAR·IAPD 법인, 분기별 13F와 정정·지연 제출",
     "when": "조사 시작, 비교 분기 선택",
-    "investigator": true,
-    "redteam": true
+    "investigator": "all",
+    "redteam": "some"
    },
    {
     "name": "13F 분석",
@@ -6698,8 +6882,8 @@
     ],
     "io": "분기·종목 → 주가·매매 효과, 집중도, 회전율, 여러 분기 추이",
     "when": "핵심 비교, 확대 조사, 추세 판단",
-    "investigator": true,
-    "redteam": true
+    "investigator": "all",
+    "redteam": "all"
    },
    {
     "name": "보유 종목 기준 성과",
@@ -6707,10 +6891,10 @@
      "performance",
      "performance_trend"
     ],
-    "io": "두 분기 → 연속 보유분 수익률(추정)·기여·섹터, 벤치마크 ETF 대비",
+    "io": "두 분기 → 연속 보유분 수익률(추정)·기여·업종, 벤치마크 ETF 대비",
     "when": "성과 설명이 필요할 때",
-    "investigator": true,
-    "redteam": true
+    "investigator": "all",
+    "redteam": "all"
    },
    {
     "name": "등록 · Form ADV",
@@ -6721,8 +6905,8 @@
     ],
     "io": "등록 번호 → 등록·징계 이력, 운용자산·계좌·인력, 차입·파생, 설명서",
     "when": "운용 규모·인력·규제 이력",
-    "investigator": true,
-    "redteam": true
+    "investigator": "all",
+    "redteam": "all"
    },
    {
     "name": "펀드(N-PORT)",
@@ -6732,8 +6916,8 @@
     ],
     "io": "펀드명 → 시리즈, 분기 공개분의 월별 수익률·설정환매",
     "when": "벤치마크, 펀드 모드",
-    "investigator": true,
-    "redteam": true
+    "investigator": "all",
+    "redteam": "all"
    },
    {
     "name": "가정 · 신호",
@@ -6743,7 +6927,7 @@
     ],
     "io": "가정 → 측정값·기준 충족 여부, 비교 결과 → 후보 신호",
     "when": "가정 점검, 신호 후보",
-    "investigator": true,
+    "investigator": "all",
     "redteam": false
    },
    {
@@ -6755,8 +6939,8 @@
     ],
     "io": "참고 자료 읽기, 지난 점검 불러오기, 놓친 신호 직접 등록",
     "when": "해석이 갈릴 때, 지난 점검 대조",
-    "investigator": true,
-    "redteam": true
+    "investigator": "all",
+    "redteam": "some"
    }
   ],
   "redteam_checks_label": "주가 효과 · 분할 · 정정 공시 · 13F 한계 · 일시 현상 · 가정 관련성 · 크기 과장 · 추론 오류 · 버린 신호 재검토"
