@@ -81,7 +81,7 @@ def run_checks() -> dict:
         if s != 200 or b'id="app"' not in b:
             return f"상태 {s}"
         m = re.search(rb'name="dg-snapshot-ids" content="([^"]*)"', b)
-        snap_ids.extend(x for x in (m.group(1).decode().split(",") if m else []) if x)
+        snap_ids.extend(re.split(r"[\s,]+", m.group(1).decode().strip()) if m else [])  # 빈칸으로 나눈 실행 번호들
         return True
 
     out["site"] = check("site", f"{SITE}/", site_ok)
