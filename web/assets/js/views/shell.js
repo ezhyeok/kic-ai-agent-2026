@@ -162,6 +162,7 @@ export function Shell({ ctx, currentRunId, children }) {
           ${!READONLY && html`<a class=${cx('pf-mobile-entry', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio"><${Icon} name="building" size=${15} />운용사 현황</a>`}
           <div class="sidebar-label">점검 기록</div>
           ${runs == null && html`<div class="sidebar-empty">불러오는 중입니다.</div>`}
+          ${runs?.offline && html`<div class="sidebar-offline" role="status"><${Icon} name="alert" size=${13} /><span>서버에 연결하지 못해 시연용 점검만 보여 드립니다. 새 점검은 잠시 뒤 다시 시도해 주십시오.</span></div>`}
           ${runs && !runs.length && html`<div class="sidebar-empty">아직 점검 기록이 없습니다.</div>`}
           ${real.map(g => html`<${RunGroup} runs=${g} currentRunId=${currentRunId} key=${g[0].run_id} />`)}
           ${synthRuns.length > 0 && html`<details class="sidebar-more" open=${synthRuns.some(r => r.run_id === currentRunId) || undefined}>

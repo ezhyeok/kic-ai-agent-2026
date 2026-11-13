@@ -19,6 +19,9 @@
 .sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; scrollbar-width: thin; scrollbar-color: var(--n-200) transparent; }
 .sidebar-label { font-size: var(--fs-12); font-weight: 600; color: var(--text-3); padding: 10px 10px 6px; }
 .sidebar-empty { font-size: var(--fs-12); color: var(--text-3); padding: 6px 10px; }
+.sidebar-offline { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 8px; padding: 8px 10px; border-radius: var(--r-md);
+  font-size: var(--fs-12); line-height: 1.45; color: var(--warn-fg); background: var(--warn-bg); border: 1px solid var(--warn-border); }
+.sidebar-offline svg { flex: none; margin-top: 2px; }
 .run-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); margin-bottom: 2px; border: 1px solid transparent; }
 .run-item:hover { background: var(--n-50); }
 .run-item.is-active { background: var(--brand-soft); border-color: var(--brand-border); }

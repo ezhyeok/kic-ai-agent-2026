@@ -446,3 +446,70 @@ def test_runs_without_a_snapshot_go_straight_to_the_api():
       console.log(JSON.stringify({{ a: a?.from, b, c: c?.from, calls, size: listed.size, none: snapshotIds(doc(null)) }}));""")
     assert got["a"] == "snapshot" and got["b"] is None and got["c"] == "snapshot" and got["size"] == 2 and got["none"] is None
     assert got["calls"] == [f"/data/runs/{AKRE}.json", "/data/runs/20261112-022700-da91cd.json"]   # 목록에 없는 실행은 요청하지 않았다
+
+
+# ---------------------------------------------------------------- 서버에 닿지 못할 때의 시연용 목록
+def test_static_run_list_holds_only_the_exported_demo_runs_with_their_snapshot_rev(built):
+    """data/runs-list.json: 사본으로 내보낸 실행(시연용으로 고정한 공개 실행)의 목록 줄만, 서버 목록과 같은 모양에 사본의 판(rev)."""
+    out, _env, _summary = built
+    rows = json.loads((out / "data" / "runs-list.json").read_text(encoding="utf-8"))
+    assert sorted(r["run_id"] for r in rows) == sorted([AKRE, ARKK])          # 방문자 점검·가상 데이터·숫자 대조 실패는 없다
+    for r in rows:
+        assert r["demo"] is True and r["status"] == "completed" and r["recommendation"] and r["v"] is None
+        assert r["rev"] == _load(out, r["run_id"])[0]["rev"]
+    index = (out / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="dg-runs-list" content="/data/runs-list.json">' in index
+
+
+def test_no_static_run_list_marker_without_exported_runs():
+    html = '<html><head></head><body><script type="module" src="assets/js/app.js"></script></body></html>'
+    assert "dg-runs-list" not in site.prepare_index(html, [], None, [])
+    assert '<meta name="dg-runs-list" content="/data/runs-list.json">' in site.prepare_index(html, [], None, [], runs_list="/data/runs-list.json")
+
+
+LISTED = [{"run_id": "r1", "status": "completed", "demo": True, "rev": "abc", "manager": "Akre Capital Management"}]
+WITH_LIST = {"dg-snapshots": "/data/runs/", "dg-runs-list": "/data/runs-list.json"}
+
+
+@needs_node
+def test_run_list_falls_back_to_the_demo_list_when_the_server_does_not_answer():
+    """서버·터널이 5xx 를 주거나 연결이 끊기면 시연용 목록을 쓰고 offline 을 붙인다. 접근 코드가 틀렸으면(401) 쓰지 않는다."""
+    got = _browser({"/api/runs?versions=1": [502, {"detail": "bad gateway"}], "/data/runs-list.json": [200, LISTED]}, """
+      const rows = await api.listRuns();
+      console.log(JSON.stringify({ ids: rows.map(r => r.run_id), offline: rows.offline === true, rev: rows[0].rev,
+                                   seen: seen.map(s => [s.url, s.access]) }));""", WITH_LIST)
+    assert got["ids"] == ["r1"] and got["offline"] is True and got["rev"] == "abc"
+    assert got["seen"] == [["/api/runs?versions=1", "Tq3-x_9LmZ"], ["/data/runs-list.json", None]]   # 정적 목록에는 코드를 보내지 않는다
+
+
+@needs_node
+def test_run_list_does_not_fall_back_on_a_wrong_code_or_without_a_code():
+    got = _browser({"/api/runs?versions=1": [401, {"detail": "접근 코드가 필요합니다", "code_required": True}],
+                    "/data/runs-list.json": [200, LISTED]}, """
+      let wrong = null;
+      try { await api.listRuns(); } catch (e) { wrong = e.status; }
+      localStorage.setItem('diligent.access', '');
+      console.log(JSON.stringify({ wrong, seen: seen.map(s => s.url) }));""", WITH_LIST)
+    assert got["wrong"] == 401 and got["seen"] == ["/api/runs?versions=1"]
+
+
+@needs_node
+def test_run_list_uses_the_server_when_it_answers_and_has_no_offline_mark():
+    got = _browser({"/api/runs?versions=1": [200, LISTED + [{"run_id": "r2", "status": "completed"}]],
+                    "/data/runs-list.json": [200, LISTED]}, """
+      const rows = await api.listRuns();
+      console.log(JSON.stringify({ ids: rows.map(r => r.run_id), offline: rows.offline === true, seen: seen.map(s => s.url) }));""", WITH_LIST)
+    assert got["ids"] == ["r1", "r2"] and got["offline"] is False and got["seen"] == ["/api/runs?versions=1"]
+
+
+@needs_node
+def test_network_failure_also_falls_back_and_missing_list_rethrows():
+    got = _browser({"/data/runs-list.json": [200, LISTED]}, """
+      const real = globalThis.fetch;
+      globalThis.fetch = async (url, init) => { if (String(url).startsWith('/api/')) throw new TypeError('Failed to fetch'); return real(url, init); };
+      const rows = await api.listRuns();
+      let err = null;
+      globalThis.fetch = async (url, init) => { if (String(url).startsWith('/api/')) throw new TypeError('Failed to fetch'); return new Response('nope', { status: 404 }); };
+      try { await api.listRuns(); } catch (e) { err = e.name || 'error'; }
+      console.log(JSON.stringify({ ids: rows.map(r => r.run_id), offline: rows.offline === true, err }));""", WITH_LIST)
+    assert got["ids"] == ["r1"] and got["offline"] is True and got["err"] == "TypeError"

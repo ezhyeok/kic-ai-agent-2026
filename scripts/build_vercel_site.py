@@ -7,6 +7,8 @@
     data/runs/<id>.json            첫 화면(브리프)용 가벼운 문서. 서버의 GET /api/runs/<id> 와 같은 문서에서 도구 입출력과 근거 표시를 옮겼다
     data/runs/<id>/events.json     실행 기록 전체(조사 과정 탭)
     data/runs/<id>/evidence.json   옮긴 근거 표시(근거 서랍, 근거 자료 탭)
+    data/runs-list.json            내보낸 실행의 목록 줄(서버 GET /api/runs?versions=1 과 같은 모양). 서버·터널이 응답하지 않을 때
+                                   화면이 이 목록으로 시연용 점검을 보여 준다(web/assets/js/api.js listRuns)
   실행 문서는 서버와 같은 순서(runs/ 다음 demo_runs/)로 찾고, 서버가 읽을 때 붙이는 값(예전 근거 종류, 지난 점검을 열 수 있는지)도
   같은 함수로 붙인다. 모델 계정의 요금제 한도 원값은 싣지 않는다(snapshot.public_copy).
   사본은 접근 코드 없이 받을 수 있는 정적 파일이다. 그래서 시연용으로 고정한 실행(demo_runs/)만 내보내고, index.html 에는 그 번호만
@@ -42,6 +44,7 @@ TEMPLATE = ROOT / "deploy" / "vercel.template.json"
 ENV_FILE = ROOT / ".env"
 RUN_DIRS = (ROOT / "runs", ROOT / "demo_runs")  # 서버(diligent/server.py 의 _path)가 찾는 순서
 SNAP_BASE = "/data/runs/"
+RUNS_LIST = "/data/runs-list.json"  # 서버에 닿지 못할 때 화면이 쓰는 시연용 실행 목록
 ENTRY = "assets/js/app.js"  # index.html 의 <script type="module" src=…>
 KEEP = {".vercel", ".gitignore"}  # 다시 만들 때 남겨 두는 것
 VERCELIGNORE = ".env*\n.gitignore\n.vercel\n"
@@ -125,7 +128,10 @@ def export_runs(site: Path, dirs=RUN_DIRS, demo_dir: Path | None = None) -> tupl
             (own / run_id).mkdir(exist_ok=True)
             (own / run_id / f"{name}.json").write_text(readonly._dumps(body), encoding="utf-8")
         exported.append(run_id)
-        items.append(_list_item(served, (demo_dir / f"{run_id}.json").exists()))
+        items.append({**_list_item(served, (demo_dir / f"{run_id}.json").exists()), "rev": snapshot.file_rev(path), "v": None})
+    if items:  # 서버 목록과 같은 줄 모양에 판(rev)을 붙인다: 화면이 사본과 견줘 같으면 서버에 다시 묻지 않는다
+        listed = sorted(items, key=lambda r: str(r.get("created_at") or ""), reverse=True)
+        (site / RUNS_LIST.lstrip("/")).write_text(readonly._dumps(listed), encoding="utf-8")
     return exported, showcase_hint(items)
 
 
@@ -158,10 +164,12 @@ def module_graph(web_dir: Path, entry: str = ENTRY) -> list[str]:
     return order
 
 
-def prepare_index(html: str, modules: list[str], showcase: str | None = None, snapshot_ids: list[str] | None = None) -> str:
+def prepare_index(html: str, modules: list[str], showcase: str | None = None, snapshot_ids: list[str] | None = None,
+                  runs_list: str | None = None) -> str:
     """index.html 에 사본 표시(와 소개 화면이 먼저 읽을 실행), 사본을 먼저 받는 짧은 스크립트, modulepreload 목록을 넣는다(</head> 바로 앞).
     snapshot_ids: 사본이 있는 실행 번호(시연용으로 고정한 공개 실행뿐이다). 화면은 이 목록에 있는 실행만 사본을 찾는다.
-    방문자가 돌린 점검을 열 때 없는 사본을 찾다가 404 를 내지 않게 한다."""
+    방문자가 돌린 점검을 열 때 없는 사본을 찾다가 404 를 내지 않게 한다.
+    runs_list: 서버에 닿지 못할 때 화면이 쓸 시연용 실행 목록의 주소(<meta name="dg-runs-list">). 없으면 넣지 않는다."""
     ids = [i for i in (snapshot_ids or []) if readonly.RUN_ID.fullmatch(i)]
     if "</head>" not in html or f'src="{ENTRY}"' not in html:
         raise SystemExit("index.html 에서 </head> 나 화면 스크립트 자리를 찾지 못했습니다")
@@ -169,6 +177,8 @@ def prepare_index(html: str, modules: list[str], showcase: str | None = None, sn
     tags = [f'<meta name="dg-snapshots" content="{SNAP_BASE}">', f'<meta name="dg-snapshot-ids" content="{" ".join(ids)}">']
     if showcase:
         tags.append(f'<meta name="dg-showcase" content="{showcase}">')
+    if runs_list:
+        tags.append(f'<meta name="dg-runs-list" content="{runs_list}">')
     tags.append(EARLY_FETCH.replace("SHOWCASE", json.dumps(showcase)).replace("IDS", json.dumps(ids)).replace("BASE", json.dumps(SNAP_BASE)))
     tags += [f'<link rel="modulepreload" href="{m}">' for m in modules]
     return html.replace("</head>", "\n".join(tags) + "\n</head>", 1)
@@ -234,7 +244,8 @@ def build(out: Path = OUT, *, web_dir: Path = WEB, backend: str, run_dirs=RUN_DI
         modules = module_graph(tmp)
         exported, showcase = export_runs(tmp, run_dirs)
         index = tmp / "index.html"
-        index.write_text(prepare_index(index.read_text(encoding="utf-8"), modules, showcase, exported), encoding="utf-8")
+        index.write_text(prepare_index(index.read_text(encoding="utf-8"), modules, showcase, exported,
+                                       runs_list=RUNS_LIST if exported else None), encoding="utf-8")
         (tmp / "vercel.json").write_text(vercel_config(backend), encoding="utf-8")
         (tmp / ".vercelignore").write_text(VERCELIGNORE, encoding="utf-8")
         leaks = find_leaks(tmp, env_file, backend)

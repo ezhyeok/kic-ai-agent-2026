@@ -79,7 +79,12 @@ function App() {
   }, []);
   useEffect(() => (READONLY ? undefined : onAccessDenied(setGate)), []);
 
-  const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(e => {
+  const retryRuns = useRef(null);   // 서버 대신 시연용 목록을 썼을 때 다시 물을 예약
+  const refreshRuns = useCallback(() => api.listRuns().then(rows => {
+    setRuns(rows);
+    clearTimeout(retryRuns.current);
+    if (rows?.offline) retryRuns.current = setTimeout(() => refreshRuns(), 30000);   // 서버가 돌아오면 전체 목록으로 바꾼다
+  }).catch(e => {
     if (e?.status !== 401) beacon('error', { where: 'runs', message: e?.message || '', status: e?.status ?? -1 });   // 접근 코드 안내(401)는 오류가 아니다
     setRuns([]);
   }).finally(() => setBooted(true)), []);

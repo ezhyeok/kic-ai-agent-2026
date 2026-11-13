@@ -36,6 +36,25 @@ export function showcaseHint(doc = globalThis.document) {
   } catch { return null; }
 }
 
+/** 서버·터널이 응답하지 않을 때 쓸 시연용 실행 목록의 주소(배포 때 만든 정적 파일, <meta name="dg-runs-list">). 없으면 null. */
+export function runsListUrl(doc = globalThis.document) {
+  try {
+    const v = doc?.querySelector?.('meta[name="dg-runs-list"]')?.getAttribute('content') || '';
+    return /^\/[\w/.-]+\.json$/.test(v) ? v : null;
+  } catch { return null; }
+}
+
+/** 시연용 실행 목록(서버 GET /api/runs?versions=1 과 같은 줄 모양). 주소가 없거나 받지 못하면 null. 접근 코드는 보내지 않는다. */
+export async function fetchRunList({ url = runsListUrl(), fetchImpl = globalThis.fetch } = {}) {
+  if (!url) return null;
+  try {
+    const res = await fetchImpl(url);
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows.filter(r => r && RUN_ID.test(String(r.run_id || ''))) : null;
+  } catch { return null; }
+}
+
 /** 끝난 실행의 정적 사본. 없거나(404) 받은 것이 그 실행의 끝난 문서가 아니면 null(서버 API 로 간다).
  *  받은 문서에는 from: 'snapshot' 을 붙인다(화면 안에서만 쓰는 표시: 서버와 맞춰 볼 문서). */
 export async function fetchSnapshot(id, { base = snapshotBase(), ids = snapshotIds(), fetchImpl = globalThis.fetch } = {}) {

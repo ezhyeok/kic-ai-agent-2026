@@ -1,7 +1,7 @@
 // 서버 API. 화면은 이 모듈만 통해 서버와 이야기한다.
 import { READONLY } from './mode.js';
 import { accessToken, withAccess, isCodeRequired, accessDenied } from './access.js';
-import { fetchSnapshot, fetchPart, loadAllParts } from './runload.js';
+import { fetchSnapshot, fetchPart, loadAllParts, fetchRunList, runsListUrl } from './runload.js';
 import { parseHash } from './routes.js';
 
 /** 이 모듈의 모든 API 요청이 거치는 곳. 접근 코드(access.js)를 머리글 x-dg-access 로 붙이고(읽기 전용 데모에서는 붙이지 않는다),
@@ -49,8 +49,26 @@ async function json(res) {
 /** 실행 목록. 같은 실행 번호가 두 번 오면(시연용 사본) 한 번만 남기고, 시연용 표시는 살린다.
  *  versions=1: 끝난 실행마다 판(rev: 실행 파일의 판, 정적 사본의 rev 와 같은 값)을 싣게 한다. app.js 가 정적 사본과 견준다.
  *  이를 모르는 서버·읽기 전용 데모(정적 runs.json)는 판 없이 같은 목록을 준다. */
+const LIST_TIMEOUT_MS = 12000;   // 시연용 목록(정적 파일)이 있을 때 서버 목록을 이만큼만 기다린다
+
 export async function listRuns() {
-  const rows = await fetch(READONLY ? '/api/runs' : '/api/runs?versions=1').then(json);
+  // 배포한 화면에는 시연용 실행 목록이 정적 파일로 있다(runsListUrl). 서버·터널이 응답하지 않거나(5xx, 연결 실패, 시간 초과)
+  // 하면 그 목록을 쓰고 표시(offline)를 붙인다: 소개 화면과 시연용 점검은 사본으로 열린다. 접근 코드가 없거나 틀렸으면(401) 쓰지 않는다.
+  const backup = !READONLY && runsListUrl() && accessToken();
+  const ctrl = backup && typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), LIST_TIMEOUT_MS) : null;
+  let rows;
+  let offline = false;
+  try {
+    rows = await fetch(READONLY ? '/api/runs' : '/api/runs?versions=1', ctrl ? { signal: ctrl.signal } : {}).then(json);
+  } catch (e) {
+    const saved = backup && e?.status !== 401 ? await fetchRunList() : null;
+    if (!saved) throw e;
+    rows = saved;
+    offline = true;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
   const seen = new Map();
   for (const r of Array.isArray(rows) ? rows : []) {
     if (!r || !r.run_id) continue;
@@ -61,7 +79,9 @@ export async function listRuns() {
       for (const k of ['headline', 'counts', 'duration_s', 'recommendation']) if (prev[k] == null && r[k] != null) prev[k] = r[k];
     }
   }
-  return [...seen.values()];
+  const out = [...seen.values()];
+  if (offline) out.offline = true;                 // 서버 대신 시연용 목록을 썼다(views/shell.js 가 알린다)
+  return out;
 }
 
 /* ───────── 다시 보기 ─────────
