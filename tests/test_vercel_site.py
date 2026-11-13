@@ -513,3 +513,20 @@ def test_network_failure_also_falls_back_and_missing_list_rethrows():
       try { await api.listRuns(); } catch (e) { err = e.name || 'error'; }
       console.log(JSON.stringify({ ids: rows.map(r => r.run_id), offline: rows.offline === true, err }));""", WITH_LIST)
     assert got["ids"] == ["r1"] and got["offline"] is True and got["err"] == "TypeError"
+
+
+@needs_node
+def test_preview_list_paints_first_and_is_marked_preliminary():
+    """서버 목록을 기다리는 동안 그릴 시연용 목록: 정적 파일에서 읽고(접근 코드를 보내지 않음) preliminary 를 붙인다.
+    접근 코드가 없거나 목록 표시가 없으면 null."""
+    got = _browser({"/data/runs-list.json": [200, LISTED]}, """
+      const a = await api.previewRuns();
+      localStorage.setItem('diligent.access', '');
+      console.log(JSON.stringify({ ids: a.map(r => r.run_id), pre: a.preliminary === true, offline: a.offline === true,
+                                   seen: seen.map(s => [s.url, s.access]) }));""", WITH_LIST)
+    assert got["ids"] == ["r1"] and got["pre"] is True and got["offline"] is False
+    assert got["seen"] == [["/data/runs-list.json", None]]
+    none = _browser({"/data/runs-list.json": [200, LISTED]}, """
+      const a = await api.previewRuns();
+      console.log(JSON.stringify({ a, n: seen.length }));""", {"dg-snapshots": "/data/runs/"})
+    assert none == {"a": None, "n": 0}

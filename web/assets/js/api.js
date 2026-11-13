@@ -49,7 +49,18 @@ async function json(res) {
 /** 실행 목록. 같은 실행 번호가 두 번 오면(시연용 사본) 한 번만 남기고, 시연용 표시는 살린다.
  *  versions=1: 끝난 실행마다 판(rev: 실행 파일의 판, 정적 사본의 rev 와 같은 값)을 싣게 한다. app.js 가 정적 사본과 견준다.
  *  이를 모르는 서버·읽기 전용 데모(정적 runs.json)는 판 없이 같은 목록을 준다. */
-const LIST_TIMEOUT_MS = 12000;   // 시연용 목록(정적 파일)이 있을 때 서버 목록을 이만큼만 기다린다
+const LIST_TIMEOUT_MS = 12000;
+
+/** 서버 목록을 기다리는 동안 왼쪽 목록을 먼저 그릴 시연용 목록(배포한 화면의 정적 파일). 접근 코드가 없거나 파일이 없으면 null.
+ *  표시(preliminary)를 붙인다: app.js 는 이 목록으로 정적 사본의 판을 견주지 않는다(서버 목록이 오면 그때 견준다). */
+export async function previewRuns() {
+  if (READONLY || !runsListUrl() || !accessToken()) return null;
+  const rows = await fetchRunList();
+  if (!rows) return null;
+  const out = rows.map(r => ({ ...r }));
+  out.preliminary = true;
+  return out;
+}   // 시연용 목록(정적 파일)이 있을 때 서버 목록을 이만큼만 기다린다
 
 export async function listRuns() {
   // 배포한 화면에는 시연용 실행 목록이 정적 파일로 있다(runsListUrl). 서버·터널이 응답하지 않거나(5xx, 연결 실패, 시간 초과)

@@ -88,7 +88,11 @@ function App() {
     if (e?.status !== 401) beacon('error', { where: 'runs', message: e?.message || '', status: e?.status ?? -1 });   // 접근 코드 안내(401)는 오류가 아니다
     setRuns([]);
   }).finally(() => setBooted(true)), []);
-  useEffect(() => { refreshRuns(); }, []);
+  useEffect(() => {
+    // 터널을 거치는 서버 목록은 1~수 초 걸린다. 그동안 시연용 목록(정적 파일)으로 왼쪽 목록을 먼저 그리고, 서버 목록이 오면 바꾼다.
+    api.previewRuns().then(rows => { if (rows) setRuns(cur => cur ?? rows); }).catch(() => { /* 서버 목록을 기다린다 */ });
+    refreshRuns();
+  }, []);
   // 공개 주소인지와 오늘 남은 실행 수. 새 점검 화면이 열릴 때와 시작이 거절됐을 때 다시 묻는다. 읽지 못하면 지난 값을 둔다.
   const refreshLimits = useCallback(() => (READONLY ? Promise.resolve(null)
     : api.getLimits().then(b => { const next = b && typeof b === 'object' ? b : null; setLimits(next); return next; }).catch(() => null)), []);
@@ -209,7 +213,7 @@ function App() {
   // 다르거나 목록에 판이 없으면(판을 알려 주기 전의 서버) 서버 문서를 뒤에서 받아 바꾼다(사본을 만든 뒤 담당자 검토를 저장했을 수 있다).
   // 목록에 없는 실행(보관 폴더로 옮김)은 사본 그대로 둔다.
   useEffect(() => {
-    if (doc?.from !== 'snapshot' || !Array.isArray(runs)) return;
+    if (doc?.from !== 'snapshot' || !Array.isArray(runs) || runs.preliminary) return;   // 먼저 그린 시연용 목록으로는 견주지 않는다
     const entry = runs.find(r => r?.run_id === docId);
     if (!entry || synced.current === docId) return;
     synced.current = docId;
