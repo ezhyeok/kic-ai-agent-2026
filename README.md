@@ -351,6 +351,8 @@ LLM 실행
 | 실행 수 제한 | 동시 실행은 두 포트 공통, 하루 한도는 공개용 포트 | 동시 실행 `DILIGENT_MAX_ACTIVE_RUNS`(기본 1), 하루 전체 `DILIGENT_PUBLIC_DAILY_RUNS`(기본 20), 접속 위치(IP)별 `DILIGENT_PUBLIC_RUNS_PER_IP`(기본 2). 넘으면 429. IP는 Vercel이 붙인 헤더에서 읽어 소금 친 해시로만 메모리에 세고 원문은 저장하지 않는다. 남은 횟수는 `GET /api/limits`(`public_limits.py`) |
 | 결과 재사용 | 두 포트, 명령줄 | 요청(모드, 대상, 선정 논리, 가이드라인, 기준 시점, 확정 가정, 역할별 실행 계층·모델·추론 노력)이 같고 그 점검이 읽는 공시 목록(13F·N-PORT 접수번호, Form ADV 제출일, 브로셔 날짜, 투자설명서)이 그대로이면, 끝나고 수치 대조를 통과한 점검을 모델 호출 없이 돌려준다. 실행 수에 세지 않는다. 확인하지 못한 것이 있으면 새로 실행한다(`reuse.py`). 새로 돌리기: 명령줄 `--fresh`, API `"force": true`(공개 주소에서는 403) |
 | 변경 없음 건너뛰기 | 일괄 다시 점검 | 최근 점검 뒤 공시가 바뀌지 않은 운용사·펀드는 새로 돌리지 않고 '변경 없음 · 지난 점검 유지'로 끝낸다(`batch.py`). 공개 주소에서는 일괄 점검 자체를 막는다 |
+| 접속 기록 | 공개용 포트 | 공개용 포트로 온 요청(막힌 403·401 포함)과 화면이 보낸 화면 기록(연 화면 주소, 화면 오류; `POST /api/visit`, `web/assets/js/telemetry.js`)을 `runs/logs/access/YYYY-MM-DD.jsonl`에 한 줄씩 남긴다. IP 원문과 접근 코드는 적지 않고, 방문자는 소금 친 HMAC의 앞 12자로만 구분한다. User-Agent에 `DiliGentQA`가 있으면 시험 접속으로 표시한다. 요약: `.venv/bin/python scripts/access_report.py`(`accesslog.py`) |
+| 상태 점검 | 서버 | 10분마다 로컬 서버, Vercel 첫 화면, Vercel → 터널 → 서버 API, 정적 사본을 확인해 `runs/logs/health/`에 남긴다. 로컬 서버가 연속 두 번 응답하지 않으면 `diligent` 서비스만 다시 띄운다(`scripts/healthcheck.py`, `deploy/diligent-health.{service,timer}`) |
 | 정적 사본 | Vercel 화면 | 시연용으로 고정한 실행(`demo_runs/`) 가운데 완료·실데이터·수치 대조 통과인 것만 정적 파일로 싣는다. 사본은 접근 코드 없이 열리므로 방문자가 돌린 점검은 사본을 만들지 않고 서버 API로만 연다. 사본에는 모델 계정의 요금제 한도 원값을 싣지 않는다(`scripts/build_vercel_site.py`, `snapshot.py`) |
 
 속도(`runstore.py`). 터널을 거치는 길은 왕복이 느리고 대역이 좁아, 보내는 바이트와 왕복 수를 줄였다.

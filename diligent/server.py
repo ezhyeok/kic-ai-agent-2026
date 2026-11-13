@@ -18,12 +18,12 @@ from typing import Literal
 from urllib.parse import unquote
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
-from . import nport, resolve, reuse, runstore
+from . import accesslog, nport, resolve, reuse, runstore
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
@@ -132,6 +132,8 @@ class OriginGate:
 app.add_middleware(OriginGate)
 # 응답 압축(br, 없으면 gzip). OriginGate 바깥에 둔다(나중에 단 것이 바깥). 실행 기록 스트림은 압축하지 않는다(diligent/runstore.py)
 app.add_middleware(runstore.CompressMiddleware)
+# 공개 주소 접속 기록(diligent/accesslog.py). 맨 바깥에 두어 비밀 헤더·접근 코드 검사에서 막힌 요청(403·401)도 적는다
+app.add_middleware(accesslog.AccessLogMiddleware)
 PUBLIC_LIMITS = PublicLimits.from_env()  # 공개용 포트로 시작된 실행 수(하루 전체·접속 위치별, IP 는 소금 친 해시로만)
 
 
@@ -365,6 +367,23 @@ def limits(request: Request):
     if not _from_public_port(request):
         return {"public": False, "global_left": None, "per_ip_left": None, "ip_source": None, "code_required": False}
     return _public_limits().status(request.headers)
+
+
+VISIT_BODY_LIMIT = 4096
+
+
+@app.post(accesslog.VISIT_PATH, status_code=204)
+async def visit(request: Request):
+    """화면 사용 기록(web/assets/js/telemetry.js): 연 화면과 화면에서 난 오류. 공개 주소로 온 것만 적는다(diligent/accesslog.py).
+    본문은 4KB 까지 받고, 읽지 못하거나 모르는 칸은 버린다. 화면이 기다리지 않도록 언제나 204 로 답한다."""
+    body = await request.body()
+    if accesslog.should_log(request.scope) and len(body) <= VISIT_BODY_LIMIT:
+        try:
+            data = json.loads(body or b"{}")
+        except ValueError:
+            data = None
+        accesslog.RECORDER.client_event(data, accesslog.headers_of(request.scope))
+    return Response(status_code=204)
 
 
 FORCE_REFUSAL = "공개 주소에서는 '다시 점검'을 쓸 수 없습니다. 같은 입력·같은 공시의 점검은 저장된 결과를 보여 드립니다."

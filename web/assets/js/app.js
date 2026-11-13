@@ -16,6 +16,7 @@ import { EvidenceDrawer } from './views/evidence.js';
 import { Portfolio } from './views/portfolio.js';
 import { READONLY } from './mode.js';
 import { ReadonlyBanner, ReadonlyNotice } from './views/readonly.js';
+import { initTelemetry, beacon, view as noteView } from './telemetry.js';
 
 // 읽기 전용 데모: 안내 띠 높이에 맞춰 붙는 요소들(shell.css)이 이 표시를 본다
 if (READONLY) document.documentElement.classList.add('is-readonly');
@@ -78,7 +79,10 @@ function App() {
   }, []);
   useEffect(() => (READONLY ? undefined : onAccessDenied(setGate)), []);
 
-  const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(() => setRuns([])).finally(() => setBooted(true)), []);
+  const refreshRuns = useCallback(() => api.listRuns().then(setRuns).catch(e => {
+    if (e?.status !== 401) beacon('error', { where: 'runs', message: e?.message || '', status: e?.status ?? -1 });   // 접근 코드 안내(401)는 오류가 아니다
+    setRuns([]);
+  }).finally(() => setBooted(true)), []);
   useEffect(() => { refreshRuns(); }, []);
   // 공개 주소인지와 오늘 남은 실행 수. 새 점검 화면이 열릴 때와 시작이 거절됐을 때 다시 묻는다. 읽지 못하면 지난 값을 둔다.
   const refreshLimits = useCallback(() => (READONLY ? Promise.resolve(null)
@@ -96,6 +100,7 @@ function App() {
       setGate(null);
       setBooted(true);
       setEpoch(n => n + 1);
+      noteView();                                     // 접근 안내를 지나 처음 연 화면을 적는다
       return null;
     } catch (e) {
       if (e?.status === 401) return 'wrong';
@@ -146,7 +151,11 @@ function App() {
         },
         onEnd: () => { stopFollow.current = null; if (alive) { load(true); refreshRuns(); } },
       });
-    }).catch(err => { if (alive) setLoadError(err.message || '실행을 불러오지 못했습니다'); });
+    }).catch(err => {
+      if (!alive) return;
+      setLoadError(err.message || '실행을 불러오지 못했습니다');
+      if (err?.status !== 401) beacon('error', { where: 'run', message: err?.message || '', status: err?.status ?? -1 });
+    });
     load();
     return () => { alive = false; if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; } };
   }, [runId, epoch, replayCut]);
@@ -315,6 +324,7 @@ function App() {
     ${toast && html`<div class=${'toast tone-' + toast.tone} role="status">${toast.text}</div>`}`;
 }
 
+initTelemetry();   // 화면 사용 기록(telemetry.js): 연 화면·화면 오류. 접근 코드가 있을 때만 보낸다
 const root = document.getElementById('app');
 root.textContent = '';   // index.html 이 화면 모듈을 받는 동안 보여 주던 자리 표시를 지우고 그린다
 render(html`<${App} />`, root);

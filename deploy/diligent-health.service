@@ -1,0 +1,13 @@
+# DiliGent 공개 서비스 상태 점검(10분마다, deploy/diligent-health.timer). 결과는 runs/logs/health/*.jsonl.
+# 로컬 서버가 연속 두 번 응답하지 않을 때만 diligent 서비스를 다시 띄운다(scripts/healthcheck.py). 다른 서비스는 건드리지 않는다.
+# 설치: cp deploy/diligent-health.{service,timer} ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now diligent-health.timer
+[Unit]
+Description=DiliGent public service health check
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/opc/orca/projects/kic-ai-agent-2026/deploy/release
+ExecStart=/home/opc/orca/projects/kic-ai-agent-2026/.venv/bin/python scripts/healthcheck.py
+TimeoutStartSec=180
+# 점검 실패(종료 코드 1)는 기록으로 남기므로 유닛 실패로 보지 않는다
+SuccessExitStatus=1
