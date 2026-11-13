@@ -10,6 +10,7 @@
 - 화면 이동: 화면이 보낸 화면 기록(view)의 수(탭·점검을 옮겨 다닌 횟수).
 - 코드 없이: 접근 코드 없이 열어 401 을 받은 요청의 수(링크의 ?k= 없이 주소만 친 경우 등).
 - 오류: 서버 응답 5xx 와 화면이 보낸 오류(error) 기록.
+- 봇(User-Agent 로 가린 배포 미리보기 캡처·크롤러·명령줄 요청)은 기본으로 뺀다(--bots 로 포함).
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from pathlib import Path
 RUN_ROUTE = re.compile(r"#/runs/([A-Za-z0-9_-]+)")
 
 
-def load(directory: Path, since: str | None, until: str | None, include_test: bool) -> list[dict]:
+def load(directory: Path, since: str | None, until: str | None, include_test: bool, include_bots: bool = False) -> list[dict]:
     rows = []
     for f in sorted(directory.glob("*.jsonl")):
         day = f.stem
@@ -36,6 +37,8 @@ def load(directory: Path, since: str | None, until: str | None, include_test: bo
             except ValueError:
                 continue
             if not include_test and r.get("test"):
+                continue
+            if not include_bots and r.get("dev") == "bot":  # 배포 미리보기 캡처(HeadlessChrome)·크롤러·명령줄 요청
                 continue
             r["_day"] = day
             rows.append(r)
@@ -121,13 +124,14 @@ def main(argv=None) -> int:
     ap.add_argument("--since", help="YYYY-MM-DD(포함)")
     ap.add_argument("--until", help="YYYY-MM-DD(포함)")
     ap.add_argument("--test", action="store_true", help="시험 접속(DiliGentQA·상태 점검)도 포함")
+    ap.add_argument("--bots", action="store_true", help="봇(배포 미리보기 캡처·크롤러·명령줄 요청)도 포함")
     a = ap.parse_args(argv)
     d = Path(a.dir)
     if not d.is_dir():
         print(f"기록 폴더가 없습니다: {d}")
         return 1
-    print(f"접속 기록: {d} · {'시험 접속 포함' if a.test else '시험 접속 제외'}")
-    print(summarize(load(d, a.since, a.until, a.test)))
+    print(f"접속 기록: {d} · {'시험 접속 포함' if a.test else '시험 접속 제외'} · {'봇 포함' if a.bots else '봇 제외'}")
+    print(summarize(load(d, a.since, a.until, a.test, a.bots)))
     return 0
 
 

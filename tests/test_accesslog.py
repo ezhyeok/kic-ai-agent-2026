@@ -146,6 +146,8 @@ def test_access_report_summarizes_and_skips_test_traffic(public, capsys):
     c.post("/api/visit", json={"kind": "error", "where": "run", "message": "찾는 기록이 없습니다.", "status": 404}, headers=headers())
     c.get("/api/runs", headers={"x-origin-secret": SECRET, "user-agent": IPHONE, "x-vercel-forwarded-for": "203.0.113.9"})
     c.get("/api/runs?versions=1", headers=headers(**{"user-agent": "DiliGentQA-health/1.0", "x-vercel-forwarded-for": "198.51.100.1"}))
+    c.get("/api/runs?versions=1", headers={"x-origin-secret": SECRET, "x-vercel-forwarded-for": "198.51.100.77",   # 배포 미리보기 캡처
+                                           "user-agent": "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/153.0 Safari/537.36"})
     spec = importlib.util.spec_from_file_location("access_report", ROOT / "scripts" / "access_report.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -157,3 +159,12 @@ def test_access_report_summarizes_and_skips_test_traffic(public, capsys):
     assert mod.main(["--dir", str(d), "--test"]) == 0
     day_line = next(line for line in capsys.readouterr().out.splitlines() if line[:4].isdigit())
     assert day_line.split()[1] == "3"
+    assert mod.main(["--dir", str(d), "--test", "--bots"]) == 0
+    day_line = next(line for line in capsys.readouterr().out.splitlines() if line[:4].isdigit())
+    assert day_line.split()[1] == "4"
+
+
+def test_other_tests_do_not_write_to_the_production_log():
+    """tests/conftest.py 가 시험마다 접속 기록을 끈다: 공개용 포트를 흉내 내는 다른 시험이 runs/logs/access 에 줄을 남기지 않게."""
+    import os
+    assert os.environ.get("DILIGENT_ACCESS_LOG") == "0" and not accesslog.enabled()
