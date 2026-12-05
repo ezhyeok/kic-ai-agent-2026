@@ -599,14 +599,39 @@ class Investigation:
     def _profile(self, crd: int):
         if crd not in self._profiles:
             p = self.source.get_firm_profile(crd)
-            data = {"crd": crd, "name": p.name, "sec_registered": int(p.sec_registered),
+            url, fetched = p.public_url, p.fetched_at
+            if self.as_of:
+                p, url, fetched = self._profile_as_of(p, crd)
+            data = {"crd": crd, "name": p.name, "sec_registered": None if p.sec_registered is None else int(p.sec_registered),
                     "adv_filing_date": p.adv_filing_date, "latest_brochure_date": p.latest_brochure_date,
                     "adv_disclosures": None if p.has_disclosures is None else int(p.has_disclosures),
-                    "point_in_time": False}
+                    "point_in_time": bool(self.as_of)}
             eid = self.store.add("adviser", f"투자자문사 등록 정보: {p.name}", data, type="adviser",
-                                 url=p.public_url, fetched_at=p.fetched_at, key=f"iapd:{crd}")
+                                 url=url, fetched_at=fetched, key=f"iapd:{crd}")
             self._profiles[crd] = (p, data, eid)
         return self._profiles[crd]
+
+    def _profile_as_of(self, p, crd: int):
+        """과거 시점 분석: IAPD 는 조회일 현재 값만 주므로 등록 여부·징계 공시 여부·최근 Form ADV 제출일을 as_of 시점의 SEC 월간
+        투자자문사 자료(그 날짜까지 제출된 Form ADV 가 반영된 파일)로 바꾼다. 징계 공시 여부는 그 파일의 Item 11(징계 이력 질문)에
+        '예'가 있는지다. 그 시점 자료를 받지 못하면 값을 비운다(조회일 현재 값을 쓰면 기준 시점 뒤의 사건이 섞인다).
+        브로셔 제출일은 as_of 뒤면 비운다(그 시점 브로셔는 adv_brochure 가 따로 찾는다)."""
+        from dataclasses import replace
+        day = self.as_of.isoformat() if hasattr(self.as_of, "isoformat") else str(self.as_of)
+        try:
+            snap = next(iter(self.source.adv_history(crd, [day], as_of=self.as_of)), None)
+        except SecAccessError:
+            snap = None
+        if snap is not None and not snap.in_file and not snap.file_date:
+            snap = None  # 그 시점 파일을 찾지 못함(등록 여부를 '아님'으로 읽지 않는다)
+        brochure_day = p.latest_brochure_date if p.latest_brochure_date and p.latest_brochure_date <= day else None
+        if snap is None:
+            q = replace(p, sec_registered=None, has_disclosures=None, adv_filing_date=None, latest_brochure_date=brochure_day)
+            return q, p.public_url, p.fetched_at
+        disclosures = None if not snap.in_file or snap.item11_yes is None else bool(snap.item11_yes)
+        q = replace(p, sec_registered=bool(snap.in_file), has_disclosures=disclosures,
+                    adv_filing_date=snap.adv_filing_date if snap.in_file else None, latest_brochure_date=brochure_day)
+        return q, snap.source_url or p.public_url, snap.fetched_at or p.fetched_at
 
     # ------------------------------------------------------------------ 보유 종목 기준 성과(diligent/performance.py)
     def _perf_sectors(self, cusips: list[str]):
@@ -800,6 +825,9 @@ class Investigation:
                                     "registration": registration(h.scope, h.sec_number)})
         except Exception:  # noqa: BLE001 - IAPD 검색 실패는 결과를 막지 않는다(월간 자료로 이은 자문사는 이미 있다)
             pass
+        if self.as_of:  # 등록 상태(활동·비활동)는 조회일 현재 값이라 과거 시점 분석에서는 싣지 않는다(폐업·등록 취소가 미리 보인다)
+            firms = [{k: v for k, v in f.items() if k not in ("scope", "registration")} for f in firms]
+            other_firms = [{k: v for k, v in f.items() if k not in ("scope", "registration")} for f in other_firms]
         data = {"query": name, "ranking": "최근 13F 제출 법인 → SEC 등록 투자자문사 → 그 밖, 같은 묶음 안에서는 이름이 잘 맞는 순",
                 "as_of": str(self.as_of) if self.as_of else None, "edgar_entities": ents, "iapd_firms": firms}
         if others:
@@ -979,7 +1007,9 @@ class Investigation:
         p, data, eid = self._profile(int(a["crd"]))
         note = "징계·분쟁 공시(adv_disclosures)는 건수가 아니라 해당 여부입니다(1=해당 있음, 0=해당 없음). IAPD 기준, 조회일 현재 정보입니다."
         if self.as_of:
-            note += " 과거 시점 분석에서는 참고용이며 시점 정합성이 보장되지 않습니다."
+            note = ("분석 기준 시점(as_of)의 SEC 월간 투자자문사 자료(그 날짜까지 제출된 Form ADV)로 읽은 값입니다. sec_registered 는 그 "
+                    "파일에 있었는지, adv_disclosures 는 Form ADV Item 11(징계 이력 질문)에 '예'가 있는지(1=해당 있음, 0=해당 없음)입니다. "
+                    "값이 null 이면 그 시점 자료를 찾지 못한 것이고, 조회일 현재 값은 기준 시점 뒤의 사건이 섞이므로 쓰지 않습니다.")
         return {"evidence_id": eid, **data, "note": note}
 
     def form_adv(self, a: dict) -> dict:

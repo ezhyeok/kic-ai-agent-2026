@@ -105,10 +105,12 @@ METRIC_SPECS: dict[str, dict] = {
                       "보고했는지(해당 있음=1, 해당 없음=0). 펀드 안의 파생상품은 대상이 아니다"},
     "adv_disclosures": {
         "label": "징계·분쟁 공시", "unit": "여부",
-        "definition": "IAPD의 징계·분쟁 공시 해당 여부(해당 있음=1, 해당 없음=0). 건수가 아니며 조회일 현재 기준이다"},
+        "definition": "IAPD의 징계·분쟁 공시 해당 여부(해당 있음=1, 해당 없음=0). 건수가 아니며 조회일 현재 기준이다. 과거 시점 "
+                      "분석에서는 그 시점 SEC 월간 자료의 Form ADV Item 11(징계 이력 질문) 답변으로 정한다"},
     "sec_registered": {
         "label": "SEC 등록", "unit": "여부",
-        "definition": "SEC 등록 투자자문사 여부(등록=1, 미등록=0). IAPD 기준, 조회일 현재"},
+        "definition": "SEC 등록 투자자문사 여부(등록=1, 미등록=0). IAPD 기준, 조회일 현재. 과거 시점 분석에서는 그 시점 SEC 월간 "
+                      "투자자문사 자료에 있었는지로 정한다"},
     # --- 보유 종목 기준 성과(diligent/performance.py). period_new 로 끝나는 한 분기(바로 앞 분기 → period_new)를 잰다 ---
     "holdings_return_q": {
         "label": "보유 종목 기준 분기 수익률(추정)", "unit": "%",
@@ -861,10 +863,11 @@ def screen_flags(
             f"13F 보고에 다른 운용사 {n_text}이 함께 포함됨(투자 재량 공유): {_periods_text([p for p, _ in others])}", "low",
             periods=[p for p, _ in others], other_managers_count={p: n for p, n in others})
     if profile is not None:
+        basis = "기준 시점 Form ADV" if as_of else "IAPD 기준, 조회일 현재"  # 과거 시점 값은 tools.Investigation._profile_as_of
         if profile.has_disclosures:
-            add("ADV_DISCLOSURES", "징계·분쟁 공시 해당 있음(IAPD 기준, 조회일 현재)", "high", crd=profile.crd)
-        if not profile.sec_registered:
-            add("NOT_SEC_REGISTERED", "SEC 등록 투자자문사가 아님(IAPD 기준, 조회일 현재)", "medium", crd=profile.crd)
+            add("ADV_DISCLOSURES", f"징계·분쟁 공시 해당 있음({basis})", "high", crd=profile.crd)
+        if profile.sec_registered is False:  # None: 그 시점 등록 여부를 알 수 없음(신호로 만들지 않는다)
+            add("NOT_SEC_REGISTERED", f"SEC 등록 투자자문사가 아님({basis})", "medium", crd=profile.crd)
         ref = as_of or date.today()
         if profile.adv_filing_date and (ref - date.fromisoformat(profile.adv_filing_date)) > timedelta(
             days=t["adv_stale_days"]

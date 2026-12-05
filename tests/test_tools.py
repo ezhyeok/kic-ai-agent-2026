@@ -688,3 +688,28 @@ def test_compare_view_flags_identifier_change_and_unpriced_rows():
     assert (view["quarterly_turnover"], view["quarterly_turnover_ex_identifier_changes"]) == (0.1, 0.0)
     assert view["unpriced_rows_excluded"] == {"old": {"rows": 1, "value_usd": 0}, "new": {"rows": 0, "value_usd": 0}}
     assert view["identity_residual_usd"] == 0
+
+
+def test_adviser_profile_as_of_uses_point_in_time_adv_not_current_iapd(monkeypatch):
+    """과거 시점 분석: IAPD 의 조회일 현재 값(징계 공시·등록·최근 제출일) 대신 그 시점 월간 Form ADV 자료를 쓴다(미래 사건 누설 차단)."""
+    from dataclasses import replace
+
+    src = FixtureSource(FX)
+    real = src.get_firm_profile
+    # 오늘의 IAPD 는 '징계 공시 있음'이라고 답한다고 하자(기준 시점 뒤에 생긴 사건)
+    monkeypatch.setattr(src, "get_firm_profile", lambda crd, h=None: replace(real(crd), has_disclosures=True))
+    now = Investigation(source=src, manager_query="x", thesis="t")
+    assert now.adviser_profile({"crd": CRD})["adv_disclosures"] == 1
+    past = Investigation(source=src, manager_query="x", thesis="t", as_of=date(2025, 11, 20))
+    p = past.adviser_profile({"crd": CRD})
+    assert (p["adv_disclosures"], p["sec_registered"], p["point_in_time"]) == (0, 1, True)
+    assert p["adv_filing_date"] == "2025-03-27" and p["latest_brochure_date"] is None  # 2026-03-28 제출분은 기준 시점 뒤
+    assert "Item 11" in p["note"]
+    # 그 시점 자료가 없으면 값을 비운다(오늘 값으로 채우지 않는다) → 신호도 만들지 않는다
+    early = Investigation(source=src, manager_query="x", thesis="t", as_of=date(2020, 1, 1))
+    e = early.adviser_profile({"crd": CRD})
+    assert (e["adv_disclosures"], e["sec_registered"], e["adv_filing_date"]) == (None, None, None)
+    from diligent.analytics import screen_flags  # noqa: F401 - 신호 규칙은 아래 screen_signals 로 확인
+    past.load_confirmed_assumptions(_fresh())
+    codes = {s["code"] for s in past.screen_signals({**ARGS, "period_old": "2025-06-30", "period_new": "2025-09-30"})["signals"]}
+    assert "ADV_DISCLOSURES" not in codes and "NOT_SEC_REGISTERED" not in codes
