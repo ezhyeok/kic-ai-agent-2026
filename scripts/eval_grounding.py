@@ -3,6 +3,7 @@
 
   uv run python scripts/eval_grounding.py                  # docs/eval/grounding_injection.json 을 쓰고 표를 출력
   uv run python scripts/eval_grounding.py --seed 7 --out /tmp/x.json
+  uv run python scripts/eval_grounding.py --previous docs/eval/grounding_injection.json   # 앞 결과를 previous 로 남긴다
 
 입력(기본): 저장소에 커밋된 실행만 쓴다. demo_runs/*.json(고정한 실데이터 실행)과 tests/fixtures/old_runs/*.json(옛 형식 실행).
   runs/ 는 .gitignore 대상이라 이 서버에만 있으므로 기본 입력에 넣지 않는다. 출력의 inputs.runs 에 실행마다 run_id·git 경로·
@@ -18,7 +19,8 @@
   (b)·(b')의 세부 분류(바뀐 값이 근거의 어디에 있는지, 적힌 자릿수 기준)
       b1 그 항목이 인용하지 않은 근거에만 있음
       b2 인용 근거에 있으나 원래 숫자와 다른 필드(지표) 또는 다른 종목의 값
-      b3 인용 근거의 같은 필드·같은 종목, 다른 행(분기)의 값 — 문맥 대조로도 구별할 수 없는 경우
+      b3 인용 근거의 같은 필드·같은 종목, 다른 행(분기)의 값 — 지표·종목 대조로는 구별할 수 없고, 문장이 말하는 분기와
+         근거 값의 분기를 견주는 분기 대조(reason wrong_period)로만 잡힌다
 탐지
   새 대조: 바뀐 숫자 자리(span)가 unmatched 에 나오면 탐지. 옛 대조: 같은 필드의 unmatched 에 바뀐 값이 나오면 탐지.
   옛 대조는 submit_brief 와 같은 필드만 본다(추가 질의는 보지 않는다).
@@ -37,7 +39,7 @@ import random
 import re
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +51,8 @@ from diligent.grounding import (_SCALE, _name_kind, check_brief_scoped, check_te
 DEFAULT_SEED = 20261111
 DEFAULT_OUT = ROOT / "docs" / "eval" / "grounding_injection.json"
 REVIEWER_RUN = "tests/fixtures/old_runs/20261110-111535-5208ab.json"  # 심사자가 3-2절 실험에 쓴 실데이터 실행
+# 같은 문장을 지금 형식의 Akre 실행(2026Q1→Q2)에 넣어 본다. 옛 형식 실행은 종목 상세 근거(E22)에 분기 표시가 없어 분기 대조를 하지 못한다.
+CURRENT_FORMAT_RUN = "demo_runs/20261111-101456-2d5ed2.json"
 DEFAULT_RUNS = ["demo_runs/*.json", "tests/fixtures/old_runs/*.json"]  # 커밋된 입력만(runs/ 는 .gitignore 대상)
 
 
@@ -267,7 +271,9 @@ def main():
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--runs", nargs="*", default=DEFAULT_RUNS)
+    ap.add_argument("--previous", help="앞서 만든 결과 파일: 그 숫자를 새 결과의 previous 에 남겨 바뀐 점을 보이게 한다")
     args = ap.parse_args()
+    previous = previous_summary(Path(args.previous)) if args.previous else None
     rng = random.Random(args.seed)
 
     runs = load_runs(args.runs)
@@ -424,6 +430,8 @@ def main():
     report["inputs"]["patterns"] = list(args.runs)
     report["inputs"]["git_head"] = _git("rev-parse", "HEAD")
     report["inputs"]["not_committed"] = [i["git_path"] for i in inputs if i["unchanged_since_commit"] is False]
+    if previous:
+        report["previous"] = previous
     for path in report["inputs"]["not_committed"]:
         print(f"경고: 커밋되지 않았거나 커밋 뒤 바뀐 입력: {path} (이 상태로는 저장소에서 같은 결과를 재현할 수 없다)",
               file=sys.stderr)
@@ -433,6 +441,23 @@ def main():
     out.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print_table(report)
     print(f"\n→ {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
+
+
+def previous_summary(path: Path) -> dict:
+    """앞 결과 파일의 요약(탐지 수와 원래 브리프 반려 수). 같은 파일을 --out 으로 덮어써도 남도록 먼저 읽는다."""
+    path = path.resolve()
+    if not path.exists():
+        raise MissingInput(f"앞 결과 파일이 없습니다: {path}")
+    old = json.loads(path.read_text(encoding="utf-8"))
+    o = old.get("original_briefs") or {}
+    rv = old.get("reviewer_random_percent") or {}
+    return {"file": str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path),
+            "git_head": (old.get("inputs") or {}).get("git_head"), "seed": old.get("seed"), "n_cases": old.get("n_cases"),
+            "kinds": old.get("kinds"),
+            "breakdown": {k: {c: {x: blk[x] for x in ("n", "detected_new", "rate_new")} for c, blk in b.items()}
+                          for k, b in (old.get("breakdown") or {}).items()},
+            "original_briefs": {k: o.get(k) for k in ("numbers_checked_new", "rejected_new")},
+            "reviewer_new_accepted_values": (rv.get("all_one_decimal_values") or {}).get("new_accepted_values")}
 
 
 def check_complete(report: dict) -> None:
@@ -475,22 +500,36 @@ def reviewer_random_percent(seed: int, n: int = 1000) -> dict | None:
     rng = random.Random(seed + 1)  # 주입 실험의 난수 순서와 섞이지 않게
     sample = [passes(round(rng.uniform(0.1, 100.0), 1)) for _ in range(n)]
     grid = {i / 10: passes(i / 10) for i in range(1, 1001)}  # 0.1~100.0% 의 소수 첫째 자리 값 전부
+    accepted = [x for x, (_, w) in grid.items() if w]
+    note = ("새 대조가 받는 값은 인용 근거(E7, E22)에 있는 Mastercard 비중과 그 한도뿐이다. "
+            + ("이 실행은 옛 형식이라 종목 상세 근거(E22)에 분기 표시가 없어, 직전 분기 값(18.6%)을 이번 분기 값이라고 쓴 "
+               "경우는 구별하지 못한다. 지금 형식의 실행에서는 분기 대조가 반려한다(current_format_run)." if 18.6 in accepted
+               else "분기를 말하지 않은 문장이라 최신 분기 값으로 읽으므로, 직전 분기 값(18.6%)은 분기 대조에서 반려된다."))
+    cr = json.loads((ROOT / CURRENT_FORMAT_RUN).read_text(encoding="utf-8"))["result"]
+    ca2 = next(x for x in cr["brief"]["assumption_status"] if x["assumption_id"] == "A2")
+
+    def passes_current(x):
+        b = {"overall": {"headline": "", "summary": ""}, "assumption_status": [{**ca2, "summary": f"Mastercard 비중은 {x}%다."}],
+             "top_signals": [], "discarded": [], "ddq_questions": []}
+        return check_brief_scoped(b, cr["evidence"], cr["assumptions"], (cr.get("input") or {}).get("mandate"))["pass"]
+
+    current = {"run": CURRENT_FORMAT_RUN, "cited": ca2.get("evidence_ids"),
+               "new_accepted_values": [i / 10 for i in range(1, 1001) if passes_current(i / 10)]}
     return {"run": REVIEWER_RUN, "sentence": "Mastercard 비중은 {x}%다.", "field": "가정 A2 상태 설명",
             "cited": a2.get("evidence_ids"),
             "random_sample": {"seed": seed + 1, "n": n, "old_pass": sum(o for o, _ in sample),
                               "new_pass": sum(w for _, w in sample),
                               "old_rate": rate(n, sum(o for o, _ in sample)), "new_rate": rate(n, sum(w for _, w in sample))},
             "all_one_decimal_values": {"n": len(grid), "old_pass": sum(o for o, _ in grid.values()),
-                                       "new_pass": sum(w for _, w in grid.values()),
-                                       "new_accepted_values": [x for x, (_, w) in grid.items() if w]},
-            "note": "새 대조가 받는 값은 인용 근거(E7, E22)에 있는 Mastercard 비중과 그 한도뿐이다. 직전 분기 값(18.6%)을 "
-                    "이번 분기 값이라고 쓴 경우는 구별하지 못한다(같은 필드, 다른 분기)."}
+                                       "new_pass": sum(w for _, w in grid.values()), "new_accepted_values": accepted},
+            "current_format_run": current, "note": note}
 
 
 FR_CLASS = {  # 원래 브리프에서 새 대조가 확인하지 못한 숫자: 직접 살펴본 판정
     "no_citation": "브리프 쪽 문제: 숫자는 근거에 있으나 이 항목이 근거를 하나도 인용하지 않음(버린 신호 사유에 (E#) 없음)",
     "absent": "브리프 쪽 문제: 근거 수치가 아님(에이전트 자신의 판정 점수 magnitude 가 문장에 들어감)",
     "uncited": "브리프 쪽 문제: 맞는 값이지만 그 값이 든 근거를 이 항목(과 같은 가정의 상태 설명)이 인용하지 않음",
+    "wrong_period": "확인 필요: 분기 대조 반려(같은 항목의 다른 분기 값을 문장이 말하는 분기의 값처럼 씀)",
 }
 
 
@@ -518,6 +557,8 @@ def summarize(args, inputs, originals, false_rejections, variants) -> dict:
         if kind != "absent":
             for cat in sorted({v["category"] for v in vs}):
                 b[cat] = block([v for v in vs if v["category"] == cat])
+                b[cat]["reasons_new"] = dict(sorted(Counter(v["new_reason"] for v in vs
+                                                             if v["category"] == cat and v["detected_new"]).items()))
         breakdown[kind] = b
     n_numbers = sum(o["new_checked"] for o in originals)
     n_old_numbers = sum(o["old_checked"] for o in originals)
@@ -562,7 +603,8 @@ def summarize(args, inputs, originals, false_rejections, variants) -> dict:
                                       for v in variants if v["kind"] != "absent" and v["detected_old"]],
         "note": ("(a)는 적힌 자릿수로 근거 어디에도 없는 값, (b)는 근거에 실제로 있는 다른 항목 값으로 숫자 하나를 바꾼 변형이다. "
                  "옛 대조는 추가 질의를 보지 않고 날짜처럼 보이는 'N일'·'N개 분기'를 대조하지 않는다. "
-                 "b3(인용 근거의 같은 필드, 다른 분기·행의 값)는 새 대조도 구별하지 못한다."),
+                 "b3(인용 근거의 같은 필드, 다른 분기·행의 값)는 분기 대조(reason wrong_period)가 문장이 말하는 분기를 정할 수 "
+                 "있을 때만 잡는다. 여러 분기를 말하는 문장('동안', '연속', 나열한 숫자, 범위)은 분기를 정하지 않아 받는다."),
     }
 
 
@@ -570,8 +612,13 @@ def print_table(rep: dict):
     b = rep["breakdown"]
     o = rep["original_briefs"]
 
-    def row(name, blk):
-        return f"{name:<40} {blk['n']:>5}  {blk['detected_old']:>5} ({_p(blk['rate_old'])})  {blk['detected_new']:>5} ({_p(blk['rate_new'])})"
+    prev = (rep.get("previous") or {}).get("breakdown") or {}
+
+    def row(name, blk, kind=None, sub="all"):
+        line = (f"{name:<40} {blk['n']:>5}  {blk['detected_old']:>5} ({_p(blk['rate_old'])})  {blk['detected_new']:>5} "
+                f"({_p(blk['rate_new'])})")
+        p = (prev.get(kind) or {}).get(sub)
+        return line + (f"   previous new {p['detected_new']:>4}/{p['n']}" if p else "")
 
     print(f"seed={rep['seed']}  runs={rep['inputs']['n_runs']} (real {rep['inputs']['n_real']}, synthetic "
           f"{rep['inputs']['n_synthetic']})  target numbers={rep['inputs']['n_target_numbers']}  variants={rep['n_cases']}")
@@ -583,11 +630,11 @@ def print_table(rep: dict):
                         ("misplaced_cited", "(b') real value from cited evidence")):
         if kind not in b:
             continue
-        print(row(label, b[kind]["all"]))
+        print(row(label, b[kind]["all"], kind))
         for sub in ("both_checkers_extract", "in_questions", "b1_uncited_only", "b2_other_field_in_cited",
                     "b3_same_field_other_row"):
             if sub in b[kind] and b[kind][sub]["n"]:
-                print(row("    " + sub, b[kind][sub]))
+                print(row("    " + sub, b[kind][sub], kind, sub))
     print(f"{'false rejections on original briefs':<40} {o['numbers_checked_new']:>5}  {o['rejected_old']:>5}"
           f"{'':>9}  {o['rejected_new']:>5} ({_p(rate(o['numbers_checked_new'], o['rejected_new']))})")
     for f in o["rejections_new"]:
@@ -598,6 +645,8 @@ def print_table(rep: dict):
         print(f"reviewer replication '{rv['sentence']}' in {rv['field']}: {s['n']} random % → old pass {_p(s['old_rate'])}, "
               f"new pass {_p(s['new_rate'])}; all {g['n']} one-decimal values → old {g['old_pass']}, new {g['new_pass']} "
               f"{g['new_accepted_values']}")
+        c = rv.get("current_format_run") or {}
+        print(f"    same sentence on {c.get('run')} (cited {c.get('cited')}): new accepts {c.get('new_accepted_values')}")
 
 
 def _p(x):

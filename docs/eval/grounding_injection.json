@@ -194,10 +194,23 @@
   "n_synthetic": 1,
   "n_target_numbers": 489,
   "patterns": [
-   "demo_runs/*.json",
-   "tests/fixtures/old_runs/*.json"
+   "demo_runs/20261111-083402-31ba9b.json",
+   "demo_runs/20261111-083402-80c727.json",
+   "demo_runs/20261111-083726-9e8266.json",
+   "demo_runs/20261111-083926-29f010.json",
+   "demo_runs/20261111-083944-74364b.json",
+   "demo_runs/20261111-092402-17116d.json",
+   "demo_runs/20261111-092931-482869.json",
+   "demo_runs/20261111-093308-6733ed.json",
+   "demo_runs/20261111-095128-61beb8.json",
+   "demo_runs/20261111-095746-06552e.json",
+   "demo_runs/20261111-100651-77d978.json",
+   "demo_runs/20261111-101253-a8f689.json",
+   "demo_runs/20261111-101456-2d5ed2.json",
+   "tests/fixtures/old_runs/20261110-095440-b85908.json",
+   "tests/fixtures/old_runs/20261110-111535-5208ab.json"
   ],
-  "git_head": "432026327bd29539c5e58728d1f27dda99d2e212",
+  "git_head": "4784b89bae7649b5c81d655d0f3e015e5619483f",
   "not_committed": []
  },
  "n_cases": 1335,
@@ -223,7 +236,7 @@
    },
    "after": {
     "n": 454,
-    "detected": 411
+    "detected": 427
    }
   },
   {
@@ -235,7 +248,7 @@
    },
    "after": {
     "n": 448,
-    "detected": 367
+    "detected": 396
    }
   }
  ],
@@ -453,9 +466,9 @@
    "all": {
     "n": 454,
     "detected_old": 2,
-    "detected_new": 411,
+    "detected_new": 427,
     "rate_old": 0.0044,
-    "rate_new": 0.9053
+    "rate_new": 0.9405
    },
    "real": {
     "n": 0,
@@ -474,53 +487,67 @@
    "both_checkers_extract": {
     "n": 325,
     "detected_old": 2,
-    "detected_new": 292,
+    "detected_new": 304,
     "rate_old": 0.0062,
-    "rate_new": 0.8985
+    "rate_new": 0.9354
    },
    "old_does_not_extract": {
     "n": 129,
     "detected_old": 0,
-    "detected_new": 119,
+    "detected_new": 123,
     "rate_old": 0.0,
-    "rate_new": 0.9225
+    "rate_new": 0.9535
    },
    "in_questions": {
     "n": 17,
     "detected_old": 0,
-    "detected_new": 13,
+    "detected_new": 15,
     "rate_old": 0.0,
-    "rate_new": 0.7647
+    "rate_new": 0.8824
    },
    "b1_uncited_only": {
     "n": 181,
     "detected_old": 0,
     "detected_new": 180,
     "rate_old": 0.0,
-    "rate_new": 0.9945
+    "rate_new": 0.9945,
+    "reasons_new": {
+     "absent": 2,
+     "no_citation": 1,
+     "uncited": 177
+    }
    },
    "b2_other_field_in_cited": {
     "n": 249,
     "detected_old": 2,
-    "detected_new": 231,
+    "detected_new": 233,
     "rate_old": 0.008,
-    "rate_new": 0.9277
+    "rate_new": 0.9357,
+    "reasons_new": {
+     "absent": 1,
+     "uncited": 31,
+     "wrong_field": 199,
+     "wrong_period": 2
+    }
    },
    "b3_same_field_other_row": {
     "n": 24,
     "detected_old": 0,
-    "detected_new": 0,
+    "detected_new": 14,
     "rate_old": 0.0,
-    "rate_new": 0.0
+    "rate_new": 0.5833,
+    "reasons_new": {
+     "wrong_period": 14
+    }
    }
   },
   "misplaced_cited": {
    "all": {
     "n": 448,
     "detected_old": 1,
-    "detected_new": 367,
+    "detected_new": 396,
     "rate_old": 0.0022,
-    "rate_new": 0.8192
+    "rate_new": 0.8839
    },
    "real": {
     "n": 0,
@@ -539,16 +566,16 @@
    "both_checkers_extract": {
     "n": 319,
     "detected_old": 1,
-    "detected_new": 257,
+    "detected_new": 278,
     "rate_old": 0.0031,
-    "rate_new": 0.8056
+    "rate_new": 0.8715
    },
    "old_does_not_extract": {
     "n": 129,
     "detected_old": 0,
-    "detected_new": 110,
+    "detected_new": 118,
     "rate_old": 0.0,
-    "rate_new": 0.8527
+    "rate_new": 0.9147
    },
    "in_questions": {
     "n": 17,
@@ -560,16 +587,24 @@
    "b2_other_field_in_cited": {
     "n": 397,
     "detected_old": 1,
-    "detected_new": 367,
+    "detected_new": 373,
     "rate_old": 0.0025,
-    "rate_new": 0.9244
+    "rate_new": 0.9395,
+    "reasons_new": {
+     "uncited": 48,
+     "wrong_field": 319,
+     "wrong_period": 6
+    }
    },
    "b3_same_field_other_row": {
     "n": 51,
     "detected_old": 0,
-    "detected_new": 0,
+    "detected_new": 23,
     "rate_old": 0.0,
-    "rate_new": 0.0
+    "rate_new": 0.451,
+    "reasons_new": {
+     "wrong_period": 23
+    }
    }
   }
  },
@@ -632,15 +667,6 @@
    {
     "run_id": "20261111-095746-06552e",
     "field": "가정 A5 상태 설명",
-    "original": "143억",
-    "injected": "85억",
-    "snippet": "후 흐름을 담지 못한다(E20). 브로셔 운용 규모는 85억 달러에서 118억 달러로 줄었다(E23).",
-    "source": "E25:quarters[5].net_assets_usd",
-    "new_accepted_by": "direct E25:quarters[5].net_assets_usd"
-   },
-   {
-    "run_id": "20261111-095746-06552e",
-    "field": "가정 A5 상태 설명",
     "original": "118억",
     "injected": "59억",
     "snippet": "한다(E20). 브로셔 운용 규모는 143억 달러에서 59억 달러로 줄었다(E23). 13F 보유액은 ",
@@ -663,16 +689,7 @@
     "injected": "4억",
     "snippet": "한다(E20). 브로셔 운용 규모는 143억 달러에서 4억 달러로 줄었다(E23). 대표 펀드도 11",
     "source": "E9:largest_weight_changes_top5[0].trade_effect_usd",
-    "new_accepted_by": "direct E25:quarters[4].reinvestment_usd"
-   },
-   {
-    "run_id": "20261111-095746-06552e",
-    "field": "신호 S6 중요한 이유",
-    "original": "19.5%",
-    "injected": "5.0%",
-    "snippet": "최근 4개 분기 회전율은 5.0%로 아직 기준 안이다(E21). 그러나 네 ",
-    "source": "E22:rows[3].turnover_ttm",
-    "new_accepted_by": "direct E22:rows[3].turnover_ttm"
+    "new_accepted_by": "direct E20:raum_change.change_usd"
    },
    {
     "run_id": "20261111-095746-06552e",
@@ -803,33 +820,6 @@
     "new_accepted_by": "threshold None:assumptions[A1].threshold_high"
    },
    {
-    "run_id": "20261111-092931-482869",
-    "field": "가정 A3 상태 설명",
-    "original": "5.0%",
-    "injected": "3.5%",
-    "snippet": "최근 4개 분기 회전율(보유내역 기반 추정)은 3.5%로 기준 안이다(E21). 분기 중 매매가 ",
-    "source": "E23:rows[1].turnover_ttm",
-    "new_accepted_by": "direct E23:rows[1].turnover_ttm"
-   },
-   {
-    "run_id": "20261111-092931-482869",
-    "field": "버린 신호 S2 사유",
-    "original": "1",
-    "injected": "18",
-    "snippet": "13F 보고에 투자 재량을 공유하는 다른 운용사 18곳이 함께 포함됐다는 공시 형식의 사실이다(E",
-    "source": "E4:rows",
-    "new_accepted_by": "direct E4:table_entry_total"
-   },
-   {
-    "run_id": "20261111-093308-6733ed",
-    "field": "종합 요약",
-    "original": "7.3%",
-    "injected": "7.6%",
-    "snippet": "0). 보유 종목 수 19개, 최근 4개 분기 회전율 7.6%, 2년 이상 보유 비중 88.3%, 옵션 ",
-    "source": "E23:rows[3].turnover_ttm",
-    "new_accepted_by": "direct E23:rows[3].turnover_ttm"
-   },
-   {
     "run_id": "20261111-093308-6733ed",
     "field": "버린 신호 S2 사유",
     "original": "1",
@@ -858,15 +848,6 @@
    },
    {
     "run_id": "20261111-095128-61beb8",
-    "field": "신호 S5 중요한 이유",
-    "original": "13.4%",
-    "injected": "5.2%",
-    "snippet": "최근 4개 분기 회전율은 7.3%에서 5.2%로 올랐지만 기준 안이다(E22). 분기 회",
-    "source": "E9:largest_weight_changes_top5[4].weight_new",
-    "new_accepted_by": "direct E22:rows[5].quarterly_turnover"
-   },
-   {
-    "run_id": "20261111-095128-61beb8",
     "field": "버린 신호 S2 사유",
     "original": "1",
     "injected": "19",
@@ -891,24 +872,6 @@
     "snippet": "후 흐름을 담지 못한다(E20). 브로셔 운용 규모는 53억 달러에서 118억 달러로 줄었다(E23).",
     "source": "E22:window.change_usd",
     "new_accepted_by": "direct E22:window.trade_effect_usd"
-   },
-   {
-    "run_id": "20261111-095746-06552e",
-    "field": "가정 A5 상태 설명",
-    "original": "118억",
-    "injected": "65억",
-    "snippet": "한다(E20). 브로셔 운용 규모는 143억 달러에서 65억 달러로 줄었다(E23). 13F 보유액은 ",
-    "source": "E25:quarters[4].redemption_usd",
-    "new_accepted_by": "direct E25:quarters[4].redemption_usd"
-   },
-   {
-    "run_id": "20261111-095746-06552e",
-    "field": "신호 S7 중요한 이유",
-    "original": "118억",
-    "injected": "12억",
-    "snippet": "한다(E20). 브로셔 운용 규모는 143억 달러에서 12억 달러로 줄었다(E23). 대표 펀드도 11",
-    "source": "E25:quarters[2].redemption_usd",
-    "new_accepted_by": "direct E25:calendar_quarters[3].redemption_usd"
    },
    {
     "run_id": "20261111-095746-06552e",
@@ -1012,42 +975,6 @@
   ],
   "misplaced_cited:b3_same_field_other_row": [
    {
-    "run_id": "20261111-083402-31ba9b",
-    "field": "가정 A3 상태 설명",
-    "original": "26.6%",
-    "injected": "17.2%",
-    "snippet": " 사고판 거래는 빠져 있다. 2025년 3월 분기에는 17.2%로 기준을 넘은 적이 있어 추이를 계속 본다",
-    "source": "E21:rows[2].turnover_ttm",
-    "new_accepted_by": "direct E21:rows[2].turnover_ttm"
-   },
-   {
-    "run_id": "20261111-083402-31ba9b",
-    "field": "신호 S1 중요한 이유",
-    "original": "27.9만",
-    "injected": "27.2만",
-    "snippet": "9.4%로 올랐다(E21). 최신 분기에는 주식 수가 27.2만 주에서 27.2만 주로 줄었는데도 비중이 ",
-    "source": "E22:shares_new",
-    "new_accepted_by": "direct E22:shares_new"
-   },
-   {
-    "run_id": "20261111-083402-31ba9b",
-    "field": "신호 S1 중요한 이유",
-    "original": "27.2만",
-    "injected": "27.9만",
-    "snippet": "E21). 최신 분기에는 주식 수가 27.9만 주에서 27.9만 주로 줄었는데도 비중이 올라, 다른 종목 ",
-    "source": "E22:shares_old",
-    "new_accepted_by": "direct E22:shares_old"
-   },
-   {
-    "run_id": "20261111-083402-31ba9b",
-    "field": "신호 S2 중요한 이유",
-    "original": "-5.6억",
-    "injected": "-0.3억",
-    "snippet": "유액은 7개 분기 동안 28.8% 줄었고 매매 효과가 -0.3억 달러, 주가 효과가 -2,344만 달러였다",
-    "source": "E21:rows[1].price_effect_usd",
-    "new_accepted_by": "direct E21:rows[3].trade_effect_usd"
-   },
-   {
     "run_id": "20261111-083402-80c727",
     "field": "가정 A1 상태 설명",
     "original": "219",
@@ -1055,33 +982,6 @@
     "snippet": "운용사 전체 13F 보유 종목 수는 240개로 기준 20~35개를 크게 넘고, 2025",
     "source": "E21:rows[2].n_equity_positions",
     "new_accepted_by": "direct E21:rows[2].n_equity_positions"
-   },
-   {
-    "run_id": "20261111-083402-80c727",
-    "field": "가정 A1 상태 설명",
-    "original": "240",
-    "injected": "117",
-    "snippet": " 기준 20~35개를 크게 넘고, 2025년 2분기말 117개로 늘어난 뒤 그 수준이 이어졌다(E9, E",
-    "source": "E21:rows[1].n_equity_positions",
-    "new_accepted_by": "direct E21:rows[1].n_equity_positions"
-   },
-   {
-    "run_id": "20261111-083402-80c727",
-    "field": "신호 S5 중요한 이유",
-    "original": "-268.6억",
-    "injected": "-35.8억",
-    "snippet": "13F 주식 보유액 감소는 매매 효과 -35.8억 달러, 주가 효과 -2.7억 달러로 대부분",
-    "source": "E21:rows[0].trade_effect_usd",
-    "new_accepted_by": "direct E21:rows[0].trade_effect_usd"
-   },
-   {
-    "run_id": "20261111-083402-80c727",
-    "field": "신호 S1 제목",
-    "original": "219",
-    "injected": "232",
-    "snippet": "운용사 전체 보유 종목 수 232개로 기준을 크게 웃돈다",
-    "source": "E21:rows[3].n_equity_positions",
-    "new_accepted_by": "direct E21:rows[3].n_equity_positions"
    },
    {
     "run_id": "20261111-083402-80c727",
@@ -1111,15 +1011,6 @@
     "new_accepted_by": "direct E23:rows[4].turnover_ttm"
    },
    {
-    "run_id": "20261111-083926-29f010",
-    "field": "가정 A1 상태 설명",
-    "original": "112",
-    "injected": "117",
-    "snippet": "운용사 전체 기준 보유 종목 수가 117개에서 117개로 늘어 80~130개 범위 안",
-    "source": "E9:n_equity_positions.new",
-    "new_accepted_by": "direct E9:n_equity_positions.new"
-   },
-   {
     "run_id": "20261111-083944-74364b",
     "field": "가정 A1 상태 설명",
     "original": "222",
@@ -1147,15 +1038,6 @@
     "new_accepted_by": "direct E23:rows[4].price_effect_usd"
    },
    {
-    "run_id": "20261111-092402-17116d",
-    "field": "신호 S1 중요한 이유",
-    "original": "16.9%",
-    "injected": "17.6%",
-    "snippet": "신 분기는 한도 안이지만 주식 수를 줄였는데도 비중이 17.6%에서 17.6%로 올랐다(E26). 다른 종",
-    "source": "E9:max_position.new.weight",
-    "new_accepted_by": "direct E23:rows[6].max_position_weight"
-   },
-   {
     "run_id": "20261111-092931-482869",
     "field": "가정 A1 상태 설명",
     "original": "18",
@@ -1175,30 +1057,12 @@
    },
    {
     "run_id": "20261111-092931-482869",
-    "field": "가정 A2 상태 설명",
-    "original": "15.7%",
-    "injected": "18.1%",
-    "snippet": "이 올라 매수 없이 오른 비중이며, 2024년 2분기 18.1% 이후 분기마다 높아지고 있다(E26, E2",
-    "source": "E21:checks[1].value",
-    "new_accepted_by": "direct E23:rows[6].max_position_weight"
-   },
-   {
-    "run_id": "20261111-092931-482869",
     "field": "신호 S4 중요한 이유",
     "original": "-6.1%",
     "injected": "-12.0%",
     "snippet": "nd도 2025년 1분기(달력 분기) 순유출입 비율이 -12.0%였고 분모는 분기 시작보다 앞선 2024-1",
     "source": "E23:rows[5].net_flow_ratio",
     "new_accepted_by": "direct E23:rows[5].net_flow_ratio"
-   },
-   {
-    "run_id": "20261111-093308-6733ed",
-    "field": "가정 A1 상태 설명",
-    "original": "19",
-    "injected": "21",
-    "snippet": "최신 분기 보유 종목 수는 21개로 기준 범위 안이다(E9). 최근 7개 분",
-    "source": "E23:rows[0].n_equity_positions",
-    "new_accepted_by": "direct E23:rows[0].n_equity_positions"
    },
    {
     "run_id": "20261111-093308-6733ed",
@@ -1217,42 +1081,6 @@
     "snippet": "기준 범위 안이다(E9). 최근 7개 분기 동안 18~19개 사이에 머물렀다(E23).",
     "source": "E9:n_equity_positions.old",
     "new_accepted_by": "direct E23:rows[1].n_equity_positions"
-   },
-   {
-    "run_id": "20261111-093308-6733ed",
-    "field": "가정 A2 상태 설명",
-    "original": "329.5만",
-    "injected": "315.6만",
-    "snippet": "ard 17.9%로 한도 안이다(E9). 보유 주식이 315.6만 주에서 315.6만 주로 줄어 운용사가 일",
-    "source": "E26:shares_new",
-    "new_accepted_by": "direct E26:shares_new"
-   },
-   {
-    "run_id": "20261111-093308-6733ed",
-    "field": "가정 A2 상태 설명",
-    "original": "315.6만",
-    "injected": "329.5만",
-    "snippet": "한도 안이다(E9). 보유 주식이 329.5만 주에서 329.5만 주로 줄어 운용사가 일부를 줄였고, 최근 ",
-    "source": "E26:shares_old",
-    "new_accepted_by": "direct E26:shares_old"
-   },
-   {
-    "run_id": "20261111-095128-61beb8",
-    "field": "가정 A2 상태 설명",
-    "original": "315.6만",
-    "injected": "300.5만",
-    "snippet": "card 18.8%로 한도 안이다(E9). 주식 수가 300.5만 주에서 300.5만 주로 줄어 매수 없이 ",
-    "source": "E24:shares_new",
-    "new_accepted_by": "direct E24:shares_new"
-   },
-   {
-    "run_id": "20261111-095128-61beb8",
-    "field": "가정 A2 상태 설명",
-    "original": "300.5만",
-    "injected": "315.6만",
-    "snippet": " 한도 안이다(E9). 주식 수가 315.6만 주에서 315.6만 주로 줄어 매수 없이 오른 비중이지만, 7",
-    "source": "E24:shares_old",
-    "new_accepted_by": "direct E24:shares_old"
    },
    {
     "run_id": "20261111-095128-61beb8",
@@ -1300,42 +1128,6 @@
     "new_accepted_by": "direct E22:rows[0].n_equity_positions"
    },
    {
-    "run_id": "20261111-100651-77d978",
-    "field": "가정 A2 상태 설명",
-    "original": "228.1만",
-    "injected": "199.0만",
-    "snippet": "0%를 소수 둘째 자리에서 넘었다(E9). 주식 수는 199.0만 주에서 199.0만 주로 줄어 매수 없이 ",
-    "source": "E26:shares_new",
-    "new_accepted_by": "direct E26:shares_new"
-   },
-   {
-    "run_id": "20261111-100651-77d978",
-    "field": "가정 A2 상태 설명",
-    "original": "199.0만",
-    "injected": "228.1만",
-    "snippet": "리에서 넘었다(E9). 주식 수는 228.1만 주에서 228.1만 주로 줄어 매수 없이 오른 비중이다(E26",
-    "source": "E26:shares_old",
-    "new_accepted_by": "direct E26:shares_old"
-   },
-   {
-    "run_id": "20261111-100651-77d978",
-    "field": "가정 A3 상태 설명",
-    "original": "20.5%",
-    "injected": "7.3%",
-    "snippet": " 회전율(보유내역 기반 추정, 분기 중 매매 제외)이 7.3%로 기준을 넘어 반증 조건이 충족됐다(E9)",
-    "source": "E22:rows[3].turnover_ttm",
-    "new_accepted_by": "direct E22:rows[3].turnover_ttm"
-   },
-   {
-    "run_id": "20261111-101456-2d5ed2",
-    "field": "종합 요약",
-    "original": "20.5%",
-    "injected": "5.0%",
-    "snippet": "최근 4개 분기 회전율이 5.0%로 기준을 넘었고 Salesforce 콜옵션",
-    "source": "E22:rows[2].turnover_ttm",
-    "new_accepted_by": "direct E22:rows[2].turnover_ttm"
-   },
-   {
     "run_id": "20261111-101456-2d5ed2",
     "field": "가정 A1 상태 설명",
     "original": "18",
@@ -1360,7 +1152,7 @@
     "injected": "71",
     "snippet": "논리 다섯 가지가 동시에 기준을 벗어났다. 종목 수가 71개에서 71개로 늘었고, 금지 상품인 지수 E",
     "source": "E7:n_equity_positions.new",
-    "new_accepted_by": "direct E7:n_equity_positions.new"
+    "new_accepted_by": "direct E8:checks[0].value"
    },
    {
     "run_id": "20261110-095440-b85908",
@@ -1370,24 +1162,6 @@
     "snippet": " 74.2%, 순매매 비율 -15.9%, 제출 경과일 44일이 함께 확인됐다. 이전 분기들은 안정적이어",
     "source": "E3:quarters[1].filing_lag_days",
     "new_accepted_by": "direct E3:quarters[1].filing_lag_days"
-   },
-   {
-    "run_id": "20261110-095440-b85908",
-    "field": "가정 A1 상태 설명",
-    "original": "71",
-    "injected": "45",
-    "snippet": "옵션 제외 종목 수가 직전 분기들의 45개에서 45개로 늘어 40~60개 범위를 벗어났다. 신규",
-    "source": "E7:n_equity_positions.old",
-    "new_accepted_by": "direct E7:n_equity_positions.old"
-   },
-   {
-    "run_id": "20261110-095440-b85908",
-    "field": "가정 A9 상태 설명",
-    "original": "51",
-    "injected": "43",
-    "snippet": "2026-06-30 분기 13F는 43일 만에 제출돼 45일 기한을 넘겼다. 이전 ",
-    "source": "E3:quarters[2].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[2].filing_lag_days"
    },
    {
     "run_id": "20261110-095440-b85908",
@@ -1405,7 +1179,7 @@
     "injected": "51",
     "snippet": "돼 45일 기한을 넘겼다. 이전 3개 분기는 43일, 51일, 44일로 기한을 지켜 일회성이다.",
     "source": "E3:quarters[0].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[0].filing_lag_days"
+    "new_accepted_by": "direct E8:checks[8].value"
    },
    {
     "run_id": "20261110-095440-b85908",
@@ -1414,7 +1188,7 @@
     "injected": "51",
     "snippet": " 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 51일로 기한을 지켜 일회성이다.",
     "source": "E3:quarters[0].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[0].filing_lag_days"
+    "new_accepted_by": "direct E8:checks[8].value"
    },
    {
     "run_id": "20261110-095440-b85908",
@@ -1435,15 +1209,6 @@
     "new_accepted_by": "direct E15:shares_old"
    },
    {
-    "run_id": "20261110-095440-b85908",
-    "field": "신호 S5 제목",
-    "original": "51",
-    "injected": "44",
-    "snippet": "2026-06-30 분기 13F 44일 만에 제출(기한 45일)",
-    "source": "E3:quarters[1].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[1].filing_lag_days"
-   },
-   {
     "run_id": "20261110-111535-5208ab",
     "field": "종합 요약",
     "original": "-15.8%",
@@ -1451,15 +1216,6 @@
     "snippet": " 핵심이 흔들리고 있다. 순매매 비율은 두 분기 연속 -2.2%, -16.5%다. 주식 보유액은 2024-",
     "source": "E21:rows[3].net_flow_ratio",
     "new_accepted_by": "direct E21:rows[3].net_flow_ratio"
-   },
-   {
-    "run_id": "20261110-111535-5208ab",
-    "field": "가정 A1 상태 설명",
-    "original": "19",
-    "injected": "18",
-    "snippet": "주식 종목 수는 18개로 15~25개 범위 안에 있다. 최근 분기",
-    "source": "E21:rows[0].n_equity_positions",
-    "new_accepted_by": "direct E21:rows[0].n_equity_positions"
    },
    {
     "run_id": "20261110-111535-5208ab",
@@ -1472,42 +1228,6 @@
    }
   ],
   "misplaced:b3_same_field_other_row": [
-   {
-    "run_id": "20261111-083402-31ba9b",
-    "field": "신호 S1 중요한 이유",
-    "original": "27.9만",
-    "injected": "27.2만",
-    "snippet": "9.4%로 올랐다(E21). 최신 분기에는 주식 수가 27.2만 주에서 27.2만 주로 줄었는데도 비중이 ",
-    "source": "E22:shares_new",
-    "new_accepted_by": "direct E22:shares_new"
-   },
-   {
-    "run_id": "20261111-083402-31ba9b",
-    "field": "신호 S1 중요한 이유",
-    "original": "27.2만",
-    "injected": "27.9만",
-    "snippet": "E21). 최신 분기에는 주식 수가 27.9만 주에서 27.9만 주로 줄었는데도 비중이 올라, 다른 종목 ",
-    "source": "E22:shares_old",
-    "new_accepted_by": "direct E22:shares_old"
-   },
-   {
-    "run_id": "20261111-083926-29f010",
-    "field": "가정 A3 상태 설명",
-    "original": "25.1%",
-    "injected": "19.0%",
-    "snippet": "%로 기준 25.0%를 넘었고, 2026년 1분기 말 19.0%, 2분기 말 31.8%에 이어 세 분기말 ",
-    "source": "E11:raum_change.change_pct",
-    "new_accepted_by": "direct E21:rows[0].turnover_ttm"
-   },
-   {
-    "run_id": "20261111-083926-29f010",
-    "field": "가정 A3 상태 설명",
-    "original": "31.8%",
-    "injected": "25.0%",
-    "snippet": "넘었고, 2026년 1분기 말 25.1%, 2분기 말 25.0%에 이어 세 분기말 연속 기준 위에 있다(E",
-    "source": "E1:assumptions[2].threshold",
-    "new_accepted_by": "direct E21:rows[4].turnover_ttm"
-   },
    {
     "run_id": "20261111-092402-17116d",
     "field": "종합 요약",
@@ -1527,33 +1247,6 @@
     "new_accepted_by": "direct E26:shares_old"
    },
    {
-    "run_id": "20261111-092931-482869",
-    "field": "신호 S1 중요한 이유",
-    "original": "15.7%",
-    "injected": "16.9%",
-    "snippet": "사 전체 기준 비중은 한도 안이지만 2024년 2분기 16.9%에서 분기마다 올라 여유가 좁아졌다(E9, ",
-    "source": "E23:rows[4].max_position_weight",
-    "new_accepted_by": "direct E23:rows[4].max_position_weight"
-   },
-   {
-    "run_id": "20261111-093308-6733ed",
-    "field": "가정 A2 상태 설명",
-    "original": "329.5만",
-    "injected": "315.6만",
-    "snippet": "ard 17.9%로 한도 안이다(E9). 보유 주식이 315.6만 주에서 315.6만 주로 줄어 운용사가 일",
-    "source": "E26:shares_new",
-    "new_accepted_by": "direct E26:shares_new"
-   },
-   {
-    "run_id": "20261111-093308-6733ed",
-    "field": "가정 A2 상태 설명",
-    "original": "315.6만",
-    "injected": "329.5만",
-    "snippet": "한도 안이다(E9). 보유 주식이 329.5만 주에서 329.5만 주로 줄어 운용사가 일부를 줄였고, 최근 ",
-    "source": "E26:shares_old",
-    "new_accepted_by": "direct E26:shares_old"
-   },
-   {
     "run_id": "20261111-093308-6733ed",
     "field": "가정 A2 상태 설명",
     "original": "18.1%",
@@ -1561,42 +1254,6 @@
     "snippet": "부를 줄였고, 최근 7개 분기 최대 비중은 15.7%~15.7% 사이였다(E26, E23). 한도와의 여유",
     "source": "E23:rows[1].max_position_weight",
     "new_accepted_by": "direct E23:rows[1].max_position_weight"
-   },
-   {
-    "run_id": "20261111-095128-61beb8",
-    "field": "가정 A2 상태 설명",
-    "original": "315.6만",
-    "injected": "300.5만",
-    "snippet": "card 18.8%로 한도 안이다(E9). 주식 수가 300.5만 주에서 300.5만 주로 줄어 매수 없이 ",
-    "source": "E24:shares_new",
-    "new_accepted_by": "direct E24:shares_new"
-   },
-   {
-    "run_id": "20261111-095128-61beb8",
-    "field": "가정 A2 상태 설명",
-    "original": "300.5만",
-    "injected": "315.6만",
-    "snippet": " 한도 안이다(E9). 주식 수가 315.6만 주에서 315.6만 주로 줄어 매수 없이 오른 비중이지만, 7",
-    "source": "E24:shares_old",
-    "new_accepted_by": "direct E24:shares_old"
-   },
-   {
-    "run_id": "20261111-095746-06552e",
-    "field": "버린 신호 S2 사유",
-    "original": "18.6%",
-    "injected": "18.8%",
-    "snippet": "Mastercard 비중 18.8%는 한도 안이라 단일 종목 20% 이하(A2",
-    "source": "E9:max_position.old.weight",
-    "new_accepted_by": "direct E9:max_position.old.weight"
-   },
-   {
-    "run_id": "20261111-100651-77d978",
-    "field": "가정 A2 상태 설명",
-    "original": "228.1만",
-    "injected": "199.0만",
-    "snippet": "0%를 소수 둘째 자리에서 넘었다(E9). 주식 수는 199.0만 주에서 199.0만 주로 줄어 매수 없이 ",
-    "source": "E26:shares_new",
-    "new_accepted_by": "direct E26:shares_new"
    },
    {
     "run_id": "20261111-100651-77d978",
@@ -1623,7 +1280,7 @@
     "injected": "51",
     "snippet": "만에 제출돼 45일 기한을 넘겼다. 이전 3개 분기는 51일, 44일, 44일로 기한을 지켜 일회성이다",
     "source": "E3:quarters[0].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[0].filing_lag_days"
+    "new_accepted_by": "direct E8:checks[8].value"
    },
    {
     "run_id": "20261110-095440-b85908",
@@ -1632,7 +1289,7 @@
     "injected": "51",
     "snippet": "돼 45일 기한을 넘겼다. 이전 3개 분기는 43일, 51일, 44일로 기한을 지켜 일회성이다.",
     "source": "E3:quarters[0].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[0].filing_lag_days"
+    "new_accepted_by": "direct E8:checks[8].value"
    },
    {
     "run_id": "20261110-095440-b85908",
@@ -1641,34 +1298,7 @@
     "injected": "51",
     "snippet": " 기한을 넘겼다. 이전 3개 분기는 43일, 44일, 51일로 기한을 지켜 일회성이다.",
     "source": "E3:quarters[0].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[0].filing_lag_days"
-   },
-   {
-    "run_id": "20261110-095440-b85908",
-    "field": "신호 S1 제목",
-    "original": "71",
-    "injected": "45",
-    "snippet": "보유 종목 수가 45개에서 45개로 늘어 40~60개 범위 이탈",
-    "source": "E5:rows",
-    "new_accepted_by": "direct E7:n_equity_positions.old"
-   },
-   {
-    "run_id": "20261110-095440-b85908",
-    "field": "추가 질의 6 질문",
-    "original": "51",
-    "injected": "44",
-    "snippet": "2026-06-30 분기 13F를 44일 만에 제출한 사유는 무엇이며, 앞으로 기한",
-    "source": "E3:quarters[1].filing_lag_days",
-    "new_accepted_by": "direct E3:quarters[1].filing_lag_days"
-   },
-   {
-    "run_id": "20261110-095440-b85908",
-    "field": "추가 질의 7 사유",
-    "original": "5.0%",
-    "injected": "10.6%",
-    "snippet": "현재는 10.6%로 한도 안이지만, 과거 분기에 한도를 넘었",
-    "source": "E11:max_position.new.weight",
-    "new_accepted_by": "direct E12:max_position.old.weight"
+    "new_accepted_by": "direct E8:checks[8].value"
    },
    {
     "run_id": "20261110-111535-5208ab",
@@ -1954,44 +1584,6 @@
     },
     {
      "run_id": "20261111-083402-31ba9b",
-     "source": "E22:shares_new",
-     "field": "신호 S1 중요한 이유",
-     "original": "27.9만",
-     "token_kind": "shares",
-     "orig_rule": "direct",
-     "orig_where": "E22:shares_old",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced",
-     "injected": "27.2만",
-     "snippet": "9.4%로 올랐다(E21). 최신 분기에는 주식 수가 27.2만 주에서 27.2만 주로 줄었는데도 비중이 ",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E22:shares_new",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-31ba9b",
-     "source": "E22:shares_old",
-     "field": "신호 S1 중요한 이유",
-     "original": "27.2만",
-     "token_kind": "shares",
-     "orig_rule": "direct",
-     "orig_where": "E22:shares_new",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced",
-     "injected": "27.9만",
-     "snippet": "E21). 최신 분기에는 주식 수가 27.9만 주에서 27.9만 주로 줄었는데도 비중이 올라, 다른 종목 ",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E22:shares_old",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-31ba9b",
      "source": "E9:max_position.old.weight",
      "field": "신호 S2 중요한 이유",
      "original": "28.8%",
@@ -2008,44 +1600,6 @@
      "new_reason": null,
      "new_accepted_by": "difference E21:rows[6].equity_value_change_pct − rows[4].equity_value_change_pct",
      "category": "b2_other_field_in_cited"
-    },
-    {
-     "run_id": "20261111-083926-29f010",
-     "source": "E11:raum_change.change_pct",
-     "field": "가정 A3 상태 설명",
-     "original": "25.1%",
-     "token_kind": "pct",
-     "orig_rule": "direct",
-     "orig_where": "E21:rows[4].turnover_ttm",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced",
-     "injected": "19.0%",
-     "snippet": "%로 기준 25.0%를 넘었고, 2026년 1분기 말 19.0%, 2분기 말 31.8%에 이어 세 분기말 ",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[0].turnover_ttm",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083926-29f010",
-     "source": "E1:assumptions[2].threshold",
-     "field": "가정 A3 상태 설명",
-     "original": "31.8%",
-     "token_kind": "pct",
-     "orig_rule": "direct",
-     "orig_where": "E21:rows[5].turnover_ttm",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced",
-     "injected": "25.0%",
-     "snippet": "넘었고, 2026년 1분기 말 25.1%, 2분기 말 25.0%에 이어 세 분기말 연속 기준 위에 있다(E",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[4].turnover_ttm",
-     "category": "b3_same_field_other_row"
     },
     {
      "run_id": "20261111-083944-74364b",
@@ -2124,42 +1678,118 @@
      "category": "b3_same_field_other_row"
     },
     {
-     "run_id": "20261111-092931-482869",
-     "source": "E23:rows[4].max_position_weight",
-     "field": "신호 S1 중요한 이유",
-     "original": "15.7%",
+     "run_id": "20261111-093308-6733ed",
+     "source": "E23:rows[1].max_position_weight",
+     "field": "가정 A2 상태 설명",
+     "original": "18.1%",
      "token_kind": "pct",
      "orig_rule": "direct",
-     "orig_where": "E23:rows[2].max_position_weight",
+     "orig_where": "E23:rows[5].max_position_weight",
      "in_questions": false,
      "old_extracts": true,
      "kind": "misplaced",
-     "injected": "16.9%",
-     "snippet": "사 전체 기준 비중은 한도 안이지만 2024년 2분기 16.9%에서 분기마다 올라 여유가 좁아졌다(E9, ",
+     "injected": "15.7%",
+     "snippet": "부를 줄였고, 최근 7개 분기 최대 비중은 15.7%~15.7% 사이였다(E26, E23). 한도와의 여유",
      "detected_old": false,
      "detected_new": false,
      "new_reason": null,
-     "new_accepted_by": "direct E23:rows[4].max_position_weight",
+     "new_accepted_by": "direct E23:rows[1].max_position_weight",
      "category": "b3_same_field_other_row"
     },
     {
-     "run_id": "20261111-093308-6733ed",
-     "source": "E26:shares_new",
-     "field": "가정 A2 상태 설명",
-     "original": "329.5만",
-     "token_kind": "shares",
+     "run_id": "20261111-095128-61beb8",
+     "source": "E9:annualized_turnover",
+     "field": "가정 A3 상태 설명",
+     "original": "0.3%",
+     "token_kind": "pct",
      "orig_rule": "direct",
-     "orig_where": "E26:shares_old",
+     "orig_where": "E22:rows[2].quarterly_turnover",
      "in_questions": false,
      "old_extracts": true,
      "kind": "misplaced",
-     "injected": "315.6만",
-     "snippet": "ard 17.9%로 한도 안이다(E9). 보유 주식이 315.6만 주에서 315.6만 주로 줄어 운용사가 일",
+     "injected": "25.5%",
+     "snippet": "9). 직전 분기 7.3%에서 올랐는데, 분기 회전율 25.5%였던 분기가 구간에서 빠지고 6.4% 분기가",
      "detected_old": false,
      "detected_new": false,
      "new_reason": null,
-     "new_accepted_by": "direct E26:shares_new",
-     "category": "b3_same_field_other_row"
+     "new_accepted_by": "direct E9:annualized_turnover",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-095128-61beb8",
+     "source": "E22:rows[1].turnover_ttm",
+     "field": "신호 S5 중요한 이유",
+     "original": "5.2%",
+     "token_kind": "pct",
+     "orig_rule": "direct",
+     "orig_where": "E22:rows[5].quarterly_turnover",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced",
+     "injected": "7.9%",
+     "snippet": "4%로 올랐지만 기준 안이다(E22). 분기 회전율이 7.9%와 6.4%로 두 분기 연속 이전보다 높아 ",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E22:rows[1].turnover_ttm",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-095746-06552e",
+     "source": "E25:calendar_quarters[5].redemption_usd",
+     "field": "가정 A5 상태 설명",
+     "original": "118억",
+     "token_kind": "usd",
+     "orig_rule": "direct",
+     "orig_where": "E23:aum.total_usd",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced",
+     "injected": "59억",
+     "snippet": "한다(E20). 브로셔 운용 규모는 143억 달러에서 59억 달러로 줄었다(E23). 13F 보유액은 ",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E25:calendar_quarters[5].redemption_usd",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-095746-06552e",
+     "source": "E12:total_reported_value_usd",
+     "field": "신호 S7 중요한 이유",
+     "original": "143억",
+     "token_kind": "usd",
+     "orig_rule": "direct",
+     "orig_where": "E23:previous.aum.total_usd",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced",
+     "injected": "120억",
+     "snippet": "모를 보여 주지 못한다(E20). 브로셔 운용 규모는 120억 달러에서 118억 달러로 줄었다(E23).",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E22:rows[0].equity_value_usd",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-095746-06552e",
+     "source": "E9:largest_weight_changes_top5[0].trade_effect_usd",
+     "field": "신호 S7 중요한 이유",
+     "original": "118억",
+     "token_kind": "usd",
+     "orig_rule": "direct",
+     "orig_where": "E23:aum.total_usd",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced",
+     "injected": "4억",
+     "snippet": "한다(E20). 브로셔 운용 규모는 143억 달러에서 4억 달러로 줄었다(E23). 대표 펀드도 11",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E20:raum_change.change_usd",
+     "category": "b2_other_field_in_cited"
     }
    ]
   },
@@ -2302,82 +1932,6 @@
     },
     {
      "run_id": "20261111-083402-31ba9b",
-     "source": "E21:rows[2].turnover_ttm",
-     "field": "가정 A3 상태 설명",
-     "original": "26.6%",
-     "token_kind": "pct",
-     "orig_rule": "direct",
-     "orig_where": "E21:rows[1].turnover_ttm",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced_cited",
-     "injected": "17.2%",
-     "snippet": " 사고판 거래는 빠져 있다. 2025년 3월 분기에는 17.2%로 기준을 넘은 적이 있어 추이를 계속 본다",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[2].turnover_ttm",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-31ba9b",
-     "source": "E22:shares_new",
-     "field": "신호 S1 중요한 이유",
-     "original": "27.9만",
-     "token_kind": "shares",
-     "orig_rule": "direct",
-     "orig_where": "E22:shares_old",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced_cited",
-     "injected": "27.2만",
-     "snippet": "9.4%로 올랐다(E21). 최신 분기에는 주식 수가 27.2만 주에서 27.2만 주로 줄었는데도 비중이 ",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E22:shares_new",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-31ba9b",
-     "source": "E22:shares_old",
-     "field": "신호 S1 중요한 이유",
-     "original": "27.2만",
-     "token_kind": "shares",
-     "orig_rule": "direct",
-     "orig_where": "E22:shares_new",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced_cited",
-     "injected": "27.9만",
-     "snippet": "E21). 최신 분기에는 주식 수가 27.9만 주에서 27.9만 주로 줄었는데도 비중이 올라, 다른 종목 ",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E22:shares_old",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-31ba9b",
-     "source": "E21:rows[1].price_effect_usd",
-     "field": "신호 S2 중요한 이유",
-     "original": "-5.6억",
-     "token_kind": "usd",
-     "orig_rule": "direct",
-     "orig_where": "E21:window.trade_effect_usd",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced_cited",
-     "injected": "-0.3억",
-     "snippet": "유액은 7개 분기 동안 28.8% 줄었고 매매 효과가 -0.3억 달러, 주가 효과가 -2,344만 달러였다",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[3].trade_effect_usd",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-31ba9b",
      "source": "E11:raum_non_discretionary_usd",
      "field": "신호 S3 중요한 이유",
      "original": "80.8억",
@@ -2435,63 +1989,6 @@
     },
     {
      "run_id": "20261111-083402-80c727",
-     "source": "E21:rows[1].n_equity_positions",
-     "field": "가정 A1 상태 설명",
-     "original": "240",
-     "token_kind": "count",
-     "orig_rule": "direct",
-     "orig_where": "E21:rows[2].n_equity_positions",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced_cited",
-     "injected": "117",
-     "snippet": " 기준 20~35개를 크게 넘고, 2025년 2분기말 117개로 늘어난 뒤 그 수준이 이어졌다(E9, E",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[1].n_equity_positions",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-80c727",
-     "source": "E21:rows[0].trade_effect_usd",
-     "field": "신호 S5 중요한 이유",
-     "original": "-268.6억",
-     "token_kind": "usd",
-     "orig_rule": "direct",
-     "orig_where": "E21:window.trade_effect_usd",
-     "in_questions": false,
-     "old_extracts": true,
-     "kind": "misplaced_cited",
-     "injected": "-35.8억",
-     "snippet": "13F 주식 보유액 감소는 매매 효과 -35.8억 달러, 주가 효과 -2.7억 달러로 대부분",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[0].trade_effect_usd",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-80c727",
-     "source": "E21:rows[3].n_equity_positions",
-     "field": "신호 S1 제목",
-     "original": "219",
-     "token_kind": "count",
-     "orig_rule": "direct",
-     "orig_where": "E9:n_equity_positions.new",
-     "in_questions": false,
-     "old_extracts": false,
-     "kind": "misplaced_cited",
-     "injected": "232",
-     "snippet": "운용사 전체 보유 종목 수 232개로 기준을 크게 웃돈다",
-     "detected_old": false,
-     "detected_new": false,
-     "new_reason": null,
-     "new_accepted_by": "direct E21:rows[3].n_equity_positions",
-     "category": "b3_same_field_other_row"
-    },
-    {
-     "run_id": "20261111-083402-80c727",
      "source": "E21:rows[0].n_equity_positions",
      "field": "신호 S1 중요한 이유",
      "original": "117",
@@ -2507,6 +2004,139 @@
      "detected_new": false,
      "new_reason": null,
      "new_accepted_by": "direct E21:rows[0].n_equity_positions",
+     "category": "b3_same_field_other_row"
+    },
+    {
+     "run_id": "20261111-083402-80c727",
+     "source": "E21:rows[0].n_equity_positions",
+     "field": "신호 S1 중요한 이유",
+     "original": "240",
+     "token_kind": "count",
+     "orig_rule": "direct",
+     "orig_where": "E21:rows[2].n_equity_positions",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced_cited",
+     "injected": "124",
+     "snippet": "목 수가 219개이고 2025년 2분기말 117개에서 124개로 늘었다(E9, E21). 여러 전략 합산",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E21:rows[0].n_equity_positions",
+     "category": "b3_same_field_other_row"
+    },
+    {
+     "run_id": "20261111-083726-9e8266",
+     "source": "E27:rows[0].max_position_weight",
+     "field": "가정 A2 상태 설명",
+     "original": "18.1%",
+     "token_kind": "pct",
+     "orig_rule": "direct",
+     "orig_where": "E9:max_position.new.weight",
+     "in_questions": false,
+     "old_extracts": false,
+     "kind": "misplaced_cited",
+     "injected": "19.1%",
+     "snippet": "운용사 전체 기준 버크셔 두 주식 종류 합산 비중이 19.1%로 한도 15%와 맞지 않는 수준이다(E9)",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E27:rows[0].max_position_weight",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-083726-9e8266",
+     "source": "E23:rows[4].turnover_ttm",
+     "field": "신호 S2 중요한 이유",
+     "original": "11.2%",
+     "token_kind": "pct",
+     "orig_rule": "direct",
+     "orig_where": "E23:rows[6].turnover_ttm",
+     "in_questions": false,
+     "old_extracts": false,
+     "kind": "misplaced_cited",
+     "injected": "4.8%",
+     "snippet": "분기 회전율 7.8%가 나와 최근 4개 분기 회전율이 4.8%로 올랐다(E23, E9).",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E23:rows[4].turnover_ttm",
+     "category": "b3_same_field_other_row"
+    },
+    {
+     "run_id": "20261111-083926-29f010",
+     "source": "E11:raum_non_discretionary_usd",
+     "field": "가정 A4 상태 설명",
+     "original": "253.2억",
+     "token_kind": "usd",
+     "orig_rule": "direct",
+     "orig_where": "E11:history[2].raum_total_usd",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced_cited",
+     "injected": "45.0억",
+     "snippet": "규제 기준 운용자산이 45.0억 달러에서 301.2억 달러로 19.0% 늘",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E11:raum_non_discretionary_usd",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-083926-29f010",
+     "source": "E21:rows[3].max_position_weight",
+     "field": "신호 S3 제목",
+     "original": "10.19%",
+     "token_kind": "pct",
+     "orig_rule": "direct",
+     "orig_where": "E24:weight_new",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced_cited",
+     "injected": "9.38%",
+     "snippet": "과거 한 분기 Capital One 비중 9.38%, 최신 분기 7.0%",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E21:rows[3].max_position_weight",
+     "category": "b2_other_field_in_cited"
+    },
+    {
+     "run_id": "20261111-083944-74364b",
+     "source": "E21:rows[2].n_equity_positions",
+     "field": "가정 A1 상태 설명",
+     "original": "222",
+     "token_kind": "count",
+     "orig_rule": "direct",
+     "orig_where": "E21:rows[4].n_equity_positions",
+     "in_questions": false,
+     "old_extracts": false,
+     "kind": "misplaced_cited",
+     "injected": "219",
+     "snippet": "보유 종목 수는 두 분기 모두 219개로 150~250개 범위 안이다(E9). 최",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E21:rows[2].n_equity_positions",
+     "category": "b3_same_field_other_row"
+    },
+    {
+     "run_id": "20261111-092402-17116d",
+     "source": "E23:rows[0].n_equity_positions",
+     "field": "가정 A1 상태 설명",
+     "original": "21",
+     "token_kind": "count",
+     "orig_rule": "direct",
+     "orig_where": "E23:rows[2].n_equity_positions",
+     "in_questions": false,
+     "old_extracts": true,
+     "kind": "misplaced_cited",
+     "injected": "17",
+     "snippet": "준 범위 안이다(E21). 최근 8개 분기 내내 17~17개 사이에 머물렀다(E23).",
+     "detected_old": false,
+     "detected_new": false,
+     "new_reason": null,
+     "new_accepted_by": "direct E23:rows[0].n_equity_positions",
      "category": "b3_same_field_other_row"
     }
    ]
@@ -2544,7 +2174,7 @@
    "source": "E7:net_flow_ratio"
   }
  ],
- "note": "(a)는 적힌 자릿수로 근거 어디에도 없는 값, (b)는 근거에 실제로 있는 다른 항목 값으로 숫자 하나를 바꾼 변형이다. 옛 대조는 추가 질의를 보지 않고 날짜처럼 보이는 'N일'·'N개 분기'를 대조하지 않는다. b3(인용 근거의 같은 필드, 다른 분기·행의 값)는 새 대조도 구별하지 못한다.",
+ "note": "(a)는 적힌 자릿수로 근거 어디에도 없는 값, (b)는 근거에 실제로 있는 다른 항목 값으로 숫자 하나를 바꾼 변형이다. 옛 대조는 추가 질의를 보지 않고 날짜처럼 보이는 'N일'·'N개 분기'를 대조하지 않는다. b3(인용 근거의 같은 필드, 다른 분기·행의 값)는 분기 대조(reason wrong_period)가 문장이 말하는 분기를 정할 수 있을 때만 잡는다. 여러 분기를 말하는 문장('동안', '연속', 나열한 숫자, 범위)은 분기를 정하지 않아 받는다.",
  "reviewer_random_percent": {
   "run": "tests/fixtures/old_runs/20261110-111535-5208ab.json",
   "sentence": "Mastercard 비중은 {x}%다.",
@@ -2570,10 +2200,195 @@
     20.0
    ]
   },
-  "note": "새 대조가 받는 값은 인용 근거(E7, E22)에 있는 Mastercard 비중과 그 한도뿐이다. 직전 분기 값(18.6%)을 이번 분기 값이라고 쓴 경우는 구별하지 못한다(같은 필드, 다른 분기).",
+  "current_format_run": {
+   "run": "demo_runs/20261111-101456-2d5ed2.json",
+   "cited": [
+    "E9",
+    "E22"
+   ],
+   "new_accepted_values": [
+    20.0
+   ]
+  },
+  "note": "새 대조가 받는 값은 인용 근거(E7, E22)에 있는 Mastercard 비중과 그 한도뿐이다. 이 실행은 옛 형식이라 종목 상세 근거(E22)에 분기 표시가 없어, 직전 분기 값(18.6%)을 이번 분기 값이라고 쓴 경우는 구별하지 못한다. 지금 형식의 실행에서는 분기 대조가 반려한다(current_format_run).",
   "git_path": "tests/fixtures/old_runs/20261110-111535-5208ab.json",
   "git_blob": "ccfa5d7eab8c660ef41f077a1f2e91401bd2d2bb",
   "committed": true,
   "unchanged_since_commit": true
+ },
+ "previous": {
+  "file": "docs/eval/grounding_injection.json",
+  "git_head": "432026327bd29539c5e58728d1f27dda99d2e212",
+  "seed": 20261111,
+  "n_cases": 1335,
+  "kinds": [
+   {
+    "key": "absent",
+    "label": "(a) 근거에 없는 값",
+    "before": {
+     "n": 433,
+     "detected": 320
+    },
+    "after": {
+     "n": 433,
+     "detected": 433
+    }
+   },
+   {
+    "key": "misplaced",
+    "label": "(b) 근거의 다른 항목 값",
+    "before": {
+     "n": 454,
+     "detected": 2
+    },
+    "after": {
+     "n": 454,
+     "detected": 411
+    }
+   },
+   {
+    "key": "misplaced_cited",
+    "label": "(b') 인용 근거 안의 다른 항목 값",
+    "before": {
+     "n": 448,
+     "detected": 1
+    },
+    "after": {
+     "n": 448,
+     "detected": 367
+    }
+   }
+  ],
+  "breakdown": {
+   "absent": {
+    "all": {
+     "n": 433,
+     "detected_new": 433,
+     "rate_new": 1.0
+    },
+    "real": {
+     "n": 360,
+     "detected_new": 360,
+     "rate_new": 1.0
+    },
+    "synthetic": {
+     "n": 73,
+     "detected_new": 73,
+     "rate_new": 1.0
+    },
+    "both_checkers_extract": {
+     "n": 293,
+     "detected_new": 293,
+     "rate_new": 1.0
+    },
+    "old_does_not_extract": {
+     "n": 140,
+     "detected_new": 140,
+     "rate_new": 1.0
+    },
+    "in_questions": {
+     "n": 18,
+     "detected_new": 18,
+     "rate_new": 1.0
+    }
+   },
+   "misplaced": {
+    "all": {
+     "n": 454,
+     "detected_new": 411,
+     "rate_new": 0.9053
+    },
+    "real": {
+     "n": 0,
+     "detected_new": 0,
+     "rate_new": null
+    },
+    "synthetic": {
+     "n": 0,
+     "detected_new": 0,
+     "rate_new": null
+    },
+    "both_checkers_extract": {
+     "n": 325,
+     "detected_new": 292,
+     "rate_new": 0.8985
+    },
+    "old_does_not_extract": {
+     "n": 129,
+     "detected_new": 119,
+     "rate_new": 0.9225
+    },
+    "in_questions": {
+     "n": 17,
+     "detected_new": 13,
+     "rate_new": 0.7647
+    },
+    "b1_uncited_only": {
+     "n": 181,
+     "detected_new": 180,
+     "rate_new": 0.9945
+    },
+    "b2_other_field_in_cited": {
+     "n": 249,
+     "detected_new": 231,
+     "rate_new": 0.9277
+    },
+    "b3_same_field_other_row": {
+     "n": 24,
+     "detected_new": 0,
+     "rate_new": 0.0
+    }
+   },
+   "misplaced_cited": {
+    "all": {
+     "n": 448,
+     "detected_new": 367,
+     "rate_new": 0.8192
+    },
+    "real": {
+     "n": 0,
+     "detected_new": 0,
+     "rate_new": null
+    },
+    "synthetic": {
+     "n": 0,
+     "detected_new": 0,
+     "rate_new": null
+    },
+    "both_checkers_extract": {
+     "n": 319,
+     "detected_new": 257,
+     "rate_new": 0.8056
+    },
+    "old_does_not_extract": {
+     "n": 129,
+     "detected_new": 110,
+     "rate_new": 0.8527
+    },
+    "in_questions": {
+     "n": 17,
+     "detected_new": 16,
+     "rate_new": 0.9412
+    },
+    "b2_other_field_in_cited": {
+     "n": 397,
+     "detected_new": 367,
+     "rate_new": 0.9244
+    },
+    "b3_same_field_other_row": {
+     "n": 51,
+     "detected_new": 0,
+     "rate_new": 0.0
+    }
+   }
+  },
+  "original_briefs": {
+   "numbers_checked_new": 492,
+   "rejected_new": 2
+  },
+  "reviewer_new_accepted_values": [
+   18.6,
+   20.0
+  ]
  }
 }
