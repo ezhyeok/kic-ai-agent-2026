@@ -254,8 +254,11 @@ FLAG = ("WEAKENED", "BROKEN")
 ITEMS = ("(3)", "(5)", "(6)")
 EVENT_ITEM = {"aum": "(3)", "disciplinary": "(5)", "key_person": "(6)"}
 ITEM_METRICS = {"(3)": ("raum_change_pct", "net_flow_ratio"), "(5)": ("adv_disclosures",), "(6)": ("key_person_departures",)}
-# (6)의 '인력 관련 정성 가정': 측정 지표가 qualitative 이고 짧은 이름·문장에 이 말이 있는 가정
-PEOPLE = re.compile(r"운용역|인력|운용\s*팀|창업자|매니저|책임자|투자\s*위원회|승계|\bCIO\b|portfolio manager|key person", re.I)
+# (6)의 '인력 관련 정성 가정': 측정 지표가 qualitative 이고 짧은 이름에 PEOPLE, 또는 문장에 PEOPLE_STRICT 의 말이 있는 가정.
+# '창업자'는 짧은 이름에서만 본다. 문장의 '창업자 시절부터 이어진 철학'은 인력이 아니라 철학 가정이다(시범 실행 Weitz A8).
+PEOPLE_STRICT = r"운용역|인력|운용\s*팀|매니저|책임자|투자\s*위원회|승계|\bCIO\b|portfolio manager|key person"
+PEOPLE = re.compile(PEOPLE_STRICT + r"|창업자", re.I)
+PEOPLE_IN_STATEMENT = re.compile(PEOPLE_STRICT, re.I)
 TOL = {"raum": 0.0015, "trade": 0.005}  # 수치 일치로 보는 차이(비율, 절댓값)
 STATUS_KO = {"HOLDS": "유지", "WEAKENED": "약화", "BROKEN": "훼손", "UNVERIFIABLE": "확인 불가", "MISSING": "분해 누락",
              "FAILED": "실행 실패", None: "실행 전"}
@@ -269,7 +272,7 @@ OUTCOME_KO = {"early": "미리 짚음", "after": "공개 후 짚음", "missed": 
 def items_of(a: dict) -> list[str]:
     m = a.get("metric")
     out = [k for k, ms in ITEM_METRICS.items() if m in ms]
-    if m == "qualitative" and PEOPLE.search(f"{a.get('label') or ''} {a.get('statement') or ''}"):
+    if m == "qualitative" and (PEOPLE.search(a.get("label") or "") or PEOPLE_IN_STATEMENT.search(a.get("statement") or "")):
         out.append("(6)")
     return out
 
@@ -562,7 +565,7 @@ def score(spec: dict, events: dict, records: dict, docs_by_arm: dict) -> dict:
         arms[arm] = score_arm(arm, spec, views, docs, records, events)
     return {"kind": "hit_test_score", "name": "hit_test",
             "rules": {"flag": list(FLAG), "event_item": EVENT_ITEM, "item_metrics": {k: list(v) for k, v in ITEM_METRICS.items()},
-                      "people_words": PEOPLE.pattern, "case_verdict": "훼손 > 약화 > 유지 > 확인 불가(해당 가정이 없으면 분해 누락)",
+                      "people_words": {"label": PEOPLE.pattern, "statement": PEOPLE_IN_STATEMENT.pattern}, "case_verdict": "훼손 > 약화 > 유지 > 확인 불가(해당 가정이 없으면 분해 누락)",
                       "tolerance": TOL, "aum_levels": {"breach": -0.25, "near": -0.15}},
             "arms": arms, "agreement": agreement(arms["named"], arms["blind"])}
 
@@ -656,6 +659,8 @@ def render_arm(arm: str, res: dict, n: str) -> list[str]:
         for c in res["controls"]:
             near = _pct(c["near"]["min"]) if c["near"]["near"] else "없음"
             fa = "-" if c["false_alarm"] is None else ("있음" if c["false_alarm"] else "없음")
+            if c["false_alarm"] is not None and not c["complete"]:
+                fa += f"(날짜 {len(c['dates'])}건 중 {sum(d['false_alarm'] is not None for d in c['dates'])}건 채점)"
             L.append(f"| {c['manager_name']} | {c['draw_rank']} | {near} | {' / '.join(map(_control_cell, c['dates']))} | {fa} |")
     for b in res["borderline"]:
         L += ["", f"- 경계 사례 {b['manager_name']}(적중·오경보에 넣지 않는다, (6) 판정): " + " / ".join(map(_cell, b["dates"])) + "."]
@@ -699,8 +704,9 @@ def render(out: dict) -> str:
                                             for d in ag["differences"]) + "."]
     L += ["", "### 9.4 채점을 코드로 옮긴 방식", "",
           "- 가정과 선정 사유의 대응: (3)은 측정 지표가 `raum_change_pct` 또는 `net_flow_ratio`(13F 순매매 비율)인 가정, (5)는 `adv_disclosures`, "
-          "(6)은 `key_person_departures`와, 측정 지표가 `qualitative`이고 짧은 이름이나 문장에 인력을 가리키는 말(운용역, 인력, 운용 팀, 창업자, "
-          "매니저, 책임자, 투자위원회, 승계, CIO)이 있는 가정이다.",
+          "(6)은 `key_person_departures`와, 측정 지표가 `qualitative`이고 짧은 이름이나 문장에 인력을 가리키는 말(운용역, 인력, 운용 팀, 매니저, "
+          "책임자, 투자위원회, 승계, CIO)이 있는 가정이다. '창업자'는 짧은 이름에 있을 때만 센다. 문장의 '창업자 시절부터 이어진 철학'은 "
+          "철학 가정이기 때문이다.",
           "- 한 사유에 가정이 여럿이면 케이스 판정은 훼손 > 약화 > 유지 > 확인 불가 순으로 가장 앞의 것이다. 확인 불가는 해당 가정이 모두 확인 "
           "불가일 때만 나온다.",
           "- 판정은 브리프의 가정별 최종 판정(반대 측 검증 뒤)이다. 실행이 끝나지 않았거나 브리프가 없으면 '실행 실패'로 두고 채점하지 않는다. "

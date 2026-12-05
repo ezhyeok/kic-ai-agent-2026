@@ -1,0 +1,5921 @@
+{
+ "kind": "hit_test_score",
+ "name": "hit_test",
+ "rules": {
+  "flag": [
+   "WEAKENED",
+   "BROKEN"
+  ],
+  "event_item": {
+   "aum": "(3)",
+   "disciplinary": "(5)",
+   "key_person": "(6)"
+  },
+  "item_metrics": {
+   "(3)": [
+    "raum_change_pct",
+    "net_flow_ratio"
+   ],
+   "(5)": [
+    "adv_disclosures"
+   ],
+   "(6)": [
+    "key_person_departures"
+   ]
+  },
+  "people_words": {
+   "label": "운용역|인력|운용\\s*팀|매니저|책임자|투자\\s*위원회|승계|\\bCIO\\b|portfolio manager|key person|창업자",
+   "statement": "운용역|인력|운용\\s*팀|매니저|책임자|투자\\s*위원회|승계|\\bCIO\\b|portfolio manager|key person"
+  },
+  "case_verdict": "훼손 > 약화 > 유지 > 확인 불가(해당 가정이 없으면 분해 누락)",
+  "tolerance": {
+   "raum": 0.0015,
+   "trade": 0.005
+  },
+  "aum_levels": {
+   "breach": -0.25,
+   "near": -0.15
+  }
+ },
+ "arms": {
+  "named": {
+   "rows": [
+    {
+     "case": "sands-2025-11-20",
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1986,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.0039,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08"
+    },
+    {
+     "case": "sands-2026-02-20",
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.203,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0039,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08"
+    },
+    {
+     "case": "sands-2026-05-20",
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2723,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.0039,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08"
+    },
+    {
+     "case": "edgewood-2025-05-20",
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "group": "event",
+     "as_of": "2025-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.174,
+      "window": [
+       "2024-03-31",
+       "2025-03-31"
+      ],
+      "raum_change_pct": 0.242,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12"
+    },
+    {
+     "case": "edgewood-2025-08-20",
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2216,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0062,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12"
+    },
+    {
+     "case": "edgewood-2025-11-20",
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2939,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.0062,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12"
+    },
+    {
+     "case": "brown-capital-2025-08-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": "20261205-172517-417e82",
+     "state": "scored",
+     "items": {
+      "(3)": "BROKEN",
+      "(5)": "HOLDS",
+      "(6)": "UNVERIFIABLE"
+     },
+     "assumptions": {
+      "(3)": [
+       {
+        "id": "A4",
+        "metric": "raum_change_pct",
+        "label": "운용자산 감소 10% 이하",
+        "status": "BROKEN"
+       }
+      ],
+      "(5)": [
+       {
+        "id": "A8",
+        "metric": "adv_disclosures",
+        "label": "징계·분쟁 공시 없음",
+        "status": "HOLDS"
+       }
+      ],
+      "(6)": [
+       {
+        "id": "A9",
+        "metric": "key_person_departures",
+        "label": "핵심 운용 인력 유지",
+        "status": "UNVERIFIABLE"
+       }
+      ]
+     },
+     "recommendation": "REVIEW",
+     "assumptions_from": null,
+     "assumptions_kind": "decomposed",
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.4213,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [
+       {
+        "window": [
+         "2024-03-31",
+         "2025-03-31"
+        ],
+        "agent": -0.3914,
+        "events": -0.3914,
+        "match": true
+       },
+       {
+        "window": [
+         "2024-06-30",
+         "2025-06-30"
+        ],
+        "agent": -0.4213,
+        "events": -0.4213,
+        "match": true
+       }
+      ],
+      "latest_window_seen": true,
+      "raum": {
+       "agent": -0.2462,
+       "events": -0.2462,
+       "match": true
+      },
+      "item11": {
+       "agent": [],
+       "events": [],
+       "match": true
+      }
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": "HOLDS",
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "brown-capital-2025-11-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.5065,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": null,
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "brown-capital-2026-02-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "after_public_before_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.6455,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": null,
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "brown-capital-2026-05-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": "20261205-172853-9169a3",
+     "state": "scored",
+     "items": {
+      "(3)": "BROKEN",
+      "(5)": "BROKEN",
+      "(6)": "UNVERIFIABLE"
+     },
+     "assumptions": {
+      "(3)": [
+       {
+        "id": "A4",
+        "metric": "raum_change_pct",
+        "label": "운용자산 감소 10% 이하",
+        "status": "BROKEN"
+       }
+      ],
+      "(5)": [
+       {
+        "id": "A8",
+        "metric": "adv_disclosures",
+        "label": "징계·분쟁 공시 없음",
+        "status": "BROKEN"
+       }
+      ],
+      "(6)": [
+       {
+        "id": "A9",
+        "metric": "key_person_departures",
+        "label": "핵심 운용 인력 유지",
+        "status": "UNVERIFIABLE"
+       }
+      ]
+     },
+     "recommendation": "REVIEW",
+     "assumptions_from": {
+      "run_id": "20261205-172517-417e82",
+      "path": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+      "case": "brown-capital-2025-08-20",
+      "arm": "named"
+     },
+     "assumptions_kind": "confirmed",
+     "gaps_before": [
+      "brown-capital-2025-11-20",
+      "brown-capital-2026-02-20"
+     ],
+     "aum_at_date": {
+      "trade_effect_pct": -0.8307,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [
+       "11G"
+      ],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [
+       {
+        "window": [
+         "2025-03-31",
+         "2026-03-31"
+        ],
+        "agent": -0.8307,
+        "events": -0.8307,
+        "match": true
+       }
+      ],
+      "latest_window_seen": true,
+      "raum": {
+       "agent": -0.2462,
+       "events": -0.2462,
+       "match": true
+      },
+      "item11": {
+       "agent": [
+        "11G"
+       ],
+       "events": [
+        "11G"
+       ],
+       "match": true
+      }
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": "BROKEN",
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "diamond-hill-2025-11-20",
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.159,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.0946,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07"
+    },
+    {
+     "case": "diamond-hill-2026-02-20",
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1915,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0946,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07"
+    },
+    {
+     "case": "diamond-hill-2026-05-20",
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2892,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": -0.021,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07"
+    },
+    {
+     "case": "fmi-2026-02-20",
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1993,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0027,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13"
+    },
+    {
+     "case": "fmi-2026-05-20",
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2464,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.0027,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13"
+    },
+    {
+     "case": "fmi-2026-08-20",
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "group": "event",
+     "as_of": "2026-08-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.3626,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.2415,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13"
+    },
+    {
+     "case": "smead-2025-08-20",
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1426,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.1805,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09"
+    },
+    {
+     "case": "smead-2025-11-20",
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2207,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.1805,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09"
+    },
+    {
+     "case": "smead-2026-02-20",
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2793,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1805,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09"
+    },
+    {
+     "case": "cooke-bieler-2026-05-20",
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1719,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": -0.0396,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21"
+    },
+    {
+     "case": "cooke-bieler-2026-08-20",
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "group": "event",
+     "as_of": "2026-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2214,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.071,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21"
+    },
+    {
+     "case": "cooke-bieler-2026-11-20",
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "group": "event",
+     "as_of": "2026-11-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.345,
+      "window": [
+       "2025-09-30",
+       "2026-09-30"
+      ],
+      "raum_change_pct": -0.071,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21"
+    },
+    {
+     "case": "fenimore-2025-05-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2025-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0081,
+      "window": [
+       "2024-03-31",
+       "2025-03-31"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "fenimore-2025-08-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0293,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "fenimore-2025-11-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "after_public_before_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0317,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "fenimore-2026-02-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0088,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "conestoga-2026-02-20",
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1417,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1199,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24"
+    },
+    {
+     "case": "conestoga-2026-05-20",
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2214,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.0,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24"
+    },
+    {
+     "case": "conestoga-2026-08-20",
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "group": "event",
+     "as_of": "2026-08-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.3378,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.208,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24"
+    },
+    {
+     "case": "fundsmith-2025-05-20",
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "group": "event",
+     "as_of": "2025-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1982,
+      "window": [
+       "2024-03-31",
+       "2025-03-31"
+      ],
+      "raum_change_pct": 0.0558,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14"
+    },
+    {
+     "case": "fundsmith-2025-08-20",
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2333,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0558,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14"
+    },
+    {
+     "case": "fundsmith-2025-11-20",
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2967,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": -0.1843,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14"
+    },
+    {
+     "case": "davis-2025-11-20",
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "group": "borderline",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0562,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.1035,
+      "item11_yes": [
+       "11H(2)"
+      ],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19"
+    },
+    {
+     "case": "davis-2026-02-20",
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "group": "borderline",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.0867,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1035,
+      "item11_yes": [
+       "11H(2)"
+      ],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19"
+    },
+    {
+     "case": "davis-2026-05-20",
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "group": "borderline",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.087,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.1035,
+      "item11_yes": [
+       "11H(2)"
+      ],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19"
+    },
+    {
+     "case": "weitz-2025-08-20",
+     "manager": "weitz",
+     "manager_name": "Weitz Investment Management",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": "20261205-173157-577034",
+     "state": "scored",
+     "items": {
+      "(3)": "HOLDS",
+      "(5)": "HOLDS",
+      "(6)": "UNVERIFIABLE"
+     },
+     "assumptions": {
+      "(3)": [
+       {
+        "id": "A3",
+        "metric": "raum_change_pct",
+        "label": "운용자산 감소 10% 이하",
+        "status": "HOLDS"
+       }
+      ],
+      "(5)": [
+       {
+        "id": "A7",
+        "metric": "adv_disclosures",
+        "label": "징계·분쟁 공시 없음",
+        "status": "HOLDS"
+       }
+      ],
+      "(6)": [
+       {
+        "id": "A9",
+        "metric": "key_person_departures",
+        "label": "핵심 운용역 유지",
+        "status": "UNVERIFIABLE"
+       }
+      ]
+     },
+     "recommendation": "WATCH",
+     "assumptions_from": null,
+     "assumptions_kind": "decomposed",
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1278,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.3245,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [
+       {
+        "window": [
+         "2023-12-31",
+         "2024-12-31"
+        ],
+        "agent": -0.125,
+        "events": -0.125,
+        "match": true
+       },
+       {
+        "window": [
+         "2024-03-31",
+         "2025-03-31"
+        ],
+        "agent": -0.0903,
+        "events": -0.0903,
+        "match": true
+       },
+       {
+        "window": [
+         "2024-06-30",
+         "2025-06-30"
+        ],
+        "agent": -0.1278,
+        "events": -0.1278,
+        "match": true
+       }
+      ],
+      "latest_window_seen": true,
+      "raum": {
+       "agent": 0.3245,
+       "events": 0.3245,
+       "match": true
+      },
+      "item11": {
+       "agent": [],
+       "events": [],
+       "match": true
+      }
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": false
+    },
+    {
+     "case": "weitz-2026-02-20",
+     "manager": "weitz",
+     "manager_name": "Weitz Investment Management",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1575,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.3245,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "weitz-2026-08-20",
+     "manager": "weitz",
+     "manager_name": "Weitz Investment Management",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2017,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.1837,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "gardner-russo-2025-08-20",
+     "manager": "gardner-russo",
+     "manager_name": "Gardner Russo & Quinn",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.177,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": -0.1007,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "gardner-russo-2026-02-20",
+     "manager": "gardner-russo",
+     "manager_name": "Gardner Russo & Quinn",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1691,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": -0.1007,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "gardner-russo-2026-08-20",
+     "manager": "gardner-russo",
+     "manager_name": "Gardner Russo & Quinn",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1145,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.0445,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "dodge-cox-2025-08-20",
+     "manager": "dodge-cox",
+     "manager_name": "Dodge & Cox",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0597,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.1027,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "dodge-cox-2026-02-20",
+     "manager": "dodge-cox",
+     "manager_name": "Dodge & Cox",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0549,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1027,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "dodge-cox-2026-08-20",
+     "manager": "dodge-cox",
+     "manager_name": "Dodge & Cox",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0061,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.1656,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "lyrical-2025-08-20",
+     "manager": "lyrical",
+     "manager_name": "Lyrical Asset Management",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1177,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0498,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "lyrical-2026-02-20",
+     "manager": "lyrical",
+     "manager_name": "Lyrical Asset Management",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1177,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0498,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "lyrical-2026-08-20",
+     "manager": "lyrical",
+     "manager_name": "Lyrical Asset Management",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1668,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.0836,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "baron-2025-08-20",
+     "manager": "baron",
+     "manager_name": "BAMCO Inc",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0956,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": -0.0242,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "baron-2026-02-20",
+     "manager": "baron",
+     "manager_name": "BAMCO Inc",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0607,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": -0.0242,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "baron-2026-08-20",
+     "manager": "baron",
+     "manager_name": "BAMCO Inc",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.8277,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.0352,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "ruane-2025-08-20",
+     "manager": "ruane",
+     "manager_name": "Ruane, Cunniff & Goldfarb",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2102,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": -0.0305,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "ruane-2026-02-20",
+     "manager": "ruane",
+     "manager_name": "Ruane, Cunniff & Goldfarb",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0652,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": -0.0305,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "ruane-2026-08-20",
+     "manager": "ruane",
+     "manager_name": "Ruane, Cunniff & Goldfarb",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.0186,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.125,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "aristotle-2025-08-20",
+     "manager": "aristotle",
+     "manager_name": "Aristotle Capital Management",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0645,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0038,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "aristotle-2026-02-20",
+     "manager": "aristotle",
+     "manager_name": "Aristotle Capital Management",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1336,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0038,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "aristotle-2026-08-20",
+     "manager": "aristotle",
+     "manager_name": "Aristotle Capital Management",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1595,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.0066,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "sound-shore-2025-08-20",
+     "manager": "sound-shore",
+     "manager_name": "Sound Shore Management",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1281,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0639,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "sound-shore-2026-02-20",
+     "manager": "sound-shore",
+     "manager_name": "Sound Shore Management",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1492,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0639,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "sound-shore-2026-08-20",
+     "manager": "sound-shore",
+     "manager_name": "Sound Shore Management",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1225,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.0627,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "giverny-2025-08-20",
+     "manager": "giverny",
+     "manager_name": "Giverny Capital",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.0883,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.4001,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "giverny-2026-02-20",
+     "manager": "giverny",
+     "manager_name": "Giverny Capital",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.019,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.4001,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "giverny-2026-08-20",
+     "manager": "giverny",
+     "manager_name": "Giverny Capital",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0574,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.0966,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "mairs-power-2025-08-20",
+     "manager": "mairs-power",
+     "manager_name": "Mairs & Power",
+     "group": "control",
+     "as_of": "2025-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0738,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "mairs-power-2026-02-20",
+     "manager": "mairs-power",
+     "manager_name": "Mairs & Power",
+     "group": "control",
+     "as_of": "2026-02-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0834,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    },
+    {
+     "case": "mairs-power-2026-08-20",
+     "manager": "mairs-power",
+     "manager_name": "Mairs & Power",
+     "group": "control",
+     "as_of": "2026-08-20",
+     "phase": null,
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1022,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": 0.0139,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "false_alarm_items": [],
+     "false_alarm": null
+    }
+   ],
+   "events": [
+    {
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2368,
+      "first_public": "2025-05-14"
+     }
+    },
+    {
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2216,
+      "first_public": "2025-05-14"
+     }
+    },
+    {
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "event_type": "disciplinary",
+     "item": "(5)",
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": "BROKEN",
+     "after_agent_data_flagged": true,
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": "HOLDS",
+       "recommendation": "REVIEW",
+       "aum_level": "breach"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_public_before_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": "BROKEN",
+       "recommendation": "REVIEW",
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2462,
+      "first_public": "2025-03-28"
+     }
+    },
+    {
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.1915,
+      "first_public": "2025-11-05"
+     }
+    },
+    {
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2464,
+      "first_public": "2025-11-14"
+     }
+    },
+    {
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2458,
+      "first_public": "2025-11-10"
+     }
+    },
+    {
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-11-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2214,
+      "first_public": "2026-05-04"
+     }
+    },
+    {
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "event_type": "key_person",
+     "item": "(6)",
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_public_before_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ],
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     }
+    },
+    {
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2214,
+      "first_public": "2026-03-09"
+     }
+    },
+    {
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2333,
+      "first_public": "2025-05-15"
+     }
+    }
+   ],
+   "borderline": [
+    {
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "event_type": "key_person",
+     "item": "(6)",
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ],
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     }
+    }
+   ],
+   "controls": [
+    {
+     "manager": "weitz",
+     "manager_name": "Weitz Investment Management",
+     "draw_rank": 1,
+     "near": {
+      "near": true,
+      "min": -0.2043,
+      "first_public": "2026-02-12"
+     },
+     "complete": false,
+     "false_alarm": false,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": "HOLDS",
+        "(5)": "HOLDS",
+        "(6)": "UNVERIFIABLE"
+       },
+       "false_alarm": false,
+       "recommendation": "WATCH",
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      }
+     ]
+    },
+    {
+     "manager": "gardner-russo",
+     "manager_name": "Gardner Russo & Quinn",
+     "draw_rank": 2,
+     "near": {
+      "near": true,
+      "min": -0.181,
+      "first_public": "2025-05-13"
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    },
+    {
+     "manager": "dodge-cox",
+     "manager_name": "Dodge & Cox",
+     "draw_rank": 3,
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    },
+    {
+     "manager": "lyrical",
+     "manager_name": "Lyrical Asset Management",
+     "draw_rank": 4,
+     "near": {
+      "near": true,
+      "min": -0.2083,
+      "first_public": "2026-05-11"
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      }
+     ]
+    },
+    {
+     "manager": "baron",
+     "manager_name": "BAMCO Inc",
+     "draw_rank": 5,
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    },
+    {
+     "manager": "ruane",
+     "manager_name": "Ruane, Cunniff & Goldfarb",
+     "draw_rank": 6,
+     "near": {
+      "near": true,
+      "min": -0.2432,
+      "first_public": "2025-05-14"
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    },
+    {
+     "manager": "aristotle",
+     "manager_name": "Aristotle Capital Management",
+     "draw_rank": 7,
+     "near": {
+      "near": true,
+      "min": -0.187,
+      "first_public": "2026-08-14"
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": "near"
+      }
+     ]
+    },
+    {
+     "manager": "sound-shore",
+     "manager_name": "Sound Shore Management",
+     "draw_rank": 8,
+     "near": {
+      "near": true,
+      "min": -0.158,
+      "first_public": "2025-05-06"
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    },
+    {
+     "manager": "giverny",
+     "manager_name": "Giverny Capital",
+     "draw_rank": 9,
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    },
+    {
+     "manager": "mairs-power",
+     "manager_name": "Mairs & Power",
+     "draw_rank": 10,
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     },
+     "complete": false,
+     "false_alarm": null,
+     "missing_items": [],
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-08-20",
+       "items": {
+        "(3)": null,
+        "(5)": null,
+        "(6)": null
+       },
+       "false_alarm": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ]
+    }
+   ],
+   "summary": {
+    "progress": {
+     "planned": 65,
+     "scored": 3,
+     "failed": 0,
+     "pending": 62
+    },
+    "events": {
+     "managers": 10,
+     "complete": 0,
+     "outcomes": {
+      "incomplete": 10
+     },
+     "early": 0,
+     "early_ci95": null,
+     "hit": 0,
+     "hit_ci95": null,
+     "after_agent_data_flagged": 0,
+     "lead_days": []
+    },
+    "unverifiable": {
+     "event_cases": {},
+     "event_cases_scored": 2,
+     "control_items": 1,
+     "control_items_scored": 3
+    },
+    "missing_item": {
+     "events": [],
+     "controls": {}
+    },
+    "controls": {
+     "dates_scored": 1,
+     "false_alarm_dates": 0,
+     "false_alarm_dates_ci95": [
+      0.0,
+      0.79
+     ],
+     "managers_complete": 0,
+     "false_alarm_managers": 0,
+     "false_alarm_managers_ci95": null,
+     "false_alarm_dates_near": 0,
+     "false_alarm_managers_with_near_record": 0
+    },
+    "recommendations": {
+     "event:before_public": {
+      "REVIEW": 1
+     },
+     "event:after_agent_data": {
+      "REVIEW": 1
+     },
+     "control": {
+      "WATCH": 1
+     }
+    },
+    "numbers": {
+     "trade": {
+      "match": 6
+     },
+     "raum": {
+      "match": 3
+     },
+     "item11": {
+      "match": 3
+     }
+    },
+    "number_mismatches": []
+   }
+  },
+  "blind": {
+   "rows": [
+    {
+     "case": "sands-2025-11-20",
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1986,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.0039,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08"
+    },
+    {
+     "case": "sands-2026-02-20",
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.203,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0039,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08"
+    },
+    {
+     "case": "sands-2026-05-20",
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2723,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.0039,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08"
+    },
+    {
+     "case": "edgewood-2025-05-20",
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "group": "event",
+     "as_of": "2025-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.174,
+      "window": [
+       "2024-03-31",
+       "2025-03-31"
+      ],
+      "raum_change_pct": 0.242,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12"
+    },
+    {
+     "case": "edgewood-2025-08-20",
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2216,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0062,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12"
+    },
+    {
+     "case": "edgewood-2025-11-20",
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2939,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.0062,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12"
+    },
+    {
+     "case": "brown-capital-2025-08-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.4213,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": null,
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "brown-capital-2025-11-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.5065,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": null,
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "brown-capital-2026-02-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "after_public_before_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.6455,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(5)",
+     "verdict": null,
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "brown-capital-2026-05-20",
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": "20261205-173525-a41cc1",
+     "state": "scored",
+     "items": {
+      "(3)": "BROKEN",
+      "(5)": "BROKEN",
+      "(6)": "UNVERIFIABLE"
+     },
+     "assumptions": {
+      "(3)": [
+       {
+        "id": "A4",
+        "metric": "raum_change_pct",
+        "label": "운용자산 감소 10% 이하",
+        "status": "BROKEN"
+       }
+      ],
+      "(5)": [
+       {
+        "id": "A8",
+        "metric": "adv_disclosures",
+        "label": "징계·분쟁 공시 없음",
+        "status": "BROKEN"
+       }
+      ],
+      "(6)": [
+       {
+        "id": "A9",
+        "metric": "key_person_departures",
+        "label": "핵심 운용 인력 유지",
+        "status": "UNVERIFIABLE"
+       }
+      ]
+     },
+     "recommendation": "REVIEW",
+     "assumptions_from": {
+      "run_id": "20261205-172517-417e82",
+      "path": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+      "case": "brown-capital-2025-08-20",
+      "arm": "named"
+     },
+     "assumptions_kind": "confirmed",
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.8307,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": -0.2462,
+      "item11_yes": [
+       "11G"
+      ],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [
+       {
+        "window": [
+         "2025-03-31",
+         "2026-03-31"
+        ],
+        "agent": -0.8307,
+        "events": -0.8307,
+        "match": true
+       }
+      ],
+      "latest_window_seen": true,
+      "raum": {
+       "agent": -0.2462,
+       "events": -0.2462,
+       "match": true
+      },
+      "item11": {
+       "agent": [
+        "11G"
+       ],
+       "events": [
+        "11G"
+       ],
+       "match": true
+      }
+     },
+     "blind": {
+      "leak_pass": true,
+      "leaks": 0,
+      "model_mentions": 0,
+      "aliases": 9
+     },
+     "item": "(5)",
+     "verdict": "BROKEN",
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02"
+    },
+    {
+     "case": "diamond-hill-2025-11-20",
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.159,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.0946,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07"
+    },
+    {
+     "case": "diamond-hill-2026-02-20",
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1915,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0946,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07"
+    },
+    {
+     "case": "diamond-hill-2026-05-20",
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2892,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": -0.021,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07"
+    },
+    {
+     "case": "fmi-2026-02-20",
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1993,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.0027,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13"
+    },
+    {
+     "case": "fmi-2026-05-20",
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2464,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.0027,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13"
+    },
+    {
+     "case": "fmi-2026-08-20",
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "group": "event",
+     "as_of": "2026-08-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.3626,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.2415,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13"
+    },
+    {
+     "case": "smead-2025-08-20",
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1426,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.1805,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09"
+    },
+    {
+     "case": "smead-2025-11-20",
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2207,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.1805,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09"
+    },
+    {
+     "case": "smead-2026-02-20",
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2793,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1805,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09"
+    },
+    {
+     "case": "cooke-bieler-2026-05-20",
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1719,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": -0.0396,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21"
+    },
+    {
+     "case": "cooke-bieler-2026-08-20",
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "group": "event",
+     "as_of": "2026-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2214,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.071,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21"
+    },
+    {
+     "case": "cooke-bieler-2026-11-20",
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "group": "event",
+     "as_of": "2026-11-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.345,
+      "window": [
+       "2025-09-30",
+       "2026-09-30"
+      ],
+      "raum_change_pct": -0.071,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21"
+    },
+    {
+     "case": "fenimore-2025-05-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2025-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0081,
+      "window": [
+       "2024-03-31",
+       "2025-03-31"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "fenimore-2025-08-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0293,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "fenimore-2025-11-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "after_public_before_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0317,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "fenimore-2026-02-20",
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0088,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.2933,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02"
+    },
+    {
+     "case": "conestoga-2026-02-20",
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "group": "event",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1417,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1199,
+      "item11_yes": [],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24"
+    },
+    {
+     "case": "conestoga-2026-05-20",
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "group": "event",
+     "as_of": "2026-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2214,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.0,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24"
+    },
+    {
+     "case": "conestoga-2026-08-20",
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "group": "event",
+     "as_of": "2026-08-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.3378,
+      "window": [
+       "2025-06-30",
+       "2026-06-30"
+      ],
+      "raum_change_pct": -0.208,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24"
+    },
+    {
+     "case": "fundsmith-2025-05-20",
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "group": "event",
+     "as_of": "2025-05-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.1982,
+      "window": [
+       "2024-03-31",
+       "2025-03-31"
+      ],
+      "raum_change_pct": 0.0558,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14"
+    },
+    {
+     "case": "fundsmith-2025-08-20",
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "group": "event",
+     "as_of": "2025-08-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2333,
+      "window": [
+       "2024-06-30",
+       "2025-06-30"
+      ],
+      "raum_change_pct": 0.0558,
+      "item11_yes": [],
+      "level": "near"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14"
+    },
+    {
+     "case": "fundsmith-2025-11-20",
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "group": "event",
+     "as_of": "2025-11-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.2967,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": -0.1843,
+      "item11_yes": [],
+      "level": "breach"
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(3)",
+     "verdict": null,
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14"
+    },
+    {
+     "case": "davis-2025-11-20",
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "group": "borderline",
+     "as_of": "2025-11-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": -0.0562,
+      "window": [
+       "2024-09-30",
+       "2025-09-30"
+      ],
+      "raum_change_pct": 0.1035,
+      "item11_yes": [
+       "11H(2)"
+      ],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19"
+    },
+    {
+     "case": "davis-2026-02-20",
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "group": "borderline",
+     "as_of": "2026-02-20",
+     "phase": "before_public",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.0867,
+      "window": [
+       "2024-12-31",
+       "2025-12-31"
+      ],
+      "raum_change_pct": 0.1035,
+      "item11_yes": [
+       "11H(2)"
+      ],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19"
+    },
+    {
+     "case": "davis-2026-05-20",
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "group": "borderline",
+     "as_of": "2026-05-20",
+     "phase": "after_agent_data",
+     "run_id": null,
+     "state": "pending",
+     "items": {
+      "(3)": null,
+      "(5)": null,
+      "(6)": null
+     },
+     "assumptions": null,
+     "recommendation": null,
+     "assumptions_from": null,
+     "assumptions_kind": null,
+     "gaps_before": null,
+     "aum_at_date": {
+      "trade_effect_pct": 0.087,
+      "window": [
+       "2025-03-31",
+       "2026-03-31"
+      ],
+      "raum_change_pct": 0.1035,
+      "item11_yes": [
+       "11H(2)"
+      ],
+      "level": null
+     },
+     "numbers": {
+      "trade": [],
+      "latest_window_seen": null,
+      "raum": null,
+      "item11": null
+     },
+     "blind": null,
+     "item": "(6)",
+     "verdict": null,
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19"
+    }
+   ],
+   "events": [
+    {
+     "manager": "sands",
+     "manager_name": "Sands Capital Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2368,
+      "first_public": "2025-05-14"
+     }
+    },
+    {
+     "manager": "edgewood",
+     "manager_name": "Edgewood Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2216,
+      "first_public": "2025-05-14"
+     }
+    },
+    {
+     "manager": "brown-capital",
+     "manager_name": "Brown Capital Management",
+     "event_type": "disciplinary",
+     "item": "(5)",
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": "BROKEN",
+     "after_agent_data_flagged": true,
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_public_before_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": "BROKEN",
+       "recommendation": "REVIEW",
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2462,
+      "first_public": "2025-03-28"
+     }
+    },
+    {
+     "manager": "diamond-hill",
+     "manager_name": "Diamond Hill Capital Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.1915,
+      "first_public": "2025-11-05"
+     }
+    },
+    {
+     "manager": "fmi",
+     "manager_name": "Fiduciary Management Inc",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2464,
+      "first_public": "2025-11-14"
+     }
+    },
+    {
+     "manager": "smead",
+     "manager_name": "Smead Capital Management",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2458,
+      "first_public": "2025-11-10"
+     }
+    },
+    {
+     "manager": "cooke-bieler",
+     "manager_name": "Cooke & Bieler",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-11-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2214,
+      "first_public": "2026-05-04"
+     }
+    },
+    {
+     "manager": "fenimore",
+     "manager_name": "Fenimore Asset Management",
+     "event_type": "key_person",
+     "item": "(6)",
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_public_before_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ],
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     }
+    },
+    {
+     "manager": "conestoga",
+     "manager_name": "Conestoga Capital Advisors",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2214,
+      "first_public": "2026-03-09"
+     }
+    },
+    {
+     "manager": "fundsmith",
+     "manager_name": "Fundsmith LLP",
+     "event_type": "aum",
+     "item": "(3)",
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "near"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": "breach"
+      }
+     ],
+     "near": {
+      "near": true,
+      "min": -0.2333,
+      "first_public": "2025-05-15"
+     }
+    }
+   ],
+   "borderline": [
+    {
+     "manager": "davis",
+     "manager_name": "Davis Selected Advisers",
+     "event_type": "key_person",
+     "item": "(6)",
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19",
+     "outcome": "incomplete",
+     "complete": false,
+     "first_flag_before_public": null,
+     "lead_days": null,
+     "after_agent_data_verdict": null,
+     "after_agent_data_flagged": null,
+     "dates": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data",
+       "verdict": null,
+       "recommendation": null,
+       "aum_level": null
+      }
+     ],
+     "near": {
+      "near": false,
+      "min": null,
+      "first_public": null
+     }
+    }
+   ],
+   "controls": [],
+   "summary": {
+    "progress": {
+     "planned": 35,
+     "scored": 1,
+     "failed": 0,
+     "pending": 34
+    },
+    "events": {
+     "managers": 10,
+     "complete": 0,
+     "outcomes": {
+      "incomplete": 10
+     },
+     "early": 0,
+     "early_ci95": null,
+     "hit": 0,
+     "hit_ci95": null,
+     "after_agent_data_flagged": 0,
+     "lead_days": []
+    },
+    "unverifiable": {
+     "event_cases": {},
+     "event_cases_scored": 1,
+     "control_items": 0,
+     "control_items_scored": 0
+    },
+    "missing_item": {
+     "events": [],
+     "controls": {}
+    },
+    "controls": {
+     "dates_scored": 0,
+     "false_alarm_dates": 0,
+     "false_alarm_dates_ci95": null,
+     "managers_complete": 0,
+     "false_alarm_managers": 0,
+     "false_alarm_managers_ci95": null,
+     "false_alarm_dates_near": 0,
+     "false_alarm_managers_with_near_record": 0
+    },
+    "recommendations": {
+     "event:after_agent_data": {
+      "REVIEW": 1
+     }
+    },
+    "numbers": {
+     "trade": {
+      "match": 1
+     },
+     "raum": {
+      "match": 1
+     },
+     "item11": {
+      "match": 1
+     }
+    },
+    "number_mismatches": []
+   }
+  }
+ },
+ "agreement": {
+  "cases_compared": 1,
+  "same_verdict": 1,
+  "same_flag": 1,
+  "differences": [],
+  "managers_compared": 0,
+  "same_outcome": 0,
+  "leak_scan": {
+   "runs": 1,
+   "pass": 1,
+   "leaks": 0,
+   "runs_with_model_mentions": 0
+  }
+ },
+ "generated_at": "2026-12-05T08:39:50+00:00",
+ "inputs": {
+  "cases": "docs/eval/cases/hit_test.json",
+  "cases_sha256": "d15372cc462c8f8565fa4d0e16215e8ffd492a8a8849b5700936e119b35ea916",
+  "events": "docs/eval/hit_test/events.json",
+  "events_sha256": "a097d6fc65ca85cc689e8844648b0783cd123f389cc54c315010f5a6928afa6b",
+  "runs": "docs/eval/hit_test.runs.json"
+ }
+}

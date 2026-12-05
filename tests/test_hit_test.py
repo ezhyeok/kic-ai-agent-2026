@@ -70,6 +70,13 @@ def test_assumption_maps_to_thesis_item_by_metric(metric, label, items):
     assert ht.items_of({"metric": metric, "label": label, "statement": ""}) == items
 
 
+def test_people_words_in_the_statement_but_founder_only_in_the_label():
+    # 시범 실행(Weitz 2025-08-20)의 가정 두 개: 철학 가정은 (6)이 아니고, 문장에 '핵심 운용역'이 있으면 (6)이다
+    philosophy = {"metric": "qualitative", "label": "가치투자 철학 유지", "statement": "창업자 시절부터 이어진 가치투자 철학이 이 전략에 유지된다."}
+    people = {"metric": "qualitative", "label": "운용 연속성", "statement": "이 전략의 핵심 운용역이 유지된다."}
+    assert ht.items_of(philosophy) == [] and ht.items_of(people) == ["(6)"]
+
+
 def test_case_verdict_combines_assumptions_of_one_item():
     assert ht.verdict(["HOLDS", "WEAKENED"]) == "WEAKENED"
     assert ht.verdict(["UNVERIFIABLE", "BROKEN", "WEAKENED"]) == "BROKEN"
