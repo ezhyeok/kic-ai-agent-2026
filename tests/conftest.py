@@ -9,3 +9,6 @@ def _no_access_token(monkeypatch):
     monkeypatch.delenv("DILIGENT_ACCESS_ALL_PORTS", raising=False)
     # 공개용 포트를 흉내 내는 시험이 운영 접속 기록(runs/logs/access)에 줄을 남기지 않게 끈다. 접속 기록 시험(test_accesslog.py)은 임시 폴더로 다시 켠다
     monkeypatch.setenv("DILIGENT_ACCESS_LOG", "0")
+    # .env 에 OpenAI API 키를 넣은 뒤에도 시험은 기본(구독) 경로로 돈다. API 키 경로 시험(test_openai_key.py)은 직접 정한다
+    monkeypatch.delenv("DILIGENT_OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("DILIGENT_CODEX_AUTH", raising=False)

@@ -2,9 +2,19 @@
 
 - 모델을 부르지 않는다(요금제 사용량을 쓰지 않는다). 허용 목록에 있는 읽기 메서드만 보낸다. 설정을 쓰는 메서드
   (config/value/write, config/batchWrite 등)는 이 모듈로 보낼 수 없다.
-- ~/.codex 의 파일을 이 모듈이 직접 읽거나 고치지 않는다. 인증은 CLI 가 기본 위치에서 스스로 읽는다(CODEX_HOME 은 건드리지 않는다).
+- ~/.codex 의 파일을 이 모듈이 직접 읽거나 고치지 않는다. 구독 경로에서는 인증을 CLI 가 기본 위치(~/.codex)에서 스스로 읽는다
+  (CODEX_HOME 을 넘기지 않는다).
 - `codex exec --json` 의 이벤트에는 토큰 수(turn.completed.usage)만 있고 한도 사용률은 없다(0.160 확인). 그래서 실행 앞뒤로
   account/rateLimits/read 를 따로 읽어 차이를 잰다. 사용률은 정수(%)라 짧은 실행은 0%p 로 나올 수 있다(그대로 기록한다).
+
+인증 경로(auth_mode). DiliGent 가 띄우는 Codex 에만 적용한다(공용 ~/.codex 와 다른 Codex 사용은 그대로).
+- 'subscription'(기본): 서버에 로그인된 ChatGPT 구독. CODEX_HOME·CODEX_API_KEY 를 넘기지 않는다.
+- 'api_key': .env 의 DILIGENT_OPENAI_API_KEY 가 있으면. 키는 실행 단위 환경 변수 CODEX_API_KEY 로만 넘기고, CODEX_HOME 을
+  DiliGent 전용 폴더(<Codex 작업 폴더 상위>/api_home, 권한 700)로 돌린다. 그 폴더에는 로그인 파일이 없으므로 Codex 는 이 키 말고
+  다른 인증을 찾을 수 없다(구독 로그인 파일 ~/.codex/auth.json 은 읽지 않는다. Codex CLI 0.174.0 으로 확인, docs/codex_backend.md 8절).
+  요금제 한도 사용률은 ChatGPT 구독의 값이라 읽지 않는다.
+- DILIGENT_CODEX_AUTH=subscription 이면 키가 있어도 구독 경로(운영자 본인의 측정 실행), api_key 면 키가 없어도 API 키 경로
+  (구독으로 돌아가지 않고 실패한다).
 """
 
 from __future__ import annotations
@@ -15,9 +25,15 @@ import json
 import os
 import shutil
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import Mapping
 
 READ_ONLY_METHODS = ("account/rateLimits/read", "model/list")
 DEFAULT_TIMEOUT_S = 30.0
+API_KEY_ENV = "DILIGENT_OPENAI_API_KEY"
+AUTH_ENV = "DILIGENT_CODEX_AUTH"
+SUBSCRIPTION, API_KEY = "subscription", "api_key"
+API_HOME = "api_home"  # API 키 경로의 CODEX_HOME(Codex 작업 폴더 상위 아래)
 
 
 class AppServerError(RuntimeError):
@@ -29,19 +45,53 @@ def codex_cli() -> str:
 
 
 # Codex 자식 프로세스에 넘기는 환경 변수(허용 목록). DiliGent 프로세스의 비밀 값(.env 의 DILIGENT_ORIGIN_SECRET 등)은 넘기지
-# 않는다. Codex 는 실행 환경을 ~/.codex 아래 파일(셸 스냅숏)에 적을 수 있다(2026-11-11 확인). CODEX_HOME 도 넘기지 않는다.
-# 더 넘길 것이 있으면(사내 프록시·인증서 등) DILIGENT_CODEX_ENV_PASS=이름1,이름2 로 이름을 적는다.
+# 않는다. Codex 는 실행 환경을 ~/.codex 아래 파일(셸 스냅숏)에 적을 수 있다(2026-11-11 확인). 인증 변수(CODEX_HOME, CODEX_API_KEY)는
+# 셸에 있어도 넘기지 않고 auth_env() 로만 정한다. 더 넘길 것이 있으면(사내 프록시·인증서 등) DILIGENT_CODEX_ENV_PASS=이름1,이름2.
 ENV_KEEP = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "LANGUAGE", "TERM", "TZ", "TMPDIR", "XDG_RUNTIME_DIR",
             "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR",
             "NODE_EXTRA_CA_CERTS", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "http_proxy", "https_proxy",
-            "no_proxy", "all_proxy", "CODEX_API_KEY")
+            "no_proxy", "all_proxy")
+AUTH_VARS = ("CODEX_HOME", "CODEX_API_KEY", "OPENAI_API_KEY", API_KEY_ENV)  # DILIGENT_CODEX_ENV_PASS 로도 넘기지 않는다
+
+
+def auth_mode(env: Mapping[str, str] | None = None) -> str:
+    """DiliGent 의 Codex 호출이 쓰는 인증 경로: 'api_key' 또는 'subscription'(모듈 설명)."""
+    env = os.environ if env is None else env
+    want = (env.get(AUTH_ENV) or "").strip().lower()
+    if want in (SUBSCRIPTION, API_KEY):
+        return want
+    return API_KEY if (env.get(API_KEY_ENV) or "").strip() else SUBSCRIPTION
+
+
+def api_home(env: Mapping[str, str] | None = None) -> Path:
+    """API 키 경로의 CODEX_HOME: <DILIGENT_CODEX_CWD 또는 <DILIGENT_AGENT_CWD>/codex>/api_home(codex_backend 의 작업 폴더 상위와 같은 곳)."""
+    env = os.environ if env is None else env
+    root = (env.get("DILIGENT_CODEX_CWD") or "").strip()
+    if not root:
+        root = Path((env.get("DILIGENT_AGENT_CWD") or "").strip() or "data/agent_cwd") / "codex"
+    return (Path(root) / API_HOME).resolve()
+
+
+def auth_env(env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """인증 경로에 맞는 Codex 자식 프로세스 환경 변수. 구독이면 없음, API 키면 CODEX_HOME(전용 폴더, 없으면 만든다)과 CODEX_API_KEY."""
+    env = os.environ if env is None else env
+    if auth_mode(env) != API_KEY:
+        return {}
+    home = api_home(env)
+    home.mkdir(mode=0o700, parents=True, exist_ok=True)
+    out = {"CODEX_HOME": str(home)}
+    key = (env.get(API_KEY_ENV) or "").strip()
+    if key:  # 키 없이 api_key 를 강제했으면 넘기지 않는다: Codex 가 인증 없이 요청해 401 로 실패한다(구독으로 돌아가지 않는다)
+        out["CODEX_API_KEY"] = key
+    return out
 
 
 def minimal_env(extra: dict[str, str] | None = None) -> dict:
-    """Codex 에 넘길 최소 환경(허용 목록 + LC_* + DILIGENT_CODEX_ENV_PASS 에 적은 이름) + extra."""
+    """Codex 에 넘길 최소 환경(허용 목록 + LC_* + DILIGENT_CODEX_ENV_PASS 에 적은 이름) + 인증 경로(auth_env) + extra."""
     passing = {x.strip() for x in (os.environ.get("DILIGENT_CODEX_ENV_PASS") or "").split(",") if x.strip()}
-    passing.discard("CODEX_HOME")  # 인증·설정은 CLI 기본 위치에서. 다른 폴더로 돌리지 않는다
+    passing.difference_update(AUTH_VARS)
     env = {k: v for k, v in os.environ.items() if k in ENV_KEEP or k.startswith("LC_") or k in passing}
+    env.update(auth_env())
     env.update(extra or {})
     return env
 
@@ -129,7 +179,9 @@ def normalize_rate_limits(result: dict | None) -> dict | None:
 
 
 async def read_plan_usage(*, cli: str | None = None, timeout: float = DEFAULT_TIMEOUT_S) -> dict | None:
-    """지금의 요금제 한도 사용률. 읽지 못하면 None(추정하지 않는다)."""
+    """지금의 요금제 한도 사용률. 읽지 못하면 None(추정하지 않는다). API 키 경로에서는 묻지 않고 None(ChatGPT 구독의 값이다)."""
+    if auth_mode() == API_KEY:
+        return None
     try:
         return normalize_rate_limits(await app_server_request("account/rateLimits/read", None, cli=cli, timeout=timeout))
     except (AppServerError, OSError, ValueError):

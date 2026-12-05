@@ -1,6 +1,7 @@
 """실행 계층 고르기. 명령줄(run.py)·웹 서버(server.py)·측정 스크립트가 이 함수 하나로 실행 계층을 만든다.
 
 - DILIGENT_BACKEND=codex(기본): 모든 역할을 OpenAI GPT(서버에 로그인된 Codex CLI, diligent/codex_backend.py)로 돌린다.
+  .env 에 DILIGENT_OPENAI_API_KEY 가 있으면 구독 로그인 대신 그 API 키로 부른다(codex_appserver.auth_mode).
   모델은 DILIGENT_CODEX_MODEL 또는 DILIGENT_MODEL(claude-* 가 아니면), 역할별로 DILIGENT_MODEL_<역할>
   (DECOMPOSER, INVESTIGATOR, REDTEAM). 추론 노력은 DILIGENT_CODEX_EFFORT, 역할별 DILIGENT_CODEX_EFFORT_<역할>.
 - DILIGENT_BACKEND=claude: 지금까지의 Claude Agent SDK 경로(llm.ClaudeCodeBackend). claude_agent_sdk 는 이때만 불러온다.
@@ -12,7 +13,7 @@ from __future__ import annotations
 
 import os
 
-from . import pricing
+from . import codex_appserver, pricing
 from .codex_backend import ROLES, CodexBackend, is_claude_model, run_usage
 
 CODEX_NAMES = ("codex", "codex-cli", "openai", "gpt")
@@ -80,10 +81,11 @@ async def plan_snapshot(backend) -> dict | None:
 
 
 def usage_section(backend, events: list[dict], before: dict | None, after: dict | None) -> dict:
-    """실행 결과의 usage 구획: 토큰 합계(역할별). Codex 면 요금제 한도 사용률 앞뒤와 차이, 그리고 API 정가 환산 추정
-    (공식 가격표에 있는 모델만, diligent/pricing.py)."""
+    """실행 결과의 usage 구획: 토큰 합계(역할별). Codex 면 요금제 한도 사용률 앞뒤와 차이(구독 로그인일 때만), 그리고 API 정가
+    환산 추정(공식 가격표에 있는 모델만, diligent/pricing.py)."""
     if getattr(backend, "plan_usage", None) is None:
         return run_usage(events)
-    out = run_usage(events, before, after)
+    api_key = codex_appserver.auth_mode() == codex_appserver.API_KEY  # API 키: 구독 요금제 한도 구획을 넣지 않는다
+    out = run_usage(events) if api_key else run_usage(events, before, after)
     out["api_estimate"] = pricing.estimate([e for e in events if e.get("kind") == "usage"])
     return out

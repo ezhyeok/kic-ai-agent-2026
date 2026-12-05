@@ -1,6 +1,6 @@
 # Codex(OpenAI GPT) 실행 계층
 
-DiliGent의 네 역할(가정 분해, 조사·판정, 반대 측, 최종 브리프)을 서버에 로그인된 Codex CLI(ChatGPT 계정)로 돌리는 실행 계층이다. Claude 구독이 끝나도 서비스가 돌게 하는 것이 목적이다. 에이전트·도구·하네스 코드(`agents.py`, `tools.py`)는 바꾸지 않고, `llm.ClaudeCodeBackend`와 같은 `session()` 모양을 새 모듈로 만들었다.
+DiliGent의 네 역할(가정 분해, 조사·판정, 반대 측, 최종 브리프)을 서버에 로그인된 Codex CLI(ChatGPT 계정)로 돌리는 실행 계층이다. `.env`에 `DILIGENT_OPENAI_API_KEY`를 넣으면 같은 경로가 OpenAI API 키로 돈다(8절). Claude 구독이 끝나도 서비스가 돌게 하는 것이 목적이다. 에이전트·도구·하네스 코드(`agents.py`, `tools.py`)는 바꾸지 않고, `llm.ClaudeCodeBackend`와 같은 `session()` 모양을 새 모듈로 만들었다.
 
 **2026-11-11 통합, 2026-11-12 운영 반영.** 기본 실행 계층이 Codex다(`DILIGENT_BACKEND` 기본값 `codex`, 모델 기본값 `gpt-6.1-terra`, 추론 노력 medium. 모델은 7절 비교로 정했다). 명령줄(`run.py`), 웹 서버(`server.py`), 일괄 점검(`batch.py`), 측정 스크립트가 모두 `backends.make_backend()`로 실행 계층을 만든다. Claude 경로는 `DILIGENT_BACKEND=claude`로 고를 수 있고, 기본 경로는 `claude_agent_sdk`를 불러오지 않는다. 2026-11-12에 만든 운영 배포 폴더(`deploy/release/`, 저장소에 올리지 않음, 커밋 7f64d9b)에 이 실행 계층이 들어 있다.
 
@@ -10,7 +10,7 @@ DiliGent의 네 역할(가정 분해, 조사·판정, 반대 측, 최종 브리�
 |---|---|
 | `diligent/mcp_bridge.py` | DiliGent 도구(ToolSpec)를 MCP 서버로 연다. 이 파이썬 프로세스 안, 127.0.0.1 임의 포트, streamable HTTP |
 | `diligent/codex_backend.py` | `CodexBackend.session()`과 세션(`send`): `codex exec --json` 실행, 이벤트 변환, 재촉, 앞선 대화 다시 붙이기, 사용량 기록 |
-| `diligent/codex_appserver.py` | Codex app-server에 읽기 전용 질문: 요금제 한도 사용률(`account/rateLimits/read`), 모델 목록(`model/list`) |
+| `diligent/codex_appserver.py` | Codex app-server에 읽기 전용 질문: 요금제 한도 사용률(`account/rateLimits/read`), 모델 목록(`model/list`). Codex 자식 프로세스의 환경 허용 목록과 인증 경로(구독 로그인 / API 키, 8절) |
 | `diligent/backends.py` | 실행 계층 고르기 `make_backend()`: `DILIGENT_BACKEND=codex`(기본) / `claude`, 역할별 섞기. 실행 결과의 사용량 구획(`usage_section`) |
 | `diligent/codex.py` | 호환 이름(`parse_spec`, `is_codex`)과 도구 없는 반대 측(`DILIGENT_CODEX_TOOLLESS=1`일 때만, 함정 시험 재현용). 실행 인자·프로세스 실행은 `codex_backend`의 것을 쓴다 |
 | `diligent/public_limits.py` | 공개 주소의 실행 수 제한(하루 전체, 접속 위치별, 접근 코드) |
@@ -20,7 +20,9 @@ DiliGent의 네 역할(가정 분해, 조사·판정, 반대 측, 최종 브리�
 | `web/assets/js/model.js`, `views/activity.js` | 금액이 없으면 토큰 수. "구독 사용(비용 없음)"과 요금제 한도 사용(5시간·주간 %p)은 로컬 주소에서만 보인다 |
 | `scripts/codex_models.py` | 이 로그인으로 쓸 수 있는 모델과 추론 노력 단계 확인 → `docs/eval/codex_models.json` |
 | `scripts/eval_models.py` | 모델별 운용사(Akre)·펀드(VOO) 전 단계 점검 비교 → `docs/eval/eval_models.json` |
+| `scripts/openai_key_switch.py` | API 키 전환: `check`, `enable`, `probe`, `disable`(8절) |
 | `tests/test_codex_backend.py`, `tests/fake_codex.py` | 가짜 Codex CLI(진짜처럼 MCP로 도구를 부르고 JSONL을 낸다)로 다리·세션·실행 인자를 시험 |
+| `tests/test_openai_key.py` | API 키 경로의 인증 고르기·자식 환경·사용량 구획과 전환 스크립트(임시 `.env`만 쓴다) |
 | `tests/test_backends.py`, `tests/test_public_limits.py`, `tests/test_server_limits.py`, `tests/test_eval_models.py`, `tests/test_pricing.py` | 실행 계층 고르기, 실행 수 제한(모듈·서버), 비교 집계. `tests/test_role_models.py`는 하나로 합친 Codex 경로에 맞게 고쳤다 |
 
 ## 1. 동작 방식
@@ -44,7 +46,7 @@ run_pipeline(agents.py) ──session(agent, system, tools, emit)──▶ Codex
 
 ## 2. Codex 실행 인자
 
-세션의 `send()` 한 번이 아래 명령 한 번이다. 설정은 실행 인자로만 바꾼다. `~/.codex`의 파일은 읽거나 고치거나 복사하지 않고, `CODEX_HOME`도 설정하지 않는다(자식 프로세스 환경에서 지운다). 인증은 CLI가 기본 위치에서 스스로 읽는다.
+세션의 `send()` 한 번이 아래 명령 한 번이다. 설정은 실행 인자로만 바꾼다. `~/.codex`의 파일은 읽거나 고치거나 복사하지 않는다. 구독 로그인 경로에서는 `CODEX_HOME`을 설정하지 않고(자식 프로세스 환경에서 지운다) 인증을 CLI가 기본 위치에서 스스로 읽는다. API 키 경로에서는 `CODEX_HOME`을 DiliGent 전용 폴더로 돌리고 `-c forced_login_method="api"`를 더한다(8절).
 
 ```
 codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignore-rules
@@ -74,7 +76,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 ```
 
 - `--ignore-user-config`: 공용 `~/.codex/config.toml`의 다른 프로젝트 MCP 서버·플러그인이 섞이지 않는다(인증은 그대로 CLI가 읽는다). `--ignore-rules`는 실행 규칙 파일을 읽지 않는다.
-- **자식 프로세스 환경은 허용 목록만.** `PATH`, `HOME`, `USER`, `LANG`·`LC_*`, `TERM`, `TMPDIR`, `XDG_*`, 프록시·인증서 변수, `CODEX_API_KEY`(있으면)와 MCP 토큰만 넘긴다. `.env`에서 올라온 `DILIGENT_ORIGIN_SECRET`, `SEC_USER_AGENT` 같은 값과 `CODEX_HOME`은 넘기지 않는다. 더 넘길 것은 `DILIGENT_CODEX_ENV_PASS=이름1,이름2`.
+- **자식 프로세스 환경은 허용 목록만.** `PATH`, `HOME`, `USER`, `LANG`·`LC_*`, `TERM`, `TMPDIR`, `XDG_*`, 프록시·인증서 변수와 MCP 토큰만 넘긴다. `.env`에서 올라온 `DILIGENT_ORIGIN_SECRET`, `SEC_USER_AGENT` 같은 값은 넘기지 않는다. 인증 변수(`CODEX_HOME`, `CODEX_API_KEY`)는 셸 값을 넘기지 않고 API 키 경로에서만 DiliGent가 정해 넘긴다(8절). 더 넘길 것은 `DILIGENT_CODEX_ENV_PASS=이름1,이름2`(인증 변수는 적어도 뺀다).
 - **`--disable shell_snapshot`.** 셸 도구를 끈 채로도 Codex는 실행 환경 전체를 `~/.codex/shell_snapshots/<세션>.sh`(권한 0644)에 적었다. 2026-11-11 측정 중에 그 파일에 `DILIGENT_ORIGIN_SECRET`, `SEC_USER_AGENT`, MCP 토큰 이름과 값이 들어 있는 것을 확인했다(이름의 개수만 셌고 값은 읽지 않았다). Codex가 세션이 끝날 때 파일을 지워 지금은 남아 있지 않고, Codex의 로그·상태 DB와 history.jsonl에도 그 이름이 없다(`~/.codex` 폴더 자체는 권한 0700이라 다른 사용자는 읽을 수 없었다). 이 기능을 끄고 환경을 허용 목록으로 줄인 뒤 시험 호출에서는 스냅숏 파일이 생기지 않았다. 도구 없는 반대 측(`codex.py`)도 같은 함수를 써서 함께 고쳐졌다.
 - **Codex가 스스로 고치는 파일.** `--ephemeral`이어도 Codex CLI는 자기 상태 파일(`~/.codex`의 SQLite 상태·로그 DB, 모델 목록 캐시 `models_cache.json` 새로 고침)을 쓴다. CLI의 정상 동작이며 이 코드가 고치거나 복사하는 것은 없다. 세션 기록 파일(`sessions/`)은 남기지 않는다.
 - `code_mode_host`는 끄지 않는다. 이 로그인의 모델은 도구 방식이 `code_mode_only`로 나오고, 끄면 CLI가 "Code mode will fail closed" 경고를 낸다. 켠 채로 MCP 도구가 정상 호출됐다.
@@ -82,7 +84,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 - 기능을 끈 상태에서 "OK" 한 단어를 받는 시험 호출의 입력은 모델에 따라 6,693~9,125토큰이다(gpt-6.1-terra 9,063. `docs/eval/codex_models.json`의 `trials`).
 - 실행 결과에는 `shown_argv()`로 줄인 인자(지시문·임시 경로·포트 생략)를 남긴다. 비밀 값은 인자에 없다.
 
-환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`, 기본 `gpt-6.1-terra`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`(기본 medium), `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`(기본 `PATH`의 `codex`), `DILIGENT_CODEX_REASONING_SUMMARY`(기본 none), `DILIGENT_CODEX_ENV_CONTEXT`(1 이면 Codex 실행 환경 안내를 되살림), `DILIGENT_CODEX_ENV_PASS`(자식 프로세스에 더 넘길 환경 변수 이름), `DILIGENT_CODEX_TOOLLESS`(1 이면 Claude 실행 계층에서 GPT로 정한 반대 측을 도구 없는 경로로, 6절).
+환경 변수: `DILIGENT_BACKEND`(codex|claude, 기본 codex), `DILIGENT_CODEX_MODEL`(또는 claude-* 가 아닌 `DILIGENT_MODEL`, 기본 `gpt-6.1-terra`), `DILIGENT_MODEL_<역할>`(DECOMPOSER, INVESTIGATOR, REDTEAM. `codex:모델` 표기도 받는다), `DILIGENT_CODEX_EFFORT`(기본 medium), `DILIGENT_CODEX_EFFORT_<역할>`, `DILIGENT_CODEX_TIMEOUT`(초, 기본 1800), `DILIGENT_CODEX_CWD`(빈 작업 폴더의 상위, 기본 `data/agent_cwd/codex`), `DILIGENT_CODEX_CLI`(기본 `PATH`의 `codex`), `DILIGENT_CODEX_REASONING_SUMMARY`(기본 none), `DILIGENT_CODEX_ENV_CONTEXT`(1 이면 Codex 실행 환경 안내를 되살림), `DILIGENT_CODEX_ENV_PASS`(자식 프로세스에 더 넘길 환경 변수 이름), `DILIGENT_CODEX_TOOLLESS`(1 이면 Claude 실행 계층에서 GPT로 정한 반대 측을 도구 없는 경로로, 6절), `DILIGENT_OPENAI_API_KEY`(있으면 API 키 경로, 8절), `DILIGENT_CODEX_AUTH`(`subscription`|`api_key`, 비우면 키가 있는지로 정한다).
 
 ## 3. Claude 경로와 다른 점
 
@@ -94,7 +96,7 @@ codex exec --json --ephemeral --skip-git-repo-check --ignore-user-config --ignor
 | 지시문 | 시스템 프롬프트를 통째로 바꿈 | `developer_instructions`. Codex 기본 지시문(코딩 에이전트)이 앞에 남는다(ChatGPT 로그인으로는 못 바꿈). 그래서 "코딩 작업이 아니다, 셸·파일·웹을 쓰지 않는다" 안내를 앞에 붙인다 |
 | 최대 턴 | `max_turns` | 조회 도구 호출 수 한도(같은 값) + 실행 시간 한도 |
 | 추론 기록 | ThinkingBlock(`thinking` 기록) | 기본은 남기지 않는다(`model_reasoning_summary="none"`). 켜면 짧은 영어 제목 수준의 요약이 `reasoning_summary`로 실행 기록에만 남는다 |
-| 사용량 | 요청별 정가 환산 금액(`cost_basis: delta`) | 토큰 수만(`cost_basis: subscription`, 금액 없음) + 실행 앞뒤 요금제 한도 사용률 |
+| 사용량 | 요청별 정가 환산 금액(`cost_basis: delta`) | 토큰 수만(`cost_basis: subscription`, API 키면 `api_key`, 금액 없음) + 실행 앞뒤 요금제 한도 사용률(구독 로그인만) + 실행 단위 API 정가 환산 추정 |
 | 실패 | SDK 예외 | `CodexError`(요금제 한도·로그인·모델 이름은 알기 쉬운 문장으로) |
 
 ## 4. 실측
@@ -148,7 +150,7 @@ DiliGent의 기본 모델은 CLI 기본(gpt-6.1-sol)이 아니라 `gpt-6.1-terra
 2. **같은 세션의 다음 요청은 글로 다시 붙인다.** 모델의 앞선 추론(암호화된 추론 항목)은 이어지지 않고, 앞선 도구 결과가 다시 입력 토큰으로 들어간다. 더 충실한 방법은 app-server의 휘발성 스레드(`thread/start`의 `ephemeral`)로 한 프로세스에서 여러 턴을 잇는 것이다(0.160 app-server에 있음, 실험 단계). 세션 파일을 남기는 `exec resume`은 `~/.codex`에 세션 파일을 쓰므로 쓰지 않았다.
 3. **Codex 기본 지시문이 남는다.** ChatGPT 로그인으로는 기본 지시문을 바꿀 수 없어 역할 지시문은 developer 메시지로 들어간다. 이번 실측에서는 셸·파일 도구를 쓰려는 시도가 없었다(끈 기능이 나오면 `notice` 이벤트와 `usage.outside_items`에 남는다). 고정해 둔 GPT 실행 17건(`docs/eval/gpt_runs/`)에도 그런 기록은 없다.
 4. **도구 결과 잘림.** 모델 정보의 기본 도구 출력 한도가 1만 토큰이라 4만으로 올렸다. 더 큰 결과(펀드 모드의 큰 보유 목록 등)는 잘릴 수 있다. 고정해 둔 GPT 실행 17건에서 가장 큰 도구 결과는 13,234자(펀드 모드의 `fund_performance`)였다.
-5. **사용량의 금액.** 구독 로그인이라 요청별 금액이 없다. 화면의 "모델 비용(정가 환산)"은 Codex 실행에서 토큰 수로 바뀌고, "구독 사용(비용 없음)"과 요금제 한도 사용(%p)은 로컬 주소에서만 보인다. 브리프 문서(docx)에는 비용이 없다.
+5. **사용량의 금액.** 구독 로그인이라 요청별 금액이 없다. 화면의 "모델 비용(정가 환산)"은 Codex 실행에서 토큰 수로 바뀌고, "구독 사용(비용 없음)"과 요금제 한도 사용(%p)은 로컬 주소에서만 보인다. 브리프 문서(docx)에는 비용이 없다. API 키 경로에서도 요청별 금액은 기록하지 않는다(실제 청구액은 OpenAI 대시보드가 기준이다). 화면에는 토큰 수, '금액 기록 없음', API 정가 환산 추정이 보인다.
 6. **추론 기록이 없다.** Codex의 추론 요약은 "**Keeping turns concise**" 같은 영어 제목 수준이라 기본으로 요청하지 않는다(2절). 그래서 GPT 실행의 조사 과정에는 Claude 실행의 `thinking`에 해당하는 기록이 없고, 발화·계획·도구 호출과 결과만 남는다.
 7. **다리의 HTTP 서버.** uvicorn을 같은 이벤트 루프에서 돌린다(신호 처리기는 건드리지 않게 막았다). 외부에서 붙을 수 없게 127.0.0.1과 실행마다 바뀌는 토큰, Host 헤더 검사를 쓴다.
 8. **펀드 모드 가정 분해.** 비교 실행에서 GPT 모델 대부분이 VOO의 약속을 측정 지표 없는 가정(qualitative)으로만 나눴다(7절). 분해 지시문을 보강하고 다시 쟀다(10절).
@@ -169,7 +171,7 @@ DiliGent의 기본 모델은 CLI 기본(gpt-6.1-sol)이 아니라 `gpt-6.1-terra
 - **배포(했음).** 운영 반영은 `scripts/make_release.py` 후 `systemctl --user restart diligent`다. 서비스의 `PATH`에 Codex CLI와 node가 없으면 드롭인 예시 `deploy/diligent.service.d/codex.conf`처럼 `DILIGENT_CODEX_CLI`와 `PATH`를 준다. 모델과 추론 노력은 따로 정하지 않으면 코드 기본값(`gpt-6.1-terra`, medium)이고, `DILIGENT_MAX_ACTIVE_RUNS=1`을 유지한다.
 - **공개 경로의 IP 헤더 확인.** 공개 주소로 `GET /api/limits`를 불러 `ip_source`가 `x-vercel-forwarded-for`인지 본다. 이 문서에는 확인한 기록이 없다. `ip_source`가 `null`이면 모든 공개 요청이 한 바구니로 세어진다(접속 위치별 한도 2회가 전체에 걸린다).
 - **화면(했음).** 공개 주소의 새 점검 화면이 "오늘 남은 실행 n회"(`/api/limits`)를 보여 주고, 서버가 실행 시작 코드를 요구하면 코드 칸을 둔다. 사이트 전체의 접근 코드는 접근 안내 화면이 받는다(`web/assets/js/views/newrun.js`, `views/gate.js`).
-- **요금제.** 2026-11-11 측정 당시 Plus 요금제 주간 창이 93%였다(10:15 UTC, 재설정 예정 2026-11-14 03:51 UTC). 구독 로그인으로 공개 서비스를 계속 돌릴 수는 없으므로(8절) 기획서 부록에는 '본선 전 API 키 전환'으로 적었다(`docs/proposal/deck/facts.json`).
+- **요금제.** 2026-11-11 측정 당시 Plus 요금제 주간 창이 93%였다(10:15 UTC, 재설정 예정 2026-11-14 03:51 UTC). 구독 로그인으로 공개 서비스를 계속 돌릴 수는 없으므로(8절) 기획서 부록에는 '본선 전 API 키 전환'으로 적었다(`docs/proposal/deck/facts.json`). 전환 경로는 만들어 두었고(2026-12-05), 키를 넣는 날의 순서는 8.3절이다.
 - **기본 모델과 펀드 모드 가정 분해(정함).** 기본 모델을 `gpt-6.1-terra`로 바꿨고(7절), 펀드 모드 분해 지시문을 모델에 매이지 않게 보강해 다시 쟀다(10절).
 
 ## 7. 모델 비교(전 단계 점검, Akre·VOO)
@@ -214,11 +216,80 @@ DiliGent의 기본 모델은 CLI 기본(gpt-6.1-sol)이 아니라 `gpt-6.1-terra
 
 **기본 모델: gpt-6.1-terra, 추론 노력 medium(`codex_backend.DEFAULT_MODEL`).** 8종 가운데 두 점검 모두 권고가 Claude와 같은 모델은 gpt-6.1-terra, gpt-6-astra, gpt-6-sol, gpt-5.6-terra이고, 그 가운데 gpt-6.1-terra가 가장 빠르고(운용사 3분 31초, 펀드 2분 11초) API 정가 환산이 가장 낮다(운용사 약 $0.20, 펀드 약 $0.15. Claude Opus 5.5 정가의 약 15%·10%). 더 싼 gpt-6-luna는 펀드 점검 권고가 Claude와 달랐다. 다만 비교 당시의 펀드 권고 일치는 대부분 가정이 측정 불가인 채로 나온 것이라(표의 마지막 열), 펀드 모드 분해 지시문을 보강한 뒤 gpt-6.1-terra와 gpt-6.1-sol로 다시 쟀다(10절). 이전 추천(gpt-6.1-sol)은 앞의 두 모델만 비교했을 때의 판단이다. 다른 모델은 `DILIGENT_CODEX_MODEL`로 고른다.
 
-## 8. 약관 메모
+## 8. 약관 메모와 API 키 전환
 
 - ChatGPT 구독(Plus) 로그인으로 Codex를 쓰는 것은 계정 주인 본인의 사용을 위한 것이다. 이 시제품의 실측과 개발 중 실행은 사용자 본인의 실행이다.
-- 누구나 누를 수 있는 공개 서비스나 심사위원에게 여는 서비스는 OpenAI API 키로 돌려야 한다. Codex CLI는 API 키 인증을 지원한다(`codex login --with-api-key`는 표준 입력으로 키를 받는다. 0.167.1의 `codex login --help`로 확인). 실행 단위로 쓰는 `CODEX_API_KEY` 환경 변수와 API 키 경로를 강제하는 설정 `forced_login_method`는 이름이 실행 파일에 있는 것만 확인했다. `CODEX_API_KEY`는 자식 프로세스에 넘기는 허용 목록에 넣어 두었다(`diligent/codex_appserver.py`). API 키로 실제 점검을 돌려 보지는 않았다.
-- 다음 단계로 둔다: API 키 발급과 보관(서버 `.env`, 저장소에는 넣지 않음), `login --with-api-key`는 `~/.codex`의 인증 정보를 바꾸므로 사용자 결정이 필요, API 요금표로 비용을 계산할 때 출처를 적은 요금표만 쓴다(금액을 짐작해 넣지 않는다).
+- 누구나 누를 수 있는 공개 서비스나 심사위원에게 여는 서비스는 OpenAI API 키로 돌려야 한다. 키는 본선 제출 직전에 만든다. 그날 할 일은 키를 넣고 확인하는 것뿐이도록 전환 경로를 미리 만들고 가짜 키로 시험했다(2026-12-05, Codex CLI 0.174.0).
+- 비용을 계산할 때는 출처를 적은 요금표(`diligent/pricing.py`)만 쓴다. 금액을 짐작해 넣지 않는다.
+
+### 8.1 전환 방식
+
+`.env`에 `DILIGENT_OPENAI_API_KEY`가 있으면 DiliGent가 띄우는 Codex만 그 키로 돈다(`diligent/codex_appserver.py`의 `auth_mode`·`auth_env`). 공용 `~/.codex`는 읽지도 고치지도 않고 `codex login`도 하지 않는다. 운영자의 다른 Codex 사용은 그대로 구독 로그인이다.
+
+| | 구독 로그인(키 없음, 지금까지와 같음) | API 키(`DILIGENT_OPENAI_API_KEY`) |
+|---|---|---|
+| Codex에 넘기는 인증 | 없음. CLI가 `~/.codex`의 로그인을 읽는다 | 실행 단위 환경 변수 `CODEX_API_KEY`. `codex exec`는 이 변수를 로그인 파일보다 먼저 쓴다 |
+| `CODEX_HOME` | 넘기지 않는다 | DiliGent 전용 폴더 `<DILIGENT_CODEX_CWD>/api_home`(기본 `data/agent_cwd/codex/api_home`, 권한 700, 저장소에 올리지 않음). 로그인 파일이 없으므로 키가 틀려도 구독 로그인으로 넘어가지 않는다. Codex의 상태·로그 DB도 이 폴더에 쌓인다 |
+| 실행 인자 | 2절 그대로 | 2절 + `-c forced_login_method="api"`(전용 폴더에 ChatGPT 로그인이 생겨도 쓰지 않는다) |
+| 요금제 한도 사용률 | 실행 앞뒤에 읽는다(4.4절) | 읽지 않는다(구독 요금제의 값이다). 실행 결과 `usage`에 `plan` 구획이 없다 |
+| 사용량 기록 | `cost_basis: "subscription"` | `cost_basis: "api_key"`. 금액은 둘 다 `None`이고 실행 단위 `api_estimate`(정가 환산 추정)는 그대로 남는다. 화면은 토큰 수, "금액 기록 없음", "API 정가 환산 약 $X(추정)"를 보여 준다(화면 코드는 바꾸지 않았다) |
+| 실패 문구 | "Codex CLI 로그인이 필요하거나 만료됐습니다" 등 | 키가 틀리면 "OpenAI API 키가 올바르지 않습니다(401)…", 예산·크레딧이 바닥나면 "OpenAI API 사용 한도(예산·크레딧)에 걸렸습니다…". 화면에는 각각 '모델 로그인 만료', '모델 이용 한도'로 보인다 |
+
+- `DILIGENT_CODEX_AUTH`로 경로를 고정할 수 있다. 비우면 키가 있는지로 정한다. `subscription`이면 키가 있어도 구독 로그인이고(운영자 본인의 측정 실행: `DILIGENT_CODEX_AUTH=subscription .venv/bin/python scripts/eval_models.py …`), `api_key`면 키가 없어도 API 키 경로라 구독으로 돌아가지 않고 실패한다.
+- 셸에 있는 `CODEX_API_KEY`, `OPENAI_API_KEY`, `CODEX_HOME`은 어느 경로에서도 Codex에 넘기지 않는다(`DILIGENT_CODEX_ENV_PASS`에 적어도 뺀다). 예전에는 `CODEX_API_KEY`를 허용 목록에 두었는데, 그 상태로 키를 넣으면 Codex가 공용 `~/.codex`에 API 키 실행의 상태를 적게 되어 뺐다.
+- `codex login --with-api-key`는 쓰지 않았다. 이 명령은 `CODEX_HOME`의 `auth.json`에 키를 적는다. 공용 `~/.codex`에 하면 운영자의 구독 로그인을 덮어쓰고, 전용 폴더에 하면 `.env` 밖에 키가 한 벌 더 생긴다.
+- 전환 스크립트 `scripts/openai_key_switch.py`(키 값은 어느 명령도 출력하지 않는다):
+  - `check`: 운영 서버가 쓸 인증 경로(서비스 환경 + `.env`), `.env` 권한, 전용 폴더, Codex CLI 판, 배포 폴더 코드에 API 키 경로가 들었는지, `.env`를 운영 서버 시작 뒤에 고쳤는지, 공개 실행 한도.
+  - `enable`: 키를 표준 입력으로 받아(터미널이면 화면에 보이지 않는다) `.env`에 한 줄로 적고 권한을 600으로 둔다. `sk-`로 시작하지 않는 값은 받지 않는다. 배포 폴더의 `.env` 링크를 넘겨도 원래 파일을 고친다.
+  - `probe`: API 키 경로일 때만 "OK" 한 단어를 받는 요청 1건(입력 약 9천 토큰, gpt-6.1-terra 약 $0.01)을 운영 서버와 같은 실행 인자·환경으로 보낸다. 구독 로그인으로는 보내지 않는다.
+  - `disable`: 키 줄을 지운다. 다음 순서(시험 → `python3 scripts/make_release.py` → `systemctl --user restart diligent`)는 `enable`·`disable`이 출력한다.
+
+### 8.2 가짜 키로 확인한 것(2026-12-05, Codex CLI 0.174.0)
+
+모델이 답하지 않는 확인이다. 진짜 키는 쓰지 않았고, 구독 로그인으로 모델을 부르지 않았고, `~/.codex`는 고치지 않았다.
+
+| 조건 | 결과 |
+|---|---|
+| 전용 폴더 + 가짜 키 `sk-test-invalid`. `HOME`은 그대로라 `~/.codex`에 구독 로그인 파일이 있다 | 19초 만에 실패. `api.openai.com/v1/responses`가 "Incorrect API key provided: sk-test-***alid … auth error code: invalid_api_key"(401)로 거절했다. Codex가 보낸 인증이 이 키였다 |
+| 같은 실행의 파일 접근 기록(`strace -f -e trace=%file`, 6,301줄) | `~/.codex` 아래 경로에 접근한 줄 0건. 로그인 파일은 전용 폴더의 `auth.json`만 찾았고 없었다 |
+| 대조: 전용 폴더, 키 없음(`HOME`도 빈 임시 폴더) | "Missing bearer or basic authentication in header"(401). 전용 폴더만으로는 쓸 인증이 없다 |
+| `openai_key_switch.py probe`(임시 `.env`에 가짜 키, DiliGent의 `codex_argv`·`child_env`·`run_codex` 그대로) | 16초 만에 "OpenAI API 키가 올바르지 않습니다(401)…". 출력에 키 원문 없음(Codex도 가려 적는다). 파일 접근 기록에서 `~/.codex` 0건. 전용 폴더는 권한 700으로 생겼고 그 안의 파일에 키 원문이 없다 |
+
+- 틀린 키는 Codex가 웹소켓과 HTTPS로 각각 다섯 번까지 다시 시도한 뒤 실패하므로 16~19초 걸린다. 점검 한 건은 첫 단계(가정 분해)에서 멈춘다.
+- 가짜 키 실행에서 Codex는 모델 목록(`chatgpt.com/backend-api/codex/models`)을 키로 새로 받으려다 401을 받았고, 그래도 본 요청으로 넘어갔다. 0.174.0 실행 파일 안에 `gpt-6.1-terra` 모델 정보가 들어 있다.
+- 시험(`tests/test_openai_key.py`, `tests/test_codex_backend.py`의 'API 키 경로' 절): 가짜 Codex CLI로 키·전용 폴더·`forced_login_method`가 Codex에 가는지, 구독 경로에는 아무것도 가지 않는지, 한도 사용률을 묻지 않는지, 실패 문구, 사용량 구획, 스크립트의 `enable`·`check`·`disable`·`probe`(임시 `.env`만 쓴다)를 본다. `tests/conftest.py`가 시험마다 `DILIGENT_OPENAI_API_KEY`·`DILIGENT_CODEX_AUTH`를 지우므로 `.env`에 키를 넣은 뒤에도 시험은 구독 경로 기준으로 돈다.
+- 확인하지 못한 것: 진짜 키로 `gpt-6.1-terra`를 부르는 것과 그 조직·프로젝트의 모델 접근 권한(그날 `probe`로 본다), 진짜 키로 모델 목록을 받지 못할 때의 경고, API 키 실행의 프롬프트 캐시 비율(구독 실행은 입력의 79%가 캐시였다, 9.1절).
+
+### 8.3 전환하는 날
+
+저장소 루트에서, 이 변경이 들어간 코드로:
+
+1. OpenAI 대시보드에서 DiliGent 전용 프로젝트를 만들고 그 프로젝트의 API 키를 만든다. 월 예산과 알림을 정한다(8.4).
+2. `.venv/bin/python scripts/openai_key_switch.py enable` — 키를 붙여 넣는다.
+3. `.venv/bin/python scripts/openai_key_switch.py probe` — "확인됨: API 키로 답을 받았습니다"가 나와야 한다. 모델을 쓸 수 없다고 나오면 프로젝트의 모델 권한을 본다.
+4. (선택) `.env`의 공개 실행 한도를 8.4의 권장값으로 고친다.
+5. `.venv/bin/python -m pytest -q -p no:cacheprovider`
+6. `python3 scripts/make_release.py`
+7. `systemctl --user restart diligent`
+8. `.venv/bin/python scripts/openai_key_switch.py check` — 첫 줄 "운영 서버 인증 경로: API 키", "배포 폴더 코드: API 키 경로 있음", "운영 서버: 실행 중 … 지금 .env 가 반영돼 있다". 공개 주소에서 새 점검 한 건을 돌리고, 그 실행의 `usage.cost_basis`가 `api_key`인지, OpenAI 대시보드 사용량에 요청이 잡히는지 본다.
+
+되돌리기: `disable` → `systemctl --user restart diligent`. `.env`만 바뀌므로 배포 폴더는 다시 만들지 않아도 된다.
+
+### 8.4 심사 기간 비용 한도(권장)
+
+기본 모델 gpt-6.1-terra(추론 노력 medium)의 점검 한 건 API 정가 환산은 운용사 약 $0.20, 펀드 약 $0.15다(7절). 운용사 점검 8건의 합계는 $1.24, 긴 문맥 가격으로 센 상한은 $1.35였다(`docs/eval/gpt_consistency.json`). 아래는 한 건을 $0.30으로 넉넉히 잡은 값이다.
+
+| 설정 | 권장 | 까닭 |
+|---|---|---|
+| `DILIGENT_PUBLIC_DAILY_RUNS` | 30 | 하루 최대 약 $9. 서버를 다시 시작하면 그날 셈이 처음부터다 |
+| `DILIGENT_PUBLIC_RUNS_PER_IP` | 5 | 심사위원이 같은 사무실 주소에서 들어오면 2회로는 모자랄 수 있다. 사이트 접근 코드(`DILIGENT_ACCESS_TOKEN`)가 있어 아무나 닿지 못한다 |
+| `DILIGENT_MAX_ACTIVE_RUNS` | 1(그대로) | 동시에 한 건 |
+| `DILIGENT_ALLOW_PUBLIC_BATCH` | 비움(그대로) | 공개 주소의 일괄 점검을 막는다 |
+
+- OpenAI 대시보드에서 프로젝트 월 예산을 $100 안팎(하루 30건 × $0.30 × 열흘 = $90)으로 정하고 사용액 알림을 켠다. 선결제 크레딧 계정이면 자동 충전을 끄고 필요한 만큼만 넣는다. 크레딧이 바닥나거나 예산 초과로 요청이 막히면 점검은 '모델 이용 한도'로 멈춘다. 예산이 알림만 보내는지 요청까지 막는지, 메뉴 이름이 무엇인지는 그날 대시보드에서 확인한다.
+- 같은 입력·같은 공시의 점검은 모델을 부르지 않고 지난 결과를 돌려준다(`reuse.py`). 실행 수에 세지 않고 비용도 없다. 공개 주소에서는 새로 돌리기(`force`)를 막는다.
+- 로컬 포트의 실행은 공개 한도에 세지 않는다. 키를 넣은 뒤에는 로컬 포트 실행과 저장소에서 돌리는 측정 스크립트도 키로 돈다(같은 `.env`를 읽는다). 구독으로 돌리려면 명령 앞에 `DILIGENT_CODEX_AUTH=subscription`을 붙인다.
+- 운영 `.env`의 지금 한도 값은 이번 작업에서 바꾸지 않았다. `check`가 지금 값을 보여 준다.
 
 ## 9. 캐싱으로 비용 줄이기
 
