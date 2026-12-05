@@ -1,0 +1,272 @@
+{
+ "name": "hit_test",
+ "runs": {
+  "brown-capital-2025-08-20": {
+   "id": "brown-capital-2025-08-20",
+   "run_id": "20261205-172517-417e82",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 196.3,
+   "log": "runs/logs/hit_test/brown-capital-2025-08-20.log",
+   "arm": "named",
+   "manager": "brown-capital",
+   "as_of": "2025-08-20",
+   "path": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+   "failure": null,
+   "assumptions_from": null,
+   "assumptions_kind": "decomposed",
+   "gaps_before": null,
+   "started_at": "2026-12-05T08:25:16+00:00",
+   "plan_before": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 40,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 56,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:25:18+00:00"
+   },
+   "plan_after": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 43,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 56,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:28:32+00:00"
+   },
+   "input": {
+    "manager": "Brown Capital Management",
+    "as_of": "2025-08-20",
+    "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.08,
+     "allow_options": false
+    },
+    "assumptions_file": null,
+    "blind": null,
+    "out": "runs/eval/hit_test/brown-capital"
+   }
+  },
+  "brown-capital-2026-05-20": {
+   "id": "brown-capital-2026-05-20",
+   "run_id": "20261205-172853-9169a3",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 175.3,
+   "log": "runs/logs/hit_test/brown-capital-2026-05-20.log",
+   "arm": "named",
+   "manager": "brown-capital",
+   "as_of": "2026-05-20",
+   "path": "runs/eval/hit_test/brown-capital/20261205-172853-9169a3.json",
+   "failure": null,
+   "assumptions_from": {
+    "run_id": "20261205-172517-417e82",
+    "path": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+    "case": "brown-capital-2025-08-20",
+    "arm": "named"
+   },
+   "assumptions_kind": "confirmed",
+   "gaps_before": [
+    "brown-capital-2025-11-20",
+    "brown-capital-2026-02-20"
+   ],
+   "started_at": "2026-12-05T08:28:50+00:00",
+   "plan_before": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 43,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 56,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:28:54+00:00"
+   },
+   "plan_after": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 45,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 57,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:31:45+00:00"
+   },
+   "input": {
+    "manager": "Brown Capital Management",
+    "as_of": "2026-05-20",
+    "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.08,
+     "allow_options": false
+    },
+    "assumptions_file": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+    "blind": null,
+    "out": "runs/eval/hit_test/brown-capital"
+   }
+  },
+  "weitz-2025-08-20": {
+   "id": "weitz-2025-08-20",
+   "run_id": "20261205-173157-577034",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 166.4,
+   "log": "runs/logs/hit_test/weitz-2025-08-20.log",
+   "arm": "named",
+   "manager": "weitz",
+   "as_of": "2025-08-20",
+   "path": "runs/eval/hit_test/weitz/20261205-173157-577034.json",
+   "failure": null,
+   "assumptions_from": null,
+   "assumptions_kind": "decomposed",
+   "gaps_before": null,
+   "started_at": "2026-12-05T08:31:55+00:00",
+   "plan_before": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 45,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 57,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:31:58+00:00"
+   },
+   "plan_after": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 48,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 57,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:34:41+00:00"
+   },
+   "input": {
+    "manager": "Weitz Investment Management",
+    "as_of": "2025-08-20",
+    "thesis_file": "examples/weitz_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.1,
+     "allow_options": false
+    },
+    "assumptions_file": null,
+    "blind": null,
+    "out": "runs/eval/hit_test/weitz"
+   }
+  }
+ },
+ "blind_runs": {
+  "brown-capital-2026-05-20": {
+   "id": "brown-capital-2026-05-20",
+   "run_id": "20261205-173525-a41cc1",
+   "status": "completed",
+   "returncode": 0,
+   "seconds": 233.0,
+   "log": "runs/logs/hit_test_blind/brown-capital-2026-05-20.log",
+   "arm": "blind",
+   "manager": "brown-capital",
+   "as_of": "2026-05-20",
+   "path": "runs/eval/hit_test/blind/brown-capital/20261205-173525-a41cc1.json",
+   "failure": null,
+   "assumptions_from": {
+    "run_id": "20261205-172517-417e82",
+    "path": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+    "case": "brown-capital-2025-08-20",
+    "arm": "named"
+   },
+   "assumptions_kind": "confirmed",
+   "gaps_before": null,
+   "started_at": "2026-12-05T08:35:21+00:00",
+   "plan_before": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 48,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 57,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:35:26+00:00"
+   },
+   "plan_after": {
+    "plan_type": "plus",
+    "limit_id": "codex",
+    "primary": {
+     "used_percent": 52,
+     "window_minutes": 300,
+     "resets_at": "2026-12-05T12:21:31+00:00",
+     "resets_at_unix": 1796473291
+    },
+    "secondary": {
+     "used_percent": 58,
+     "window_minutes": 10080,
+     "resets_at": "2026-12-10T09:10:23+00:00",
+     "resets_at_unix": 1796893823
+    },
+    "read_at": "2026-12-05T08:39:14+00:00"
+   },
+   "input": {
+    "manager": "Brown Capital Management",
+    "as_of": "2026-05-20",
+    "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+    "mandate": {
+     "max_position_weight": 0.08,
+     "allow_options": false
+    },
+    "assumptions_file": "runs/eval/hit_test/brown-capital/20261205-172517-417e82.json",
+    "blind": true,
+    "out": "runs/eval/hit_test/blind/brown-capital"
+   }
+  }
+ }
+}

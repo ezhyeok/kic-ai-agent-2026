@@ -431,9 +431,33 @@ def _filing_base(filing: Filing13F) -> str:
     return FILING_DIR.format(cik=filing.cik, acc_nodash=filing.acc_nodash)
 
 
+# 공시 폴더 목록(index.json)을 받지 못할 때 문서 이름을 읽는 곳(앞에서부터): 공시 색인 페이지의 문서 링크, 머리글 페이지와 전체 제출
+# 원문(.txt)의 <FILENAME> 줄. SEC 가 index.json 을 한동안 404 로 주거나(2026-12-05 오전 UTC), 특정 공시만 계속 502 를 준 일이 있다.
+_DOC_FALLBACKS = (
+    ("{acc}-index.htm", re.compile(r'href="/Archives/edgar/data/\d+/\d+/([^"/?#]+)"', re.I)),
+    ("{acc}-index-headers.html", re.compile(r"&lt;FILENAME&gt;\s*([^\s<&]+)", re.I)),
+    ("{acc}.txt", re.compile(r"^<FILENAME>\s*(\S+)", re.I | re.M)),
+)
+
+
 def _filing_documents(client: SecClient, filing: Filing13F) -> list[str]:
-    index = client.get(_filing_base(filing) + "index.json").json()
-    return [it["name"] for it in index["directory"]["item"]]
+    import httpx
+
+    base = _filing_base(filing)
+    try:
+        index = client.get(base + "index.json").json()
+        return [it["name"] for it in index["directory"]["item"]]
+    except (SecAccessError, httpx.HTTPError, ValueError, KeyError, TypeError) as first:
+        error = first
+    for page, pattern in _DOC_FALLBACKS:
+        try:
+            names = list(dict.fromkeys(pattern.findall(client.get(base + page.format(acc=filing.accession)).text)))
+        except (SecAccessError, httpx.HTTPError) as e:
+            error = error or e
+            continue
+        if names:
+            return names
+    raise error
 
 
 def find_info_table_url(client: SecClient, filing: Filing13F) -> str:
