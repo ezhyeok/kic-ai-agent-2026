@@ -26,6 +26,7 @@
 | 8 | GPT 일관성 | 기본 모델로 운용사 6곳과 Akre 3회 반복을 돌리면 결과가 일관적인가 | GPT-6.1-Terra | [README_gpt_consistency.md](eval/README_gpt_consistency.md) | [gpt_consistency.json](eval/gpt_consistency.json) |
 | 9 | 요청 앞부분 고정 | 실행이 달라도 같은 요청 앞부분(프롬프트 캐시 대상)이 얼마나 긴가 | 모델 호출 없음 | `scripts/prompt_prefix.py` | [prompt_prefix.json](eval/prompt_prefix.json) |
 | 10 | 고정해 둔 GPT 실행 기록 | 권고 규칙과 추가 조사 단계를 넣은 뒤 실제 실행이 어떻게 도는가 | GPT-6.1-Terra, GPT-6.1-Sol | 명령줄 실행 | `eval/gpt_runs/` |
+| 11 | 13F 파서 교차 확인 | 우리 13F 파서와 공개 파서 edgartools(MIT)가 같은 공시에서 같은 숫자를 읽는가 | 모델 호출 없음 | [README_crosscheck_13f.md](eval/README_crosscheck_13f.md), `scripts/crosscheck_13f.py` | [crosscheck_13f.json](eval/crosscheck_13f.json) |
 
 ## 돌리는 법
 
@@ -50,6 +51,9 @@ uv run python scripts/eval_grounding.py --out <파일> --runs <실행 파일…>
 # 반대 측 함정(모델 호출 없는 검증과 다시 집계). 모델을 부르는 명령은 docs/eval/README_redteam_traps.md 의 '다시 돌리는 법'
 uv run python scripts/eval_redteam_traps.py check --preflight
 uv run python scripts/eval_redteam_traps.py summarize
+
+# 13F 파서 교차 확인(모델 호출 없음, SEC 접속, 약 1분). edgartools 는 이 명령에서만 임시 환경으로 쓴다
+uv run --no-project --with edgartools==6.5.0 --with lxml --with httpx python scripts/crosscheck_13f.py
 
 # GPT 모델 비교: 무엇을 돌릴지와 요금제 한도 보기(모델 호출 없음), 모델마다 운용사·펀드 점검(모델 호출)
 uv run python scripts/eval_models.py plan
@@ -431,6 +435,17 @@ uv run python scripts/eval_models.py run --models gpt-6.1-terra
 **한계**
 - 대상마다 한 번씩 돌린 확인용 실행이다. 측정 설계(반복, 대조군)가 없다.
 - 이 4건 가운데 추가 조사 단계가 열린 것은 1건이고, 다시 조회하지 않고 운용사 질의로 넘긴 경우다. 저장소에 있는 실행 가운데 다시 조회해 판정을 바꾼 경우는 없다(시험용으로 고정한 펀드 실행 `tests/fixtures/fund_runs/`의 요청 2건도 운용사 질의로 넘겼다). 그 경로는 단위 테스트(`tests/test_followup.py`)로 확인한다.
+
+## 11. 13F 파서 교차 확인(edgartools)
+
+**무엇을 쟀나.** 운용사 6곳의 최근 8개 분기 13F 공시를 우리 파서(`diligent/edgar.py`)와 공개 파서 edgartools 6.5.0(MIT)이 각자 받아 읽게 하고, 공시마다 정보표 행 수, 금액 합계, 종목별 금액·주식 수, 표지 합계, 금액 단위를 견줬다. 정정을 합친 분기 결과도 따로 견줬다. 방법과 정정 처리 차이의 설명은 [README_crosscheck_13f.md](eval/README_crosscheck_13f.md)에 있다.
+
+**결과**
+- 공시 49건(원본 48, 정정 1), 정보표 5,570행에서 차이는 0건이다. 분기 48개의 정정 반영 결과도 모두 같았다.
+- 같은 6곳의 그 밖의 정정 분기 13개를 보조로 견줬다. 공시 26건, 2,264행이 모두 같았다. 분기 2개(Akre 2024-03-31, 2016-12-31)는 결과가 다르다. 둘 다 'NEW HOLDINGS'로 표시하고 표 전체를 다시 낸 정정이다. edgartools 설명대로 표시 유형만 보고 원본에 더하면 같은 종목이 두 번 들어가 보유액이 약 두 배가 된다. 우리 규칙(`compose_quarter_holdings` 규칙 4)은 이런 정정을 전체 재작성으로 보고 원본을 대체한다. 이 2건은 정정 처리 규칙의 차이로 따로 적었다.
+
+**한계**
+- 두 도구가 같은 원문을 읽으므로, 운용사가 적은 숫자가 맞는지는 알 수 없다. 대조한 공시에는 소수점 숫자, 빈 주식 수, 한 공시 안의 중복 종목 행이 없어, 그런 행을 두 도구가 같게 읽는지는 이번 대조로 확인되지 않았다.
 
 ## 해석할 때 주의
 
