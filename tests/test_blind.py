@@ -427,3 +427,14 @@ def test_blind_session_through_the_codex_bridge(fake_cli, tmp_path):  # noqa: F8
         assert not _identity(json.dumps(e.get("output") or e.get("error"), ensure_ascii=False)), e["tool"]
     assert blind.scan_leaks({"result": {"blind": {"aliases": backend.mask.record()}, "input": {"manager": MANAGER}},
                              "events": events})["pass"] is True
+
+
+def test_lookalike_firm_names_are_masked_so_the_hidden_name_cannot_be_guessed():
+    # 사후 적중 시험 시범(Brown Capital 가림 실행): 운용사 검색의 다른 법인 'BROWNING CAPITAL MANAGEMENT LLC' 가 그대로 보였다
+    m = blind.Mask("Brown Capital Management")
+    assert m.text("BROWNING CAPITAL MANAGEMENT LLC") == "비슷한 이름 CAPITAL MANAGEMENT LLC"
+    assert m.text("BROWN CAPITAL MANAGEMENT, LLC") == "운용사 A CAPITAL MANAGEMENT, LLC"
+    assert m.text("a brownish tint") == "a brownish tint"  # 전부 소문자인 보통 낱말
+    out = m.obj({"other_firms": [{"name": "BROWNING CAPITAL MANAGEMENT LLC"}], "rows": [{"issuer": "BROWNSTONE INC"}]})
+    assert out == {"other_firms": [{"name": "비슷한 이름 CAPITAL MANAGEMENT LLC"}], "rows": [{"issuer": "BROWNSTONE INC"}]}
+    assert ("firm", "BROWNING") in m.find("BROWNING CAPITAL")  # 누출 점검도 같은 규칙으로 잡는다

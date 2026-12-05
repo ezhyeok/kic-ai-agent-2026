@@ -37,6 +37,7 @@ from contextlib import asynccontextmanager
 from .tools import ToolInputError, ToolSpec
 
 FIRM_ALIAS = "운용사 A"
+LOOKALIKE_ALIAS = "비슷한 이름"  # 가린 운용사와 이름 앞부분이 같은 다른 법인·낱말
 ADDRESS_ALIAS = "[주소 가림]"
 HANGUL = "가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -335,6 +336,13 @@ class Mask:
             rules.append(("ticker", re.compile(rf"(?<![A-Za-z]){up}[A-Z]{{1,3}}(?![A-Za-z])"), ticker))
             rules.append(("firm", re.compile(rf"(?<![A-Za-z]){re.escape(tok)}(?![A-Za-z])", re.I),
                           lambda m, t=tok: firm(m, t)))
+
+        # 이름이 비슷한 다른 법인(Brown → BROWNING CAPITAL): 그 낱말을 남기면 가린 이름을 짐작할 수 있다. 운용사 이름의 낱말
+        # (4글자 이상)로 시작해 더 이어지는 낱말을 대문자로 시작할 때만 통째로 가린다. 보유 종목 이름 칸은 obj() 가 가리지 않는다
+        heads = {w for w in [*self.tokens, *(x for x in self.stems if " " not in x.strip())] if len(w) >= 4}
+        for w in sorted(heads, key=len, reverse=True):
+            rules.append(("firm", re.compile(rf"(?<![A-Za-z]){re.escape(w)}[A-Za-z]+", re.I),
+                          lambda m: LOOKALIKE_ALIAS if m.group(0)[:1].isupper() else m.group(0)))
 
         # 11) 성 하나(대문자로 시작하거나 전부 대문자일 때만. 흔한 영어 낱말인 성은 가리지 않는다)
         for p in self.people:
