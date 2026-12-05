@@ -19,7 +19,8 @@ llm.ClaudeCodeBackend 와 같은 모양이다: backend.session(agent, system, to
   않으므로 끄면 그 글만 생기지 않는다. 디버깅으로 DILIGENT_CODEX_REASONING_SUMMARY=auto 를 주면 kind="reasoning_summary" 로
   실행 기록에만 남는다(조사 과정 화면은 그리지 않는다).
 
-Codex 실행 방식(설정은 실행 인자로만 바꾼다. ~/.codex 의 파일은 고치거나 복사하지 않고, CODEX_HOME 도 바꾸지 않는다)
+Codex 실행 방식(설정은 실행 인자로만 바꾼다. ~/.codex 의 파일은 고치거나 복사하지 않는다. 구독 경로에서는 CODEX_HOME 을 넘기지
+않고, API 키 경로(DILIGENT_OPENAI_API_KEY)에서만 DiliGent 전용 폴더를 CODEX_HOME 으로 준다: codex_appserver.auth_env)
 - 빈 작업 폴더(--cd, 늘 같은 경로), 읽기 전용 샌드박스(--sandbox read-only), 세션 파일 남기지 않음(--ephemeral), 사용자 설정
   파일과 실행 규칙 파일을 읽지 않음(--ignore-user-config, --ignore-rules: 다른 프로젝트의 MCP 서버·플러그인이 섞이지 않는다).
 - 프롬프트 캐시: 요청의 앞부분이 실행마다 같도록 실행 환경 안내(environment_context)를 끄고(include_environment_context=false),
@@ -27,7 +28,8 @@ Codex 실행 방식(설정은 실행 인자로만 바꾼다. ~/.codex 의 파일
 - 셸·플러그인·앱·브라우저·이미지·훅·다중 에이전트 등 Codex 자체 도구 기능은 끈다(--disable ...), 웹 검색도 끈다.
 - 지시문: 역할 지시문(SYSTEMS[...][역할])을 developer_instructions 로 넣는다. Codex 자체의 기본 지시문은 그 앞에 남는다
   (ChatGPT 로그인으로는 바꿀 수 없다).
-- 사용량: Codex 가 알려 주는 토큰 수만 남긴다. ChatGPT 구독 로그인이라 금액은 없다(cost_basis: 'subscription', 금액 None).
+- 사용량: Codex 가 알려 주는 토큰 수만 남긴다. 요청별 금액은 없다(구독 로그인 cost_basis: 'subscription', API 키
+  cost_basis: 'api_key', 금액 None). API 정가 환산 추정은 실행 단위로 backends.usage_section 이 pricing.py 로 붙인다.
 """
 
 from __future__ import annotations
@@ -197,6 +199,8 @@ def codex_argv(cli: str, workdir: Path, *, model: str | None, effort: str, devel
         if key == "include_environment_context" and keep_env:
             continue
         argv += ["-c", f"{key}={value}"]
+    if codex_appserver.auth_mode() == codex_appserver.API_KEY:
+        argv += ["-c", 'forced_login_method="api"']  # API 키 경로: 전용 폴더에 ChatGPT 로그인이 생겨도 쓰지 않는다
     argv += ["-c", f"developer_instructions={toml_string(developer)}"]
     for feature in DISABLED_FEATURES:
         argv += ["--disable", feature]
@@ -229,8 +233,14 @@ def shown_argv(argv: list[str]) -> list[str]:
 
 
 def child_env(extra: dict[str, str] | None = None) -> dict:
-    """Codex 자식 프로세스의 환경: 허용 목록만(DiliGent 의 비밀 값과 CODEX_HOME 은 넘기지 않는다) + extra(MCP 토큰)."""
+    """Codex 자식 프로세스의 환경: 허용 목록만(DiliGent 의 비밀 값은 넘기지 않는다) + 인증 경로(API 키 경로에서만 CODEX_HOME 과
+    CODEX_API_KEY, codex_appserver.auth_env) + extra(MCP 토큰)."""
     return codex_appserver.minimal_env(extra)
+
+
+def cost_basis() -> str:
+    """사용량 기록의 cost_basis: 구독 로그인 'subscription', API 키 'api_key'(둘 다 요청별 금액은 없다)."""
+    return "api_key" if codex_appserver.auth_mode() == codex_appserver.API_KEY else "subscription"
 
 
 # ---------------------------------------------------------------- codex exec 한 번
@@ -262,11 +272,21 @@ def _error_message(raw) -> str:
 
 
 def explain_failure(text: str) -> str:
-    """Codex 실패 사유를 화면에 보여 줄 문장으로(요금제 한도·로그인·모델 이름 오류는 따로 알린다)."""
+    """Codex 실패 사유를 화면에 보여 줄 문장으로(요금제 한도·로그인·모델 이름 오류는 따로 알린다). API 키 경로의 문장은 따로 쓴다."""
     low = text.lower()
+    api = codex_appserver.auth_mode() == codex_appserver.API_KEY
+    if "invalid_api_key" in low or "incorrect api key" in low:
+        return (f"OpenAI API 키가 올바르지 않습니다(401). 서버 .env 의 DILIGENT_OPENAI_API_KEY 를 확인하세요"
+                f"(scripts/openai_key_switch.py check). ({text[:200]})")
+    if api and ("quota" in low or "billing" in low):
+        return f"OpenAI API 사용 한도(예산·크레딧)에 걸렸습니다. OpenAI 대시보드의 한도와 결제를 확인하세요({text[:200]})."
     if "usage limit" in low or "rate limit" in low or "too many requests" in low:
+        if api:
+            return f"OpenAI API 의 요청 한도에 걸렸습니다. 잠시 뒤 다시 실행하세요({text[:200]})."
         return f"ChatGPT 요금제의 Codex 사용 한도에 걸렸습니다. 한도가 다시 열린 뒤 실행하세요({text[:200]})."
     if "login" in low or "unauthorized" in low or "401" in low or "auth" in low:
+        if api:
+            return f"OpenAI API 키 인증(401)에 실패했습니다. 서버 .env 의 DILIGENT_OPENAI_API_KEY 를 확인하세요. ({text[:200]})"
         return f"Codex CLI 로그인이 필요하거나 만료됐습니다(서버에서 codex login). ({text[:200]})"
     if "model" in low and ("not found" in low or "not supported" in low or "does not exist" in low or "unknown" in low):
         return f"이 로그인으로 쓸 수 없는 모델입니다. DILIGENT_CODEX_MODEL 을 확인하세요({text[:200]})."
@@ -475,8 +495,9 @@ class CodexAgentSession:
         rec = {
             "turns": 1, "duration_ms": run.duration_ms, "model": self.model, "models_reported": None,
             "backend": self.backend, "reasoning_effort": self.effort,
-            # ChatGPT 구독 로그인: 요청별 금액이 없다(0달러로 세지 않는다). 입력 토큰에는 캐시분이 들어 있다(OpenAI 기준).
-            "cost_usd_list_price": None, "session_cost_usd_list_price": None, "cost_basis": "subscription",
+            # 요청별 금액이 없다(0달러로 세지 않는다. API 키 실행의 정가 환산은 실행 단위 api_estimate). 입력 토큰에는 캐시분이 들어
+            # 있다(OpenAI 기준).
+            "cost_usd_list_price": None, "session_cost_usd_list_price": None, "cost_basis": cost_basis(),
             "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
             "cached_input_tokens": u.get("cached_input_tokens"), "cache_write_input_tokens": u.get("cache_write_input_tokens"),
             "reasoning_output_tokens": u.get("reasoning_output_tokens"),
@@ -490,6 +511,13 @@ class CodexAgentSession:
 
 
 # ---------------------------------------------------------------- 실행 계층
+AUTH_TEXT = {  # 실행 결과의 backend_detail.auth(비밀 값·경로 없음)
+    codex_appserver.SUBSCRIPTION: "서버에 로그인된 Codex CLI(ChatGPT 계정). 인증 파일은 CLI 가 읽는다",
+    codex_appserver.API_KEY: "OpenAI API 키(DILIGENT_OPENAI_API_KEY). Codex 는 DiliGent 전용 폴더를 CODEX_HOME 으로 써서 구독 "
+                             "로그인(~/.codex)을 읽지 않는다",
+}
+
+
 class CodexBackend:
     """역할 세션을 Codex(OpenAI GPT)로 연다. 모델: DILIGENT_MODEL_<역할> > DILIGENT_CODEX_MODEL > DILIGENT_MODEL(claude-* 가
     아니면) > DEFAULT_MODEL. 추론 노력: DILIGENT_CODEX_EFFORT_<역할> > DILIGENT_CODEX_EFFORT > DEFAULT_EFFORT."""
@@ -522,10 +550,11 @@ class CodexBackend:
                           reasoning_summary=self.reasoning_summary)
         return {"backend": BACKEND, "model": self.model, "reasoning_effort": self.effort,
                 "roles": {r: {"model": self.model_for(r), "reasoning_effort": self.effort_for(r)} for r in ROLES},
-                "argv": shown_argv(argv), "auth": "서버에 로그인된 Codex CLI(ChatGPT 계정). 인증 파일은 CLI 가 읽는다"}
+                "argv": shown_argv(argv), "auth": AUTH_TEXT[codex_appserver.auth_mode()]}
 
     async def plan_usage(self) -> dict | None:
-        """지금의 요금제 한도 사용률(5시간 창·주간 창). 실행 앞뒤에 불러 차이를 잰다. 읽지 못하면 None(보통 1초, 최대 10초)."""
+        """지금의 요금제 한도 사용률(5시간 창·주간 창). 실행 앞뒤에 불러 차이를 잰다. 읽지 못하면 None(보통 1초, 최대 10초).
+        API 키 경로에서는 늘 None(구독 요금제의 값이라 묻지 않는다)."""
         return await codex_appserver.read_plan_usage(cli=self.cli, timeout=10)
 
     @asynccontextmanager

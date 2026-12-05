@@ -1,4 +1,5 @@
-"""OpenAI API 정가(공식 가격표)로 Codex 실행의 토큰을 금액으로 환산한다. 추정값이다: ChatGPT 구독 로그인 실행은 요청별 청구가 없다.
+"""OpenAI API 정가(공식 가격표)로 Codex 실행의 토큰을 금액으로 환산한다. 추정값이다: ChatGPT 구독 로그인 실행은 요청별 청구가 없고,
+API 키 실행(cost_basis 'api_key')의 실제 청구액은 OpenAI 대시보드의 사용량이 기준이다.
 
 가격 출처: developers.openai.com/api/docs/pricing, 2026-11-11 확인(사용자 확인 값). Standard tier, 1M 토큰당 USD.
 - 짧은 문맥(요청 하나의 입력 ≤ 272K 토큰)과 긴 문맥(> 272K) 가격이 다르다.
@@ -32,6 +33,9 @@ PRICES: dict[str, dict] = {
     "gpt-5.3-codex": {"short": (1.75, 0.175, 14.00), "long": None},
 }
 LONG_CONTEXT = SOURCE["short_context_max_input_tokens"]
+CODEX_BASES = ("subscription", "api_key")  # Codex 사용량 기록의 cost_basis(구독 로그인, API 키)
+NOTE_SUBSCRIPTION = "API 키로 돌렸다면의 추정(정가 환산). ChatGPT 구독 로그인 실행은 요청별 청구가 없다."
+NOTE_API_KEY = "API 키 실행의 정가 환산 추정. 실제 청구액은 OpenAI 대시보드의 사용량이 기준이다."
 ASSUMPTIONS = (
     "요청 하나의 입력 크기는 보이지 않아(턴 합계만 보임) 모두 짧은 문맥 가격으로 셈했다. 턴 합계가 272K 토큰을 넘은 턴은 "
     "요청 하나가 272K 를 넘었을 수 있어 표시하고, 그 턴 전체를 긴 문맥 가격으로 센 상한(usd_upper)을 함께 적는다.",
@@ -57,9 +61,11 @@ def estimate(usage: list[dict]) -> dict:
     unpriced: set[str] = set()
     no_long: set[str] = set()
     counted = 0
+    api_key = False
     for u in usage:
-        if u.get("cost_basis") != "subscription":  # 금액이 따로 있는 기록(Claude 정가 환산 등)은 여기서 세지 않는다
+        if u.get("cost_basis") not in CODEX_BASES:  # 금액이 따로 있는 기록(Claude 정가 환산 등)은 여기서 세지 않는다
             continue
+        api_key = api_key or u.get("cost_basis") == "api_key"
         model = str(u.get("model") or "")
         price = PRICES.get(model)
         if price is None:
@@ -92,5 +98,5 @@ def estimate(usage: list[dict]) -> dict:
         "no_long_context_price": sorted(no_long) or None,
         "assumptions": list(ASSUMPTIONS),
         "price_source": {k: SOURCE[k] for k in ("url", "checked_at", "tier")},
-        "note": "API 키로 돌렸다면의 추정(정가 환산). ChatGPT 구독 로그인 실행은 요청별 청구가 없다.",
+        "note": NOTE_API_KEY if api_key else NOTE_SUBSCRIPTION,
     }

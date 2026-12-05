@@ -235,8 +235,8 @@ class CodexSession:
         rec = {
             "turns": 1, "duration_ms": run.duration_ms, "model": self.model, "models_reported": None,
             "backend": self.backend, "reasoning_effort": self.effort,
-            # ChatGPT 구독 로그인: 금액은 알 수 없다(0달러로 세지 않는다). 입력 토큰에는 캐시분이 들어 있다(OpenAI 기준).
-            "cost_usd_list_price": None, "session_cost_usd_list_price": None, "cost_basis": "subscription",
+            # 요청별 금액은 알 수 없다(0달러로 세지 않는다). 입력 토큰에는 캐시분이 들어 있다(OpenAI 기준).
+            "cost_usd_list_price": None, "session_cost_usd_list_price": None, "cost_basis": _cb.cost_basis(),
             "input_tokens": u.get("input_tokens"), "output_tokens": u.get("output_tokens"),
             "cached_input_tokens": u.get("cached_input_tokens"), "reasoning_output_tokens": u.get("reasoning_output_tokens"),
             "is_error": bool(run.timed_out or run.returncode not in (0, None)

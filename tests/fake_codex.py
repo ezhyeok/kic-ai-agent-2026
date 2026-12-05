@@ -3,7 +3,8 @@
 - `exec ...`: -c mcp_servers.diligent.url / bearer_token_env_var 를 읽어 다리에 붙는다(토큰은 환경 변수에서). 프롬프트는 표준 입력.
   FAKE_CODEX_SCENARIO(JSON 파일)의 실행 목록에서 이번 호출 순번의 단계를 차례로 한다:
   {"say": 문장} / {"call": 도구, "args": {...}} / {"fail": 오류 문장} / {"sleep": 초} / {"outside": "command_execution"}.
-  호출마다 FAKE_CODEX_LOG 에 {argv, stdin, codex_home, token, tools, results} 한 줄을 남긴다.
+  호출마다 FAKE_CODEX_LOG 에 {argv, stdin, codex_home, api_key, token, tools, results} 한 줄을 남긴다(api_key: 받은 CODEX_API_KEY,
+  시험용 가짜 값만 쓴다). MCP 설정이 없는 호출(scripts/openai_key_switch.py probe 등)은 다리에 붙지 않고 단계만 한다.
 - `app-server`: initialize, account/rateLimits/read, model/list 에 정해진 값으로 답한다(FAKE_CODEX_RATE 로 사용률을 바꾼다).
 """
 
@@ -50,20 +51,22 @@ def run_exec(argv: list[str]) -> int:
     n = sum(1 for _ in open(log_path, encoding="utf-8")) if os.path.exists(log_path) else 0
     runs = json.load(open(os.environ["FAKE_CODEX_SCENARIO"], encoding="utf-8"))
     steps = runs[min(n, len(runs) - 1)]
-    entry = {"argv": argv, "stdin": prompt, "codex_home": os.environ.get("CODEX_HOME"), "token": bool(token),
-             "tools": [], "results": []}
+    entry = {"argv": argv, "stdin": prompt, "codex_home": os.environ.get("CODEX_HOME"),
+             "api_key": os.environ.get("CODEX_API_KEY"), "token": bool(token), "tools": [], "results": []}
     _print({"type": "thread.started", "thread_id": f"fake-thread-{n}"})
     _print({"type": "turn.started"})
     code = 0
     try:
-        _, session, init = _post(url, token, {"jsonrpc": "2.0", "id": 0, "method": "initialize",
-                                              "params": {"protocolVersion": "2025-06-18", "capabilities": {},
-                                                         "clientInfo": {"name": "fake-codex", "version": "0"}}}, None)
-        entry["protocol"] = init["result"]["protocolVersion"]
-        status, _, _ = _post(url, token, {"jsonrpc": "2.0", "method": "notifications/initialized"}, session)
-        entry["initialized_status"] = status
-        _, _, listed = _post(url, token, {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}, session)
-        entry["tools"] = [t["name"] for t in listed["result"]["tools"]]
+        session = None
+        if url:
+            _, session, init = _post(url, token, {"jsonrpc": "2.0", "id": 0, "method": "initialize",
+                                                  "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                                                             "clientInfo": {"name": "fake-codex", "version": "0"}}}, None)
+            entry["protocol"] = init["result"]["protocolVersion"]
+            status, _, _ = _post(url, token, {"jsonrpc": "2.0", "method": "notifications/initialized"}, session)
+            entry["initialized_status"] = status
+            _, _, listed = _post(url, token, {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}, session)
+            entry["tools"] = [t["name"] for t in listed["result"]["tools"]]
         mid = 2
         for i, step in enumerate(steps):
             if "say" in step:

@@ -98,8 +98,8 @@ uv run python -m diligent.serve        # http://127.0.0.1:8767
 | 켜는 법 | 설정 없이 그대로(`DILIGENT_BACKEND=codex`) | `DILIGENT_BACKEND=claude` |
 | 모델 | OpenAI `gpt-6.1-terra`, 추론 노력 medium(`DILIGENT_CODEX_MODEL`, `DILIGENT_CODEX_EFFORT`) | `claude-opus-5-5`(`DILIGENT_CLAUDE_MODEL`) |
 | 실행 방식 | 요청마다 `codex exec --json` 한 번. 이 프로세스 안에 연 MCP 서버(127.0.0.1 임의 포트)로 그 역할의 DiliGent 도구만 내보낸다(`diligent/codex_backend.py`, `diligent/mcp_bridge.py`) | [Claude Agent SDK](https://pypi.org/project/claude-agent-sdk/)가 Claude Code를 하위 프로세스로 띄우고 SDK의 프로세스 안 MCP 서버로 도구를 준다(`diligent/llm.py`) |
-| 인증 | 이 컴퓨터의 Codex CLI 로그인(ChatGPT 계정). 설정은 실행 인자로만 바꾸고 `~/.codex`의 파일은 고치지 않는다 | 이 컴퓨터의 Claude Code 로그인. `.env`에 `ANTHROPIC_API_KEY`를 넣으면 그 값이 하위 프로세스에 전달돼 로그인 대신 쓰인다 |
-| 사용량 기록 | 토큰 수와 요금제 한도 사용률 차이(구독 로그인이라 요청별 금액이 없다). 가격표에 있는 모델은 API 정가 환산 추정을 함께 남긴다(`diligent/pricing.py`) | SDK가 보고한 정가 환산 금액 |
+| 인증 | 이 컴퓨터의 Codex CLI 로그인(ChatGPT 계정). `.env`에 `DILIGENT_OPENAI_API_KEY`가 있으면 그 OpenAI API 키로 돈다(공개 서비스용, 아래 '공개 서비스 운영'). 설정은 실행 인자로만 바꾸고 `~/.codex`의 파일은 고치지 않는다 | 이 컴퓨터의 Claude Code 로그인. `.env`에 `ANTHROPIC_API_KEY`를 넣으면 그 값이 하위 프로세스에 전달돼 로그인 대신 쓰인다 |
+| 사용량 기록 | 토큰 수와 요금제 한도 사용률 차이(구독 로그인이라 요청별 금액이 없다. API 키 실행은 한도 사용률을 읽지 않는다). 가격표에 있는 모델은 API 정가 환산 추정을 함께 남긴다(`diligent/pricing.py`) | SDK가 보고한 정가 환산 금액 |
 
 ```bash
 # Claude로 실행
@@ -302,6 +302,8 @@ LLM 실행
 | `DILIGENT_CODEX_ENV_CONTEXT` | 꺼짐 | `1`이면 Codex의 실행 환경 안내(작업 폴더·날짜)를 요청에 되살린다. 기본은 요청 앞부분을 실행마다 같게 두려고 끈다 |
 | `DILIGENT_CODEX_ENV_PASS` | 없음 | Codex 자식 프로세스에 더 넘길 환경 변수 이름(쉼표로 구분). 기본은 허용 목록만 넘긴다 |
 | `DILIGENT_CODEX_TOOLLESS` | 꺼짐 | `1`이면 Claude 실행 계층에서 GPT로 정한 반대 측을 도구 없는 경로로 연다(함정 시험 재현용, `diligent/codex.py`) |
+| `DILIGENT_OPENAI_API_KEY` | 없음 | 있으면 DiliGent가 띄우는 Codex만 이 OpenAI API 키로 돈다. 키는 실행 단위 `CODEX_API_KEY`로 넘기고 `CODEX_HOME`은 전용 폴더 `<DILIGENT_CODEX_CWD>/api_home`(권한 700)로 돌려 공용 `~/.codex`의 구독 로그인을 쓰지 않는다. 요금제 한도 사용률은 읽지 않는다. 넣고 빼기: `scripts/openai_key_switch.py`([docs/codex_backend.md](docs/codex_backend.md) 8절) |
+| `DILIGENT_CODEX_AUTH` | 비움(키가 있으면 API 키) | `subscription`이면 키가 있어도 구독 로그인(운영자 본인의 측정 실행), `api_key`면 키가 없어도 API 키 경로(구독으로 돌아가지 않고 실패) |
 | `ANTHROPIC_API_KEY` | 없음 | `claude` 실행 계층: 있으면 Claude Code가 로그인 대신 이 키로 모델을 부른다 |
 | `DILIGENT_CLAUDE_MODEL` | `claude-opus-5-5` | `claude` 실행 계층의 모델 |
 | `DILIGENT_CLAUDE_CLI` | SDK에 든 실행 파일 | Claude Code 실행 파일 경로 |
@@ -355,6 +357,21 @@ LLM 실행
 | 상태 점검 | 서버 | 10분마다 로컬 서버, Vercel 첫 화면, Vercel → 터널 → 서버 API, 정적 사본을 확인해 `runs/logs/health/`에 남긴다. 로컬 서버가 연속 두 번 응답하지 않으면 `diligent` 서비스만 다시 띄운다(`scripts/healthcheck.py`, `deploy/diligent-health.{service,timer}`) |
 | 정적 사본 | Vercel 화면 | 시연용으로 고정한 실행(`demo_runs/`) 가운데 완료·실데이터·수치 대조 통과인 것만 정적 파일로 싣는다. 사본은 접근 코드 없이 열리므로 방문자가 돌린 점검은 사본을 만들지 않고 서버 API로만 연다. 사본에는 모델 계정의 요금제 한도 원값을 싣지 않는다(`scripts/build_vercel_site.py`, `snapshot.py`) |
 
+모델 인증과 비용(본선 심사 기간). 구독(ChatGPT) 로그인은 계정 주인 본인의 사용 용도라, 심사위원에게 여는 공개 서비스는 OpenAI API 키로 돌린다. 키는 제출 직전에 만들어 아래 순서로 넣는다. 전환 방식, 가짜 키로 확인한 결과, 권장 한도의 근거는 [docs/codex_backend.md](docs/codex_backend.md) 8절에 있다.
+
+```bash
+.venv/bin/python scripts/openai_key_switch.py enable     # 키를 붙여 넣는다(화면에 보이지 않는다). .env 에 적고 권한 600
+.venv/bin/python scripts/openai_key_switch.py probe      # 그 키로 요청 1건(약 $0.01). 구독 로그인으로는 보내지 않는다
+.venv/bin/python -m pytest -q -p no:cacheprovider
+python3 scripts/make_release.py
+systemctl --user restart diligent
+.venv/bin/python scripts/openai_key_switch.py check      # 첫 줄이 '운영 서버 인증 경로: API 키'
+```
+
+- 키가 있으면 운영 서버의 두 포트와 저장소에서 돌리는 스크립트가 모두 키로 돈다(같은 `.env`를 읽는다). 운영자 본인의 측정 실행을 구독으로 돌리려면 명령 앞에 `DILIGENT_CODEX_AUTH=subscription`을 붙인다. 되돌리기는 `disable` 뒤 다시 시작.
+- 권장 한도: `DILIGENT_PUBLIC_DAILY_RUNS=30`(점검 한 건을 $0.30으로 잡아 하루 최대 약 $9), `DILIGENT_PUBLIC_RUNS_PER_IP=5`(심사위원이 같은 사무실 주소에서 들어올 수 있다), `DILIGENT_MAX_ACTIVE_RUNS=1`, 공개 일괄 점검은 막아 둔다. 기본 모델 gpt-6.1-terra의 점검 한 건 API 정가 환산은 운용사 약 $0.20, 펀드 약 $0.15다.
+- OpenAI 대시보드에서 DiliGent 전용 프로젝트를 만들어 그 프로젝트의 키를 쓰고, 월 예산(예: $100)과 사용액 알림을 정한다. 선결제 크레딧이면 자동 충전을 끈다. 크레딧이 바닥나거나 예산 초과로 요청이 막히면 점검은 '모델 이용 한도'로 멈춘다.
+
 속도(`runstore.py`). 터널을 거치는 길은 왕복이 느리고 대역이 좁아, 보내는 바이트와 왕복 수를 줄였다.
 - 응답 압축: 요청의 `Accept-Encoding`에 따라 brotli, 없으면 gzip. 실행 기록 스트림(SSE)과 512바이트 미만 응답은 압축하지 않는다.
 - 실행 목록 색인: 파일마다 목록 한 줄을 두고 수정 시각·크기가 바뀐 파일만 다시 읽는다.
@@ -385,7 +402,7 @@ WEB_DIR=deploy/release/web scripts/deploy_vercel.sh      # ③ 그 화면을 Ver
 운영 서버는 저장소가 아니라 배포 폴더 `deploy/release/`에서 돈다. 저장소에서 코드를 고치는 중이어도 운영 서버는 마지막으로 만든 배포 폴더의 코드로만 동작한다(반쯤 고친 파일을 불러오지 않게).
 
 - `scripts/make_release.py`는 지금 작업 트리의 코드(`diligent/`, `scripts/`, `examples/`, `docs/`, `tests/` 등)를 복사하고, 화면은 `web/`을 복사한다. 실행 기록(`runs`), 원문 캐시(`data`), 시연 실행(`demo_runs`), `.env`, `.venv`는 저장소 것을 가리키는 링크로 둔다. 만든 시각과 git 커밋은 `deploy/release/RELEASE.txt`에 적힌다. 배포 폴더는 저장소에 올리지 않는다(`.gitignore`).
-- `.env`만 바꿨으면 배포 폴더를 다시 만들 필요 없이 다시 시작만 한다(배포 폴더의 `.env`는 저장소 것을 가리키는 링크다).
+- `.env`만 바꿨으면 배포 폴더를 다시 만들 필요 없이 다시 시작만 한다(배포 폴더의 `.env`는 저장소 것을 가리키는 링크다). OpenAI API 키를 처음 넣을 때는 배포 폴더에 키 경로 코드가 들어 있어야 하므로 `scripts/openai_key_switch.py check`의 '배포 폴더 코드' 줄을 본다.
 - 상시 실행은 systemd 사용자 서비스(`deploy/diligent.service`)로 하고 드롭인 두 개를 둔다(저장소의 예시: `deploy/diligent.service.d/`).
   - `release.conf`: 작업 폴더를 배포 폴더로 바꾼다. 서비스는 저장소 `.venv`의 파이썬으로 `python -m diligent.serve`를 실행하므로 작업 폴더에 있는 배포 폴더의 코드를 불러온다.
   - `codex.conf`: 서비스의 `PATH`에 Codex CLI와 node가 없을 때 `DILIGENT_CODEX_CLI`와 `PATH`로 경로를 알려 준다.

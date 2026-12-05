@@ -415,6 +415,91 @@ def test_child_env_never_carries_codex_home(monkeypatch):
     assert "CODEX_HOME" not in env and env["DILIGENT_MCP_TOKEN"] == "t"
 
 
+# ---------------------------------------------------------------- API 키 경로(DILIGENT_OPENAI_API_KEY)
+FAKE_KEY = "sk-test-fake-0123456789abcdef"
+
+
+def _session_run(backend):
+    state, (events, emit) = {}, _recorder()
+
+    async def go():
+        async with backend.session(agent="investigator", system="역할 지시문", tools=_tools(state), emit=emit,
+                                   max_turns=10) as s:
+            await s.send("두 값을 더해 제출하라.", done=lambda: "answer" in state, nudge="제출하라.", max_nudges=0)
+
+    asyncio.run(go())
+    return state, events
+
+
+def test_api_key_path_gives_codex_only_the_key_and_a_private_home(fake_cli, tmp_path, monkeypatch):
+    """키가 있으면 Codex 는 실행 단위 CODEX_API_KEY 와 DiliGent 전용 CODEX_HOME 으로 돈다(공용 ~/.codex 로그인을 찾을 수 없다).
+    키는 명령줄에 없고, 사용량은 'api_key' 로 남는다. DILIGENT_CODEX_AUTH=subscription 이면 키가 있어도 예전 그대로."""
+    monkeypatch.setenv("DILIGENT_OPENAI_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("DILIGENT_CODEX_CWD", str(tmp_path / "cwd"))
+    fake_cli.scenario([[{"call": "submit_total", "args": {"total": 42, "note": "17+25"}}]])
+    state, events = _session_run(_backend(fake_cli, tmp_path))
+    assert state["answer"]["total"] == 42
+    (call,) = fake_cli.log()
+    home = tmp_path / "cwd" / "api_home"
+    assert call["api_key"] == FAKE_KEY and call["codex_home"] == str(home.resolve())
+    assert stat.S_IMODE(home.stat().st_mode) == 0o700 and not (home / "auth.json").exists()
+    assert str(Path.home() / ".codex") not in call["codex_home"]
+    configs = [b for a, b in zip(call["argv"], call["argv"][1:]) if a == "-c"]
+    assert 'forced_login_method="api"' in configs
+    assert not any(FAKE_KEY in a for a in call["argv"])
+    usage = next(e for e in events if e["kind"] == "usage")
+    assert usage["cost_basis"] == "api_key" and usage["cost_usd_list_price"] is None
+    assert "API 키" in _backend(fake_cli, tmp_path).describe()["auth"]
+
+    monkeypatch.setenv("DILIGENT_CODEX_AUTH", "subscription")  # 운영자 본인의 측정 실행
+    _session_run(_backend(fake_cli, tmp_path))
+    call = fake_cli.log()[-1]
+    assert call["api_key"] is None and call["codex_home"] is None
+    assert not any("forced_login_method" in a for a in call["argv"])
+
+
+def test_api_key_path_never_falls_back_to_the_subscription(fake_cli, tmp_path, monkeypatch):
+    """DILIGENT_CODEX_AUTH=api_key 인데 키가 없으면 키 없이 전용 폴더로 실행한다(Codex 는 인증 없이 요청해 401 로 실패한다)."""
+    monkeypatch.setenv("DILIGENT_CODEX_AUTH", "api_key")
+    monkeypatch.setenv("DILIGENT_CODEX_CWD", str(tmp_path / "cwd"))
+    fake_cli.scenario([[{"say": "OK"}]])
+    _session_run(_backend(fake_cli, tmp_path))
+    (call,) = fake_cli.log()
+    assert call["api_key"] is None and call["codex_home"] == str((tmp_path / "cwd" / "api_home").resolve())
+
+
+def test_invalid_api_key_fails_with_a_clear_reason(fake_cli, tmp_path, monkeypatch):
+    """Codex CLI 0.174.0 이 가짜 키(sk-test-invalid)로 실제로 낸 실패 문구 그대로. 화면에는 '모델 로그인' 실패로 보인다."""
+    from diligent.run import failure_code
+
+    monkeypatch.setenv("DILIGENT_OPENAI_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("DILIGENT_CODEX_CWD", str(tmp_path / "cwd"))
+    fake_cli.scenario([[{"fail": "unexpected status 401 Unauthorized: Incorrect API key provided: sk-test-***alid. You can "
+                                 "find your API key at https://platform.openai.com/account/api-keys., url: "
+                                 "https://api.openai.com/v1/responses, auth error: 401, auth error code: invalid_api_key"}]])
+    with pytest.raises(CodexError) as e:
+        _session_run(_backend(fake_cli, tmp_path))
+    assert "OpenAI API 키가 올바르지 않습니다" in str(e.value) and "DILIGENT_OPENAI_API_KEY" in str(e.value)
+    assert failure_code(e.value, None) == "model_login"
+    quota = CodexError("Codex 실행 실패(종료 코드 1): " + codex_backend.explain_failure(
+        "Quota exceeded. Check your plan and billing details."))
+    assert "OpenAI 대시보드" in str(quota) and failure_code(quota, None) == "model_quota"
+
+
+def test_plan_usage_is_not_read_on_the_api_key_path(fake_cli, tmp_path, monkeypatch):
+    """요금제 한도 사용률은 ChatGPT 구독의 값이다: API 키 경로에서는 app-server 를 띄우지 않고 None."""
+    backend = _backend(fake_cli, tmp_path)
+    assert asyncio.run(backend.plan_usage())["primary"]["used_percent"] == 40
+    monkeypatch.setenv("DILIGENT_OPENAI_API_KEY", FAKE_KEY)
+    monkeypatch.setenv("DILIGENT_CODEX_CWD", str(tmp_path / "cwd"))
+
+    async def must_not_run(*a, **k):
+        raise AssertionError("app-server 를 띄웠다")
+
+    monkeypatch.setattr(codex_appserver, "app_server_request", must_not_run)
+    assert asyncio.run(backend.plan_usage()) is None
+
+
 def test_child_env_is_an_allowlist_without_diligent_secrets(monkeypatch):
     """Codex 는 실행 환경을 ~/.codex 의 셸 스냅숏에 적을 수 있다: DiliGent 의 비밀 값(.env)을 넘기지 않는다."""
     monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", "s" * 40)
