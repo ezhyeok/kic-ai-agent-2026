@@ -213,12 +213,14 @@ def main() -> int:
     if leaks:
         errs.append(f".env 값이 저장소 소스에 있음: {leaks}")
     files = pngs(pdf, out / "png")
-    summary = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pdf": str(pdf), "pages": rep["pages"],
+    if errs and not a.allow_placeholders:  # 검사를 통과하지 못한 최종본 이름의 PDF 는 남기지 않는다(쪽 그림은 확인용으로 둔다)
+        pdf.unlink(missing_ok=True)
+    summary = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pdf": str(pdf) if pdf.exists() else None, "pages": rep["pages"],
                "strict": not a.allow_placeholders, "placeholders": phs, "pdf_text_placeholders": n_text_ph,
                "overflow": rep["overflow"], "warnings": warn, "errors": errs, "png": [str(f) for f in files],
                "demo_link": mask(demo["url"]) if demo else None, "leak_check": "ok" if not leaks else leaks}
     (out / "build_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"PDF: {pdf} ({rep['pages']}쪽)")
+    print(f"PDF: {pdf} ({rep['pages']}쪽)" if pdf.exists() else f"PDF: 검사 실패로 {pdf.name} 을 지웠다(쪽 그림은 남김)")
     print(f"PNG: {out / 'png'} ({len(files)}장)")
     print(f"시연 주소: {summary['demo_link']}")
     print(f"유출 검사(저장소 소스 {', '.join(str(s.relative_to(ROOT)) for s in SOURCES)}): {'통과' if not leaks else '실패'}")
