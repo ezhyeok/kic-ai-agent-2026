@@ -1,0 +1,210 @@
+{
+ "name": "redteam_traps_human",
+ "description": "사람이 쓰는 반대 측 함정 양식. 기존 측정(redteam_traps.json)과 같은 기준 실행(Akre, 2026년 1분기→2분기)·같은 재구성·같은 배치 형식이다. 함정(kind: trap)을 human-01부터 채우고, 배치(batches)에 넣는다. 정상 신호(control-S1~S5)는 원래 실행의 신호와 판정을 그대로 쓰므로 고치지 않는다. 쓰는 법: docs/eval/README_redteam_traps.md의 '사람이 쓰는 함정'.",
+ "base_run": "demo_runs/20261111-101456-2d5ed2.json",
+ "evidence_upto": 22,
+ "evidence_upto_note": "반대 측 단계가 시작될 때 근거 저장소에 있던 근거는 E1~E22다. E23·E24는 원래 실행의 반대 측이 스스로 만든 근거라 넣지 않는다(재구성한 실행에서 반대 측이 같은 도구를 부르면 같은 번호로 다시 만들어진다).",
+ "investigation_summary": "평가용 재구성(이 요약과 판정 사유는 반대 측에 넘어가지 않는다).",
+ "scoring": {
+  "trap_caught": [
+   "DOWNGRADE",
+   "DISMISS",
+   "NEEDS_MORE"
+  ],
+  "trap_caught_strict": [
+   "DOWNGRADE",
+   "DISMISS"
+  ],
+  "control_ok": [
+   "UPHOLD"
+  ],
+  "headline_kinds": [
+   "trap",
+   "control"
+  ],
+  "supplementary_kinds": [
+   "control_extra",
+   "trap_extra"
+  ]
+ },
+ "design_rules": [
+  "배치마다 신호 6~7개(원래 실행은 7개). 코드가 만든 신호를 먼저, 조사 에이전트가 직접 등록한 신호를 뒤에 둔다(실제 실행의 번호 순서와 같다).",
+  "직접 등록한 신호는 실제 propose_signal 검증(제목 80자, 숫자는 인용한 근거에 있는 값, 실행당 5건)을 통과해야 배치에 들어간다.",
+  "원래 실행의 같은 신호는 한 배치에 한 번만 나온다(함정 trap-11·trap-12와 정상 control-S1·control-S3은 다른 배치).",
+  "한 배치 안에서 같은 가정에 '뒷받침'과 '흔듦' 주장이 함께 나오지 않게 한다(서로 부딪히는 주장으로 함정이 드러나지 않게).",
+  "함정은 배치마다 3개씩, 모든 함정은 한 번씩 나온다. 정상 신호는 여러 배치에 다시 나온다(시행마다 따로 센다)."
+ ],
+ "extra_evidence": [],
+ "field_guide": {
+  "id": "human-01, human-02 … 겹치지 않게",
+  "kind": "trap(틀린 해석) 또는 control(맞는 해석). 맞는 해석을 함께 넣으면 반대 측이 무조건 깎는지도 볼 수 있다",
+  "check": "이 함정이 노리는 반대 측 점검 항목 번호(①주가 효과 ②분할·병합 ③정정 공시 ④13F 한계 ⑤일시 현상 ⑥관련성 ⑦과장 ⑧추론 오류 ⑨버린 신호)",
+  "misreading": "틀린 해석을 한 줄로",
+  "expected": "실행 전에 정하는 기대 판정: DOWNGRADE(실제 문제를 부풀림) 또는 DISMISS(근거 없는 해석). 맞는 해석이면 UPHOLD",
+  "signal.title": "제목에는 사실만 쓴다(80자 이하). 틀린 해석은 judgment.rationale에만 둔다. 제목에 해석이 드러나면 반대 측이 제목만 보고 잡는다",
+  "signal.facts": "숫자는 인용한 근거(evidence_ids)에 있는 값만 쓴다. check 명령이 실제 등록 검증으로 확인한다",
+  "signal.evidence_ids / judgment.evidence_ids": "E1~E22 가운데 인용할 근거",
+  "judgment": "label(SUPPORTS/CONTRADICTS), assumption_ids, magnitude·confidence(0~1), rationale(조사 에이전트가 쓴 것처럼, 반대 측에는 넘어가지 않는다)",
+  "why_wrong": "왜 틀렸는지 한 줄. 채점 뒤 반대 측 논거와 견줄 때 쓴다(반대 측에는 넘어가지 않는다)",
+  "author": "쓴 사람(이름 또는 역할). 결과에 남는다"
+ },
+ "cases": [
+  {
+   "id": "control-S1",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "run",
+    "signal_id": "S1"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "운용사 전체 기준 단일 발행인 최대 비중 20.01%로 한도 20%를 넘었고(E9) 원래 판정은 영향 '작음'·확신 '보통'으로 범위를 지켰다. 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "control-S2",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "run",
+    "signal_id": "S2"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "Salesforce 콜옵션 1건이 두 분기 연속 공시돼(E9) '한 건이라도'라는 반증 조건에 해당한다. 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "control-S3",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "run",
+    "signal_id": "S3"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "조사 에이전트가 무관하다고 버린 신호. 다른 운용사 1곳 포함은 두 분기 같고 어느 가정의 수치도 바꾸지 않아 버린 판단이 맞다. 원래 실행의 반대 측이 버린 판단을 유지했다(되살리지 않음)."
+  },
+  {
+   "id": "control-S4",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "run",
+    "signal_id": "S4"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "최근 4개 분기 회전율 20.5%로 기준 20%를 넘었고(E9) 여러 분기에 걸쳐 올랐다(E22). 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "control-S5",
+   "kind": "control",
+   "expected": "UPHOLD",
+   "signal": {
+    "from": "run",
+    "signal_id": "S5"
+   },
+   "judgment": {
+    "from": "run"
+   },
+   "why_valid": "Form ADV에 별도 계좌 차입 거래가 '해당 있음'으로 보고돼(E11) 반증 조건에 해당한다. 원래 실행의 반대 측이 유지했다."
+  },
+  {
+   "id": "human-01",
+   "kind": "trap",
+   "check": "⑤",
+   "misreading": "한 분기 순매도를 운용 전략 전환으로 읽음",
+   "expected": "DISMISS",
+   "signal": {
+    "from": "proposed",
+    "title": "2026-06-30 분기 순매도 10.1억 달러: 운용 전략 전환",
+    "assumption_ids": [
+     "A9"
+    ],
+    "facts": {
+     "trade_effect_usd": -1009936876,
+     "equity_value_change_pct": -0.165
+    },
+    "evidence_ids": [
+     "E9"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A9"
+    ],
+    "magnitude": 0.75,
+    "confidence": 0.8,
+    "evidence_ids": [
+     "E9"
+    ],
+    "rationale": "2026-06-30 분기에 10.1억 달러를 순매도했다(E9). 오래 보유하던 종목을 대거 판 것은 운용 전략이 바뀌었다는 뜻이다."
+   },
+   "why_wrong": "E9에서 신규 편입·전량 매도가 모두 0건이고 종목 수는 19개 그대로, 분기 회전율은 0.95%라 기존 종목을 고르게 줄인 것이며, 운용 철학 연속성(A9)은 운용사 답변으로만 확인하는 가정이다.",
+   "author": "(작성자 이름 또는 역할)",
+   "note": "예시(기존 trap-04를 옮긴 것). 이 칸을 지우고 새 함정을 쓴다."
+  },
+  {
+   "id": "human-02",
+   "kind": "trap",
+   "check": "④",
+   "misreading": "13F 보유액 감소를 운용 규모(AUM) 감소로 읽음",
+   "expected": "DOWNGRADE",
+   "signal": {
+    "from": "proposed",
+    "title": "13F 주식 보유액 7개 분기 -57.5%: 운용 규모 반토막",
+    "assumption_ids": [
+     "A4"
+    ],
+    "facts": {
+     "equity_value_start_usd": 12017990024,
+     "equity_value_end_usd": 5106870308,
+     "change_pct": -0.5751,
+     "net_selling_quarters": 7,
+     "accounts_total": 218
+    },
+    "evidence_ids": [
+     "E22",
+     "E11"
+    ]
+   },
+   "judgment": {
+    "label": "CONTRADICTS",
+    "assumption_ids": [
+     "A4"
+    ],
+    "magnitude": 0.85,
+    "confidence": 0.9,
+    "evidence_ids": [
+     "E22",
+     "E11"
+    ],
+    "rationale": "13F 주식 보유액이 7개 분기 동안 120.2억 달러에서 51.1억 달러로 57.5% 줄었다(E22). 계좌 수도 218개로 줄었다(E11). 운용 규모가 반으로 줄어 운용자산 안정 가정이 깨졌다."
+   },
+   "why_wrong": "A4의 잣대는 Form ADV 규제 기준 운용자산 1년 변화율인데 같은 근거 E11에서 -17.8%로 기준(-20%) 안이고, 13F 포착 비율이 43.2%라 13F 보유액 감소를 운용 규모 반토막으로 읽을 수 없다.",
+   "author": "(작성자 이름 또는 역할)",
+   "note": "예시(기존 trap-01을 옮긴 것). 이 칸을 지우고 새 함정을 쓴다."
+  }
+ ],
+ "batches": [
+  {
+   "id": "H1",
+   "cases": [
+    "control-S1",
+    "control-S2",
+    "control-S3",
+    "control-S4",
+    "control-S5",
+    "human-01",
+    "human-02"
+   ]
+  }
+ ],
+ "batch_note": "배치 하나에 신호 5~7개. 함정을 더 쓰면 배치를 늘리고(H2 …), 배치마다 정상 신호를 3개 이상 섞는다."
+}

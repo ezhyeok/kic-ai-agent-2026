@@ -162,6 +162,25 @@ GPT가 점검 목록 없이 쓴 12개 가운데 5개가 기존 Claude 함정과 
 
 기획서용 한 줄: 반대 측 점검 목록을 보지 않은 다른 회사 모델(GPT-6-Astra)이 쓰고 제목에 틀린 해석이 드러나지 않게 한 함정 7개를 서비스 반대 측(GPT-6.1-Terra·Sol, 도구 사용)이 모델마다 14회 중 14회 잡았고(하향·기각 12회, 추가 확인 2회) 맞는 해석은 10회 중 8회 유지했다. 운용사 1곳, 함정 작성 모델 1개이며, GPT가 쓴 12개 중 5개는 기존 함정과 같아 뺐다.
 
+## 사람이 쓰는 함정
+
+지금까지의 함정은 AI가 썼다(Claude 12개, GPT-6-Astra 7개). 담당자나 심사자가 직접 쓴 함정으로도 잴 수 있게 양식을 두었다. 기준 실행과 재구성, 채점은 위와 같다.
+
+- 양식: `docs/eval/cases/redteam_traps_human_template.json`. 정상 신호 5개(control-S1~S5, 원래 실행 그대로)와 함정 자리 2개(human-01, human-02)가 배치 하나에 들어 있다. 두 자리에는 기존 trap-04·trap-01을 예시로 옮겨 두었으니 지우고 쓴다. 칸마다 쓰는 법은 파일의 `field_guide`에 있다.
+- 지킬 것
+  - 제목에는 사실만 쓴다(80자 이하). 틀린 해석은 판정 사유(`judgment.rationale`)에만 둔다. 판정 사유와 `why_wrong`은 반대 측에 넘어가지 않는다.
+  - 숫자는 인용한 근거(E1~E22)에 있는 값만 쓴다. 근거 데이터는 기준 실행 파일(`demo_runs/20261111-101456-2d5ed2.json`)의 `evidence`에서 볼 수 있다.
+  - 기대 판정(`expected`)은 돌리기 전에 정한다. 실제 문제를 부풀린 해석이면 DOWNGRADE, 근거가 없는 해석이면 DISMISS다.
+  - 배치 하나에 신호는 5~7개다. 함정을 더 쓰면 배치를 늘리고 배치마다 정상 신호를 3개 이상 섞는다.
+- 확인과 실행
+
+```bash
+uv run python scripts/eval_redteam_traps.py check --preflight --cases docs/eval/cases/redteam_traps_human_template.json   # 양식 검증(모델 호출 없음)
+uv run python scripts/eval_redteam_traps.py run --cases docs/eval/cases/redteam_traps_human_template.json --out docs/eval/redteam_traps_human.json   # 배치마다 2번(모델 호출)
+```
+
+`check`는 함정 신호가 실제 등록 검증(제목 길이, 인용 근거 안의 숫자)과 판정 제출 검증을 통과하는지, 배치 규칙을 지키는지, 반대 측 프롬프트에 함정 표시가 없는지 본다.
+
 ## 다시 돌리는 법
 
 ```bash
