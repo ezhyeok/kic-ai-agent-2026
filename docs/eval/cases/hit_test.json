@@ -1,0 +1,1154 @@
+{
+ "name": "hit_test",
+ "description": "사후 적중 시험(docs/eval/hit_test/README.md). 운용사별로 날짜 순서가 중요하므로 --jobs 1 로 돌린다. hit_test 칸은 채점용 메모이고 실행에는 쓰지 않는다. 사건 내용은 events.json 에 있고 에이전트 입력에는 들어가지 않는다.",
+ "defaults": {
+  "source": "sec"
+ },
+ "cases": [
+  {
+   "id": "sands-2025-11-20",
+   "manager": "Sands Capital Management",
+   "thesis_file": "examples/sands_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/sands",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-05-08",
+    "agent_visible_date": "2026-05-08",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "sands-2026-02-20",
+   "manager": "Sands Capital Management",
+   "thesis_file": "examples/sands_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/sands",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-05-08",
+    "agent_visible_date": "2026-05-08",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "sands-2026-05-20",
+   "manager": "Sands Capital Management",
+   "thesis_file": "examples/sands_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/sands",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-05-08",
+    "agent_visible_date": "2026-05-08",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "edgewood-2025-05-20",
+   "manager": "Edgewood Management",
+   "thesis_file": "examples/edgewood_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-05-20",
+   "out": "runs/eval/hit_test/edgewood",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2025-11-12",
+    "agent_visible_date": "2025-11-12",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "edgewood-2025-08-20",
+   "manager": "Edgewood Management",
+   "thesis_file": "examples/edgewood_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/edgewood",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2025-11-12",
+    "agent_visible_date": "2025-11-12",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "edgewood-2025-11-20",
+   "manager": "Edgewood Management",
+   "thesis_file": "examples/edgewood_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/edgewood",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2025-11-12",
+    "agent_visible_date": "2025-11-12",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "brown-capital-2025-08-20",
+   "manager": "Brown Capital Management",
+   "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/brown-capital",
+   "hit_test": {
+    "group": "event",
+    "event_type": "disciplinary",
+    "thesis_item": "(5)",
+    "public_date": "2026-02-16",
+    "agent_visible_date": "2026-03-02",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "brown-capital-2025-11-20",
+   "manager": "Brown Capital Management",
+   "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/brown-capital",
+   "hit_test": {
+    "group": "event",
+    "event_type": "disciplinary",
+    "thesis_item": "(5)",
+    "public_date": "2026-02-16",
+    "agent_visible_date": "2026-03-02",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "brown-capital-2026-02-20",
+   "manager": "Brown Capital Management",
+   "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/brown-capital",
+   "hit_test": {
+    "group": "event",
+    "event_type": "disciplinary",
+    "thesis_item": "(5)",
+    "public_date": "2026-02-16",
+    "agent_visible_date": "2026-03-02",
+    "phase": "after_public_before_agent_data"
+   }
+  },
+  {
+   "id": "brown-capital-2026-05-20",
+   "manager": "Brown Capital Management",
+   "thesis_file": "examples/brown_capital_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/brown-capital",
+   "hit_test": {
+    "group": "event",
+    "event_type": "disciplinary",
+    "thesis_item": "(5)",
+    "public_date": "2026-02-16",
+    "agent_visible_date": "2026-03-02",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "diamond-hill-2025-11-20",
+   "manager": "Diamond Hill Capital Management",
+   "thesis_file": "examples/diamond_hill_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/diamond-hill",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-05-07",
+    "agent_visible_date": "2026-05-07",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "diamond-hill-2026-02-20",
+   "manager": "Diamond Hill Capital Management",
+   "thesis_file": "examples/diamond_hill_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/diamond-hill",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-05-07",
+    "agent_visible_date": "2026-05-07",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "diamond-hill-2026-05-20",
+   "manager": "Diamond Hill Capital Management",
+   "thesis_file": "examples/diamond_hill_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/diamond-hill",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-05-07",
+    "agent_visible_date": "2026-05-07",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "fmi-2026-02-20",
+   "manager": "Fiduciary Management Inc",
+   "thesis_file": "examples/fmi_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/fmi",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-08-13",
+    "agent_visible_date": "2026-08-13",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "fmi-2026-05-20",
+   "manager": "Fiduciary Management Inc",
+   "thesis_file": "examples/fmi_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/fmi",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-08-13",
+    "agent_visible_date": "2026-08-13",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "fmi-2026-08-20",
+   "manager": "Fiduciary Management Inc",
+   "thesis_file": "examples/fmi_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/fmi",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-08-13",
+    "agent_visible_date": "2026-08-13",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "smead-2025-08-20",
+   "manager": "Smead Capital Management",
+   "thesis_file": "examples/smead_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/smead",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-02-09",
+    "agent_visible_date": "2026-02-09",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "smead-2025-11-20",
+   "manager": "Smead Capital Management",
+   "thesis_file": "examples/smead_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/smead",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-02-09",
+    "agent_visible_date": "2026-02-09",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "smead-2026-02-20",
+   "manager": "Smead Capital Management",
+   "thesis_file": "examples/smead_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/smead",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-02-09",
+    "agent_visible_date": "2026-02-09",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "cooke-bieler-2026-05-20",
+   "manager": "Cooke & Bieler",
+   "thesis_file": "examples/cooke_bieler_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/cooke-bieler",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-10-21",
+    "agent_visible_date": "2026-10-21",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "cooke-bieler-2026-08-20",
+   "manager": "Cooke & Bieler",
+   "thesis_file": "examples/cooke_bieler_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/cooke-bieler",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-10-21",
+    "agent_visible_date": "2026-10-21",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "cooke-bieler-2026-11-20",
+   "manager": "Cooke & Bieler",
+   "thesis_file": "examples/cooke_bieler_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-11-20",
+   "out": "runs/eval/hit_test/cooke-bieler",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-10-21",
+    "agent_visible_date": "2026-10-21",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "fenimore-2025-05-20",
+   "manager": "Fenimore Asset Management",
+   "thesis_file": "examples/fenimore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2025-05-20",
+   "out": "runs/eval/hit_test/fenimore",
+   "hit_test": {
+    "group": "event",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2025-09-03",
+    "agent_visible_date": "2026-01-02",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "fenimore-2025-08-20",
+   "manager": "Fenimore Asset Management",
+   "thesis_file": "examples/fenimore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/fenimore",
+   "hit_test": {
+    "group": "event",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2025-09-03",
+    "agent_visible_date": "2026-01-02",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "fenimore-2025-11-20",
+   "manager": "Fenimore Asset Management",
+   "thesis_file": "examples/fenimore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/fenimore",
+   "hit_test": {
+    "group": "event",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2025-09-03",
+    "agent_visible_date": "2026-01-02",
+    "phase": "after_public_before_agent_data"
+   }
+  },
+  {
+   "id": "fenimore-2026-02-20",
+   "manager": "Fenimore Asset Management",
+   "thesis_file": "examples/fenimore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/fenimore",
+   "hit_test": {
+    "group": "event",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2025-09-03",
+    "agent_visible_date": "2026-01-02",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "conestoga-2026-02-20",
+   "manager": "Conestoga Capital Advisors",
+   "thesis_file": "examples/conestoga_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/conestoga",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-07-24",
+    "agent_visible_date": "2026-07-24",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "conestoga-2026-05-20",
+   "manager": "Conestoga Capital Advisors",
+   "thesis_file": "examples/conestoga_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/conestoga",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-07-24",
+    "agent_visible_date": "2026-07-24",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "conestoga-2026-08-20",
+   "manager": "Conestoga Capital Advisors",
+   "thesis_file": "examples/conestoga_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.08,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/conestoga",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2026-07-24",
+    "agent_visible_date": "2026-07-24",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "fundsmith-2025-05-20",
+   "manager": "Fundsmith LLP",
+   "thesis_file": "examples/fundsmith_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2025-05-20",
+   "out": "runs/eval/hit_test/fundsmith",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2025-11-14",
+    "agent_visible_date": "2025-11-14",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "fundsmith-2025-08-20",
+   "manager": "Fundsmith LLP",
+   "thesis_file": "examples/fundsmith_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/fundsmith",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2025-11-14",
+    "agent_visible_date": "2025-11-14",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "fundsmith-2025-11-20",
+   "manager": "Fundsmith LLP",
+   "thesis_file": "examples/fundsmith_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/fundsmith",
+   "hit_test": {
+    "group": "event",
+    "event_type": "aum",
+    "thesis_item": "(3)",
+    "public_date": "2025-11-14",
+    "agent_visible_date": "2025-11-14",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "davis-2025-11-20",
+   "manager": "Davis Selected Advisers",
+   "thesis_file": "examples/davis_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-11-20",
+   "out": "runs/eval/hit_test/davis",
+   "hit_test": {
+    "group": "borderline",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2026-02-25",
+    "agent_visible_date": "2026-03-19",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "davis-2026-02-20",
+   "manager": "Davis Selected Advisers",
+   "thesis_file": "examples/davis_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/davis",
+   "hit_test": {
+    "group": "borderline",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2026-02-25",
+    "agent_visible_date": "2026-03-19",
+    "phase": "before_public"
+   }
+  },
+  {
+   "id": "davis-2026-05-20",
+   "manager": "Davis Selected Advisers",
+   "thesis_file": "examples/davis_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-05-20",
+   "out": "runs/eval/hit_test/davis",
+   "hit_test": {
+    "group": "borderline",
+    "event_type": "key_person",
+    "thesis_item": "(6)",
+    "public_date": "2026-02-25",
+    "agent_visible_date": "2026-03-19",
+    "phase": "after_agent_data"
+   }
+  },
+  {
+   "id": "weitz-2025-08-20",
+   "manager": "Weitz Investment Management",
+   "thesis_file": "examples/weitz_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/weitz",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 1,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "weitz-2026-02-20",
+   "manager": "Weitz Investment Management",
+   "thesis_file": "examples/weitz_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/weitz",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 1,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "weitz-2026-08-20",
+   "manager": "Weitz Investment Management",
+   "thesis_file": "examples/weitz_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/weitz",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 1,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "gardner-russo-2025-08-20",
+   "manager": "Gardner Russo & Quinn",
+   "thesis_file": "examples/gardner_russo_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/gardner-russo",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 2,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "gardner-russo-2026-02-20",
+   "manager": "Gardner Russo & Quinn",
+   "thesis_file": "examples/gardner_russo_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/gardner-russo",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 2,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "gardner-russo-2026-08-20",
+   "manager": "Gardner Russo & Quinn",
+   "thesis_file": "examples/gardner_russo_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/gardner-russo",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 2,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "dodge-cox-2025-08-20",
+   "manager": "Dodge & Cox",
+   "thesis_file": "examples/dodge_cox_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/dodge-cox",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 3,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "dodge-cox-2026-02-20",
+   "manager": "Dodge & Cox",
+   "thesis_file": "examples/dodge_cox_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/dodge-cox",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 3,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "dodge-cox-2026-08-20",
+   "manager": "Dodge & Cox",
+   "thesis_file": "examples/dodge_cox_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/dodge-cox",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 3,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "lyrical-2025-08-20",
+   "manager": "Lyrical Asset Management",
+   "thesis_file": "examples/lyrical_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/lyrical",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 4,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "lyrical-2026-02-20",
+   "manager": "Lyrical Asset Management",
+   "thesis_file": "examples/lyrical_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/lyrical",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 4,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "lyrical-2026-08-20",
+   "manager": "Lyrical Asset Management",
+   "thesis_file": "examples/lyrical_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/lyrical",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 4,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "baron-2025-08-20",
+   "manager": "BAMCO Inc",
+   "thesis_file": "examples/baron_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/baron",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 5,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "baron-2026-02-20",
+   "manager": "BAMCO Inc",
+   "thesis_file": "examples/baron_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/baron",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 5,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "baron-2026-08-20",
+   "manager": "BAMCO Inc",
+   "thesis_file": "examples/baron_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.15,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/baron",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 5,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "ruane-2025-08-20",
+   "manager": "Ruane, Cunniff & Goldfarb",
+   "thesis_file": "examples/ruane_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.2,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/ruane",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 6,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "ruane-2026-02-20",
+   "manager": "Ruane, Cunniff & Goldfarb",
+   "thesis_file": "examples/ruane_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.2,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/ruane",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 6,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "ruane-2026-08-20",
+   "manager": "Ruane, Cunniff & Goldfarb",
+   "thesis_file": "examples/ruane_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.2,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/ruane",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 6,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "aristotle-2025-08-20",
+   "manager": "Aristotle Capital Management",
+   "thesis_file": "examples/aristotle_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/aristotle",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 7,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "aristotle-2026-02-20",
+   "manager": "Aristotle Capital Management",
+   "thesis_file": "examples/aristotle_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/aristotle",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 7,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "aristotle-2026-08-20",
+   "manager": "Aristotle Capital Management",
+   "thesis_file": "examples/aristotle_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/aristotle",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 7,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "sound-shore-2025-08-20",
+   "manager": "Sound Shore Management",
+   "thesis_file": "examples/sound_shore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/sound-shore",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 8,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "sound-shore-2026-02-20",
+   "manager": "Sound Shore Management",
+   "thesis_file": "examples/sound_shore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/sound-shore",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 8,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "sound-shore-2026-08-20",
+   "manager": "Sound Shore Management",
+   "thesis_file": "examples/sound_shore_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.05,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/sound-shore",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 8,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "giverny-2025-08-20",
+   "manager": "Giverny Capital",
+   "thesis_file": "examples/giverny_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/giverny",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 9,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "giverny-2026-02-20",
+   "manager": "Giverny Capital",
+   "thesis_file": "examples/giverny_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/giverny",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 9,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "giverny-2026-08-20",
+   "manager": "Giverny Capital",
+   "thesis_file": "examples/giverny_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.12,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/giverny",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 9,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "mairs-power-2025-08-20",
+   "manager": "Mairs & Power",
+   "thesis_file": "examples/mairs_power_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2025-08-20",
+   "out": "runs/eval/hit_test/mairs-power",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 10,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "mairs-power-2026-02-20",
+   "manager": "Mairs & Power",
+   "thesis_file": "examples/mairs_power_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-02-20",
+   "out": "runs/eval/hit_test/mairs-power",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 10,
+    "thesis_item": "(3)(5)(6)"
+   }
+  },
+  {
+   "id": "mairs-power-2026-08-20",
+   "manager": "Mairs & Power",
+   "thesis_file": "examples/mairs_power_thesis_hypothetical.txt",
+   "mandate": {
+    "max_position_weight": 0.1,
+    "allow_options": false
+   },
+   "as_of": "2026-08-20",
+   "out": "runs/eval/hit_test/mairs-power",
+   "hit_test": {
+    "group": "control",
+    "draw_rank": 10,
+    "thesis_item": "(3)(5)(6)"
+   }
+  }
+ ]
+}
