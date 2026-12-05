@@ -1,9 +1,15 @@
 """권고 기준표(diligent/guardrails.py) 보정: 저장된 점검의 최종 가정 상태로 규칙 후보를 계산해 에이전트 권고와 견준다(모델 호출 없음).
 
-  .venv/bin/python scripts/rule_calibration.py [규칙 번호]   # 2 가 채택한 규칙(diligent.guardrails.rule_recommendation 과 같음)
+  .venv/bin/python scripts/rule_calibration.py [규칙 번호] [--before 실행번호]   # 2 가 채택한 규칙(diligent.guardrails.rule_recommendation 과 같음)
+
+--before: 그 실행 번호보다 앞선 실행만 센다. 기준표를 넣은 뒤(커밋 bc65cf9, 2026-12-05 16:21)의 실행은 에이전트가 기준표를 보고 권고하므로
+보정 값에 넣지 않는다: --before 20261205-162104
 """
 import json,glob,sys,os
 sys.path.insert(0,'.')
+BEFORE=None
+if '--before' in sys.argv:
+    i=sys.argv.index('--before'); BEFORE=sys.argv[i+1]; del sys.argv[i:i+2]
 from diligent.tools import far_outside, STRATEGY_METRICS
 files=[]
 for pat in ['demo_runs/*.json','runs/*.json','runs/archive/*.json','runs/eval/**/*.json','runs/gpt_consistency/**/*.json','runs/eval_models/**/*.json','runs/fund_fix/**/*.json','docs/eval/gpt_runs/**/*.json']:
@@ -15,6 +21,7 @@ for f in files:
     r=d.get('result') if isinstance(d,dict) else None
     if not r or not r.get('brief') or r.get('status')!='completed': continue
     if r['run_id'] in seen: continue
+    if BEFORE and r['run_id']>=BEFORE: continue
     seen.add(r['run_id'])
     asm={a['id']:a for a in r.get('assumptions') or []}
     chk={c['assumption_id']:c for c in r.get('checks') or []}

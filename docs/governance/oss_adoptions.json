@@ -97,9 +97,14 @@
  ],
  "software": [
   {
+   "name": "Codex CLI (@openai/codex)",
+   "license": "Apache-2.0",
+   "used_for": "에이전트 실행(기본 실행 계층, GPT). 따로 설치하고 저장소에 넣지 않음"
+  },
+  {
    "name": "Claude Agent SDK",
    "license": "Anthropic 상용 약관",
-   "used_for": "에이전트 실행(현재 백엔드)"
+   "used_for": "에이전트 실행(선택 실행 계층, Claude)"
   },
   {
    "name": "FastAPI / Pydantic / Uvicorn / httpx / lxml",
