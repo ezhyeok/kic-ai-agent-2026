@@ -335,3 +335,38 @@ def test_list_filings_raises_when_sec_keeps_sending_a_page_that_is_not_a_list(tm
     c = _feed_client(tmp_path, [HTML_PAGE], [])
     with pytest.raises(SecAccessError, match="공시 목록 대신"):
         nport.list_filings(c, "S000004310", max_pages=1)
+
+
+# ---------------------------------------------------------------- 공시 폴더 목록(index.json)을 받지 못할 때
+INDEX_PAGE = """<table class="tableFile" summary="Document Format Files">
+<tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr>
+<tr><td>1</td><td>497K</td><td><a href="/Archives/edgar/data/36405/000168386326000123/d123497k.htm">d123497k.htm</a></td><td>497K</td><td>48213</td></tr>
+<tr><td>2</td><td></td><td><a href="/Archives/edgar/data/36405/000168386326000123/small.htm">small.htm</a></td><td>497K</td><td>1200</td></tr>
+<tr><td>3</td><td></td><td><a href="/Archives/edgar/data/36405/000168386326000123/0001683863-26-000123.txt">0001683863-26-000123.txt</a></td><td></td><td>99999</td></tr>
+</table>"""
+
+
+def _index_client(tmp_path, index_status: int, seen: list):
+    def handler(request):
+        url = str(request.url)
+        seen.append(url.rsplit("/", 1)[-1])
+        if url.endswith("/index.json"):
+            return httpx.Response(index_status, text="not found")
+        if url.endswith("-index.htm"):
+            return httpx.Response(200, text=INDEX_PAGE)
+        return httpx.Response(404)
+
+    c = SecClient(user_agent="test", cache_dir=tmp_path / "cache", offline=False, min_interval=0)
+    c._http = httpx.Client(transport=httpx.MockTransport(handler))
+    return c
+
+
+@pytest.mark.parametrize("status", [404, 502])
+def test_filing_documents_fall_back_to_the_index_page_when_index_json_fails(tmp_path, status):
+    from diligent.nport import NportFiling, _filing_documents
+
+    seen: list = []
+    f = NportFiling("S000004310", 36405, "497K", "0001683863-26-000123", "2026-04-28")
+    docs = _filing_documents(_index_client(tmp_path, status, seen), f)
+    assert docs == [("d123497k.htm", 48213), ("small.htm", 1200)]  # 크기 큰 순, 전체 제출 원문(.txt)은 뺀다
+    assert seen[-1] == "0001683863-26-000123-index.htm"

@@ -1423,13 +1423,41 @@ def compose_strategy(series: FundSeries, filings: list[NportFiling], load_lines:
     return out
 
 
-def _filing_documents(client: SecClient, f: NportFiling) -> list[tuple[str, int]]:
-    idx = client.get(FILING_INDEX.format(cik=f.cik, acc=f.accession.replace("-", ""))).json()
+_INDEX_ROW = re.compile(r"<tr[^>]*>(.*?)</tr>", re.I | re.S)
+_ROW_DOC = re.compile(r'href="/Archives/edgar/data/\d+/\d+/([^"/?#]+)"', re.I)
+_ROW_NUM = re.compile(r"<td[^>]*>\s*(\d+)\s*</td>", re.I)
+
+
+def _documents_from_index_page(text: str) -> list[tuple[str, int]]:
+    """공시 색인 페이지(-index.htm)의 문서 표: [(문서 이름, 크기)]. 크기 칸은 그 줄의 마지막 숫자 칸이다."""
     out = []
-    for it in idx.get("directory", {}).get("item", []):
-        name = it.get("name", "")
-        if re.search(r"\.(?:htm|html|txt)$", name, re.I) and "index" not in name.lower() and not name.startswith(f.accession):
-            out.append((name, int(it.get("size") or 0)))
+    for row in _INDEX_ROW.findall(text):
+        m = _ROW_DOC.search(row)
+        if m:
+            nums = _ROW_NUM.findall(row)
+            out.append((m.group(1), int(nums[-1]) if nums else 0))
+    return out
+
+
+def _filing_documents(client: SecClient, f: NportFiling) -> list[tuple[str, int]]:
+    """공시 폴더의 HTML·텍스트 문서(크기 큰 순). 폴더 목록(index.json)을 받지 못하면 공시 색인 페이지에서 읽는다
+    (SEC 가 index.json 을 한동안 404 로 주거나 특정 공시만 502 를 준 일이 있다. diligent/edgar.py 와 같은 대처)."""
+    import httpx
+
+    acc = f.accession.replace("-", "")
+    try:
+        idx = client.get(FILING_INDEX.format(cik=f.cik, acc=acc)).json()
+        items = [(it.get("name", ""), int(it.get("size") or 0)) for it in idx.get("directory", {}).get("item", [])]
+    except (SecAccessError, httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as first:
+        try:
+            page = client.get(f"https://www.sec.gov/Archives/edgar/data/{f.cik}/{acc}/{f.accession}-index.htm").text
+        except (SecAccessError, httpx.HTTPError):
+            raise first from None
+        items = _documents_from_index_page(page)
+        if not items:
+            raise first from None
+    out = [(name, size) for name, size in items
+           if re.search(r"\.(?:htm|html|txt)$", name, re.I) and "index" not in name.lower() and not name.startswith(f.accession)]
     return sorted(out, key=lambda x: -x[1])
 
 
