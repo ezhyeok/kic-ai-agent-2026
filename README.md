@@ -455,6 +455,7 @@ systemctl --user enable --now diligent
 | GPT 일관성 | GPT-6.1-Terra | 기본 모델로 운용사 6곳과 Akre 3회 반복을 돌리면 Claude 실행과 같은가 | 권고는 6곳 중 5곳이 Claude와 같다(Dodge & Cox만 다름). Akre 3회는 권고와 핵심 가정 판정이 모두 같다. 8건 모두 숫자 대조 불일치 0, 제출 반려 0. 6곳의 API 정가 환산 약 $0.91(Claude 정가 $8.67) | [gpt_consistency.json](docs/eval/gpt_consistency.json) |
 | 요청 앞부분 고정 | 모델 호출 없음 | 실행이 달라도 같은 요청 앞부분(프롬프트 캐시 대상)이 얼마나 긴가 | 역할별 첫 요청의 공통 앞부분이 실행 환경 안내의 작업 폴더 경로에서 끊기던 것을 요청 글 안까지 늘렸다. 최종 브리프 요청은 운용사 점검 기준 11,063 → 13,524토큰 | [prompt_prefix.json](docs/eval/prompt_prefix.json) |
 | 운용사명을 가린 실행 | GPT-6.1-Terra | 운용사 이름·번호·인물을 별칭으로 가리면 모델에 실제 이름이 가지 않는가, 권고가 같은가(Akre 2025-11-20, 가림·그대로 각 1회) | 가정 10개의 상태와 반대 측 판정은 같았고, 권고는 가린 실행이 심층 점검, 가리지 않은 실행이 관찰대상 검토였다(한 번씩이라 원인을 가릴 수 없다). 별칭표와 따로 짠 검사에서 펀드 클래스 티커 2개가 가려지지 않은 것을 찾아 고쳤다. 보유 종목과 숫자는 가리지 않는다 | [README_eval.md 11절](docs/README_eval.md#11-운용사명을-가린-실행) |
+| 13F 파서 교차 확인 | 모델 호출 없음 | 우리 13F 파서와 공개 파서 edgartools(MIT)가 같은 공시에서 같은 숫자를 읽는가(운용사 6곳, 최근 8개 분기) | 공시 49건, 정보표 5,570행의 금액·주식 수와 표지 합계, 금액 단위가 모두 같았다(차이 0건). 정정 공시를 합치는 방식이 다른 과거 분기 2개(Akre 2024-03-31, 2016-12-31)는 따로 적었다 | [crosscheck_13f.json](docs/eval/crosscheck_13f.json), [README_crosscheck_13f.md](docs/eval/README_crosscheck_13f.md) |
 
 고정해 둔 GPT 실행 기록(GPT-6.1-Sol로 돌린 Akre 점검 2건, 일관성 8건, 권고 규칙 확인 3건, 추가 조사 단계 확인 4건)은 `docs/eval/gpt_runs/`에 있다.
 
