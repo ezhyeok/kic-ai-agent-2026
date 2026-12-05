@@ -367,3 +367,16 @@ def test_summarize_refuses_to_overwrite_the_score(tmp_path):
     dst.write_text(json.dumps({"kind": "hit_test_score"}), encoding="utf-8")
     with pytest.raises(SystemExit):
         rc.cmd_summarize(ht.CASES, dst)
+
+
+def test_script_runs_from_any_folder_and_finds_the_package(tmp_path):
+    """명령줄로 띄울 때(테스트의 pythonpath 설정 없이)도 diligent 패키지를 찾는다(요금제 사용률을 읽을 때 쓴다)."""
+    import os
+    import subprocess
+
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    script = str(ROOT / "scripts" / "hit_test.py")
+    code = f"import runpy; runpy.run_path({script!r}, run_name='hit_test'); import diligent.codex_appserver"
+    assert subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env).returncode == 0
+    r = subprocess.run([sys.executable, script, "status"], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0 and "실명: 65건" in r.stdout

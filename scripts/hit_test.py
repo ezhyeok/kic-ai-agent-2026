@@ -36,7 +36,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]  # diligent 패키지와 run_cases
 import run_cases  # noqa: E402
 
 CASES = ROOT / "docs" / "eval" / "cases" / "hit_test.json"
