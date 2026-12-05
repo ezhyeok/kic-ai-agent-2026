@@ -4,6 +4,7 @@
   uv run python scripts/eval_grounding.py                  # docs/eval/grounding_injection.json 을 쓰고 표를 출력
   uv run python scripts/eval_grounding.py --seed 7 --out /tmp/x.json
   uv run python scripts/eval_grounding.py --previous docs/eval/grounding_injection.json   # 앞 결과를 previous 로 남긴다
+  uv run python scripts/eval_grounding.py --inputs-from docs/eval/grounding_injection.json --out /tmp/g.json   # 같은 입력·시드로 다시 재 본다
 
 입력(기본): 저장소에 커밋된 실행만 쓴다. demo_runs/*.json(고정한 실데이터 실행)과 tests/fixtures/old_runs/*.json(옛 형식 실행).
   runs/ 는 .gitignore 대상이라 이 서버에만 있으므로 기본 입력에 넣지 않는다. 출력의 inputs.runs 에 실행마다 run_id·git 경로·
@@ -272,7 +273,12 @@ def main():
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--runs", nargs="*", default=DEFAULT_RUNS)
     ap.add_argument("--previous", help="앞서 만든 결과 파일: 그 숫자를 새 결과의 previous 에 남겨 바뀐 점을 보이게 한다")
+    ap.add_argument("--inputs-from", help="앞서 만든 결과 파일의 입력(inputs.patterns)과 시드를 그대로 쓴다(같은 결과가 나오는지 확인할 때)")
     args = ap.parse_args()
+    if args.inputs_from:
+        prior = json.loads(Path(args.inputs_from).read_text(encoding="utf-8"))
+        args.runs = list(prior["inputs"]["patterns"])
+        args.seed = prior.get("seed", args.seed)
     previous = previous_summary(Path(args.previous)) if args.previous else None
     rng = random.Random(args.seed)
 
