@@ -27,6 +27,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+REUSE_REASON = "같은 입력·같은 공시로 이미 끝난 점검"  # diligent.reuse.REUSE_REASON(실행기가 이 말로 시작하는 줄을 찍는다)
 # archive: 대체된 옛 실행, eval: 반복 실험처럼 화면 목록에 올리지 않는 실행(둘 다 지난 점검 조회에서 빠진다)
 RUN_DIRS = [ROOT / "runs", ROOT / "demo_runs", ROOT / "runs" / "archive", ROOT / "runs" / "eval"]
 
@@ -72,8 +73,14 @@ def _run_one(name: str, case: dict, args: list[str]) -> dict:
     text = log.read_text(encoding="utf-8", errors="replace")
     m = re.findall(r"status=(\w+) run_id=([\w-]+)", text)
     status, run_id = (m[-1] if m else (None, None))
-    return {"id": case["id"], "run_id": run_id, "status": status, "returncode": proc.returncode,
-            "seconds": round(time.monotonic() - t0, 1), "log": str(log.relative_to(ROOT))}
+    reused = re.search(r"^" + re.escape(REUSE_REASON) + r": run_id=([\w-]+)", text, re.M) if not m else None
+    if reused:  # 같은 입력·같은 공시로 이미 끝난 점검을 돌려받음(모델 호출 없음)
+        status, run_id = "completed", reused.group(1)
+    out = {"id": case["id"], "run_id": run_id, "status": status, "returncode": proc.returncode,
+           "seconds": round(time.monotonic() - t0, 1), "log": str(log.relative_to(ROOT))}
+    if reused:
+        out["reused"] = True
+    return out
 
 
 def cmd_run(spec_path: Path, jobs: int, only: list[str] | None, out_dir: str | None = None) -> None:
@@ -103,8 +110,9 @@ def cmd_run(spec_path: Path, jobs: int, only: list[str] | None, out_dir: str | N
 # ---------------------------------------------------------------- 요약
 
 def _find_run(run_id: str) -> dict | None:
-    for p in [d / f"{run_id}.json" for d in RUN_DIRS] + sorted((ROOT / "runs" / "eval").glob(f"*/{run_id}.json")):
-        if p.exists():  # runs/eval/<실험>/ 처럼 --out 으로 따로 모은 실행도 찾는다
+    # runs/eval/<실험>/ 이나 runs/eval/hit_test/<운용사>/ 처럼 --out 으로 따로 모은 실행도 찾는다(몇 단계 아래든)
+    for p in [d / f"{run_id}.json" for d in RUN_DIRS] + sorted((ROOT / "runs" / "eval").rglob(f"{run_id}.json")):
+        if p.exists():
             return json.loads(p.read_text(encoding="utf-8"))
     return None
 
@@ -180,9 +188,12 @@ def _blind_summary(b) -> dict | None:
             "aliases": len(b.get("aliases") or [])}
 
 
-def cmd_summarize(spec_path: Path) -> None:
+def cmd_summarize(spec_path: Path, dst: Path | None = None) -> None:
     spec = _load_cases(spec_path)
     name = spec["name"]
+    dst = dst or ROOT / "docs" / "eval" / f"{name}.json"
+    if dst.exists() and json.loads(dst.read_text(encoding="utf-8")).get("kind") == "hit_test_score":
+        sys.exit(f"{os.path.relpath(dst, ROOT)} 은 채점 결과(scripts/hit_test.py score)다. 요약은 --out 으로 다른 파일에 쓴다.")
     runs_file = ROOT / "docs" / "eval" / f"{name}.runs.json"
     mapping = json.loads(runs_file.read_text(encoding="utf-8"))["runs"]
     rows = []
@@ -224,9 +235,8 @@ def cmd_summarize(spec_path: Path) -> None:
         out["repeat"] = {"n": len(ok), "recommendations": recs,
                          "by_metric": dict(sorted(by.items(), key=lambda kv: -kv[1]["runs"])),
                          "note": "실행마다 선정 논리를 새로 분해하므로 가정 번호가 다르다. 같은 지표를 잰 가정끼리 판정을 센다."}
-    dst = ROOT / "docs" / "eval" / f"{name}.json"
     dst.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"저장: {dst.relative_to(ROOT)}")
+    print(f"저장: {os.path.relpath(dst, ROOT)}")
     for r in rows:
         if r.get("missing"):
             print(f"  {r['case']}: 결과 없음")
@@ -245,11 +255,12 @@ def main():
     a.add_argument("--out", help="실행 결과 폴더(기본 runs). 옛 실행과 섞이지 않게 다시 돌릴 때 쓴다")
     b = sub.add_parser("summarize")
     b.add_argument("spec")
+    b.add_argument("--out", help="요약 파일(기본 docs/eval/<name>.json)")
     ns = ap.parse_args()
     if ns.cmd == "run":
         cmd_run(Path(ns.spec), ns.jobs, ns.only, ns.out)
     else:
-        cmd_summarize(Path(ns.spec))
+        cmd_summarize(Path(ns.spec), Path(ns.out).resolve() if ns.out else None)
 
 
 if __name__ == "__main__":
