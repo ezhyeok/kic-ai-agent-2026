@@ -96,7 +96,21 @@ def run_checks() -> dict:
     if snap_ids:
         out["snapshot"] = check("snapshot", f"{SITE}/data/runs/{snap_ids[0]}.json",
                                 lambda s, b: s == 200 and bool(json.loads(b).get("result")) or f"상태 {s}")
+    out["disk"] = disk_check()
     return out
+
+
+DISK_MIN_GB = float(os.environ.get("DILIGENT_DISK_MIN_GB", "5"))  # 이보다 적게 남으면 실패로 적는다(서버를 다른 서비스와 함께 쓴다)
+
+
+def disk_check() -> dict:
+    """실행 기록·캐시를 쓰는 디스크의 남은 용량. 기록만 하고 지우지는 않는다(다른 서비스의 파일이 대부분이다)."""
+    import shutil
+    free = shutil.disk_usage(ROOT).free / 1024 ** 3
+    rec = {"ok": free >= DISK_MIN_GB, "free_gb": round(free, 1)}
+    if not rec["ok"]:
+        rec["error"] = f"남은 디스크 {free:.1f}GB(기준 {DISK_MIN_GB:g}GB)"
+    return rec
 
 
 def load_state() -> dict:
