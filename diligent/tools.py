@@ -195,8 +195,9 @@ FUND_FLOWS_DESCRIPTION = (
     "순자산의 25% 이상이면 합병·전환·대형 고객 이동일 수 있다는 메모가 붙는다. 분석 기준 시점(as_of)이 있으면 그날까지 SEC 가 접수한 공시만 "
     "쓴다(분기말 약 60일 뒤 공개). 가정 점검의 등록 펀드 순유출입 비율은 마지막으로 조회한 펀드로 잰다.")
 # 가정의 기준 수치가 어디서 왔는지(코드가 붙이는 표시, _accept_assumptions): threshold_origin 은 thesis(선정 논리의 숫자) | mandate
-# (위탁 가이드라인) | implied(여부·0 기준처럼 말로 정해진 조건) | proposed(선정 논리·가이드라인에 없어 가정 분해 단계가 제안한 값),
-# threshold_proposed 는 proposed 인지. 저장된 가정을 확정 가정으로 다시 불러올 때는 떼고 다시 계산한다.
+# (위탁 가이드라인) | implied(여부·0 기준처럼 말로 정해진 조건) | proposed(선정 논리·가이드라인에 없어 가정 분해 단계가 제안한 값) |
+# confirmed(담당자가 가정 점검 화면에서 확인·확정한 값), threshold_proposed 는 proposed 인지. 저장된 가정을 확정 가정으로 다시 불러올
+# 때는 떼고 다시 계산한다. confirmed 는 담당자가 확정한 기록이라 다시 불러와도(일괄 다시 점검 등) 그대로 둔다.
 ASSUMPTION_NOTES = ("threshold_origin", "threshold_proposed")
 PROPOSED_TAG = "에이전트 제안 기준"
 _LIST_MARK = re.compile(r"\(\s*\d{1,2}\s*\)|(?:^|(?<=\s))\d{1,2}[.)](?=\s)")  # '(1)', '1.' 같은 항목 번호
@@ -1266,16 +1267,21 @@ class Investigation:
                                      f"'{stated}'({_OP_NAMES[stated]})로 두고 label과 statement에도 '{_OP_NAMES[stated]}'을(를) "
                                      f"그대로 쓰세요. '{_OP_NAMES[op]}'(으)로 바꾸면 기준값과 같은 값의 판정이 달라집니다.")
 
-    def load_confirmed_assumptions(self, items, flags=None, from_run: str | None = None) -> dict:
+    def load_confirmed_assumptions(self, items, flags=None, from_run: str | None = None, staff: dict | None = None) -> dict:
         """담당자가 확정한 가정(앞선 점검의 가정 등)을 분해 단계 없이 쓴다. submit_assumptions 와 같은 검증을 거친다.
 
-        가정의 id·label 은 불러온 그대로 둔다(같은 가정으로 여러 시점을 점검할 수 있게)."""
+        가정의 id·label 은 불러온 그대로 둔다(같은 가정으로 여러 시점을 점검할 수 있게). staff(담당자가 가정 점검 화면에서 기준을
+        확인·확정한 기록, run.staff_confirmation)를 주면 수치 기준을 모두 '담당자 확정'(threshold_origin confirmed)으로 남기고 그 기록을
+        가정의 출처에 싣는다. 앞서 담당자가 확정한 기준(threshold_origin confirmed)은 다시 불러와도 그대로 둔다."""
+        kept = {str(x.get("id")) for x in items if isinstance(x, dict) and x.get("threshold_origin") == "confirmed"} \
+            if isinstance(items, list) else set()
         try:
             items, flags = self.validate_assumptions(items, flags)
         except ToolInputError as e:
             raise ToolInputError(f"확정된 가정을 쓸 수 없습니다: {e}") from None
-        out = self._accept_assumptions(items, flags, "담당자가 확정한 가정")
-        self.assumptions_source = {"kind": "confirmed", "from_run": from_run}
+        confirmed = {x["id"] for x in items} if staff is not None else kept
+        out = self._accept_assumptions(items, flags, "담당자가 확정한 가정", confirmed=confirmed)
+        self.assumptions_source = {"kind": "confirmed", "from_run": from_run, **({"staff": staff} if staff is not None else {})}
         return out
 
     def _threshold_origin(self, x: dict) -> str | None:
@@ -1299,9 +1305,11 @@ class Investigation:
         nums = _text_numbers(self.thesis)
         return "thesis" if vals and all(_number_in_text(v, unit, nums) for v in vals) else "proposed"
 
-    def _accept_assumptions(self, items: list[dict], flags: list[dict], title: str) -> dict:
+    def _accept_assumptions(self, items: list[dict], flags: list[dict], title: str, confirmed: set | None = None) -> dict:
         for x in items:  # 기준 수치의 출처(에이전트가 제안한 기준값이 담당자가 준 기준처럼 보이지 않게 화면·브리프가 쓴다)
             origin = self._threshold_origin(x)
+            if origin is not None and x["id"] in (confirmed or ()):
+                origin = "confirmed"  # 담당자가 확인·확정한 기준
             if origin is not None:
                 x.update(threshold_origin=origin, threshold_proposed=origin == "proposed")
         self.assumptions = items
@@ -2035,7 +2043,7 @@ class Investigation:
         최근 점검이 있으면 그 요약(comparable=True, 가정별 상태 포함). 없고 다른 선정 논리로 한 점검만 있으면 가장 최근 것의 날짜와
         견주지 않는 까닭(comparable=False). 지난 점검이 없으면 None."""
         cur = _review_basis.basis(self.thesis, self.assumptions, (self.assumptions_source or {}).get("kind"))
-        key = (cik, cur["thesis"], cur["confirmed"])
+        key = (cik, cur["thesis"], cur["confirmed"], cur.get("staff"))
         if key not in self._previous_cache:
             runs = self._previous_runs(cik)
             same = next((r for r in runs if _review_basis.comparable(cur, _review_basis.basis_of(r))[0]), None)

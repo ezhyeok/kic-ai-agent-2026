@@ -2,6 +2,7 @@
 // 필드가 없는 예전 실행도 깨지지 않게 모든 접근에 기본값을 둔다.
 import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf, AGENT_ORDER } from './labels.js';
 import { isNum, num, quarter, issuerName } from './format.js';
+import { reviewLogOf, cleanReviewer } from './confirm.js';
 
 const list = v => (Array.isArray(v) ? v : []);
 const byId = (items, key = 'id') => Object.fromEntries(list(items).filter(x => x && x[key] != null).map(x => [x[key], x]));
@@ -241,6 +242,7 @@ export function buildModel(doc) {
     const c = checks[a.id] || null, f = finals[a.id] || null;
     return {
       ...a,
+      raw: a,                        // 저장된 가정 그대로(기준 확인·확정에서 다시 점검 요청에 싣는다)
       label: assumptionLabel(a),
       metricDef: METRICS[a.metric] || null,
       metricLabel: metricLabel(a.metric),
@@ -292,6 +294,7 @@ export function buildModel(doc) {
     pendingEvidence: new Set(parts.evidence ? list(parts.evidence.ids).map(String) : []),
     mode, fund: mode === 'fund' ? (input.fund || null) : null, thesisSource: input.thesis_source || null,
     manager: input.manager, thesis: input.thesis, asOf: input.as_of, mandate: input.mandate || {},
+    managerHint: input.manager_hint && typeof input.manager_hint === 'object' ? input.manager_hint : null,
     synthetic: Boolean(r.source?.synthetic || input.synthetic),
     blind: blindOf(r.blind),          // 운용사명을 가린 평가용 실행: 별칭표와 누출 점검(아니면 null)
     sourceName: r.source?.name || null,
@@ -310,6 +313,7 @@ export function buildModel(doc) {
     activity,
     stats: buildStats(doc?.events, activity),
     review: doc?.review || {},
+    reviewLog: reviewLogOf(doc?.review_log),   // 담당자 검토 기록(저장할 때마다 덧붙인 해시 체인, 없으면 null)
     ...runExtras(r, activity, brief),   // 계획·확정된 가정·참고 자료·지난 점검·기록 무결성·모델 (아래 덧붙인 구역)
     ...traceExtras(r, activity),        // 선정 논리 편향 점검, 숫자 대조 내역 (맨 아래 덧붙인 구역)
   };
@@ -363,8 +367,8 @@ function runExtras(r, activity, brief) {
   const loaded = items.find(x => x.kind === 'loaded');
   const src = r.assumptions_source && typeof r.assumptions_source === 'object' ? r.assumptions_source : null;
   const count = isNum(loaded?.count) ? loaded.count : null;
-  const assumptionsSource = src?.kind ? { kind: src.kind, fromRun: src.from_run || loaded?.fromRun || null, count }
-    : loaded ? { kind: 'confirmed', fromRun: loaded.fromRun || null, count } : null;
+  const assumptionsSource = src?.kind ? { kind: src.kind, fromRun: src.from_run || loaded?.fromRun || null, count, staff: staffOf(src.staff) }
+    : loaded ? { kind: 'confirmed', fromRun: loaded.fromRun || null, count, staff: null } : null;
 
   // 참고 자료(플레이북)를 읽은 기록
   const playbooks = Array.isArray(r.playbook_consultations)
@@ -403,6 +407,17 @@ function runExtras(r, activity, brief) {
     llm: { model: main, backend: r.backend || null, name: modelName(main), others },
     planUsage: planUsage(r.usage),
     apiEstimate: apiEstimate(r.usage),
+  };
+}
+
+/** 담당자가 가정 점검 화면에서 기준을 확인·확정한 기록(assumptions_source.staff) → { reviewer, at, changes[{ id, field, before, after }],
+ *  excluded[{ id, label }], known(고치기 전 가정과 견줬는지) }. 없으면 null */
+function staffOf(st) {
+  if (!st || typeof st !== 'object') return null;
+  return {
+    reviewer: cleanReviewer(st.reviewer), at: st.confirmed_at || null, known: Array.isArray(st.changes),
+    changes: list(st.changes).filter(c => c && c.id && c.field),
+    excluded: list(st.excluded).filter(x => x && x.id),
   };
 }
 

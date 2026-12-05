@@ -136,9 +136,13 @@ def input_parts(*, mode: str, synthetic: bool, thesis, mandate, as_of, confirmed
     from .tools import ASSUMPTION_NOTES
 
     items = [{k: v for k, v in a.items() if k not in ASSUMPTION_NOTES} if isinstance(a, dict) else a for a in assumptions or []]
+    # 담당자가 확정한 기준(threshold_origin confirmed)은 열쇠에 넣는다: 같은 값이어도 담당자 확정 점검과 그렇지 않은 점검을 섞지 않는다
+    # (확정한 기준이 없는 예전 점검의 열쇠는 그대로다)
+    staff = sorted(str(a.get("id")) for a in assumptions or [] if isinstance(a, dict) and a.get("threshold_origin") == "confirmed")
     return {"v": KEY_VERSION, "mode": mode, "data": "fixture" if synthetic else "sec", "thesis": normalize_text(thesis),
             "mandate": mandate or {}, "as_of": _day(as_of),
-            "assumptions": {"items": items, "bias_flags": bias_flags or []} if confirmed else None,
+            "assumptions": {"items": items, "bias_flags": bias_flags or [], **({"staff_confirmed": staff} if staff else {})}
+            if confirmed else None,
             "backend": backend}
 
 

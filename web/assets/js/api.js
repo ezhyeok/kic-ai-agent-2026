@@ -237,7 +237,7 @@ export const managerProfile = live((cik, crd, { signal } = {}) =>
 
 /** 담당자 검토 저장. decisions: { 신호 번호: { decision: 'approve' | 'reject', memo } | { memo } }.
  *  결정이 없는 항목에 decision: null 을 실어 보내지 않는다(무엇을 보낼지는 app.js 가 정한다). */
-export const saveReview = live((id, decisions) => {
+export const saveReview = live((id, decisions, reviewer = '') => {
   const clean = {};
   for (const [signalId, d] of Object.entries(decisions || {})) {
     if (!d || typeof d !== 'object') continue;
@@ -246,7 +246,8 @@ export const saveReview = live((id, decisions) => {
     clean[signalId] = entry;
   }
   return fetch(`/api/runs/${encodeURIComponent(id)}/review`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decisions: clean }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decisions: clean, ...(reviewer ? { reviewer } : {}) }),
   }).then(json);
 });
 

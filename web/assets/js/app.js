@@ -4,6 +4,7 @@ import { html, render, useState, useEffect, useRef, useMemo, useCallback } from 
 import * as api from './api.js';
 import { pendingParts, mergePart } from './runload.js';
 import { readDraft, writeDraft, clearDraft, withDraft, hasChanges } from './drafts.js';
+import { readReviewer, saveReviewer } from './confirm.js';
 import { buildModel } from './model.js';
 import { parseHash, runPath } from './routes.js';
 import { accessToken, onAccessDenied, saveToken } from './access.js';
@@ -56,6 +57,7 @@ function App() {
   const [loadError, setLoadError] = useState(null);
   const [evidenceId, setEvidenceId] = useState(null);
   const [review, setReview] = useState({});
+  const [reviewer, setReviewerState] = useState(() => (READONLY ? '' : readReviewer()));   // 검토자 이름(이 브라우저에 기억)
   const [toast, setToast] = useState(null);
   const [anchor, setAnchor] = useState(null);      // { id, seq } 탭을 옮기며 가리킨 자리
   // 접근 코드(access.js): 서버가 요구하면 화면 전체를 접근 안내로 바꾼다. null | 'missing'(코드 없음) | 'wrong'(코드가 맞지 않음).
@@ -262,10 +264,14 @@ function App() {
     openEvidence: id => setEvidenceId(id),
     closeEvidence: () => setEvidenceId(null),
     review,
+    /** 검토자 이름: 검토 저장과 기준 확정에 함께 남는다. 이 브라우저에 기억한다(confirm.js) */
+    reviewer,
+    setReviewer: name => setReviewerState(saveReviewer(name)),
     setDecision: (signalId, patch) => setReview(r => ({ ...r, [signalId]: { ...(r[signalId] || {}), ...patch } })),
     /** 담당자 검토를 저장한다. 저장했으면 true, 저장할 것이 없거나 실패했으면 false 로 끝난다(오류를 던지지 않는다). */
-    saveReview: async () => {
+    saveReview: async who => {
       if (!runId) return false;
+      const name = typeof who === 'string' ? saveReviewer(who) : reviewer;   // 검토 띠의 이름 칸에 방금 적은 값을 바로 쓴다
       const saved = docRef.current?.review || {};
       const payload = {};
       for (const [signalId, d] of Object.entries(review)) {
@@ -277,10 +283,15 @@ function App() {
       }
       if (!Object.keys(payload).length) { notify('저장할 검토 내용이 없습니다'); return false; }
       try {
-        await api.saveReview(runId, payload);
+        const res = await api.saveReview(runId, payload, name);
+        if (name !== reviewer) setReviewerState(name);
         const at = new Date().toISOString();
+        // 서버가 돌려준 지금 상태와 검토 기록(덧붙인 항목 포함)을 그대로 쓴다. 예전 서버(기록 없음)면 보낸 값으로 고친다
         setDoc(d => (d && d.result?.run_id === runId
-          ? { ...d, review: { ...(d.review || {}), ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, { ...v, at }])) } } : d));
+          ? res && typeof res.review === 'object' && res.review
+            ? { ...d, review: res.review, ...(res.review_log ? { review_log: res.review_log } : {}) }
+            : { ...d, review: { ...(d.review || {}), ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, { ...v, at }])) } }
+          : d));
         clearDraft(runId);                             // 이 브라우저에 남겨 둔 임시 변경은 이제 필요 없다
         notify('검토 내용을 저장했습니다', 'good');
         refreshRuns();                                 // 실행 목록의 판(rev)이 바뀐다: 다시 열 때 정적 사본 대신 서버 문서를 받게
@@ -313,7 +324,7 @@ function App() {
       location.hash = runPath(r.run_id, 'activity');
       return r;
     }),
-  }), [route, runs, review, runId, anchor, limits, reused]);
+  }), [route, runs, review, reviewer, runId, anchor, limits, reused]);
 
   if (gate && !READONLY) return html`<${AccessGate} reason=${gate} onSubmit=${unlock} />`;
   if (!booted) return html`<div class="boot" aria-busy="true"><${Logo} /></div>`;

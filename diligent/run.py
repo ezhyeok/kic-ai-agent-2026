@@ -336,9 +336,101 @@ def parse_confirmed(obj) -> ConfirmedAssumptions:
     raise ToolInputError("확정된 가정은 가정 목록(JSON 배열)이거나, assumptions 가 든 저장된 실행 결과여야 합니다.")
 
 
-def load_confirmed(inv: Investigation, confirmed: ConfirmedAssumptions) -> None:
-    """확정 가정을 검증해 넣는다(submit_assumptions 와 같은 검증). 맞지 않으면 ToolInputError(한국어 사유)."""
-    inv.load_confirmed_assumptions(confirmed.assumptions, confirmed.thesis_bias_flags, confirmed.from_run)
+def load_confirmed(inv: Investigation, confirmed: ConfirmedAssumptions, staff: dict | None = None) -> None:
+    """확정 가정을 검증해 넣는다(submit_assumptions 와 같은 검증). 맞지 않으면 ToolInputError(한국어 사유).
+    staff: 담당자가 가정 점검 화면에서 기준을 확인·확정한 기록(staff_confirmation). 주면 수치 기준을 모두 '담당자 확정'으로 남긴다."""
+    if staff is None:
+        inv.load_confirmed_assumptions(confirmed.assumptions, confirmed.thesis_bias_flags, confirmed.from_run)
+    else:
+        inv.load_confirmed_assumptions(confirmed.assumptions, confirmed.thesis_bias_flags, confirmed.from_run, staff=staff)
+
+
+# 담당자가 고칠 수 있는 칸(가정 점검 화면의 '기준 확인·확정'). 지표·비교 방식·문장은 고치지 않는다(문장 속 기준 숫자만 새 값으로 바꾼다).
+STAFF_FIELDS = ("threshold", "threshold_high", "importance")
+# 문장 속 기준 숫자 뒤에 오는 단위(지표 단위별). 범위(15~25개)의 앞 숫자는 물결표·줄표가 뒤따른다
+_TEXT_UNITS = {"%": r"%p?|퍼센트|프로", "개": r"개|종목", "건": r"건", "일": r"일", "분기": r"분기"}
+_RANGE_NEXT = r"[~∼〜\-–]\s*\d"
+_CONFIRM_NOTE = re.compile(r"\s*\([^()]*담당자[^()]*확인[^()]*\)")  # 에이전트가 제안한 기준에 붙인 '(기준 수치는 담당자 확인 필요)'
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) != float("inf")
+
+
+def _shown(v: float, unit: str) -> float:
+    return round(v * 100 if unit == "%" else v, 6)
+
+
+def _num_text(v: float) -> str:
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def _swap_numbers(text, swaps: dict[float, float], unit: str):
+    """문장 속 기준 숫자(단위가 붙은 것, 범위의 앞 숫자)를 새 값으로. swaps: {보이는 옛 값: 보이는 새 값}(부호는 그대로 둔다)."""
+    if not isinstance(text, str) or not swaps or unit not in _TEXT_UNITS:
+        return text
+    pattern = re.compile(rf"(?<![\d.])(\d+(?:\.\d+)?)(?=\s*(?:{_TEXT_UNITS[unit]}|{_RANGE_NEXT}))")
+
+    def repl(m):
+        new = swaps.get(round(float(m.group(1)), 6))
+        return m.group(1) if new is None else _num_text(new)
+
+    return pattern.sub(repl, text)
+
+
+def staff_confirmation(confirmed: ConfirmedAssumptions, base: list | None, *, reviewer=None,
+                       at: str) -> tuple[ConfirmedAssumptions, dict]:
+    """담당자가 가정 점검 화면에서 고친 가정 → (문장 속 기준 숫자를 새 값으로 바꾼 가정, 확정 기록 assumptions_source.staff).
+
+    base: 고치기 전 가정(앞선 실행의 가정). 없으면(보관된 실행 등) 바꾼 값·뺀 가정을 세지 않는다(changes·excluded 가 None).
+    기준값은 숫자여야 하고 범위 기준은 하한 ≤ 상한이어야 한다. 맞지 않으면 ToolInputError(한국어 사유)."""
+    from .analytics import metric_spec
+    from .review_log import clean_reviewer
+    from .tools import LABEL_MAX
+
+    items = confirmed.assumptions
+    if not isinstance(items, list) or not items:
+        raise ToolInputError("확정할 가정이 하나 이상 필요합니다.")
+    before = {str(a.get("id")): a for a in base or [] if isinstance(a, dict) and a.get("id")}
+    out, changes = [], []
+    for raw in items:
+        if not isinstance(raw, dict):
+            raise ToolInputError("가정의 형식이 맞지 않습니다.")
+        x = dict(raw)
+        aid = str(x.get("id") or "가정")
+        measurable = x.get("metric") != "qualitative" and x.get("operator") not in (None, "none")
+        if measurable:
+            lo, hi = x.get("threshold"), x.get("threshold_high")
+            if not _is_num(lo) or (hi is not None and not _is_num(hi)):
+                raise ToolInputError(f"{aid}: 기준값은 숫자로 적어 주십시오.")
+            if x.get("operator") == "between" and (hi is None or hi < lo):
+                raise ToolInputError(f"{aid}: 범위 기준의 하한이 상한보다 클 수 없습니다.")
+        old = before.get(aid)
+        if old is not None:
+            unit = metric_spec(str(x.get("metric")))["unit"]
+            swaps = {}
+            for f in ("threshold", "threshold_high"):
+                a, b = old.get(f), x.get(f)
+                if _is_num(a) and _is_num(b) and round(a, 9) != round(b, 9) and (a >= 0) == (b >= 0):
+                    swaps[abs(_shown(a, unit))] = abs(_shown(b, unit))
+            if swaps and measurable:
+                for key in ("statement", "falsifier", "label"):
+                    new = _swap_numbers(x.get(key), swaps, unit)
+                    if key != "label" or len(" ".join(str(new or "").split())) <= LABEL_MAX:
+                        x[key] = new
+            for f in STAFF_FIELDS:
+                a, b = old.get(f), x.get(f)
+                same = (round(a, 9) == round(b, 9)) if _is_num(a) and _is_num(b) else a == b
+                if not same and (f == "importance" or measurable):
+                    changes.append({"id": aid, "label": x.get("label") or old.get("label"), "field": f, "before": a, "after": b})
+        if measurable and isinstance(x.get("statement"), str):  # 담당자가 확정했으니 '(기준 수치는 담당자 확인 필요)' 같은 덧말은 뗀다
+            x["statement"] = _CONFIRM_NOTE.sub("", x["statement"]).strip()
+        out.append(x)
+    ids = {str(x.get("id")) for x in out}
+    staff = {"reviewer": clean_reviewer(reviewer), "confirmed_at": at,
+             "changes": changes if base is not None else None,
+             "excluded": [{"id": i, "label": a.get("label")} for i, a in before.items() if i not in ids] if base is not None else None}
+    return ConfirmedAssumptions(out, confirmed.thesis_bias_flags, confirmed.from_run, confirmed.thesis), staff
 
 
 # ---------------------------------------------------------------- 펀드 모드(등록 펀드·ETF 한 개)

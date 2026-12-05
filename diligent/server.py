@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import threading
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -23,12 +24,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
-from . import accesslog, nport, resolve, reuse, runstore
+from . import accesslog, nport, resolve, reuse, review_log, runstore
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
 from .public_limits import LimitError, PublicLimits
-from .run import Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed
+from .run import (Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed,
+                  staff_confirmation)
 from .sec_client import SecAccessError
 from .sources import FixtureSource, SecSource
 from .tools import Investigation, ToolInputError
@@ -154,10 +156,21 @@ class RunRequest(BaseModel):
     access_code: str | None = None
     # '다시 점검': 같은 입력·같은 공시로 끝난 점검이 있어도 새로 실행한다. 로컬 주소에서만 받는다(공개 주소에서는 403)
     force: bool = False
+    # 담당자가 가정 점검 화면에서 기준을 확인·확정했다(assumptions 와 함께 보낸다). 수치 기준을 '담당자 확정'으로 남기고, 고치기 전
+    # 가정(assumptions 의 run_id 가 가리키는 실행)과 견줘 바꾼 값·뺀 가정을 실행 결과(assumptions_source.staff)에 적는다
+    confirmation: StaffConfirmation | None = None
+
+
+class StaffConfirmation(BaseModel):
+    reviewer: str | None = Field(default=None, max_length=200)  # 확정한 담당자 이름(선택, 화면이 이 브라우저에 기억해 둔 값)
+
+
+RunRequest.model_rebuild()
 
 
 class Review(BaseModel):
     decisions: dict[str, dict]  # signal_id -> {"decision": "approve"|"reject", "memo": str}
+    reviewer: str | None = Field(default=None, max_length=200)  # 검토자 이름(선택). 검토 기록(review_log)에 함께 남는다
 
 
 def _find(run_id: str) -> Path | None:
@@ -292,8 +305,8 @@ def _mark_previous_review(doc: dict, exists) -> dict:
 
 
 def _served_doc(doc: dict, exists) -> dict:
-    """GET /api/runs/{id} 가 내주는 끝난 실행 문서: 예전 형식 채우기 + 지난 점검을 지금 열 수 있는지."""
-    return _mark_previous_review(_fill_legacy_fields(doc), exists)
+    """GET /api/runs/{id} 가 내주는 끝난 실행 문서: 예전 형식 채우기 + 지난 점검을 지금 열 수 있는지 + 검토 기록을 맞춰 본 결과."""
+    return review_log.served(_mark_previous_review(_fill_legacy_fields(doc), exists))
 
 
 try:  # 첫 화면용 가벼운 문서와 나중에 받는 부분: 배포한 화면의 정적 사본과 같은 모양(diligent/snapshot.py, web/assets/js/runload.js)
@@ -307,7 +320,7 @@ STORE = runstore.RunStore(
     transform=lambda doc, exists: _served_doc(doc, exists),
     exists=lambda run_id: _run_exists(run_id),
     split=(lambda doc, run_id, rev: _snapshot.split(doc, run_id=run_id, rev=rev, base="/api/runs/")) if _snapshot else None,
-    code=(_list_item, _active_legal_name, _fill_legacy_fields, _mark_previous_review, _served_doc, resolve,
+    code=(_list_item, _active_legal_name, _fill_legacy_fields, _mark_previous_review, _served_doc, resolve, review_log,
           *((_snapshot,) if _snapshot else ())))
 _EVIDENCE_ID = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 
@@ -472,9 +485,15 @@ async def start_run(req: RunRequest, request: Request):
         source = FixtureSource(FIXTURE_DIR) if req.source == "fixture" else SecSource()
         inv = Investigation(source=source, manager_query=req.manager, thesis=req.thesis, as_of=req.as_of, mandate=req.mandate,
                             runs_dirs=(RUNS, DEMO_RUNS), manager_hint=hint)
+    if req.confirmation is not None and req.assumptions is None:
+        raise HTTPException(400, "확정할 가정이 없습니다.")
     if req.assumptions is not None:  # 확정 가정은 모델을 부르기 전에 submit_assumptions 와 같은 검증을 거친다
         try:
-            load_confirmed(inv, parse_confirmed(req.assumptions))
+            confirmed, staff = parse_confirmed(req.assumptions), None
+            if req.confirmation is not None:  # 담당자가 가정 점검 화면에서 기준을 확인·확정했다
+                confirmed, staff = staff_confirmation(confirmed, _stored_assumptions(confirmed.from_run),
+                                                      reviewer=req.confirmation.reviewer, at=_now())
+            load_confirmed(inv, confirmed, staff=staff)
         except ToolInputError as e:
             raise HTTPException(400, str(e)) from None
     try:
@@ -547,14 +566,45 @@ async def stream(run_id: str, request: Request):
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
+def _now() -> str:
+    return datetime.now().astimezone().replace(microsecond=0).isoformat()
+
+
+def _stored_assumptions(run_id: str | None) -> list | None:
+    """저장된 실행의 가정(담당자가 고치기 전 값). 없거나 읽지 못하면 None."""
+    p = _find(run_id) if run_id and _RUN_ID.fullmatch(str(run_id)) else None
+    if p is None:
+        return None
+    try:
+        out = (json.loads(p.read_text(encoding="utf-8")).get("result") or {}).get("assumptions")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return out if isinstance(out, list) else None
+
+
+_REVIEW_LOCK = threading.Lock()  # 검토 저장은 실행 파일을 읽고 고쳐 쓴다: 동시에 온 저장이 서로의 기록을 지우지 않게 한 번에 하나씩
+
+
 @app.post("/api/runs/{run_id}/review")
 def save_review(run_id: str, review: Review):
+    """담당자 검토 저장: 신호별 지금 상태(review)를 고치고, 바뀐 것마다 검토 기록(review_log, 해시 체인)에 한 줄씩 덧붙인다.
+    앞의 기록은 고치지 않는다(diligent/review_log.py). 파일은 같은 폴더의 임시 파일에 쓴 뒤 바꿔 끼운다."""
+    if run_id in ACTIVE:
+        raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 검토를 저장할 수 있습니다.")
     p = _path(run_id)
-    doc = json.loads(p.read_text(encoding="utf-8"))
-    doc.setdefault("review", {}).update(
-        {k: {**v, "at": datetime.now().astimezone().replace(microsecond=0).isoformat()} for k, v in review.decisions.items()})
-    p.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"saved": len(review.decisions)}
+    with _REVIEW_LOCK:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        try:
+            added = review_log.record(doc, review.decisions, reviewer=review.reviewer, at=_now())
+        except review_log.ReviewInputError as e:
+            raise HTTPException(400, str(e)) from None
+        if added:
+            tmp = p.with_name(f".{p.name}.tmp")
+            tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, p)
+    review_log.served(doc)
+    return {"saved": len(review.decisions), "added": len(added), "review": doc.get("review") or {},
+            "review_log": doc.get("review_log")}
 
 
 # 새 점검 화면: 운용사 찾기(자동완성), 최근 점검한 운용사, 선정 논리 작성 도우미의 '현재 특징'(diligent/search.py)

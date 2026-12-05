@@ -24,7 +24,7 @@ def test_list_get_review(client, tmp_path):
     assert client.get("/api/runs/r1").json()["result"]["status"] == "completed"
     assert client.get("/api/runs/nope").status_code == 404
     r = client.post("/api/runs/r1/review", json={"decisions": {"S1": {"decision": "reject", "memo": "분할 착시"}}})
-    assert r.json() == {"saved": 1}
+    assert r.json()["saved"] == 1 and r.json()["added"] == 1 and r.json()["review_log"]["verified"] is True
     saved = json.loads((tmp_path / "r1.json").read_text())
     assert saved["review"]["S1"]["memo"] == "분할 착시"
 
