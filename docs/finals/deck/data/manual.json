@@ -1,0 +1,16 @@
+{
+ "_note": "손으로 채우는 값. 아직 측정 전인 값은 placeholder:true 로 두고, 측정이 끝나면 {\"value\", \"display\", \"source\"} 로 바꾼다(source 는 결과 파일 경로나 측정 기록). placeholder 가 하나라도 남아 있으면 엄격 빌드(build.py 기본)는 멈추고 --allow-placeholders 로만 작업본을 만든다. 시연 주소 틀의 {DILIGENT_ACCESS_TOKEN} 은 빌드 때 .env 에서 채우고 이 파일에는 적지 않는다.",
+ "demo": {
+  "url": "https://diligent-ai.vercel.app/?k={DILIGENT_ACCESS_TOKEN}",
+  "host": "diligent-ai.vercel.app",
+  "query_key": "k"
+ },
+ "facts": {
+  "hit.res_detected": {"placeholder": true, "label": "공개 전 탐지 운용사 수", "how": "docs/eval/cases/hit_test.json 65건 실행 뒤 사건 운용사 10곳 중 before_public 시점 점검이 관련 가정을 약화·훼손으로 판정한 곳 수"},
+  "hit.res_lead": {"placeholder": true, "label": "평균 선행 기간", "how": "처음 짚은 점검 기준일부터 사건 공개일까지 일수의 평균(또는 중앙값, 정의를 함께 적는다)"},
+  "hit.res_false_alarm": {"placeholder": true, "label": "대조군 오경보", "how": "대조군 10곳 30건 중 관찰대상 편입 검토 이상을 권고한 건수"},
+  "hit.res_blind": {"placeholder": true, "label": "이름 공개·가림 비교", "how": "같은 케이스를 운용사 이름을 가리고 돌렸을 때 판정이 달라진 건수"},
+  "day.manual": {"placeholder": true, "label": "수작업 점검 시간", "how": "담당자가 운용사 1곳의 분기 점검(공시 찾기~메모 작성)을 직접 해 본 시간"},
+  "day.review": {"placeholder": true, "label": "DiliGent 사용 시 검토 시간", "how": "같은 운용사를 DiliGent 브리프로 검토하고 결정·질의서 수정까지 걸린 담당자 시간"}
+ }
+}

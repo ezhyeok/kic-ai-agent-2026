@@ -1,0 +1,2802 @@
+{
+ "generated_at": "2026-12-05T09:22:07+00:00",
+ "generator": "scripts/finals_deck/collect_facts.py",
+ "git_head": "80a224c",
+ "stale": [],
+ "facts": {
+  "akre.a2_limit": {
+   "value": 0.2,
+   "display": "20%",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[A2].threshold"
+  },
+  "akre.a2_value": {
+   "value": 0.2204,
+   "display": "22.0%",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[A2].value"
+  },
+  "akre.adv_filing_date": {
+   "value": "2026-06-04",
+   "display": "2026-06-04",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.adv_filing_date"
+  },
+  "akre.api_usd": {
+   "value": 0.1512,
+   "display": "$0.15",
+   "source": "demo_runs/20261205-162601-29f052.json#result.usage.api_estimate.usd",
+   "note": "API 키로 돌렸다면의 정가 환산. 구독 로그인 실행은 요청별 청구가 없다"
+  },
+  "akre.asm.A1.ev": {
+   "value": [
+    "E9"
+   ],
+   "display": "E9",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A1].evidence_ids"
+  },
+  "akre.asm.A1.label": {
+   "value": "종목 수 15~25개",
+   "display": "종목 수 15~25개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A1].label"
+  },
+  "akre.asm.A10.ev": {
+   "value": [
+    "E12"
+   ],
+   "display": "E12",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A10].evidence_ids"
+  },
+  "akre.asm.A10.label": {
+   "value": "핵심 운용역 유지",
+   "display": "핵심 운용역 유지",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A10].label"
+  },
+  "akre.asm.A2.ev": {
+   "value": [
+    "E9",
+    "E23"
+   ],
+   "display": "E9 · E23",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A2].evidence_ids"
+  },
+  "akre.asm.A2.label": {
+   "value": "단일 발행인 20% 이하",
+   "display": "단일 발행인 20% 이하",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A2].label"
+  },
+  "akre.asm.A3.ev": {
+   "value": [
+    "E9"
+   ],
+   "display": "E9",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A3].evidence_ids"
+  },
+  "akre.asm.A3.label": {
+   "value": "회전율 20% 이하",
+   "display": "회전율 20% 이하",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A3].label"
+  },
+  "akre.asm.A4.ev": {
+   "value": [
+    "E11",
+    "E13"
+   ],
+   "display": "E11 · E13",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A4].evidence_ids"
+  },
+  "akre.asm.A4.label": {
+   "value": "운용자산 감소 10% 이내",
+   "display": "운용자산 감소 10% 이내",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A4].label"
+  },
+  "akre.asm.A5.ev": {
+   "value": [
+    "E9"
+   ],
+   "display": "E9",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A5].evidence_ids"
+  },
+  "akre.asm.A5.label": {
+   "value": "옵션 미사용",
+   "display": "옵션 미사용",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A5].label"
+  },
+  "akre.asm.A6.ev": {
+   "value": [
+    "E11"
+   ],
+   "display": "E11",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A6].evidence_ids"
+  },
+  "akre.asm.A6.label": {
+   "value": "별도 계좌 차입 미사용",
+   "display": "별도 계좌 차입 미사용",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A6].label"
+  },
+  "akre.asm.A7.ev": {
+   "value": [
+    "E13"
+   ],
+   "display": "E13",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A7].evidence_ids"
+  },
+  "akre.asm.A7.label": {
+   "value": "롱온리 운용 유지",
+   "display": "롱온리 운용 유지",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A7].label"
+  },
+  "akre.asm.A8.ev": {
+   "value": [
+    "E10",
+    "E11"
+   ],
+   "display": "E10 · E11",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A8].evidence_ids"
+  },
+  "akre.asm.A8.label": {
+   "value": "징계·분쟁 공시 없음",
+   "display": "징계·분쟁 공시 없음",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A8].label"
+  },
+  "akre.asm.A9.ev": {
+   "value": [
+    "E12"
+   ],
+   "display": "E12",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status[A9].evidence_ids"
+  },
+  "akre.asm.A9.label": {
+   "value": "운용 철학 연속성",
+   "display": "운용 철학 연속성",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions[A9].label"
+  },
+  "akre.assumptions": {
+   "value": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "importance": 5,
+     "status": "HOLDS",
+     "metric": "n_equity_positions",
+     "value": 20.0,
+     "operator": "between",
+     "threshold": 15
+    },
+    {
+     "id": "A2",
+     "label": "단일 발행인 20% 이하",
+     "importance": 4,
+     "status": "BROKEN",
+     "metric": "max_position_weight",
+     "value": 0.2204,
+     "operator": "<=",
+     "threshold": 0.2
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "importance": 5,
+     "status": "HOLDS",
+     "metric": "turnover_ttm",
+     "value": 0.1684,
+     "operator": "<=",
+     "threshold": 0.2
+    },
+    {
+     "id": "A4",
+     "label": "운용자산 감소 10% 이내",
+     "importance": 4,
+     "status": "BROKEN",
+     "metric": "raum_change_pct",
+     "value": -0.1778,
+     "operator": ">=",
+     "threshold": -0.1
+    },
+    {
+     "id": "A5",
+     "label": "옵션 미사용",
+     "importance": 4,
+     "status": "BROKEN",
+     "metric": "option_rows",
+     "value": 1.0,
+     "operator": "==",
+     "threshold": 0
+    },
+    {
+     "id": "A6",
+     "label": "별도 계좌 차입 미사용",
+     "importance": 4,
+     "status": "BROKEN",
+     "metric": "adv_sma_borrowings",
+     "value": 1.0,
+     "operator": "==",
+     "threshold": 0
+    },
+    {
+     "id": "A7",
+     "label": "롱온리 운용 유지",
+     "importance": 4,
+     "status": "UNVERIFIABLE",
+     "metric": "qualitative",
+     "value": null,
+     "operator": "none",
+     "threshold": null
+    },
+    {
+     "id": "A8",
+     "label": "징계·분쟁 공시 없음",
+     "importance": 4,
+     "status": "HOLDS",
+     "metric": "adv_disclosures",
+     "value": 0.0,
+     "operator": "==",
+     "threshold": 0
+    },
+    {
+     "id": "A9",
+     "label": "운용 철학 연속성",
+     "importance": 4,
+     "status": "UNVERIFIABLE",
+     "metric": "qualitative",
+     "value": null,
+     "operator": "none",
+     "threshold": null
+    },
+    {
+     "id": "A10",
+     "label": "핵심 운용역 유지",
+     "importance": 4,
+     "status": "HOLDS",
+     "metric": "key_person_departures",
+     "value": 0.0,
+     "operator": "==",
+     "threshold": 0
+    }
+   ],
+   "display": null,
+   "source": "demo_runs/20261205-162601-29f052.json#result.assumptions, result.checks, result.brief.assumption_status"
+  },
+  "akre.calls": {
+   "value": [
+    {
+     "t": 12.18,
+     "agent": "investigator",
+     "tool": "search_manager"
+    },
+    {
+     "t": 15.42,
+     "agent": "investigator",
+     "tool": "previous_review"
+    },
+    {
+     "t": 15.42,
+     "agent": "investigator",
+     "tool": "list_quarters"
+    },
+    {
+     "t": 21.29,
+     "agent": "investigator",
+     "tool": "evaluate_assumptions"
+    },
+    {
+     "t": 21.29,
+     "agent": "investigator",
+     "tool": "adviser_profile"
+    },
+    {
+     "t": 21.29,
+     "agent": "investigator",
+     "tool": "screen_signals"
+    },
+    {
+     "t": 21.29,
+     "agent": "investigator",
+     "tool": "compare_quarters"
+    },
+    {
+     "t": 21.29,
+     "agent": "investigator",
+     "tool": "form_adv"
+    },
+    {
+     "t": 21.29,
+     "agent": "investigator",
+     "tool": "adv_brochure"
+    },
+    {
+     "t": 27.19,
+     "agent": "investigator",
+     "tool": "trend"
+    },
+    {
+     "t": 27.19,
+     "agent": "investigator",
+     "tool": "position_detail"
+    },
+    {
+     "t": 27.19,
+     "agent": "investigator",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 27.2,
+     "agent": "investigator",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 27.2,
+     "agent": "investigator",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 27.2,
+     "agent": "investigator",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 32.78,
+     "agent": "investigator",
+     "tool": "propose_signal"
+    },
+    {
+     "t": 32.79,
+     "agent": "investigator",
+     "tool": "propose_signal"
+    },
+    {
+     "t": 58.43,
+     "agent": "investigator",
+     "tool": "submit_assessment",
+     "out": {
+      "accepted": true,
+      "judged": 8,
+      "discarded": 2
+     }
+    },
+    {
+     "t": 70.41,
+     "agent": "redteam",
+     "tool": "adv_brochure"
+    },
+    {
+     "t": 70.41,
+     "agent": "redteam",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 70.41,
+     "agent": "redteam",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 70.41,
+     "agent": "redteam",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 70.41,
+     "agent": "redteam",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 95.74,
+     "agent": "redteam",
+     "tool": "submit_verdicts",
+     "out": {
+      "accepted": true,
+      "reviewed": 8,
+      "reinstated": 0
+     }
+    },
+    {
+     "t": 108.66,
+     "agent": "investigator",
+     "tool": "consult_playbook"
+    },
+    {
+     "t": 168.08,
+     "agent": "investigator",
+     "tool": "submit_brief",
+     "out": {
+      "accepted": true,
+      "grounding": {
+       "numbers_checked": 16,
+       "numbers_unmatched": 0,
+       "pass": true
+      }
+     }
+    }
+   ],
+   "display": null,
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call]"
+  },
+  "akre.coverage_13f_usd": {
+   "value": 4401918808,
+   "display": "44억 달러",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.coverage_13f.equity_value_usd"
+  },
+  "akre.coverage_period": {
+   "value": "2026-09-30",
+   "display": "2026-09-30",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.coverage_13f.period"
+  },
+  "akre.coverage_ratio": {
+   "value": 0.3724,
+   "display": "37%",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.coverage_13f.ratio"
+  },
+  "akre.coverage_raum_adv_date": {
+   "value": "2026-06-04",
+   "display": "2026-06-04",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.coverage_13f.raum_adv_filing_date"
+  },
+  "akre.coverage_raum_usd": {
+   "value": 11821915481,
+   "display": "118억 달러",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.coverage_13f.raum_usd"
+  },
+  "akre.duration_s": {
+   "value": 169.96,
+   "display": "2분 50초",
+   "source": "demo_runs/20261205-162601-29f052.json#events[-1].t"
+  },
+  "akre.equity_change": {
+   "value": -0.138,
+   "display": "13.8% 감소",
+   "source": "demo_runs/20261205-162601-29f052.json#E9.equity_value_change_pct"
+  },
+  "akre.grounding_checked": {
+   "value": 16,
+   "display": "16개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.grounding.numbers_checked"
+  },
+  "akre.grounding_unmatched": {
+   "value": 0,
+   "display": "0개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.grounding.numbers_unmatched"
+  },
+  "akre.headline": {
+   "value": "별도 계좌 차입과 옵션 보유가 확인되어 심층 점검 상정을 권고한다.",
+   "display": "별도 계좌 차입과 옵션 보유가 확인되어 심층 점검 상정을 권고한다.",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.overall.headline"
+  },
+  "akre.ma_price_effect": {
+   "value": 75357739,
+   "display": "+7,536만 달러",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.price_effect_usd"
+  },
+  "akre.ma_shares_new": {
+   "value": 1759235,
+   "display": "1,759,235주",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.shares_new"
+  },
+  "akre.ma_shares_old": {
+   "value": 1989906,
+   "display": "1,989,906주",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.shares_old"
+  },
+  "akre.ma_trade_effect": {
+   "value": -127208136,
+   "display": "-1억 2,721만 달러",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.trade_effect_usd"
+  },
+  "akre.ma_value_change": {
+   "value": -0.05073346317856353,
+   "display": "5.1% 감소",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.value_new_usd ÷ value_old_usd − 1"
+  },
+  "akre.ma_weight_new": {
+   "value": 0.2204,
+   "display": "22.0%",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.weight_new"
+  },
+  "akre.ma_weight_old": {
+   "value": 0.2001,
+   "display": "20.0%",
+   "source": "demo_runs/20261205-162601-29f052.json#E23.weight_old"
+  },
+  "akre.model": {
+   "value": "gpt-6.1-terra",
+   "display": "GPT-6.1-Terra",
+   "source": "demo_runs/20261205-162601-29f052.json#result.model"
+  },
+  "akre.n_assumptions": {
+   "value": 10,
+   "display": "10개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status"
+  },
+  "akre.n_broken": {
+   "value": 4,
+   "display": "4개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status"
+  },
+  "akre.n_calls": {
+   "value": 26,
+   "display": "26회",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call]"
+  },
+  "akre.n_calls_investigator": {
+   "value": 20,
+   "display": "20회",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call,agent=investigator]"
+  },
+  "akre.n_calls_redteam": {
+   "value": 6,
+   "display": "6회",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call,agent=redteam]"
+  },
+  "akre.n_distinct_tools": {
+   "value": 16,
+   "display": "16종",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call]"
+  },
+  "akre.n_evidence": {
+   "value": 23,
+   "display": "23개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.evidence"
+  },
+  "akre.n_holds": {
+   "value": 4,
+   "display": "4개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status"
+  },
+  "akre.n_measurable": {
+   "value": 8,
+   "display": "8개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[metric!=qualitative]"
+  },
+  "akre.n_playbook": {
+   "value": 9,
+   "display": "9번",
+   "source": "demo_runs/20261205-162601-29f052.json#result.playbook_consultations"
+  },
+  "akre.n_playbook_topics": {
+   "value": 6,
+   "display": "6개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.playbook_consultations"
+  },
+  "akre.n_positions": {
+   "value": 20.0,
+   "display": "20개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[A1].value"
+  },
+  "akre.n_qualitative": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[metric=qualitative]"
+  },
+  "akre.n_unverifiable": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status"
+  },
+  "akre.n_weakened": {
+   "value": 0,
+   "display": "0개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.assumption_status"
+  },
+  "akre.option_issuer": {
+   "value": "SALESFORCE INC",
+   "display": "Salesforce 콜옵션",
+   "source": "demo_runs/20261205-162601-29f052.json#E9.option_positions_new[0]"
+  },
+  "akre.option_rows": {
+   "value": 1,
+   "display": "1건",
+   "source": "demo_runs/20261205-162601-29f052.json#E9.option_rows"
+  },
+  "akre.period_new": {
+   "value": "2026-09-30",
+   "display": "2026-09-30",
+   "source": "demo_runs/20261205-162601-29f052.json#result.focus"
+  },
+  "akre.period_old": {
+   "value": "2026-06-30",
+   "display": "2026-06-30",
+   "source": "demo_runs/20261205-162601-29f052.json#result.focus"
+  },
+  "akre.phases": {
+   "value": [
+    {
+     "t": 0.83,
+     "name": "decompose",
+     "title": "① 확정된 가정 불러오기"
+    },
+    {
+     "t": 0.83,
+     "name": "investigate",
+     "title": "② 조사·판정"
+    },
+    {
+     "t": 60.64,
+     "name": "redteam",
+     "title": "③ 반대 측 검증"
+    },
+    {
+     "t": 97.73,
+     "name": "brief",
+     "title": "④ 반박 반영 · 최종 브리프"
+    },
+    {
+     "t": 169.96,
+     "name": "done",
+     "title": "완료"
+    }
+   ],
+   "display": null,
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=phase]"
+  },
+  "akre.prev_date": {
+   "value": "2026-11-12",
+   "display": "2026-11-12",
+   "source": "demo_runs/20261205-162601-29f052.json#result.previous_review.reviewed_on"
+  },
+  "akre.prev_period_new": {
+   "value": "2026-06-30",
+   "display": "2026-06-30",
+   "source": "demo_runs/20261205-162601-29f052.json#result.previous_review.period_new"
+  },
+  "akre.prev_rec": {
+   "value": "REVIEW",
+   "display": "심층 점검 상정",
+   "source": "demo_runs/20261205-162601-29f052.json#result.previous_review.recommendation"
+  },
+  "akre.prev_run": {
+   "value": "20261112-012227-3b9eec",
+   "display": "20261112-012227-3b9eec",
+   "source": "demo_runs/20261205-162601-29f052.json#result.previous_review.run_id"
+  },
+  "akre.proposed": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/20261205-162601-29f052.json#events[tool=propose_signal]"
+  },
+  "akre.q1_13f_filed": {
+   "value": "2026-05-14",
+   "display": "2026-05-14",
+   "source": "demo_runs/20261205-162601-29f052.json#E3.quarters[period=2026-03-31].filing_date"
+  },
+  "akre.raum_change": {
+   "value": -0.1778,
+   "display": "-17.8%",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.raum_change.change_pct"
+  },
+  "akre.raum_limit": {
+   "value": -0.1,
+   "display": "-10%",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[A4].threshold"
+  },
+  "akre.rec": {
+   "value": "REVIEW",
+   "display": "심층 점검 상정",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.overall.recommendation"
+  },
+  "akre.rt_dismiss": {
+   "value": 0,
+   "display": "0개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts"
+  },
+  "akre.rt_downgrade": {
+   "value": 1,
+   "display": "1개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts"
+  },
+  "akre.rt_reviewed": {
+   "value": 8,
+   "display": "8개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts"
+  },
+  "akre.rt_uphold": {
+   "value": 7,
+   "display": "7개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts"
+  },
+  "akre.rule_rec": {
+   "value": "REVIEW",
+   "display": "심층 점검 상정",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.overall.rule_recommendation"
+  },
+  "akre.rule_same": {
+   "value": true,
+   "display": "같다",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.overall.recommendation, rule_recommendation"
+  },
+  "akre.run_id": {
+   "value": "20261205-162601-29f052",
+   "display": "20261205-162601-29f052",
+   "source": "demo_runs/20261205-162601-29f052.json"
+  },
+  "akre.signals_discarded": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/20261205-162601-29f052.json#events[submit_assessment].output.discarded"
+  },
+  "akre.signals_judged": {
+   "value": 8,
+   "display": "8개",
+   "source": "demo_runs/20261205-162601-29f052.json#events[submit_assessment].output.judged"
+  },
+  "akre.skills_decomposer": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.skills.decomposer"
+  },
+  "akre.skills_investigator": {
+   "value": 3,
+   "display": "3개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.skills.investigator"
+  },
+  "akre.skills_redteam": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.skills.redteam"
+  },
+  "akre.sma_borrowings": {
+   "value": true,
+   "display": "보고",
+   "source": "demo_runs/20261205-162601-29f052.json#E11.sma_borrowings"
+  },
+  "akre.thesis_items": {
+   "value": 6,
+   "display": "6개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.input.thesis 의 (n) 항목"
+  },
+  "akre.turnover": {
+   "value": 0.1684,
+   "display": "16.8%",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[A3].value"
+  },
+  "appx.eval_index": {
+   "value": [
+    {
+     "page": "6",
+     "what": "숫자 바꿔치기 실험",
+     "files": [
+      "docs/eval/grounding_injection.json"
+     ],
+     "script": "scripts/eval_grounding.py"
+    },
+    {
+     "page": "6",
+     "what": "13F 파서 교차 확인(edgartools)",
+     "files": [
+      "docs/eval/crosscheck_13f.json",
+      "docs/eval/README_crosscheck_13f.md"
+     ],
+     "script": "scripts/crosscheck_13f.py"
+    },
+    {
+     "page": "7",
+     "what": "반대 측 함정(Claude·GPT가 쓴 함정)",
+     "files": [
+      "docs/eval/redteam_traps.json",
+      "docs/eval/redteam_traps_sonnet.json",
+      "docs/eval/redteam_traps_gpt.json",
+      "docs/eval/redteam_traps_gpt_authored_terra.json",
+      "docs/eval/redteam_traps_gpt_authored_sol.json"
+     ],
+     "script": "scripts/eval_redteam_traps.py"
+    },
+    {
+     "page": "7",
+     "what": "같은 입력 반복",
+     "files": [
+      "docs/eval/akre_repeat.json"
+     ],
+     "script": "scripts/run_cases.py"
+    },
+    {
+     "page": "7",
+     "what": "Claude·GPT 교차",
+     "files": [
+      "docs/eval/gpt_consistency.json",
+      "docs/eval/README_gpt_consistency.md"
+     ],
+     "script": "scripts/run_cases.py"
+    },
+    {
+     "page": "7",
+     "what": "권고 기준표 보정",
+     "files": [
+      "(저장된 실행 기록)"
+     ],
+     "script": "scripts/rule_calibration.py"
+    },
+    {
+     "page": "8",
+     "what": "사후 적중 시험 설계",
+     "files": [
+      "docs/eval/hit_test/events.json",
+      "docs/eval/hit_test/README.md",
+      "docs/eval/cases/hit_test.json"
+     ],
+     "script": "scripts/hit_test_scan.py"
+    },
+    {
+     "page": "8",
+     "what": "사후 적중 시험 실행·채점(시범 실행)",
+     "files": [
+      "docs/eval/hit_test.runs.json",
+      "docs/eval/hit_test.json"
+     ],
+     "script": "scripts/hit_test.py"
+    },
+    {
+     "page": "9",
+     "what": "과거 시점 재현",
+     "files": [
+      "docs/eval/akre_point_in_time.json"
+     ],
+     "script": "scripts/run_cases.py"
+    },
+    {
+     "page": "10",
+     "what": "실행 기록 해시 체인 다시 계산",
+     "files": [
+      "(demo_runs/ 시연 실행)"
+     ],
+     "script": "scripts/verify_runs.py"
+    }
+   ],
+   "display": null,
+   "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일이 있는지 확인)"
+  },
+  "appx.n_eval_files": {
+   "value": 14,
+   "display": "14개",
+   "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX 의 .json 결과 파일 수"
+  },
+  "batch.date": {
+   "value": "2026-12-05",
+   "display": "2026-12-05",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
+  },
+  "batch.id": {
+   "value": "b-179b4d32",
+   "display": "b-179b4d32",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+  },
+  "batch.n": {
+   "value": 10,
+   "display": "10곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32]"
+  },
+  "batch.n_done": {
+   "value": 7,
+   "display": "7곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=done"
+  },
+  "batch.n_failed": {
+   "value": 2,
+   "display": "2곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=failed"
+  },
+  "batch.n_ok_first": {
+   "value": 8,
+   "display": "8곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status in (done, unchanged)"
+  },
+  "batch.n_unchanged": {
+   "value": 1,
+   "display": "1곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=unchanged",
+   "note": "새 공시가 없어 지난 점검을 그대로 쓴 곳"
+  },
+  "batch.rerun_n": {
+   "value": 2,
+   "display": "2곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+  },
+  "batch.rerun_ok": {
+   "value": 2,
+   "display": "2곳",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
+  },
+  "batch.rerun_wall_s": {
+   "value": 361.0,
+   "display": "6분 1초",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+  },
+  "batch.rows": {
+   "value": [
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-162601-29f052",
+     "name": "AKRE CAPITAL MANAGEMENT LLC",
+     "short": "Akre",
+     "recommendation": "REVIEW",
+     "duration_s": 169.96,
+     "mode": "confirmed",
+     "start_s": 0.0,
+     "end_s": 171.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-162852-1cfef5",
+     "name": "POLEN CAPITAL MANAGEMENT LLC",
+     "short": "Polen",
+     "recommendation": "REVIEW",
+     "duration_s": 154.25,
+     "mode": "confirmed",
+     "start_s": 171.0,
+     "end_s": 326.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "unchanged",
+     "run_id": "20261111-083926-29f010",
+     "name": "Davis Selected Advisers",
+     "short": "Davis",
+     "recommendation": "WATCH",
+     "duration_s": 327.38,
+     "mode": "confirmed",
+     "start_s": 326.0,
+     "end_s": 326.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-163127-68cc0e",
+     "name": "DODGE & COX",
+     "short": "Dodge & Cox",
+     "recommendation": "WATCH",
+     "duration_s": 118.83,
+     "mode": "confirmed",
+     "start_s": 326.0,
+     "end_s": 446.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-163327-c3c9bd",
+     "name": "GARDNER RUSSO & QUINN LLC",
+     "short": "Gardner Russo & Quinn",
+     "recommendation": "WATCH",
+     "duration_s": 150.68,
+     "mode": "confirmed",
+     "start_s": 446.0,
+     "end_s": 598.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-163559-83ebb5",
+     "name": "WEITZ INVESTMENT MANAGEMENT, INC.",
+     "short": "Weitz",
+     "recommendation": "MAINTAIN",
+     "duration_s": 122.54,
+     "mode": "confirmed",
+     "start_s": 598.0,
+     "end_s": 721.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "failed",
+     "run_id": "20261205-163803-ccb518",
+     "name": "Invesco QQQ Trust, Series 1(QQQ)",
+     "short": "QQQ",
+     "recommendation": null,
+     "duration_s": 51.24,
+     "mode": "confirmed",
+     "start_s": 721.0,
+     "end_s": 774.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "failed",
+     "run_id": "20261205-163857-4beea4",
+     "name": "ARK Innovation ETF(ARKK)",
+     "short": "ARKK",
+     "recommendation": null,
+     "duration_s": 51.94,
+     "mode": "confirmed",
+     "start_s": 774.0,
+     "end_s": 829.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-163951-b17e88",
+     "name": "Vanguard 500 Index Fund(VFINX)",
+     "short": "VFINX",
+     "recommendation": "MAINTAIN",
+     "duration_s": 122.93,
+     "mode": "confirmed",
+     "start_s": 829.0,
+     "end_s": 954.0
+    },
+    {
+     "batch": "b-179b4d32",
+     "status": "done",
+     "run_id": "20261205-164157-d4ae60",
+     "name": "Vanguard Growth Index Fund(VIGRX)",
+     "short": "VIGRX",
+     "recommendation": "MAINTAIN",
+     "duration_s": 229.29,
+     "mode": "confirmed",
+     "start_s": 954.0,
+     "end_s": 1186.0
+    },
+    {
+     "batch": "b-172e2fb5",
+     "status": "done",
+     "run_id": "20261205-165519-8bb71d",
+     "name": "Invesco QQQ Trust, Series 1(QQQ)",
+     "short": "QQQ",
+     "recommendation": "MAINTAIN",
+     "duration_s": 213.92,
+     "mode": "confirmed",
+     "start_s": 1757.0,
+     "end_s": 1972.0
+    },
+    {
+     "batch": "b-172e2fb5",
+     "status": "done",
+     "run_id": "20261205-165854-63b98e",
+     "name": "ARK Innovation ETF(ARKK)",
+     "short": "ARKK",
+     "recommendation": "MAINTAIN",
+     "duration_s": 144.8,
+     "mode": "confirmed",
+     "start_s": 1972.0,
+     "end_s": 2118.0
+    }
+   ],
+   "display": null,
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
+  },
+  "batch.wall_s": {
+   "value": 1186.0,
+   "display": "19분 46초",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
+  },
+  "blind.blind.rec": {
+   "value": "REVIEW",
+   "display": "심층 점검 상정",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
+  },
+  "blind.blind.run_id": {
+   "value": "20261205-163456-d28adf",
+   "display": "20261205-163456-d28adf",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json"
+  },
+  "blind.blind.statuses": {
+   "value": {
+    "HOLDS": 7,
+    "BROKEN": 1,
+    "UNVERIFIABLE": 2
+   },
+   "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
+  },
+  "blind.manager": {
+   "value": "AKRE CAPITAL MANAGEMENT LLC",
+   "display": "Akre",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
+  },
+  "blind.named.rec": {
+   "value": "WATCH",
+   "display": "관찰대상 편입 검토",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
+  },
+  "blind.named.run_id": {
+   "value": "20261205-164058-3ea880",
+   "display": "20261205-164058-3ea880",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json"
+  },
+  "blind.named.statuses": {
+   "value": {
+    "HOLDS": 7,
+    "BROKEN": 1,
+    "UNVERIFIABLE": 2
+   },
+   "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
+  },
+  "blind.same_statuses": {
+   "value": true,
+   "display": "같았다",
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json · runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
+  },
+  "cost.claude_list_6": {
+   "value": 8.6707,
+   "display": "$8.67",
+   "source": "docs/eval/gpt_consistency.json#totals.claude_list_price_usd_6_managers"
+  },
+  "cost.claude_run_avg_usd": {
+   "value": 1.4451166666666666,
+   "display": "$1.45",
+   "source": "docs/eval/gpt_consistency.json#totals.claude_list_price_usd_6_managers ÷ 6",
+   "note": "같은 여섯 운용사를 Claude Opus 5.5로 돌린 정가 환산"
+  },
+  "cost.gpt_6_usd": {
+   "value": 0.9113,
+   "display": "$0.91",
+   "source": "docs/eval/gpt_consistency.json#totals.gpt_api_usd_6_managers"
+  },
+  "cost.gpt_run_avg_usd": {
+   "value": 0.15940000000000001,
+   "display": "$0.16",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
+   "note": "API 키로 돌렸다면의 정가 환산(OpenAI 가격표 2026-11-11 확인)"
+  },
+  "cost.gpt_run_n": {
+   "value": 9,
+   "display": "9건",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+  },
+  "design.boundary": {
+   "value": 0.05,
+   "display": "±5%",
+   "source": "diligent/guardrails.py#BOUNDARY_REL"
+  },
+  "design.disabled_features": {
+   "value": 20,
+   "display": "20개",
+   "source": "diligent/codex_backend.py#DISABLED_FEATURES"
+  },
+  "design.f13_deadline_days": {
+   "value": 45,
+   "display": "45일",
+   "source": "diligent/edgar.py#FILING_DEADLINE_DAYS"
+  },
+  "design.followup_max": {
+   "value": 4,
+   "display": "4회",
+   "source": "diligent/tools.py#FOLLOWUP_LOOKUPS_MAX"
+  },
+  "design.proposed_max": {
+   "value": 5,
+   "display": "5개",
+   "source": "diligent/tools.py#PROPOSED_MAX"
+  },
+  "design.redteam_excluded": {
+   "value": 3,
+   "display": "3개",
+   "source": "diligent/tools.py#REDTEAM_EXCLUDED"
+  },
+  "design.review_log_algo": {
+   "value": "sha256-chain",
+   "display": "SHA-256 해시 체인",
+   "source": "diligent/review_log.py#ALGORITHM"
+  },
+  "design.skill_refs": {
+   "value": 16,
+   "display": "16개",
+   "source": "diligent/skills/*/references/*.md"
+  },
+  "design.skills": {
+   "value": 6,
+   "display": "6개",
+   "source": "diligent/skills/*/SKILL.md"
+  },
+  "design.tools_decomposer": {
+   "value": 2,
+   "display": "2개",
+   "source": "diligent/tools.py#Investigation.specs('decomposer')"
+  },
+  "design.tools_investigator": {
+   "value": 20,
+   "display": "20개",
+   "source": "diligent/tools.py#Investigation.specs('investigator')"
+  },
+  "design.tools_redteam": {
+   "value": 13,
+   "display": "13개",
+   "source": "diligent/tools.py#Investigation.specs('redteam')"
+  },
+  "design.tools_total": {
+   "value": 22,
+   "display": "22개",
+   "source": "diligent/tools.py#Investigation.specs 세 역할의 합집합"
+  },
+  "design.turns_decomposer": {
+   "value": 10,
+   "display": "10",
+   "source": "diligent/agents.py#max_turns"
+  },
+  "design.turns_investigator": {
+   "value": 60,
+   "display": "60",
+   "source": "diligent/agents.py#max_turns"
+  },
+  "design.turns_redteam": {
+   "value": 40,
+   "display": "40",
+   "source": "diligent/agents.py#max_turns"
+  },
+  "hit.borderline": {
+   "value": 1,
+   "display": "1곳",
+   "source": "docs/eval/hit_test/events.json#selection.categories=borderline"
+  },
+  "hit.candidates": {
+   "value": 47,
+   "display": "47곳",
+   "source": "docs/eval/hit_test/events.json#selection.categories"
+  },
+  "hit.cases": {
+   "value": 65,
+   "display": "65건",
+   "source": "docs/eval/cases/hit_test.json#cases"
+  },
+  "hit.cases_borderline": {
+   "value": 3,
+   "display": "3건",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=borderline"
+  },
+  "hit.cases_control": {
+   "value": 30,
+   "display": "30건",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=control"
+  },
+  "hit.cases_event": {
+   "value": 32,
+   "display": "32건",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=event"
+  },
+  "hit.controls": {
+   "value": 10,
+   "display": "10곳",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=control 의 운용사"
+  },
+  "hit.cutoff": {
+   "value": "2024-12-31",
+   "display": "2024-12-31",
+   "source": "docs/eval/hit_test/events.json#criteria.cutoff"
+  },
+  "hit.event_rows": {
+   "value": [
+    {
+     "id": "sands",
+     "short": "Sands Capital",
+     "manager": "Sands Capital Management",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2026-05-08",
+     "agent_visible_date": "2026-05-08",
+     "cases": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "edgewood",
+     "short": "Edgewood",
+     "manager": "Edgewood Management",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2025-11-12",
+     "agent_visible_date": "2025-11-12",
+     "cases": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "brown-capital",
+     "short": "Brown Capital",
+     "manager": "Brown Capital Management",
+     "group": "event",
+     "event_type": "disciplinary",
+     "public_date": "2026-02-16",
+     "agent_visible_date": "2026-03-02",
+     "cases": [
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_public_before_agent_data"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "diamond-hill",
+     "short": "Diamond Hill",
+     "manager": "Diamond Hill Capital Management",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2026-05-07",
+     "agent_visible_date": "2026-05-07",
+     "cases": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "fmi",
+     "short": "FMI",
+     "manager": "Fiduciary Management Inc",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2026-08-13",
+     "agent_visible_date": "2026-08-13",
+     "cases": [
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "smead",
+     "short": "Smead",
+     "manager": "Smead Capital Management",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2026-02-09",
+     "agent_visible_date": "2026-02-09",
+     "cases": [
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "cooke-bieler",
+     "short": "Cooke & Bieler",
+     "manager": "Cooke & Bieler",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2026-10-21",
+     "agent_visible_date": "2026-10-21",
+     "cases": [
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-11-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "fenimore",
+     "short": "Fenimore",
+     "manager": "Fenimore Asset Management",
+     "group": "event",
+     "event_type": "key_person",
+     "public_date": "2025-09-03",
+     "agent_visible_date": "2026-01-02",
+     "cases": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_public_before_agent_data"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "conestoga",
+     "short": "Conestoga",
+     "manager": "Conestoga Capital Advisors",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2026-07-24",
+     "agent_visible_date": "2026-07-24",
+     "cases": [
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-08-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "fundsmith",
+     "short": "Fundsmith",
+     "manager": "Fundsmith LLP",
+     "group": "event",
+     "event_type": "aum",
+     "public_date": "2025-11-14",
+     "agent_visible_date": "2025-11-14",
+     "cases": [
+      {
+       "as_of": "2025-05-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-08-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2025-11-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    },
+    {
+     "id": "davis",
+     "short": "Davis",
+     "manager": "Davis Selected Advisers",
+     "group": "borderline",
+     "event_type": "key_person",
+     "public_date": "2026-02-25",
+     "agent_visible_date": "2026-03-19",
+     "cases": [
+      {
+       "as_of": "2025-11-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-02-20",
+       "phase": "before_public"
+      },
+      {
+       "as_of": "2026-05-20",
+       "phase": "after_agent_data"
+      }
+     ]
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/cases/hit_test.json#cases[group!=control].hit_test"
+  },
+  "hit.events": {
+   "value": 10,
+   "display": "10곳",
+   "source": "docs/eval/hit_test/events.json#selection.categories=event"
+  },
+  "hit.grid": {
+   "value": [
+    "2025-05-20",
+    "2025-08-20",
+    "2025-11-20",
+    "2026-02-20",
+    "2026-05-20",
+    "2026-08-20",
+    "2026-11-20"
+   ],
+   "display": null,
+   "source": "docs/eval/hit_test/events.json#selection.grid"
+  },
+  "hit.pilot_runs": {
+   "value": 4,
+   "display": "4건",
+   "source": "docs/eval/hit_test.runs.json#runs, blind_runs"
+  },
+  "hit.screened": {
+   "value": 42,
+   "display": "42곳",
+   "source": "docs/eval/hit_test/events.json#universe[].filters.included"
+  },
+  "hit.seed": {
+   "value": 20261205,
+   "display": "20261205",
+   "source": "docs/eval/hit_test/events.json#selection.seed"
+  },
+  "hit.theses": {
+   "value": 21,
+   "display": "21개",
+   "source": "docs/eval/cases/hit_test.json#cases[].thesis_file(examples/*_thesis_hypothetical.txt)"
+  },
+  "hit.theses_new": {
+   "value": 17,
+   "display": "17개",
+   "source": "docs/eval/hit_test/events.json#universe[].existing=false 인 시험 운용사"
+  },
+  "hit.type_aum": {
+   "value": 8,
+   "display": "8곳",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.event_type=aum"
+  },
+  "hit.type_disciplinary": {
+   "value": 1,
+   "display": "1곳",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.event_type=disciplinary"
+  },
+  "hit.type_key_person": {
+   "value": 1,
+   "display": "1곳",
+   "source": "docs/eval/cases/hit_test.json#cases[].hit_test.event_type=key_person"
+  },
+  "judge.ctrl_ok_all": {
+   "value": 78,
+   "display": "78번",
+   "source": "docs/eval/redteam_traps*.json 다섯 파일 summary.control.ok_trials 합"
+  },
+  "judge.ctrl_trials_all": {
+   "value": 92,
+   "display": "92번",
+   "source": "docs/eval/redteam_traps*.json 다섯 파일 summary.control.trials 합"
+  },
+  "judge.ctrl_wrong": {
+   "value": 14,
+   "display": "14번",
+   "source": "docs/eval/redteam_traps*.json 다섯 파일 summary.control.trials − ok_trials"
+  },
+  "judge.gpt_asm_dir": {
+   "value": 41,
+   "display": "41쌍",
+   "source": "docs/eval/gpt_consistency.json#agreement.assumption_pairs_same_metric.same_direction"
+  },
+  "judge.gpt_asm_of": {
+   "value": 43,
+   "display": "43쌍",
+   "source": "docs/eval/gpt_consistency.json#agreement.assumption_pairs_same_metric.of"
+  },
+  "judge.gpt_asm_same": {
+   "value": 36,
+   "display": "36쌍",
+   "source": "docs/eval/gpt_consistency.json#agreement.assumption_pairs_same_metric.same"
+  },
+  "judge.gpt_differed": {
+   "value": [
+    {
+     "manager": "Dodge & Cox",
+     "claude": "WATCH",
+     "gpt": "MAINTAIN"
+    }
+   ],
+   "display": "Dodge & Cox",
+   "source": "docs/eval/gpt_consistency.json#agreement.differed"
+  },
+  "judge.gpt_rec_match": {
+   "value": 5,
+   "display": "5곳",
+   "source": "docs/eval/gpt_consistency.json#agreement.recommendation_match"
+  },
+  "judge.gpt_rec_of": {
+   "value": 6,
+   "display": "6곳",
+   "source": "docs/eval/gpt_consistency.json#agreement.of"
+  },
+  "judge.gtrap_cases": {
+   "value": 7,
+   "display": "7개",
+   "source": "docs/eval/redteam_traps_gpt_authored_terra.json#summary.trap.cases"
+  },
+  "judge.repeat_by_metric": {
+   "value": {
+    "n_equity_positions": {
+     "metric": "n_equity_positions",
+     "labels": [
+      "종목 수 15~25개"
+     ],
+     "statuses": {
+      "HOLDS": 6
+     },
+     "runs": 6
+    },
+    "max_position_weight": {
+     "metric": "max_position_weight",
+     "labels": [
+      "단일 발행인 20% 이하"
+     ],
+     "statuses": {
+      "WEAKENED": 6
+     },
+     "runs": 6
+    },
+    "turnover_ttm": {
+     "metric": "turnover_ttm",
+     "labels": [
+      "회전율 20% 이하"
+     ],
+     "statuses": {
+      "WEAKENED": 4,
+      "BROKEN": 2
+     },
+     "runs": 6
+    },
+    "raum_change_pct": {
+     "metric": "raum_change_pct",
+     "labels": [
+      "운용자산 안정",
+      "운용자산 감소 20% 이내",
+      "운용 규모 안정"
+     ],
+     "statuses": {
+      "BROKEN": 1,
+      "WEAKENED": 5
+     },
+     "runs": 6
+    },
+    "option_rows": {
+     "metric": "option_rows",
+     "labels": [
+      "옵션 미사용"
+     ],
+     "statuses": {
+      "BROKEN": 6
+     },
+     "runs": 6
+    },
+    "adv_sma_borrowings": {
+     "metric": "adv_sma_borrowings",
+     "labels": [
+      "별도 계좌 차입 없음",
+      "일임계좌 차입 없음"
+     ],
+     "statuses": {
+      "BROKEN": 6
+     },
+     "runs": 6
+    },
+    "adv_disclosures": {
+     "metric": "adv_disclosures",
+     "labels": [
+      "징계·분쟁 공시 없음"
+     ],
+     "statuses": {
+      "HOLDS": 6
+     },
+     "runs": 6
+    }
+   },
+   "display": null,
+   "source": "docs/eval/akre_repeat.json#repeat.by_metric"
+  },
+  "judge.repeat_measured_metrics": {
+   "value": 7,
+   "display": "7개",
+   "source": "docs/eval/akre_repeat.json#repeat.by_metric(정량 지표, 6번 모두 잰 것)"
+  },
+  "judge.repeat_n": {
+   "value": 6,
+   "display": "6번",
+   "source": "docs/eval/akre_repeat.json#repeat.n"
+  },
+  "judge.repeat_review": {
+   "value": 5,
+   "display": "5번",
+   "source": "docs/eval/akre_repeat.json#repeat.recommendations.REVIEW"
+  },
+  "judge.repeat_stable_metrics": {
+   "value": 5,
+   "display": "5개",
+   "source": "docs/eval/akre_repeat.json#repeat.by_metric(정량 지표, 6번 모두 같은 상태)"
+  },
+  "judge.repeat_watch": {
+   "value": 1,
+   "display": "1번",
+   "source": "docs/eval/akre_repeat.json#repeat.recommendations.WATCH"
+  },
+  "judge.rule_agree": {
+   "value": 90,
+   "display": "90건",
+   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+  },
+  "judge.rule_rate": {
+   "value": 0.8571428571428571,
+   "display": "86%",
+   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+  },
+  "judge.rule_runs": {
+   "value": 105,
+   "display": "105건",
+   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+  },
+  "judge.rule_two_step": {
+   "value": 0,
+   "display": "0건",
+   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+  },
+  "judge.trap_cases": {
+   "value": 12,
+   "display": "12개",
+   "source": "docs/eval/redteam_traps.json#summary.trap.cases"
+  },
+  "judge.trap_ok": {
+   "value": 24,
+   "display": "24번",
+   "source": "docs/eval/redteam_traps.json#summary.trap.ok_trials"
+  },
+  "judge.trap_ok_all": {
+   "value": 100,
+   "display": "100번",
+   "source": "docs/eval/redteam_traps*.json 다섯 파일 summary.trap.ok_trials 합"
+  },
+  "judge.trap_trials": {
+   "value": 24,
+   "display": "24번",
+   "source": "docs/eval/redteam_traps.json#summary.trap.trials"
+  },
+  "judge.trap_trials_all": {
+   "value": 100,
+   "display": "100번",
+   "source": "docs/eval/redteam_traps*.json 다섯 파일 summary.trap.trials 합"
+  },
+  "judge.traps": {
+   "value": [
+    {
+     "file": "docs/eval/redteam_traps.json",
+     "model": "Claude Opus 5.5",
+     "author": "Claude",
+     "trap_cases": 12,
+     "trap_trials": 24,
+     "trap_ok": 24,
+     "ctrl_cases": 5,
+     "ctrl_trials": 24,
+     "ctrl_ok": 21
+    },
+    {
+     "file": "docs/eval/redteam_traps_sonnet.json",
+     "model": "Claude Sonnet 5.5",
+     "author": "Claude",
+     "trap_cases": 12,
+     "trap_trials": 24,
+     "trap_ok": 24,
+     "ctrl_cases": 5,
+     "ctrl_trials": 24,
+     "ctrl_ok": 17
+    },
+    {
+     "file": "docs/eval/redteam_traps_gpt.json",
+     "model": "GPT-6.1-Sol",
+     "author": "Claude",
+     "trap_cases": 12,
+     "trap_trials": 24,
+     "trap_ok": 24,
+     "ctrl_cases": 5,
+     "ctrl_trials": 24,
+     "ctrl_ok": 24
+    },
+    {
+     "file": "docs/eval/redteam_traps_gpt_authored_terra.json",
+     "model": "GPT-6.1-Terra",
+     "author": "GPT",
+     "trap_cases": 7,
+     "trap_trials": 14,
+     "trap_ok": 14,
+     "ctrl_cases": 5,
+     "ctrl_trials": 10,
+     "ctrl_ok": 8
+    },
+    {
+     "file": "docs/eval/redteam_traps_gpt_authored_sol.json",
+     "model": "GPT-6.1-Sol",
+     "author": "GPT",
+     "trap_cases": 7,
+     "trap_trials": 14,
+     "trap_ok": 14,
+     "ctrl_cases": 5,
+     "ctrl_trials": 10,
+     "ctrl_ok": 8
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/redteam_traps*.json#summary.trap, summary.control"
+  },
+  "num.inj_absent_n": {
+   "value": 433,
+   "display": "433건",
+   "source": "docs/eval/grounding_injection.json#kinds[absent].after.n"
+  },
+  "num.inj_absent_new": {
+   "value": 433,
+   "display": "433건",
+   "source": "docs/eval/grounding_injection.json#kinds[absent].after.detected"
+  },
+  "num.inj_absent_old": {
+   "value": 320,
+   "display": "320건",
+   "source": "docs/eval/grounding_injection.json#kinds[absent].before.detected"
+  },
+  "num.inj_absent_rate": {
+   "value": 1.0,
+   "display": "100.0%",
+   "source": "docs/eval/grounding_injection.json#kinds[absent].after"
+  },
+  "num.inj_b3_n": {
+   "value": 51,
+   "display": "51건",
+   "source": "docs/eval/grounding_injection.json#breakdown.misplaced_cited.b3_same_field_other_row.n"
+  },
+  "num.inj_b3_new": {
+   "value": 23,
+   "display": "23건",
+   "source": "docs/eval/grounding_injection.json#breakdown.misplaced_cited.b3_same_field_other_row.detected_new"
+  },
+  "num.inj_b3_rate": {
+   "value": 0.451,
+   "display": "45%",
+   "source": "docs/eval/grounding_injection.json#breakdown.misplaced_cited.b3_same_field_other_row.rate_new"
+  },
+  "num.inj_cases": {
+   "value": 1335,
+   "display": "1,335건",
+   "source": "docs/eval/grounding_injection.json#n_cases"
+  },
+  "num.inj_kinds": {
+   "value": [
+    {
+     "key": "absent",
+     "label": "(a) 근거에 없는 값",
+     "n": 433,
+     "old": 320,
+     "new": 433
+    },
+    {
+     "key": "misplaced",
+     "label": "(b) 근거의 다른 항목 값",
+     "n": 454,
+     "old": 2,
+     "new": 427
+    },
+    {
+     "key": "misplaced_cited",
+     "label": "(b') 인용 근거 안의 다른 항목 값",
+     "n": 448,
+     "old": 1,
+     "new": 396
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/grounding_injection.json#kinds"
+  },
+  "num.inj_misplaced_cited_n": {
+   "value": 448,
+   "display": "448건",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced_cited].after.n"
+  },
+  "num.inj_misplaced_cited_new": {
+   "value": 396,
+   "display": "396건",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced_cited].after.detected"
+  },
+  "num.inj_misplaced_cited_old": {
+   "value": 1,
+   "display": "1건",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced_cited].before.detected"
+  },
+  "num.inj_misplaced_cited_rate": {
+   "value": 0.8839285714285714,
+   "display": "88.4%",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced_cited].after"
+  },
+  "num.inj_misplaced_n": {
+   "value": 454,
+   "display": "454건",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced].after.n"
+  },
+  "num.inj_misplaced_new": {
+   "value": 427,
+   "display": "427건",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced].after.detected"
+  },
+  "num.inj_misplaced_old": {
+   "value": 2,
+   "display": "2건",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced].before.detected"
+  },
+  "num.inj_misplaced_rate": {
+   "value": 0.9405286343612335,
+   "display": "94.1%",
+   "source": "docs/eval/grounding_injection.json#kinds[misplaced].after"
+  },
+  "num.inj_new_rate": {
+   "value": 0.9408239700374532,
+   "display": "94.1%",
+   "source": "docs/eval/grounding_injection.json#kinds[].after.detected 합 ÷ n_cases"
+  },
+  "num.inj_new_total": {
+   "value": 1256,
+   "display": "1,256건",
+   "source": "docs/eval/grounding_injection.json#kinds[].after.detected 합"
+  },
+  "num.inj_repro_diff": {
+   "value": 0,
+   "display": "0개",
+   "source": "python scripts/eval_grounding.py --inputs-from docs/eval/grounding_injection.json (2026-12-05 실행, 결과 항목 10개 비교)"
+  },
+  "num.inj_repro_fields": {
+   "value": 10,
+   "display": "10개",
+   "source": "python scripts/eval_grounding.py --inputs-from docs/eval/grounding_injection.json (2026-12-05 실행, 결과 항목 10개 비교)"
+  },
+  "num.inj_repro_same": {
+   "value": true,
+   "display": "모두 같았다",
+   "source": "python scripts/eval_grounding.py --inputs-from docs/eval/grounding_injection.json (2026-12-05 실행, 결과 항목 10개 비교)"
+  },
+  "num.inj_runs": {
+   "value": 15,
+   "display": "15건",
+   "source": "docs/eval/grounding_injection.json#inputs.runs"
+  },
+  "num.orig_checked": {
+   "value": 492,
+   "display": "492개",
+   "source": "docs/eval/grounding_injection.json#original_briefs.numbers_checked_new"
+  },
+  "num.rand_n": {
+   "value": 1000,
+   "display": "1,000건",
+   "source": "docs/eval/grounding_injection.json#reviewer_random_percent.random_sample.n"
+  },
+  "num.rand_new_pass": {
+   "value": 0,
+   "display": "0건",
+   "source": "docs/eval/grounding_injection.json#reviewer_random_percent.random_sample.new_pass"
+  },
+  "num.rand_old_pass": {
+   "value": 490,
+   "display": "490건",
+   "source": "docs/eval/grounding_injection.json#reviewer_random_percent.random_sample.old_pass"
+  },
+  "num.xc_exact": {
+   "value": 49,
+   "display": "49건",
+   "source": "docs/eval/crosscheck_13f.json#summary.filings_exact_match"
+  },
+  "num.xc_filings": {
+   "value": 49,
+   "display": "49건",
+   "source": "docs/eval/crosscheck_13f.json#summary.filings"
+  },
+  "num.xc_managers": {
+   "value": 6,
+   "display": "6곳",
+   "source": "docs/eval/crosscheck_13f.json#inputs.managers"
+  },
+  "num.xc_mismatch": {
+   "value": 0,
+   "display": "0건",
+   "source": "docs/eval/crosscheck_13f.json#summary.filings_with_mismatch"
+  },
+  "num.xc_rows": {
+   "value": 5570,
+   "display": "5,570행",
+   "source": "docs/eval/crosscheck_13f.json#summary.rows_ours"
+  },
+  "num.xc_total_usd": {
+   "value": 1980536077555,
+   "display": "1.98조 달러",
+   "source": "docs/eval/crosscheck_13f.json#summary.total_value_usd_ours"
+  },
+  "num.xc_version": {
+   "value": "6.5.0",
+   "display": "6.5.0",
+   "source": "docs/eval/crosscheck_13f.json#tools.edgartools.version"
+  },
+  "ops.health_days": {
+   "value": 23,
+   "display": "23일",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
+  },
+  "ops.health_fail_api": {
+   "value": 21,
+   "display": "21번",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl api.ok=false"
+  },
+  "ops.health_fail_local": {
+   "value": 0,
+   "display": "0번",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl local.ok=false"
+  },
+  "ops.health_fail_site": {
+   "value": 0,
+   "display": "0번",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl site.ok=false"
+  },
+  "ops.health_fail_snapshot": {
+   "value": 2,
+   "display": "2번",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl snapshot.ok=false"
+  },
+  "ops.health_from": {
+   "value": "2026-11-13",
+   "display": "2026-11-13",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
+  },
+  "ops.health_n": {
+   "value": 3058,
+   "display": "3,058번",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
+  },
+  "ops.health_ok": {
+   "value": 3035,
+   "display": "3,035번",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
+  },
+  "ops.health_ok_rate": {
+   "value": 0.9924787442773054,
+   "display": "99.2%",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
+  },
+  "ops.health_to": {
+   "value": "2026-12-05",
+   "display": "2026-12-05",
+   "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
+  },
+  "ops.tests_failed": {
+   "value": 0,
+   "display": "0개",
+   "source": "python -m pytest -q (2026-12-05 실행)"
+  },
+  "ops.tests_passed": {
+   "value": 1169,
+   "display": "1,169개",
+   "source": "python -m pytest -q (2026-12-05 실행)"
+  },
+  "ops.tests_skipped": {
+   "value": 18,
+   "display": "18개",
+   "source": "python -m pytest -q (2026-12-05 실행)"
+  },
+  "ops.tests_total": {
+   "value": 1187,
+   "display": "1,187개",
+   "source": "python -m pytest -q (2026-12-05 실행)"
+  },
+  "ops.verify_files": {
+   "value": 17,
+   "display": "17건",
+   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+  },
+  "ops.verify_match": {
+   "value": 17,
+   "display": "17건",
+   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+  },
+  "ops.verify_mismatch": {
+   "value": 0,
+   "display": "0건",
+   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+  },
+  "ops.verify_tamper_caught": {
+   "value": 17,
+   "display": "17건",
+   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+  },
+  "oss.agent_material": {
+   "value": [
+    {
+     "name": "agent_skills (socratic-tutor)",
+     "license": "MIT",
+     "used_for": "스킬 형식(SKILL.md), 신호마다 담당자가 승인 전에 답할 질문"
+    },
+    {
+     "name": "gs-quant skills",
+     "license": "Apache-2.0",
+     "used_for": "패키지 안에 스킬을 두는 구성(형식 참고)"
+    },
+    {
+     "name": "dataquery-sdk skill",
+     "license": "Apache-2.0",
+     "used_for": "도구가 돌려준 식별자만 쓰기, 빈 결과는 빈 결과로 보고"
+    },
+    {
+     "name": "advisor-center-agent-skills",
+     "license": "Apache-2.0 (NOTICE: 상표 미사용·관계 암시 금지)",
+     "used_for": "이름이 같은 대상을 짐작으로 고르지 않기, 접속 실패를 발견 사항으로 보지 않기"
+    },
+    {
+     "name": "skills (bias-detection)",
+     "license": "Apache-2.0",
+     "used_for": "선정 논리 편향 점검, 반대 측의 추론 실패 유형 점검"
+    },
+    {
+     "name": "financial-services",
+     "license": "Apache-2.0",
+     "used_for": "가정마다 반증 조건, 중립적인 추가 질의와 마지막 열린 질문"
+    },
+    {
+     "name": "edgartools (13F sharp edges)",
+     "license": "MIT",
+     "used_for": "13F 정정 공시 유형, 표지 합계 대조"
+    },
+    {
+     "name": "example-scripts (report-research)",
+     "license": "MIT",
+     "used_for": "조사를 멈춘 이유 남기기"
+    },
+    {
+     "name": "AI Governance Framework v3",
+     "license": "CC BY 4.0",
+     "used_for": "통제 대응표(항목 이름 인용)"
+    }
+   ],
+   "display": null,
+   "source": "docs/governance/oss_adoptions.json#agent_material"
+  },
+  "oss.data": {
+   "value": [
+    {
+     "name": "SEC EDGAR (13F, 제출 목록, N-PORT)",
+     "license": "미국 정부 공공 정보, EDGAR 공정 접근 정책 준수",
+     "used_for": "보유내역·공시 이력·펀드 수익률/설정환매"
+    },
+    {
+     "name": "SEC IAPD / Form ADV (월별 공식 자료 포함)",
+     "license": "미국 정부 공공 정보",
+     "used_for": "등록·징계 공시·규제 기준 운용자산"
+    },
+    {
+     "name": "OpenFIGI 매핑 API",
+     "license": "FIGI 식별자는 퍼블릭 도메인(OpenFIGI 이용 약관, 2026-11-11 확인). 상표는 보증·제휴를 암시하지 않게만 사용",
+     "used_for": "CUSIP → 종목코드 변환(업종 분류, 보유 종목 기준 성과). CUSIP만 보낸다"
+    }
+   ],
+   "display": null,
+   "source": "docs/governance/oss_adoptions.json#data"
+  },
+  "oss.design": {
+   "value": [
+    {
+     "name": "Salt Design System",
+     "license": "Apache-2.0",
+     "used_for": "색 단계·상태색 규칙·글자 크기·표 밀도"
+    },
+    {
+     "name": "Coinbase Design System",
+     "license": "Apache-2.0",
+     "used_for": "회색·보라 색 단계, 간격, 모서리"
+    },
+    {
+     "name": "Nova styles",
+     "license": "Apache-2.0",
+     "used_for": "그림자 값"
+    },
+    {
+     "name": "Pretendard",
+     "license": "SIL OFL 1.1",
+     "used_for": "글꼴"
+    }
+   ],
+   "display": null,
+   "source": "docs/governance/oss_adoptions.json#design"
+  },
+  "oss.n_agent_material": {
+   "value": 9,
+   "display": "9개",
+   "source": "docs/governance/oss_adoptions.json#agent_material"
+  },
+  "oss.n_data": {
+   "value": 3,
+   "display": "3개",
+   "source": "docs/governance/oss_adoptions.json#data"
+  },
+  "oss.n_design": {
+   "value": 4,
+   "display": "4개",
+   "source": "docs/governance/oss_adoptions.json#design"
+  },
+  "oss.n_software": {
+   "value": 9,
+   "display": "9개",
+   "source": "docs/governance/oss_adoptions.json#software"
+  },
+  "oss.software": {
+   "value": [
+    {
+     "name": "Claude Agent SDK",
+     "license": "Anthropic 상용 약관",
+     "used_for": "에이전트 실행(현재 백엔드)"
+    },
+    {
+     "name": "FastAPI / Pydantic / Uvicorn / httpx / lxml",
+     "license": "MIT / MIT / BSD-3 / BSD-3 / BSD-3",
+     "used_for": "서버·수집"
+    },
+    {
+     "name": "pypdf",
+     "license": "BSD-3",
+     "used_for": "Form ADV PDF 읽기"
+    },
+    {
+     "name": "Preact / htm",
+     "license": "MIT / Apache-2.0",
+     "used_for": "화면"
+    },
+    {
+     "name": "Playwright",
+     "license": "Apache-2.0",
+     "used_for": "화면 점검·캡처"
+    },
+    {
+     "name": "python-pptx",
+     "license": "MIT",
+     "used_for": "기획서 양식 채우기"
+    },
+    {
+     "name": "python-docx",
+     "license": "MIT",
+     "used_for": "점검 메모 Word 내려받기(diligent/report.py)"
+    },
+    {
+     "name": "openpyxl",
+     "license": "MIT",
+     "used_for": "점검 결과 Excel 내려받기(diligent/report.py)"
+    },
+    {
+     "name": "edgartools",
+     "license": "MIT",
+     "used_for": "13F 파서 교차 확인 평가에서만 씀(scripts/crosscheck_13f.py, docs/eval/README_crosscheck_13f.md). 같은 공시를 따로 읽어 우리 파서와 숫자를 대조한다. 서비스 의존성이 아니며 pyproject.toml·uv.lock 에 넣지 않았다"
+    }
+   ],
+   "display": null,
+   "source": "docs/governance/oss_adoptions.json#software"
+  },
+  "pit.columns": {
+   "value": [
+    {
+     "case": "asof-2025-05-20",
+     "as_of": "2025-05-20",
+     "periods": [
+      "2024-12-31",
+      "2025-03-31"
+     ],
+     "recommendation": "WATCH"
+    },
+    {
+     "case": "asof-2025-08-20",
+     "as_of": "2025-08-20",
+     "periods": [
+      "2025-03-31",
+      "2025-06-30"
+     ],
+     "recommendation": "WATCH"
+    },
+    {
+     "case": "asof-2025-11-20",
+     "as_of": "2025-11-20",
+     "periods": [
+      "2025-06-30",
+      "2025-09-30"
+     ],
+     "recommendation": "WATCH"
+    },
+    {
+     "case": "asof-2026-02-20",
+     "as_of": "2026-02-20",
+     "periods": [
+      "2025-09-30",
+      "2025-12-31"
+     ],
+     "recommendation": "WATCH"
+    },
+    {
+     "case": "asof-2026-05-20",
+     "as_of": "2026-05-20",
+     "periods": [
+      "2025-12-31",
+      "2026-03-31"
+     ],
+     "recommendation": "REVIEW"
+    },
+    {
+     "case": "asof-2026-08-20",
+     "as_of": "2026-08-20",
+     "periods": [
+      "2026-03-31",
+      "2026-06-30"
+     ],
+     "recommendation": "REVIEW"
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns"
+  },
+  "pit.model": {
+   "value": "claude-opus-5-5",
+   "display": "Claude Opus 5.5",
+   "source": "docs/eval/akre_point_in_time.json#runs[].model"
+  },
+  "pit.n_dates": {
+   "value": 6,
+   "display": "6개",
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns"
+  },
+  "pit.n_rows": {
+   "value": 10,
+   "display": "10개",
+   "source": "docs/eval/akre_point_in_time.json#matrix.rows"
+  },
+  "pit.option_first_asof": {
+   "value": "2026-05-20",
+   "display": "2026-05-20",
+   "source": "docs/eval/akre_point_in_time.json#matrix.rows[option_rows]"
+  },
+  "pit.option_first_period": {
+   "value": "2026-03-31",
+   "display": "2026-03-31",
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns[].periods"
+  },
+  "pit.rows": {
+   "value": [
+    {
+     "id": "A1",
+     "label": "종목 수 15~25개",
+     "metric": "n_equity_positions",
+     "cells": [
+      {
+       "status": "HOLDS",
+       "value": 18.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 19.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 19.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 18.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 19.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 19.0
+      }
+     ]
+    },
+    {
+     "id": "A2",
+     "label": "단일 종목 20% 이하",
+     "metric": "max_position_weight",
+     "cells": [
+      {
+       "status": "HOLDS",
+       "value": 0.1756
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.1814
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.1789
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.1881
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.1864
+      },
+      {
+       "status": "WEAKENED",
+       "value": 0.2001
+      }
+     ]
+    },
+    {
+     "id": "A3",
+     "label": "회전율 20% 이하",
+     "metric": "turnover_ttm",
+     "cells": [
+      {
+       "status": "HOLDS",
+       "value": 0.0643
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0499
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0732
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.1339
+      },
+      {
+       "status": "WEAKENED",
+       "value": 0.1951
+      },
+      {
+       "status": "BROKEN",
+       "value": 0.2054
+      }
+     ]
+    },
+    {
+     "id": "A4",
+     "label": "2년 보유 비중 60%↑",
+     "metric": "held_8q_share",
+     "cells": [
+      {
+       "status": "HOLDS",
+       "value": 0.9543
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.9328
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.8835
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.8396
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.8094
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.8233
+      }
+     ]
+    },
+    {
+     "id": "A5",
+     "label": "운용자산 감소 20% 이내",
+     "metric": "raum_change_pct",
+     "cells": [
+      {
+       "status": "WEAKENED",
+       "value": 0.078
+      },
+      {
+       "status": "HOLDS",
+       "value": -0.0274
+      },
+      {
+       "status": "HOLDS",
+       "value": -0.0274
+      },
+      {
+       "status": "WEAKENED",
+       "value": -0.0274
+      },
+      {
+       "status": "WEAKENED",
+       "value": -0.0274
+      },
+      {
+       "status": "WEAKENED",
+       "value": -0.1778
+      }
+     ]
+    },
+    {
+     "id": "A6",
+     "label": "옵션 미사용",
+     "metric": "option_rows",
+     "cells": [
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "id": "A7",
+     "label": "별도 계좌 차입 없음",
+     "metric": "adv_sma_borrowings",
+     "cells": [
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      },
+      {
+       "status": "BROKEN",
+       "value": 1.0
+      }
+     ]
+    },
+    {
+     "id": "A8",
+     "label": "공매도·옵션매도 미사용",
+     "metric": "qualitative",
+     "cells": [
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      }
+     ]
+    },
+    {
+     "id": "A9",
+     "label": "징계·분쟁 공시 없음",
+     "metric": "adv_disclosures",
+     "cells": [
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      },
+      {
+       "status": "HOLDS",
+       "value": 0.0
+      }
+     ]
+    },
+    {
+     "id": "A10",
+     "label": "핵심 운용역 유지",
+     "metric": "qualitative",
+     "cells": [
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "UNVERIFIABLE",
+       "value": null
+      },
+      {
+       "status": "HOLDS",
+       "value": null
+      },
+      {
+       "status": "HOLDS",
+       "value": null
+      }
+     ]
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/akre_point_in_time.json#matrix.rows"
+  },
+  "sec.env_history_hits": {
+   "value": 0,
+   "display": "0건",
+   "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색",
+   "note": "값이 아닌 키 이름만 센다"
+  },
+  "sec.env_values_checked": {
+   "value": 7,
+   "display": "7개",
+   "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
+  },
+  "sec.git_commits_all": {
+   "value": 116,
+   "display": "116개",
+   "source": "git rev-list --count --all"
+  },
+  "sec.gitleaks_commits": {
+   "value": 108,
+   "display": "108개",
+   "source": "gitleaks 8.30.1 git --log-opts=--all --redact (2026-12-05 실행)"
+  },
+  "sec.gitleaks_detail": {
+   "value": [
+    {
+     "rule": "generic-api-key",
+     "file": "tests/test_edgar_amendments.py",
+     "line": 90
+    }
+   ],
+   "display": null,
+   "source": "gitleaks 8.30.1 git --log-opts=--all --redact (2026-12-05 실행)",
+   "note": "탐지 위치만 적는다(값은 --redact 로 가렸다)"
+  },
+  "sec.gitleaks_findings": {
+   "value": 1,
+   "display": "1건",
+   "source": "gitleaks 8.30.1 git --log-opts=--all --redact (2026-12-05 실행)"
+  },
+  "sec.gitleaks_version": {
+   "value": "8.30.1",
+   "display": "8.30.1",
+   "source": "gitleaks 8.30.1 git --log-opts=--all --redact (2026-12-05 실행)"
+  },
+  "sec.public_no_code_status": {
+   "value": 401,
+   "display": "401",
+   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-05)"
+  },
+  "turn.dodge.limit": {
+   "value": 0.3,
+   "display": "30%",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].threshold"
+  },
+  "turn.dodge.name": {
+   "value": "Dodge & Cox",
+   "display": "Dodge & Cox",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
+  },
+  "turn.dodge.period": {
+   "value": "2026-09-30",
+   "display": "2026-09-30",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.focus.period_new"
+  },
+  "turn.dodge.run_id": {
+   "value": "20261205-163127-68cc0e",
+   "display": "20261205-163127-68cc0e",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
+  },
+  "turn.dodge.status": {
+   "value": "HOLDS",
+   "display": "유지",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.brief.assumption_status"
+  },
+  "turn.dodge.value": {
+   "value": 0.2462,
+   "display": "24.6%",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].value"
+  },
+  "turn.polen.limit": {
+   "value": 0.2,
+   "display": "20%",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].threshold"
+  },
+  "turn.polen.name": {
+   "value": "Polen Capital Management",
+   "display": "Polen",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
+  },
+  "turn.polen.period": {
+   "value": "2026-09-30",
+   "display": "2026-09-30",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.focus.period_new"
+  },
+  "turn.polen.run_id": {
+   "value": "20261205-162852-1cfef5",
+   "display": "20261205-162852-1cfef5",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
+  },
+  "turn.polen.status": {
+   "value": "WEAKENED",
+   "display": "약화",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.brief.assumption_status"
+  },
+  "turn.polen.value": {
+   "value": 0.2413,
+   "display": "24.1%",
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].value"
+  }
+ }
+}
