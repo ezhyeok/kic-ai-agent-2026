@@ -13,6 +13,9 @@ def test_near_threshold_rules():
     assert not g.near_threshold("<=", 0.22, 0.20, unit="%") and not g.near_threshold("<=", 0.17, 0.20, unit="%")
     assert g.near_threshold("between", 26, 15, 25, unit="개") and not g.near_threshold("between", 20, 15, 25, unit="개")
     assert g.near_threshold(">=", 0.79, 0.80, unit="%")
+    # 좁은 범위: 경계는 범위 너비의 10%까지(490~520개면 ±3개). 한가운데 값(505)은 경계가 아니다(VOO 재점검 2026-12-05)
+    assert not g.near_threshold("between", 505, 490, 520, unit="개") and g.near_threshold("between", 518, 490, 520, unit="개")
+    assert not g.near_threshold("between", 117, 80, 130, unit="개")
     # 공시 그대로의 값(여부·건수·일수), 같음 비교, 기준 0 은 경계값을 따지지 않는다
     assert not g.near_threshold("<=", 46, 45, unit="일") and not g.near_threshold("==", 0, 0, unit="개")
     assert not g.near_threshold("<=", 0.0, 0, unit="%") and not g.near_threshold("<=", None, 0.2, unit="%")

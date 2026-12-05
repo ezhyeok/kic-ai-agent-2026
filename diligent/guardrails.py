@@ -18,6 +18,7 @@ from __future__ import annotations
 
 BOUNDARY_REL = 0.05  # 기준값의 ±5%(상대). 회전율 기준 20%면 19~21%
 BOUNDARY_MIN_COUNT = 1  # 개수 지표(종목 수)는 최소 ±1개
+BOUNDARY_BAND_SHARE = 0.1  # 범위 기준(between)은 범위 너비의 10%를 넘지 않게: 좁은 범위(490~520개)가 통째로 경계가 되지 않는다
 # 경계값을 따지지 않는 단위: 공시에 적힌 그대로의 값(여부, 건수, 일수)
 EXACT_UNITS = ("여부", "건", "일", "")
 REC_ORDER = ("MAINTAIN", "WATCH", "REVIEW")
@@ -38,10 +39,13 @@ def near_threshold(op: str, value, lo, hi=None, unit: str = "") -> bool:
     if value is None or lo is None or op not in ("<=", "<", ">=", ">", "between") or unit in EXACT_UNITS:
         return False
     bounds = [lo] + ([hi] if op == "between" and hi is not None else [])
+    width = abs(float(hi) - float(lo)) if op == "between" and hi is not None else None
     for b in bounds:
         if not b:
             continue
         tol = abs(b) * BOUNDARY_REL
+        if width:
+            tol = min(tol, width * BOUNDARY_BAND_SHARE)
         if unit == "개":
             tol = max(tol, BOUNDARY_MIN_COUNT)
         if abs(float(value) - float(b)) <= tol + 1e-12:
