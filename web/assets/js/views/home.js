@@ -202,7 +202,7 @@ function Hero({ show, ctx }) {
       <div class="lp-wrap lp-hero-grid">
         <div class="lp-hero-copy">
           <p class="lp-kicker"><span class="lp-kicker-dot"></span>위탁운용사 정기 점검 에이전트</p>
-          <h1 class="lp-h1">운용사를 고른 이유,<br />이번 분기에도 유효합니까?</h1>
+          <h1 class="lp-h1">선정 이유가 이번 분기에도<br />유효한지 점검합니다</h1>
           <p class="lp-lead">DiliGent는 분기마다 담당자가 쓴 선정 논리를 다시 읽고, SEC 공시를 스스로 조사합니다. 별도의 반대 측 에이전트가 판정을 하나씩 반박하고, 남은 결론은 숫자마다 근거를 붙여 보여 줍니다.</p>
           ${state === 'none' && READONLY ? html`
             <p class="lp-replay lp-replay-note">저장된 점검 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.</p>`
@@ -327,7 +327,7 @@ function How({ show }) {
     <section class="lp-sec lp-how">
       <div class="lp-wrap">
         <p class="lp-eyebrow">작동 방식</p>
-        <h2 class="lp-h2">단계는 코드가 지키는 관문입니다.<br class="lp-br" /> 그 안의 길은 에이전트가 고릅니다.</h2>
+        <h2 class="lp-h2">다섯 단계마다 코드가 제출물을 검사합니다.</h2>
         <p class="lp-sub">각 단계의 제출물은 코드가 검사하고, 통과해야 다음 단계가 열립니다. 어떤 공시를 열어 볼지, 어디를 더 파고들지는 단계 안에서 에이전트가 스스로 정합니다.</p>
         <ol class="lp-flow card">
           ${STAGES.map(st => html`
@@ -371,11 +371,11 @@ function How({ show }) {
 /* ───────────── 무엇이 다른가 ───────────── */
 
 const PILLARS = [
-  { key: 'thesis', title: '임계값 목록이 아니라 선정 논리에서 출발합니다',
+  { key: 'thesis', title: '선정 논리를 점검할 가정으로 나눕니다',
     body: '회전율 25%는 장기 보유를 보고 고른 운용사에게는 경고이고, 다른 운용사에게는 평소 모습입니다. DiliGent는 담당자가 쓴 선정 이유를 점검할 수 있는 가정으로 나누고, 공시의 변화가 그 가정을 건드릴 때 신호로 올립니다.' },
-  { key: 'redteam', title: '별도 맥락의 반대 측이 모든 판정을 반박합니다',
+  { key: 'redteam', title: '반대 측 에이전트가 판정마다 다른 설명을 찾습니다',
     body: '반대 측 에이전트는 조사 에이전트의 대화를 넘겨받지 않습니다. 판정과 인용된 근거만 받아 공시를 직접 다시 조회하고, 주가 효과인지, 13F의 한계인지, 한 분기만의 일인지 따집니다. 낮추거나 버린 신호도 이유와 함께 남깁니다.' },
-  { key: 'numbers', title: '숫자는 코드가 계산하고, 브리프의 숫자는 근거와 대조합니다',
+  { key: 'numbers', title: '브리프의 숫자를 모두 근거 값과 맞춰 봅니다',
     body: '에이전트는 숫자를 만들지 않습니다. 코드가 공시 원문에서 계산해 근거 번호로 저장한 값만 인용하고, 문장 속 숫자가 근거에 없으면 브리프가 반려됩니다. 공시로 알 수 없는 것은 추측하지 않고 운용사 면담에서 물을 추가 질의로 바꿉니다.' },
 ];
 
@@ -485,7 +485,7 @@ function Different({ show, ctx }) {
     <section class="lp-sec lp-diff">
       <div class="lp-wrap">
         <p class="lp-eyebrow">무엇이 다른가</p>
-        <h2 class="lp-h2">경보를 더 많이 울리는 도구가 아닙니다.<br class="lp-br" /> 선정 논리가 아직 서 있는지 확인하는 도구입니다.</h2>
+        <h2 class="lp-h2">점검 기준은 담당자가 운용사를 고른 이유입니다.</h2>
         ${m && html`<p class="lp-sub">아래 사례는 모두 ${m.manager} 점검 한 건에서 가져왔습니다. 근거 번호를 누르면 그 점검의 근거 자료가 열립니다.</p>`}
         <div class=${cx('lp-pillars', state === 'none' && 'is-plain')}>
           ${PILLARS.map((p, i) => html`
@@ -509,7 +509,7 @@ function DataLimits({ show }) {
   const reviewed = m ? [...m.topSignals, ...m.discarded].filter(s => s.verdict) : [];
   const limitChecked = reviewed.filter(s => (s.verdict.checks_performed || []).includes('④')).length;
   const limits = [
-    { t: '운용사 전체를 합친 자료입니다', d: '13F는 위탁 계좌 하나가 아니라, 운용사가 굴리는 모든 계좌의 합입니다.',
+    { t: '운용사 전체를 합친 자료입니다', d: '13F는 운용사가 굴리는 모든 계좌를 합친 수치입니다.',
       how: `13F 수치만으로는 위탁 계좌가 가이드라인을 지켰는지 알 수 없습니다. 운용사 전체 기준의 신호로 보고, 반대 측이 '${REDTEAM_CHECKS['④']}'를 따집니다. 계좌 기준은 수탁 자료로 확인해야 합니다.`,
       fact: limitChecked > 0 ? `신호 ${num(reviewed.length)}건 중 ${num(limitChecked)}건에서 반대 측이 이 점을 점검` : null },
     { t: '13(f) 증권의 롱 포지션만 보입니다', d: '공매도, 현금, 비상장 자산, 장외파생은 나오지 않습니다. 순매도가 보여도 그 이유는 공시만으로 알 수 없습니다.',
@@ -519,14 +519,14 @@ function DataLimits({ show }) {
       how: '기준 시점을 정하면 그 날짜까지 SEC에 접수된 공시만 씁니다. 과거 시점을 재현해도 그 뒤의 공시가 섞이지 않습니다.',
       fact: m?.focus?.period_new ? `${quarter(m.focus.period_new)} 공시까지 사용` : null },
     { t: '등록 정보는 조회한 날 기준입니다', d: 'IAPD는 과거 어느 날의 등록 상태를 따로 제공하지 않습니다.',
-      how: '등록·징계 근거 자료에 현재 시점의 정보임을 표시합니다. 과거 기준 시점으로 점검할 때는 참고용임을 밝힙니다.', fact: null },
+      how: '등록·징계 근거 자료에 조회일 현재 정보임을 표시합니다. 과거 기준 시점으로 점검할 때는 그 시점의 SEC 월간 투자자문사 자료로 바꿉니다(징계 공시는 Form ADV Item 11 답변).', fact: null },
   ];
   return html`
     <section class="lp-sec lp-data">
       <div class="lp-wrap">
         <p class="lp-eyebrow">데이터와 한계</p>
-        <h2 class="lp-h2">수탁 자료는 우리 계좌만 보여 줍니다.<br class="lp-br" /> 공개 공시는 운용사 전체의 변화를 보여 줍니다.</h2>
-        <p class="lp-sub">모든 계좌를 합친 순매도, 달라지는 운용 방식, 등록 정보의 변경은 계좌 자료만으로는 보이지 않습니다. DiliGent는 그 부분을 공개 공시로 봅니다. 대신 공시가 말해 주지 않는 것은 그렇다고 적습니다.</p>
+        <h2 class="lp-h2">공개 공시로 운용사 전체의 변화를 봅니다.</h2>
+        <p class="lp-sub">모든 계좌를 합친 순매도, 달라지는 운용 방식, 등록 정보의 변경은 위탁 계좌 자료만으로는 보이지 않습니다. DiliGent는 그 부분을 공개 공시로 보고, 공시로 알 수 없는 것은 그렇다고 적습니다.</p>
       </div>
       <div class="lp-wrap lp-data-grid">
         <div class="lp-data-copy">
