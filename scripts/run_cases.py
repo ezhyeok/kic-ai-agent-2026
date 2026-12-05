@@ -8,6 +8,7 @@
    "defaults": {"source": "sec", "manager": "...", "thesis_file": "...", "mandate": {...}, "assumptions_file": null},
    "cases": [{"id": "asof-2025-05-20", "as_of": "2025-05-20"}, ...]}
 케이스마다 defaults 를 덮어쓸 수 있다. 실행은 `python -m diligent.run` 을 그대로 부르므로 화면에서 시작한 실행과 같은 경로를 탄다.
+"blind": true 면 운용사명을 가린 실행(--blind), "blind_terms": ["아크레", ...] 는 함께 가릴 한글 표기 등(--blind-terms).
 결과: docs/eval/<name>.runs.json(케이스 → 실행 번호), docs/eval/<name>.json(비교표). 로그는 runs/logs/<name>/ (저장소에 올리지 않음).
 요약은 저장된 실행 파일만 읽는다(모델 호출 없음).
 """
@@ -53,6 +54,10 @@ def _case_args(defaults: dict, case: dict) -> tuple[dict, list[str]]:
         args += ["--fixture-dir", c["fixture_dir"]]
     if c.get("out"):  # 실행 결과 폴더(지난 점검도 이 폴더와 demo_runs 에서만 찾는다)
         args += ["--out", c["out"]]
+    if c.get("blind"):  # 운용사명을 가린 평가용 실행(diligent/blind.py)
+        args += ["--blind"]
+        if c.get("blind_terms"):
+            args += ["--blind-terms", ",".join(c["blind_terms"])]
     return c, args
 
 
@@ -87,7 +92,8 @@ def cmd_run(spec_path: Path, jobs: int, only: list[str] | None, out_dir: str | N
             futs[ex.submit(_run_one, name, c, args)] = merged
         for f in cf.as_completed(futs):
             r = f.result()
-            r["input"] = {k: futs[f].get(k) for k in ("manager", "as_of", "source", "thesis_file", "mandate", "assumptions_file")}
+            r["input"] = {k: futs[f].get(k) for k in ("manager", "as_of", "source", "thesis_file", "mandate", "assumptions_file",
+                                                      "blind")}
             done["runs"][r["id"]] = r
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -97,9 +103,8 @@ def cmd_run(spec_path: Path, jobs: int, only: list[str] | None, out_dir: str | N
 # ---------------------------------------------------------------- 요약
 
 def _find_run(run_id: str) -> dict | None:
-    for d in RUN_DIRS:
-        p = d / f"{run_id}.json"
-        if p.exists():
+    for p in [d / f"{run_id}.json" for d in RUN_DIRS] + sorted((ROOT / "runs" / "eval").glob(f"*/{run_id}.json")):
+        if p.exists():  # runs/eval/<실험>/ 처럼 --out 으로 따로 모은 실행도 찾는다
             return json.loads(p.read_text(encoding="utf-8"))
     return None
 
@@ -162,7 +167,17 @@ def summarize_run(doc: dict) -> dict:
         "duration_s": ev[-1]["t"] if ev else None,
         "cost_usd": _cost(ev),
         "grounding": {k: g.get(k) for k in ("numbers_checked", "numbers_unmatched", "pass", "scope")},
+        "blind": _blind_summary(r.get("blind")),
     }
+
+
+def _blind_summary(b) -> dict | None:
+    """운용사명을 가린 실행이면 누출 점검 요약(누출 건수, 모델이 쓴 글의 실제 이름 건수). 아니면 None."""
+    if not isinstance(b, dict) or not b.get("enabled"):
+        return None
+    scan = b.get("leak_scan") or {}
+    return {"leak_pass": scan.get("pass"), "leaks": scan.get("leak_count"), "model_mentions": scan.get("model_mention_count"),
+            "aliases": len(b.get("aliases") or [])}
 
 
 def cmd_summarize(spec_path: Path) -> None:

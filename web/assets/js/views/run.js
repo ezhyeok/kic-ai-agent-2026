@@ -107,6 +107,7 @@ function RunHeader({ m, ctx }) {
       <div class="run-head-eyebrow">
         <span class="eyebrow">${m.mode === 'fund' ? '펀드·ETF 정기 점검' : '위탁운용사 정기 점검'}</span>
         ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || (m.mode === 'fund' ? 'SEC EDGAR N-PORT·N-CEN' : 'SEC EDGAR / IAPD')} 공개 공시</${Chip}>`}
+        ${m.blind && html`<${Chip} tone="info" title="평가용 실행: 에이전트는 운용사명·법인 번호·인물 이름을 별칭으로만 봤습니다">운용사명 가림</${Chip}>`}
         ${replay ? html`<${Chip} tone="accent" dot class="chip-live chip-replay" title="저장된 점검 기록을 배속으로 다시 보여 줍니다. 모델을 다시 부르지 않습니다.">다시 보기 · ${num(replay.speed)}배속</${Chip}>`
           : m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
         <${DownloadMenu} m=${m} ctx=${ctx} />
@@ -159,6 +160,20 @@ function ReusedNotice({ info, m, ctx }) {
   </${Notice}>`;
 }
 
+/** 운용사명을 가린 평가용 실행: 무엇을 가렸는지, 누출 점검 결과, 별칭과 실제 이름(펼쳐 보기). */
+function BlindNotice({ b }) {
+  const scan = b.leakPass == null ? '누출 점검 기록은 없습니다.'
+    : b.leakPass ? '누출 점검에서 에이전트가 본 글에 실제 이름·번호가 없었습니다.'
+    : `누출 점검에서 에이전트가 본 글에 실제 이름·번호 ${num(b.leaks)}건이 남아 있었습니다.`;
+  const guess = b.mentions > 0 ? ` 에이전트가 쓴 글에 실제 이름이 ${num(b.mentions)}번 나옵니다.` : '';
+  return html`<${Notice} tone="info" icon="info">
+    <b>운용사명을 가린 평가용 점검입니다.</b> 에이전트에게는 운용사를 「운용사 A」, 법인 번호를 「CIK-A」, 인물을 「운용역 가」처럼 별칭으로만
+    보여 줬고, 브리프도 별칭으로 썼습니다. 보유 종목과 숫자는 가리지 않았습니다. ${scan}${guess}
+    ${b.aliases.length > 0 && html`<details class="notice-more"><summary><${Icon} name="chevronRight" />별칭과 실제 이름</summary>
+      <dl class="kv blind-aliases">${b.aliases.map(a => html`<dt key=${'t' + a.alias}>${a.alias}</dt><dd key=${'d' + a.alias}>${a.real}</dd>`)}</dl></details>`}
+  </${Notice}>`;
+}
+
 /** 실행이 중단됐을 때: 사람이 읽는 한 문장. 프로그램이 남긴 원문은 '자세히' 안에 둔다. */
 function FailedNotice({ m }) {
   const f = failureText(m.error);
@@ -190,6 +205,7 @@ export function RunView({ m, tab, error, ctx }) {
       <${RunHeader} m=${m} ctx=${ctx} />
       ${reusedInfo && html`<${ReusedNotice} info=${reusedInfo} m=${m} ctx=${ctx} />`}
       ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
+      ${m.blind && html`<${BlindNotice} b=${m.blind} />`}
       ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
       ${m.running ? html`<section class="card run-progress"><${PhaseSteps} m=${m} />
           ${replay ? html`<div class="run-replay-note">

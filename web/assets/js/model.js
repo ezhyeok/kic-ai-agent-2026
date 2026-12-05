@@ -210,6 +210,18 @@ function withMaxWeight(rows, compares) {
   return rows.map(row => (isNum(row.max_position_weight) || !byPeriod.has(row.period) ? row : { ...row, max_position_weight: byPeriod.get(row.period) }));
 }
 
+/** 운용사명을 가린 평가용 실행(result.blind, diligent/blind.py): 별칭 → 실제 이름 표와 누출 점검 결과. 아니면 null */
+function blindOf(b) {
+  if (!b || typeof b !== 'object' || !b.enabled) return null;
+  const scan = b.leak_scan && typeof b.leak_scan === 'object' ? b.leak_scan : null;
+  return {
+    aliases: list(b.aliases).filter(a => a && a.alias).map(a => ({ alias: String(a.alias), real: String(a.real ?? '') })),
+    leakPass: scan ? scan.pass === true : null,
+    leaks: scan && isNum(scan.leak_count) ? scan.leak_count : null,
+    mentions: scan && isNum(scan.model_mention_count) ? scan.model_mention_count : null,
+  };
+}
+
 export function buildModel(doc) {
   const activity = buildActivity(doc?.events);
   const r = hydrate(doc, activity);
@@ -281,6 +293,7 @@ export function buildModel(doc) {
     mode, fund: mode === 'fund' ? (input.fund || null) : null, thesisSource: input.thesis_source || null,
     manager: input.manager, thesis: input.thesis, asOf: input.as_of, mandate: input.mandate || {},
     synthetic: Boolean(r.source?.synthetic || input.synthetic),
+    blind: blindOf(r.blind),          // 운용사명을 가린 평가용 실행: 별칭표와 누출 점검(아니면 null)
     sourceName: r.source?.name || null,
     focus,
     brief, recommendation: brief?.overall?.recommendation || null,

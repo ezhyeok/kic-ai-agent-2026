@@ -82,6 +82,7 @@ uv run python -m diligent.run --source sec --mode fund --fund VOO
 | `--assumptions-file docs/eval/cases/akre_confirmed_assumptions.json` | 담당자가 확정한 가정으로 점검한다(가정 목록 JSON 또는 저장된 실행 결과 `runs/<id>.json`). 모델을 부르기 전에 검증하고 선정 논리 분해를 건너뛴다. 선정 논리를 따로 주지 않으면 파일에 든 선정 논리를 쓴다 |
 | `--mode fund --fund <티커 또는 시리즈 ID>` | 펀드 모드. `--thesis`·`--thesis-file`을 주지 않으면 투자설명서 문구를 쓴다 |
 | `--fresh` | 같은 입력·같은 공시로 끝난 점검이 있어도 새로 실행한다 |
+| `--blind` | 평가용. 에이전트가 보는 글(지시문, 선정 논리, 도구 결과)에서 운용사명·CIK·CRD·SEC 파일번호·인물 이름·주소를 「운용사 A」「CIK-A」「운용역 가」 같은 별칭으로 바꾼다. 보유 종목과 숫자는 그대로다. 별칭표와 누출 점검 결과를 실행 결과(`blind`)에 남기고, 지난 점검과 재사용은 쓰지 않는다. 운용사 모드만. 한글 표기처럼 함께 가릴 말은 `--blind-terms "아크레,…"` ([평가 문서 11절](docs/README_eval.md#11-운용사명을-가린-실행)) |
 | `--out <폴더>` | 결과 폴더(기본 `runs`). 지난 점검과 재사용할 점검도 이 폴더와 `demo_runs/`에서 찾는다 |
 | `--fixture-dir <폴더>` | 가상 데이터 폴더(기본: 운용사 모드 `tests/fixtures/dev_manager`, 펀드 모드 `tests/fixtures/dev_fund`) |
 
@@ -434,6 +435,7 @@ systemctl --user enable --now diligent
 | GPT 모델 8종 비교 | GPT 8종 | 네 역할을 모두 같은 GPT 모델로 돌리면 Claude 실행과 권고가 같은가(Akre, VOO 각 1회) | 16건 모두 완료, 숫자 대조 불일치 0. 두 점검 모두 권고가 Claude와 같은 모델은 4종이고, 그 가운데 가장 빠르고 가격표에 있는 모델 중 API 정가 환산이 가장 낮은 `gpt-6.1-terra`(Akre 약 $0.20, VOO 약 $0.15)를 기본 모델로 정했다 | [eval_models.json](docs/eval/eval_models.json) |
 | GPT 일관성 | GPT-6.1-Terra | 기본 모델로 운용사 6곳과 Akre 3회 반복을 돌리면 Claude 실행과 같은가 | 권고는 6곳 중 5곳이 Claude와 같다(Dodge & Cox만 다름). Akre 3회는 권고와 핵심 가정 판정이 모두 같다. 8건 모두 숫자 대조 불일치 0, 제출 반려 0. 6곳의 API 정가 환산 약 $0.91(Claude 정가 $8.67) | [gpt_consistency.json](docs/eval/gpt_consistency.json) |
 | 요청 앞부분 고정 | 모델 호출 없음 | 실행이 달라도 같은 요청 앞부분(프롬프트 캐시 대상)이 얼마나 긴가 | 역할별 첫 요청의 공통 앞부분이 실행 환경 안내의 작업 폴더 경로에서 끊기던 것을 요청 글 안까지 늘렸다. 최종 브리프 요청은 운용사 점검 기준 11,063 → 13,524토큰 | [prompt_prefix.json](docs/eval/prompt_prefix.json) |
+| 운용사명을 가린 실행 | GPT-6.1-Terra | 운용사 이름·번호·인물을 별칭으로 가리면 모델에 실제 이름이 가지 않는가, 권고가 같은가(Akre 2025-11-20, 가림·그대로 각 1회) | 가정 10개의 상태와 반대 측 판정은 같았고, 권고는 가린 실행이 심층 점검, 가리지 않은 실행이 관찰대상 검토였다(한 번씩이라 원인을 가릴 수 없다). 별칭표와 따로 짠 검사에서 펀드 클래스 티커 2개가 가려지지 않은 것을 찾아 고쳤다. 보유 종목과 숫자는 가리지 않는다 | [README_eval.md 11절](docs/README_eval.md#11-운용사명을-가린-실행) |
 
 고정해 둔 GPT 실행 기록(GPT-6.1-Sol로 돌린 Akre 점검 2건, 일관성 8건, 권고 규칙 확인 3건, 추가 조사 단계 확인 4건)은 `docs/eval/gpt_runs/`에 있다.
 
