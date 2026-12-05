@@ -137,6 +137,13 @@
    "license": "MIT",
    "url": "https://openpyxl.readthedocs.io",
    "used_for": "점검 결과 Excel 내려받기(diligent/report.py)"
+  },
+  {
+   "name": "edgartools",
+   "owner": "Dwight Gunning",
+   "license": "MIT",
+   "url": "https://github.com/dgunning/edgartools",
+   "used_for": "13F 파서 교차 확인 평가에서만 씀(scripts/crosscheck_13f.py, docs/eval/README_crosscheck_13f.md). 같은 공시를 따로 읽어 우리 파서와 숫자를 대조한다. 서비스 의존성이 아니며 pyproject.toml·uv.lock 에 넣지 않았다"
   }
  ],
  "data": [
