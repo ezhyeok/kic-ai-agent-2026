@@ -2072,6 +2072,8 @@ class Investigation:
                 seen.add(r.get("run_id"))
                 if r.get("status") != "completed" or not r.get("brief") or (r.get("focus") or {}).get("cik") != cik:
                     continue
+                if (r.get("blind") or {}).get("enabled"):  # 운용사명을 가린 평가용 실행(별칭으로 쓴 브리프)은 지난 점검으로 쓰지 않는다
+                    continue
                 if bool((r.get("source") or {}).get("synthetic")) != bool(self.source.synthetic):
                     continue
                 if ((r.get("input") or {}).get("mode") or "manager") != getattr(self, "mode", "manager"):

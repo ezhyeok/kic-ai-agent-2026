@@ -3,6 +3,7 @@
 예) uv run python -m diligent.run --source fixture --manager "Sample Value Partners" --thesis-file examples/sample_thesis.txt
     담당자가 확정한 가정으로 다시 점검: --assumptions-file runs/<앞선 실행>.json (선정 논리 분해를 건너뛴다)
     등록 펀드·ETF 한 개(펀드 모드): --mode fund --fund ARKK (선정 논리가 없으면 투자설명서의 투자목적·주요 투자전략 문구를 쓴다)
+    운용사명을 가린 평가용 실행: --blind (모델이 보는 글의 운용사명·법인 번호·인물 이름을 별칭으로 가린다, diligent/blind.py)
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import reuse
+from . import blind, reuse
 from .agents import mode_of, run_pipeline, skills_used
 from .backends import make_backend, plan_snapshot, usage_section
 from .fund_review import FundInvestigation
@@ -99,6 +100,8 @@ def _line(ev: dict) -> str:
             return (f"{head} 📊 {ev.get('model')} 입력 {ev.get('input_tokens')} 출력 {ev.get('output_tokens')} 토큰 "
                     f"(구독 사용, 비용 없음) {ev['duration_ms']}ms")
         return f"{head} 📊 turns={ev['turns']} cost(list)=${ev['cost_usd_list_price']} {ev['duration_ms']}ms"
+    if k == "model_input":  # 운용사명을 가린 실행: 모델에 보낸 글(누출 점검용 기록)
+        return f"{head} 🙈 모델 입력({ev.get('part')}) {len(str(ev.get('text') or ''))}자, 운용사명 가림"
     return f"{head} {k} {json.dumps({x: y for x, y in ev.items() if x not in ('t', 'agent', 'kind')}, ensure_ascii=False)[:200]}"
 
 
@@ -290,6 +293,9 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
     # 문서에서 매번 다시 계산하므로, 이 두 칸은 사람이 보는 기록이다(계산하지 못하면 None).
     result["reuse_key"] = _safe(lambda: reuse.stored_key({"result": result, "events": rec.events}))
     result["data_fingerprint"] = _safe(lambda: reuse.fingerprint_from_result(result))
+    if isinstance(backend, blind.BlindBackend):  # 운용사명을 가린 실행: 별칭표(사람이 되돌릴 수 있게)와 누출 점검 결과
+        result["blind"] = blind.section(backend.mask)
+        result["blind"]["leak_scan"] = _safe(lambda: blind.scan_leaks({"result": result, "events": rec.events}))
     result["integrity"] = rec.integrity()  # 저장하는 실행 기록 전체에 대한 해시 체인(마지막 해시와 이벤트 수)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{run_id}.json").write_text(
@@ -402,7 +408,14 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     ap.add_argument("--out", default="runs")
     ap.add_argument("--fresh", action="store_true",
                     help="같은 입력·같은 공시로 끝난 점검이 있어도 새로 실행한다(주지 않으면 그 점검의 결과를 돌려주고 모델을 부르지 않는다)")
+    ap.add_argument("--blind", action="store_true",
+                    help="평가용: 모델이 보는 글에서 운용사명·변형, CIK·CRD·SEC 파일 번호, 주소, 핵심 인력 이름을 별칭('운용사 A', "
+                         "'CIK-A', '운용역 가')으로 가린다. 보유 종목과 숫자는 그대로. 지난 점검·재사용은 쓰지 않는다(운용사 모드만)")
+    ap.add_argument("--blind-terms", default="",
+                    help="--blind 에서 함께 가릴 말(쉼표로 구분). 선정 논리에 운용사명을 한글 등 다른 표기로 적었을 때 넣는다")
     a = ap.parse_args(argv)
+    if a.blind and a.mode == "fund":
+        ap.error("--blind 는 운용사 모드에서만 쓸 수 있습니다.")
 
     confirmed = None
     if a.assumptions_file:
@@ -453,7 +466,10 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
             inv.manager_hint = hint
     if backend is None:
         backend = make_backend()  # DILIGENT_BACKEND(기본 codex, claude 도 고를 수 있다)
-    if not a.fresh:  # 같은 입력·같은 공시로 끝난 점검(숫자 대조 통과)이 있으면 모델을 부르지 않고 그 결과를 돌려준다
+    if a.blind:  # 별칭표를 미리 채우고 선정 논리를 가린 글로 바꾼 뒤, 실행 계층을 감싼다(재사용하지 않는다)
+        terms = [t.strip() for t in a.blind_terms.split(",") if t.strip()]
+        backend = blind.BlindBackend(backend, blind.prepare(inv, terms))
+    elif not a.fresh:  # 같은 입력·같은 공시로 끝난 점검(숫자 대조 통과)이 있으면 모델을 부르지 않고 그 결과를 돌려준다
         hit = _safe(lambda: asyncio.run(reuse.find_reusable(inv, backend, (Path(a.out), DEMO_RUNS),
                                                             fixture_dir=a.fixture_dir or "tests/fixtures/dev_manager",
                                                             fund_fixture_dir=a.fixture_dir or FUND_FIXTURE_DIR)))
@@ -465,6 +481,8 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     rec = Recorder()
     result = asyncio.run(execute(inv, backend, rec, Path(a.out)))
     g = result["grounding"] or {}
+    if result.get("blind"):
+        print(f"운용사명 가림: {blind.leak_summary(result['blind'].get('leak_scan') or {})}")
     print(f"\nstatus={result['status']} run_id={result['run_id']} "
           f"grounding={ {k: g.get(k) for k in ('numbers_checked', 'numbers_unmatched', 'pass')} }")
     return result

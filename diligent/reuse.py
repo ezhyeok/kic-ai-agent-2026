@@ -362,7 +362,8 @@ def summarize(doc: dict) -> dict | None:
         return None
     return {"run_id": r["run_id"], "created_at": str(r.get("created_at") or ""), "mode": parts["mode"],
             "synthetic": parts["data"] == "fixture",
-            "reusable": r.get("status") == "completed" and bool(brief) and (r.get("grounding") or {}).get("pass") is True,
+            "reusable": r.get("status") == "completed" and bool(brief) and (r.get("grounding") or {}).get("pass") is True
+            and not (r.get("blind") or {}).get("enabled"),  # 운용사명을 가린 평가용 실행은 다시 쓰지 않는다
             "input_hash": digest(parts), "target": stored_target(r), "fingerprint": fingerprint_of(doc),
             "recommendation": overall.get("recommendation"), "headline": overall.get("headline")}
 
