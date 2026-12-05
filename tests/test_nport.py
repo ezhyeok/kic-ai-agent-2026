@@ -305,3 +305,33 @@ def test_get_range_caches_each_piece_and_checks_total_size(tmp_path):
     assert offline.get_range("https://example.test/big.zip", 10, 19, total=len(blob)).read() == blob[10:20]
     with pytest.raises(SecAccessError, match="오프라인"):
         offline.get_range("https://example.test/big.zip", 20, 29, total=len(blob))
+
+
+# ---------------------------------------------------------------- 공시 목록 대신 받은 안내 페이지
+HTML_PAGE = "<!DOCTYPE HTML><html><head><title>Company Information:</title></head><body>No matching</body></html>"
+
+
+def _feed_client(tmp_path, pages: list[str], seen: list):
+    def handler(request):
+        seen.append(str(request.url))
+        return httpx.Response(200, text=pages[min(len(seen), len(pages)) - 1])
+
+    c = SecClient(user_agent="test", cache_dir=tmp_path / "cache", offline=False, min_interval=0)
+    c._http = httpx.Client(transport=httpx.MockTransport(handler))
+    return c
+
+
+def test_list_filings_refetches_html_page_instead_of_reading_it_as_no_filings(tmp_path):
+    """SEC 가 목록 대신 HTML 안내 페이지를 주면(캐시에 남아 있어도) 한 번 다시 받는다. 2026-12-05 QQQ·ARKK 재점검이 '공시 없음'으로 멈춘 원인."""
+    feed = (NP / "feed_S000004310.xml").read_text(encoding="utf-8", errors="replace")
+    seen: list = []
+    c = _feed_client(tmp_path, [HTML_PAGE, feed], seen)
+    c.get(nport.SERIES_FILINGS.format(key="S000004310", form="NPORT-P", start=0))  # 안내 페이지가 캐시에 남는다
+    fs = nport.list_filings(c, "S000004310", max_pages=1)
+    assert fs and len(seen) == 2
+
+
+def test_list_filings_raises_when_sec_keeps_sending_a_page_that_is_not_a_list(tmp_path):
+    c = _feed_client(tmp_path, [HTML_PAGE], [])
+    with pytest.raises(SecAccessError, match="공시 목록 대신"):
+        nport.list_filings(c, "S000004310", max_pages=1)

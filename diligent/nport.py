@@ -498,6 +498,12 @@ def parse_filing_feed(xml_text: str | bytes, series_id: str, forms: tuple[str, .
     return out
 
 
+def is_feed(text: str) -> bool:
+    """EDGAR 목록 검색(output=atom)의 응답이 Atom 목록인가. SEC 가 가끔 목록 대신 HTML 안내 페이지(Company Information)를 돌려주는데,
+    그대로 읽으면 공시 0건으로 보여 '공시 없음'으로 잘못 판단한다(2026-12-05 일괄 재점검에서 QQQ·ARKK 가 이렇게 멈췄다)."""
+    return "<feed" in text[:4000]
+
+
 def list_filings(client: SecClient, series_id: str, *, as_of: date | str | None = None, max_pages: int = 6,
                  form: str = "NPORT-P", forms: tuple[str, ...] = NPORT_FORMS) -> list[NportFiling]:
     """시리즈의 공시(기본 NPORT-P·NPORT-P/A)를 접수 시각 최신순으로. as_of 가 있으면 그날까지 접수분만.
@@ -514,6 +520,11 @@ def list_filings(client: SecClient, series_id: str, *, as_of: date | str | None 
             refreshed = not fetched.from_cache
         else:  # 첫 쪽을 새로 받았으면 쪽 경계가 밀렸을 수 있어 뒤쪽도 새로 받는다
             fetched = client.get(url, refresh=refreshed)
+        if not is_feed(fetched.text) and not client.offline:
+            fetched = client.get(url, refresh=True)  # 캐시에 남은 안내 페이지를 버리고 한 번 다시 받는다
+            refreshed = True
+        if not is_feed(fetched.text):
+            raise SecAccessError(f"EDGAR 공시 목록 대신 다른 페이지를 받았습니다({series_id} {form}, {page + 1}쪽). 잠시 뒤 다시 실행하세요")
         out += parse_filing_feed(fetched.text, series_id, forms)
         if len(re.findall(r"<entry>", fetched.text)) < 40:
             break
