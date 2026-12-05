@@ -35,6 +35,10 @@
 .verdict-headline.is-lead { font-size: var(--fs-18); }      /* 한 줄 결론이 없는 예전 실행: 요약의 첫 문장 */
 .verdict-summary { font-size: var(--fs-14); color: var(--n-700); line-height: 1.8; text-wrap: pretty; }
 .verdict-summary p + p { margin-top: .5em; }
+.verdict-rule { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: var(--fs-12); color: var(--n-600); line-height: 1.6; cursor: help; }
+.verdict-rule svg { flex: none; margin-top: 3px; color: var(--n-500); }
+.verdict-rule.is-diff { padding: 8px 10px; border-radius: var(--r-md, 8px); background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-border); color: var(--warn-fg); }
+.verdict-rule.is-diff svg { color: var(--warn-fg); }
 .verdict-kpis { display: grid; grid-template-columns: minmax(260px, 1.6fr) repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); background: var(--surface-sunken); }
 .verdict-kpi { padding: var(--s-4) var(--s-6); border-left: 1px solid var(--border); justify-content: center; }
 .verdict-kpi:first-child { border-left: 0; }

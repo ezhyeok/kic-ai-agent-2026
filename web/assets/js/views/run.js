@@ -59,6 +59,23 @@ function splitLead(summary) {
   return m && !/\n/.test(m[1]) ? { lead: m[1], rest: text.slice(m[0].length) } : { lead: '', rest: text };
 }
 
+// 권고 기준표(diligent/guardrails.py)와 같은 말. 서버가 rule_recommendation 을 붙인 실행에만 보인다(예전 실행은 없다).
+const RULE_HELP = '권고 기준표: 중요도 4 이상인 가정이 훼손이면 심층 점검 상정, 그 밖에 약화나 훼손이 있으면 관찰대상 편입 검토, '
+  + '둘 다 없으면 유지. 기준 경계 값과 운용사 전체 값으로만 본 전략 약속의 훼손은 심층 점검의 근거로 세지 않습니다. '
+  + '에이전트는 한 단계까지 다르게 권고할 수 있고, 그때는 이유를 남깁니다.';
+
+/** 규칙 기준 권고: 같으면 한 줄 표시, 다르면 규칙 기준 권고와 에이전트가 남긴 이유 */
+function RuleCheck({ m }) {
+  const ov = m.brief?.overall || {};
+  const rule = RECOMMENDATION[ov.rule_recommendation];
+  if (!rule) return null;
+  const same = ov.rule_recommendation === m.recommendation;
+  return same
+    ? html`<p class="verdict-rule" title=${RULE_HELP}><${Icon} name="shieldCheck" size=${13} />권고 기준표와 같은 권고입니다</p>`
+    : html`<p class="verdict-rule is-diff" title=${RULE_HELP}><${Icon} name="info" size=${13} />
+        <span><b>권고 기준표로는 ${rule.label}</b>${ov.rule_deviation_reason ? html` · 다르게 권고한 이유: ${plain(ov.rule_deviation_reason)}` : ''}</span></p>`;
+}
+
 function Verdict({ m, ctx }) {
   const rec = RECOMMENDATION[m.recommendation];
   if (!rec) return null;
@@ -75,6 +92,7 @@ function Verdict({ m, ctx }) {
             : lead ? html`<p class="verdict-headline is-lead">${inline(plain(lead), richCtx)}</p>` : null}
           ${rest ? html`<${Rich} text=${rest} ctx=${richCtx} class="verdict-summary" />`
             : !m.headline && !lead && html`<p class="verdict-summary">${rec.blurb}</p>`}
+          <${RuleCheck} m=${m} />
         </div>
       </div>
       <div class="verdict-kpis">

@@ -409,6 +409,8 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
           : html`<span class="asm-value is-empty">${DASH}</span>`}
         ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span>${a.threshold_proposed && html`<span class="asm-crit-own" tabindex="0"
           title="선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 기준입니다. 담당자가 확인해 확정합니다.">에이전트 제안</span>`}</span>`}
+        ${hasValue && c.near_threshold && html`<span class="asm-crit-own asm-near" tabindex="0"
+          title="측정값이 기준의 ±5% 안입니다. 분기말 한 시점의 값이고 13F 지표는 추정치라 이 정도 차이로는 훼손으로 판정하지 않고, 다음 분기 값이나 위탁 계좌 자료로 확인합니다.">기준 경계</span>`}
       </div>
       ${canBullet && (hasValue
         ? html`<div class="asm-bullet"><${BulletBar} value=${c.value} threshold=${a.threshold} thresholdHigh=${a.threshold_high}

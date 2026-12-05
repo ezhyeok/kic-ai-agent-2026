@@ -529,7 +529,7 @@ def _brief(s, prompt):
     assert "보수 차감 후 총수익률 기준" in prompt  # 펀드 모드 브리프 지시문
     sig, last = s.signals[0], s.signals[-1]
     ceid = s.checks["evidence_id"]
-    status = {"A1": "BROKEN", "A2": "BROKEN", "A3": "HOLDS", "A4": "UNVERIFIABLE", "A5": "UNVERIFIABLE"}
+    status = {"A1": "WEAKENED", "A2": "BROKEN", "A3": "HOLDS", "A4": "UNVERIFIABLE", "A5": "UNVERIFIABLE"}
     s.call("submit_brief", {
         "overall": {"recommendation": "REVIEW", "headline": "주식 비중이 약속 아래로 내려가 심층 점검 상정을 권고한다.",
                     "summary": f"주식 비중이 79.0%로 투자설명서의 80% 기준 아래였다({ceid})."},
@@ -773,8 +773,8 @@ def test_brief_requires_a_grounded_performance_section_in_fund_mode():
                                                   "confidence": 0.5, "rationale": "r"} for s in signals], "investigation_summary": "s"})
     inv.submit_verdicts({"verdicts": [{"signal_id": s["id"], "verdict": "UPHOLD", "checks_performed": ["⑨"], "argument": "a",
                                        "evidence_ids": s["evidence_ids"]} for s in signals]})
-    status = {"A1": "BROKEN", "A2": "BROKEN", "A3": "HOLDS", "A4": "UNVERIFIABLE", "A5": "UNVERIFIABLE"}
-    brief = {"overall": {"recommendation": "WATCH", "headline": "주식 비중이 약속 아래로 내려가 관찰대상 편입 검토를 권고한다.",
+    status = {"A1": "WEAKENED", "A2": "BROKEN", "A3": "HOLDS", "A4": "UNVERIFIABLE", "A5": "UNVERIFIABLE"}
+    brief = {"overall": {"recommendation": "REVIEW", "headline": "주식 비중이 약속 아래로 내려가 심층 점검 상정을 권고한다.",
                          "summary": f"요약이다({ceid})."},
              "assumption_status": [{"assumption_id": a, "status": st, "summary": f"설명({ceid}).", "evidence_ids": [ceid]}
                                    for a, st in status.items()],

@@ -19,6 +19,7 @@ from . import brochure as _brochure, nport as _nport  # 브로셔·핵심 인력
 from . import performance as _performance
 from . import sectors as _sectors
 from . import grounding as _grounding
+from . import guardrails as _guard  # 경계값·권고 기준표(판정 안정 장치)
 from . import review_basis as _review_basis  # 지난 점검과 견줄 수 있는지(같은 선정 논리·확정 가정), 점검일(한국 시각)
 from . import skills as _skills
 from .analytics import (HOLDING_AGE_WINDOW, METRIC_NAMES, METRIC_SPECS, THRESHOLDS, adv_facts, adv_metric, age_view,
@@ -1151,10 +1152,14 @@ class Investigation:
                                 "metric_unit": metric_spec(metric)["unit"],
                                 "metric_definition": metric_spec(metric)["definition"],
                                 "value_text": value_text, "criterion_text": criterion or None,
+                                "near_threshold": _guard.near_threshold(op, value, lo, hi, metric_spec(metric)["unit"]),
                                 "evidence_ids": [ceid] + [e for e in dict.fromkeys(used) if e != ceid]})
         eid = self.store.add("computed", "가정 수치 점검", {"period_old": old, "period_new": new, "checks": self.checks},
                              type="checks", derived_from=derived, key=f"checks:{cik}:{old}:{new}:{crd}")
         out = {"evidence_id": eid, "checks": self.checks}
+        if any(c.get("near_threshold") for c in self.checks):  # 근거에는 값만, 다루는 규칙은 이번 응답에만 붙인다
+            out["boundary"] = {"assumption_ids": [c["assumption_id"] for c in self.checks if c.get("near_threshold")],
+                               "note": _guard.BOUNDARY_NOTE}
         wide = self._scope_gaps()
         if wide:  # 근거에는 남기지 않고 이번 응답에만 붙인다(판단은 에이전트가 한다)
             out["firm_wide_scope"] = {"assumption_ids": wide, "note": SCOPE_NOTE}
@@ -1562,6 +1567,7 @@ class Investigation:
         self._check_followup_in_brief(a)
         a["changes_since_last"] = self._check_changes(a.get("changes_since_last") or [], status_of)
         self._mark_proposed_criteria(a)
+        self._check_guardrails(a, status_of)  # 구조 검사 뒤, 수치 대조 전(수치 대조 반려 횟수에 세지 않는다)
         g = self._ground_brief(a)
         self.brief_attempts += 1
         if not g.get("pass") and self.brief_attempts < 3:
@@ -1582,6 +1588,46 @@ class Investigation:
             out["unmatched"] = [_unmatched_text(u) for u in g.get("unmatched", [])[:10]]
             out["note"] = "두 번 반려된 뒤라 접수했다. 맞지 않은 숫자는 '근거 미확인 수치'로 표시되어 담당자에게 보인다."
         return {"accepted": True, "grounding": out}
+
+    def _check_guardrails(self, a: dict, status_of: dict[str, str]) -> None:
+        """경계값 가정의 훼손 판정을 반려하고, 권고가 기준표와 다르면 이유를 요구한다(두 단계 차이는 반려). 결과는 overall 에 붙인다
+        (rule_recommendation, rule_basis, rule_deviation_reason). 규칙과 근거는 diligent/guardrails.py."""
+        near = {c["assumption_id"]: c for c in self.checks if c.get("near_threshold")}
+        bad = [aid for aid, st in status_of.items() if st == "BROKEN" and aid in near]
+        if bad:
+            c = near[bad[0]]
+            raise ToolInputError(
+                f"{', '.join(bad)}: 측정값({c.get('value_text')})이 기준({c.get('criterion_text')})의 경계(±5%) 안이라 훼손으로 쓸 수 "
+                "없습니다. 분기말 한 시점의 값이고(13F 지표는 분기 중 매매를 반영하지 못한 추정치) 이 정도 차이는 오차나 일시적 변동 안입니다. "
+                "기준을 넘었으면 약화로 쓰고, 가정 설명에 '기준 경계'라고 밝히고 다음 분기 값이나 위탁 계좌(수탁은행 보유내역)·펀드 자료로 "
+                "확인할 다음 조치를 적으세요.")
+        importance = {x["id"]: int(x.get("importance") or 3) for x in self.assumptions}
+        soft = set(near) | set(self._scope_gaps())
+        rule = _guard.rule_recommendation(status_of, importance, soft)
+        ov = a["overall"]
+        rec = ov["recommendation"]
+        reason = " ".join(str(ov.get("rule_deviation_reason") or "").split())
+        if rec != rule:
+            gap = _guard.steps_apart(rec, rule)
+            if gap > 1:
+                raise ToolInputError(
+                    f"권고({_guard.REC_KO[rec]})가 가정 상태로 정한 규칙 기준 권고({_guard.REC_KO[rule]})와 두 단계 다릅니다. "
+                    f"{_guard.RULE_TEXT} 가정 상태를 다시 확인하거나, 규칙 기준에서 한 단계 안으로 권고하세요.")
+            if not reason:
+                raise ToolInputError(
+                    f"권고({_guard.REC_KO[rec]})가 가정 상태로 정한 규칙 기준 권고({_guard.REC_KO[rule]})와 다릅니다. {_guard.RULE_TEXT} "
+                    "규칙과 다르게 권고하려면 overall.rule_deviation_reason 에 담당자가 읽을 이유를 한두 문장으로 쓰세요(수치·근거 ID 없이). "
+                    "이유가 없으면 규칙 기준 권고로 고쳐 내세요.")
+            if count_sentences(reason) > 2 or re.search(r"\d", reason) or _EVIDENCE_ID.search(reason):
+                raise ToolInputError("규칙과 다른 권고의 이유(overall.rule_deviation_reason)는 수치와 근거 ID 없이 두 문장 이내로 씁니다.")
+        ov["rule_recommendation"] = rule
+        ov["rule_basis"] = _guard.rule_basis(status_of, importance, soft)
+        if rec != rule:
+            ov["rule_deviation_reason"] = reason
+        else:
+            ov.pop("rule_deviation_reason", None)
+        if near:
+            ov["near_threshold"] = sorted(near, key=lambda x: int(x[1:]) if x[1:].isdigit() else 0)
 
     def _mark_proposed_criteria(self, a: dict) -> None:
         """기준 수치를 선정 논리·가이드라인이 아니라 가정 분해 단계가 제안한 가정(threshold_proposed): 브리프의 가정 상태 설명 앞에
@@ -2196,6 +2242,8 @@ class Investigation:
                 "headline": {"type": "string", "description": f"결론 한 문장. {HEADLINE_MAX}자 이내, 근거 ID 없이"},
                 "summary": {"type": "string",
                             "description": f"요약. {SUMMARY_MAX_SENTENCES}문장을 넘으면 반려된다. 근거는 (E#)로 인용"},
+                "rule_deviation_reason": {"type": "string",
+                                          "description": "권고가 규칙 기준 권고와 다를 때만: 담당자가 읽을 이유 한두 문장(수치·근거 ID 없이)"},
             }, ["recommendation", "headline", "summary"]),
             "assumption_status": {"type": "array", "items": _obj({
                 "assumption_id": S_STR, "status": status_enum,

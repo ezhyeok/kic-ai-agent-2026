@@ -35,7 +35,7 @@ def _fresh():
 
 def _brief(inv, cmp, **overall):
     e = cmp["evidence_id"]
-    return {"overall": {"recommendation": "REVIEW", "headline": "집중 포트폴리오 가정이 흔들려 심층 점검 상정을 권고한다.",
+    return {"overall": {"recommendation": "WATCH", "headline": "집중 포트폴리오 가정이 흔들려 심층 점검 상정을 권고한다.",
                         "summary": "요약이다.", **overall},
             "assumption_status": [{"assumption_id": a["id"], "status": "WEAKENED", "summary": "s", "evidence_ids": [e]}
                                   for a in ASSUMPTIONS],
@@ -104,7 +104,7 @@ def test_brief_grounding_rejects_made_up_numbers(inv):
     e = cmp["evidence_id"]
     status = [{"assumption_id": a["id"], "status": "WEAKENED", "summary": "s", "evidence_ids": [e]} for a in ASSUMPTIONS]
     n_new = cmp["n_equity_positions"]["new"]
-    brief = {"overall": {"recommendation": "REVIEW", "headline": "최근 4개 분기 회전율 상승으로 심층 점검 상정을 권고한다.",
+    brief = {"overall": {"recommendation": "WATCH", "headline": "최근 4개 분기 회전율 상승으로 심층 점검 상정을 권고한다.",
                          "summary": f"보유 종목이 {n_new}개로 늘고 회전율이 87.3%로 급등"},
              "assumption_status": status, "top_signals": [], "discarded": [], "ddq_questions": []}
     with pytest.raises(ToolInputError, match="87.3%"):

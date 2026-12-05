@@ -189,6 +189,18 @@ class _Refs:
         return re.sub(r"[ \t]+", " ", s).strip()
 
 
+def _rule_check(overall: dict) -> str | None:
+    """권고 기준표(diligent/guardrails.py)와 견준 한 줄. 서버가 rule_recommendation 을 붙인 실행만(예전 실행은 None)."""
+    rule = overall.get("rule_recommendation")
+    if not rule:
+        return None
+    if rule == overall.get("recommendation"):
+        return "권고 기준표와 같은 권고"
+    label = L.label_of(L.RECOMMENDATION, rule, "memo") or rule
+    reason = " ".join(str(overall.get("rule_deviation_reason") or "").split())
+    return f"권고 기준표로는 {label}. 다르게 권고한 이유: {reason}" if reason else f"권고 기준표로는 {label}"
+
+
 def _split_lead(summary: str) -> tuple[str, str]:
     """한 줄 결론이 없는 예전 실행: 요약의 첫 문장을 결론 자리에 올린다(화면 run.js splitLead)."""
     text = (summary or "").strip()
@@ -747,6 +759,7 @@ def build_view(doc: dict) -> dict:
         "data_source": data_source, "assumption_source": asm_source,
         "recommendation": rec.get("memo", ""), "recommendation_tone": rec.get("tone", "neutral"),
         "recommendation_blurb": rec.get("blurb", ""), "headline": headline, "summary": summary,
+        "rule_check": _rule_check(overall),
         "assumptions": assumptions, "counts": counts,
         "top_signals": top, "discarded": discarded, "questions": questions,
         "signal_split": L.direction_split_text([t["direction_code"] for t in top]),
@@ -1592,6 +1605,10 @@ class _Memo:
                 p = cell.add_paragraph(style="Normal")
                 p.paragraph_format.space_after = Pt(2)
                 self._rich(p, chunk.strip(), size=9.5, color=BODY)
+            if v.get("rule_check"):
+                p = cell.add_paragraph(style="Normal")
+                p.paragraph_format.space_before = Pt(4)
+                self._run(p, v["rule_check"], size=8.5, color=fg if "다르게" in v["rule_check"] else BODY)
 
         self.row(t, [body])
         self.spacer(8)
@@ -2103,6 +2120,7 @@ def workbook_xlsx(view: dict) -> bytes:
         ("권고", v["recommendation"] or "권고 없음", None),
         ("한 줄 결론", v["headline"], None),
         ("요약", v["summary"], None),
+        *([("권고 기준표 대조", v["rule_check"], None)] if v.get("rule_check") else []),
         ("가정 수", len(v["assumptions"]), '0"개"'),
         *[(f"최종 판정: {L.ASSUMPTION_STATUS[k]['label']}", c[k], '0"개"') for k in L.ASSUMPTION_STATUS_ORDER],
         (L.REMAINING_SIGNALS, len(v["top_signals"]), '0"건"'),
