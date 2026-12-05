@@ -267,6 +267,8 @@ def _unmatched_text(u: dict) -> str:
     reason = u.get("reason")
     if reason == "uncited" and u.get("hint"):
         return text + f"(인용하지 않은 근거 {str(u['hint']).split(':')[0]}에 있는 값. 그 근거 ID도 인용)"
+    if reason == "wrong_period" and u.get("note"):  # 같은 항목의 다른 분기 값: 어느 분기 값인지와 그 분기 값(grounding)
+        return text + f"({u['note']})"
     return text + (f"({_UNMATCHED_REASON[reason]})" if reason in _UNMATCHED_REASON else "")
 
 

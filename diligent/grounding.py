@@ -405,7 +405,7 @@ def _side_ok(key: str, op, side) -> bool:
 class _Leaf:
     """근거 data 안의 숫자 하나(또는 가정 기준값·가이드라인 값)."""
     __slots__ = ("eid", "path", "value", "kind", "family", "tag", "key", "group", "lst", "idx", "sub", "issuer",
-                 "bound", "periodic")
+                 "bound", "periodic", "period", "series")
 
     def __init__(self, eid, path, value, keys, metric=None, lst="", idx=-1, sub="", issuer=None, periodic=False,
                  unit=None):
@@ -426,6 +426,8 @@ class _Leaf:
         self.lst, self.idx, self.sub, self.issuer = lst, idx, sub, issuer
         self.bound = self.key in _BOUND_KEYS  # 기준값(측정값이 아님)
         self.periodic = periodic  # 분기별 행(period 가 있는 행)의 값
+        self.period = None    # 이 값이 속한 분기말('YYYY-MM-DD'). 모르면 None(분기 대조를 하지 않는다)
+        self.series = None    # 분기만 다른 같은 항목을 묶는 열쇠(근거 종류, 경로 모양, 종목)
 
 
 _PERIOD_KEY = re.compile(r"period|^date$|^as_of$|^(?:from|to|start|end)_date$")
@@ -456,17 +458,54 @@ def _string_leaves(eid, path, text, keys, metric, lst, idx, sub, issuer, periodi
     return out
 
 
-def _collect(eid: str, data):
-    """근거 data → (숫자들, 분기 날짜 (경로, 'YYYY-MM-DD')들, 숫자가 든 문자열들, 종목명들, 이름표 문자열들)."""
+_FULL_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _period_of_dict(v: dict, per):
+    """dict 가 정하는 분기: period_old·period_new 가 있으면 (이전, 최신), 한 분기 행(period·period_end·quarter_end)이면 그 날짜.
+    여러 분기에 걸친 묶음(period_start 가 있는 구간 합계)은 분기를 정하지 않는다."""
+    po, pn = v.get("period_old"), v.get("period_new")
+    if isinstance(po, str) and isinstance(pn, str) and _FULL_DATE.fullmatch(po) and _FULL_DATE.fullmatch(pn):
+        return (po, pn)
+    if "period_start" in v or "start_month" in v:
+        return None
+    d = next((v[k] for k in ("period", "period_end", "quarter_end")
+              if isinstance(v.get(k), str) and _FULL_DATE.fullmatch(v[k])), None)
+    return d or per
+
+
+def _period_key(k: str, per):
+    """하위 키의 분기와 경로 모양: 'old'·'…_old'·'prior_…'·'from_…'은 이전 분기, 'new'·'…_new'·'to_…'은 최신 분기."""
+    old = k == "old" or k.endswith("_old") or k.startswith(("prior_", "from_"))
+    new = k == "new" or k.endswith("_new") or k.startswith("to_")
+    if not (old or new):
+        return per, k
+    shape = "*" if k in ("old", "new") else re.sub(r"_(?:old|new)$|^(?:prior|from|to)_", "*", k)
+    if isinstance(per, tuple):
+        return per[0] if old else per[1], shape
+    return None, shape  # 한 분기 행 안의 '이전' 값: 날짜를 모르므로 분기 대조를 하지 않는다
+
+
+def _collect(eid: str, data, etype: str = ""):
+    """근거 data → (숫자들, 분기 날짜 (경로, 'YYYY-MM-DD')들, 숫자가 든 문자열들, 종목명들, 이름표 문자열들).
+    숫자마다 속한 분기(period)와 분기만 다른 같은 항목을 묶는 열쇠(series)를 붙인다(분기 대조용)."""
     leaves: list[_Leaf] = []
     periods: list[tuple[str, str]] = []
     strings: list[str] = []
     issuers: set[str] = set()
     labels: set[str] = set()
 
-    def walk(v, path, keys, metric, unit, lst, idx, sub, issuer, periodic):
+    def tag(made, per, shape, issuer, periodic, split):
+        for lf in made:
+            lf.period = per[1] if isinstance(per, tuple) else per
+            # 분기별 행·old/new 로 나뉜 값(최대 비중 종목처럼 분기마다 종목이 바뀔 수 있다)은 종목으로 나누지 않는다
+            lf.series = (etype or "", shape, None if (periodic or split) else issuer)
+        leaves.extend(made)
+
+    def walk(v, path, keys, metric, unit, lst, idx, sub, issuer, periodic, per, shape, split):
         if _num(v):
-            leaves.append(_Leaf(eid, path, v, keys, metric, lst, idx, sub, issuer, periodic, unit))
+            tag([_Leaf(eid, path, v, keys, metric, lst, idx, sub, issuer, periodic, unit)], per, shape, issuer,
+                periodic, split)
         elif isinstance(v, str):
             key = (keys[-1] if keys else "").lower()
             if len(v) >= 4 and any(ch.isdigit() for ch in v):
@@ -477,7 +516,8 @@ def _collect(eid: str, data):
                 if len(v) == 10 and _PERIOD_KEY.search(key):
                     periods.append((path, v))
             elif any(ch.isdigit() for ch in v) and not any(w in key for w in _NO_PARSE):
-                leaves.extend(_string_leaves(eid, path, v, keys, metric, lst, idx, sub, issuer, periodic))
+                tag(_string_leaves(eid, path, v, keys, metric, lst, idx, sub, issuer, periodic), per, shape, issuer,
+                    periodic, split)
         elif isinstance(v, dict):
             m = v["metric"] if isinstance(v.get("metric"), str) else metric
             u = v["metric_unit"] if isinstance(v.get("metric_unit"), str) else unit
@@ -490,16 +530,18 @@ def _collect(eid: str, data):
             if idx >= 0 and not sub and any(isinstance(v.get(k), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v[k])
                                             for k in ("period", "date", "period_end", "quarter_end")):
                 periodic = True
+            per = _period_of_dict(v, per)
             for k, x in v.items():
                 k = str(k)
                 iss = next((val for pre, val in prefixed.items() if k.startswith(pre) and k != pre + "issuer"), issuer)
+                kper, kshape = _period_key(k, per)
                 walk(x, f"{path}.{k}" if path else k, keys + (k,), m, u, lst, idx, f"{sub}.{k}" if sub else k, iss,
-                     periodic)
+                     periodic, kper, f"{shape}.{kshape}" if shape else kshape, split or k in ("old", "new"))
         elif isinstance(v, (list, tuple)):
             for i, x in enumerate(v):
-                walk(x, f"{path}[{i}]", keys, metric, unit, path, i, "", issuer, False)
+                walk(x, f"{path}[{i}]", keys, metric, unit, path, i, "", issuer, False, per, f"{shape}[]", split)
 
-    walk(data, "", (), None, None, "", -1, "", None, False)
+    walk(data, "", (), None, None, "", -1, "", None, False, None, "", False)
     return leaves, periods, strings, issuers, labels
 
 
@@ -1121,6 +1163,199 @@ def cited_scope(brief: dict, evidence_items: list[dict], assumptions: list[dict]
     return {field: scope for field, _, scope, _ in _brief_items(brief, known, asm_ids)}
 
 
+# ====================================================================== 분기 대조
+# 같은 항목의 값이 분기마다 근거에 따로 있을 때(old/new, 분기별 행), 숫자가 문장이 말하는 분기의 값인지 본다.
+#   문장이 말하는 분기  숫자 바로 앞의 분기 표현('2026년 1분기 말', '2025년 3월 분기', '2026-06-30 분기', '2026Q1', 연도를
+#                       앞에서 이은 '2분기 말') → 그 분기. '직전·이전·지난 분기' → 최신보다 앞 분기. '이번·최신 분기', '현재' → 최신.
+#                       'X에서 Y로 늘었다' → X는 앞 분기, Y는 최신. 분기를 말하지 않으면 최신 분기로 본다. 다만 문장 앞부분이
+#                       여러 분기를 말하거나('동안', '추이', '연속', '이후', '가장', '평균' …) 숫자를 나열했거나('5.0%, 7.3%, 19.5%')
+#                       범위('18~19개')이면 분기를 정하지 않는다.
+#   최신 분기           그 항목이 인용한 근거 안에서 같은 항목의 가장 늦은 분기(근거마다 기준 분기가 다를 수 있다).
+#   반려                숫자가 문장이 말하는 분기가 아닌 다른 분기의 값과만 맞고, 문장이 말하는 분기의 값이 인용 근거에 따로
+#                       있을 때만 반려한다(reason wrong_period). 분기를 모르는 값과 맞거나 그 분기 값이 근거에 없으면 받는다.
+_QEND = ("03-31", "06-30", "09-30", "12-31")
+_P_EXPR = re.compile(
+    r"(?<!\d)(?P<iso>\d{4}-\d{2}-\d{2})(?!\d)"
+    r"|(?P<y>\d{4})\s*년\s*(?:(?P<q>[1-4])\s*분기|(?P<m>1[0-2]|0?[1-9])\s*월\s*(?=말|분기)|(?=말))"
+    r"|(?<![A-Za-z0-9])(?P<y2>\d{4})\s*Q(?P<q2>[1-4])(?![0-9])"
+    r"|(?<![A-Za-z0-9])Q(?P<q4>[1-4])(?![0-9])"
+    r"|(?<![\d.~∼〜–\-])(?P<q3>[1-4])\s*분기(?=\s*말|\s*[은는에의(]|\s+[-+]?\d)"
+)
+_P_CUR = re.compile(r"이번\s*분기|최신\s*분기|최근\s*분기(?!\s*들)|당\s*분기|이번\s*(?:공시|점검)|최신\s*(?:공시|자료)|현재|지금")
+# '지난 4개 분기 회전율'(최근 4개 분기 지표)은 이전 분기가 아니다. '직전 공시 분기'는 펀드의 가장 최근 공시라 넣지 않는다.
+_P_PREV = re.compile(r"(?:직전|지난|앞선?)\s*분기(?:들|말)?|이전\s*(?:\d+\s*개\s*)?분기(?:들|말)?|전\s*분기|과거\s*분기"
+                     r"|이전에는|과거에는|종전|직전\s*(?:값|수치|공시(?!\s*분기))|직전(?=\s*[-+]?\d)")
+# 분기를 말하지만 어느 분기인지 이 문장만으로 알 수 없는 말('그 분기', 연도 없는 '12월말'·'1분기')
+_P_VAGUE = re.compile(r"같은\s*분기|그\s*분기|해당\s*분기|한\s*분기|당시|그때|그\s*뒤|그\s*전|과거|한때|직전\s*공시\s*분기|(?<![\d.])\d{1,2}\s*월\s*말"
+                      r"|(?<![\d.~∼〜–\-])[1-4]\s*분기|(?<![A-Za-z0-9])Q[1-4](?![0-9])")
+# 분기 표현 바로 뒤가 이 말이면 그 분기는 숫자의 분기가 아니라 구간·비교의 한쪽 끝이다('2025년 2분기부터', '직전 분기 대비')
+_P_ANCHOR = re.compile(r"\s*(?:\([^()]{0,30}\))?\s*(?:말일?)?\s*(?:부터|에서|~|∼|〜|→|–|까지|사이|동안|이후|이래|대비|보다"
+                       r"|에\s*비해|와|과|및|,|·)")
+# 분기 표현과 숫자 사이에 있으면 그 분기는 숫자의 분기가 아니다: 절이 끝나는 말, '없던'처럼 다른 것을 꾸미는 말,
+# '직전 분기말 순자산의 2.5%'처럼 분모를 꾸미는 말
+_P_CLAUSE = re.compile(r"[,;]|(?:고|며|면서|지만|는데|다가|뒤|후|으나|어서|아서|해서|여서|던)(?:\s|$)|없|(?:의|대비|중|가운데)\s*$")
+# 문장(또는 앞 문장)에 있으면 여러 분기를 말하는 문장이다: 분기를 말하지 않은 숫자도 최신 분기로 보지 않는다
+_P_MULTI = re.compile(r"동안|사이|추이|내내|분기마다|매\s*분기|분기별|연속|이후|이래|부터|까지|한때|적이|당시|그동안|최고|최저"
+                      r"|고점|저점|정점|가장|평균|누적|합계|합산|처음|모두|각각|여러\s*분기|두\s*분기|세\s*분기|전년|이어|다시"
+                      r"|회복|되돌|오르내|들쭉|뒤|다가|거쳐")
+# 절의 경계: 여러 분기를 말하는 낱말(_P_MULTI)은 숫자가 든 절에서만 본다('20.5%로 기준을 넘었고, 콜옵션이 두 분기 연속 …')
+_P_CLAUSE_END = re.compile(r"[,;]\s*|(?:었고|았고|였고|했고|됐고|이고|하고|있고|없고|으며|이며|였으며|였으나|이나|지만|는데|으나)\s+")
+_UNIT_WORD = r"\s?(?:개|건|종목|주|달러|일|곳|명)?\s?"
+# 숫자 바로 뒤에 있으면 그 숫자는 최신 값이 아닐 수 있다('19.5%였다가', '18.6% 대비', '16.9%에서', '15.7%~18.1%')
+_P_AFTER = re.compile(_UNIT_WORD + r"(?:였던|이었던|이던|였다가|이었다가|다가|에서|까지|부터|이후|이래|대비|보다|에\s*비해"
+                      r"|[~∼〜–]|사이|(?:를|을)\s*거쳐)")
+_P_FROM = re.compile(_UNIT_WORD + r"에서\s*")
+_P_TO = re.compile(_UNIT_WORD + r"(?:으로|로)(?![가-힣])")
+_P_FROM_MOVE = re.compile(_UNIT_WORD + r"에서\s?[^\d,.;]{0,12}?(?:올|늘|줄|내려|내린|증가|감소|상승|하락|높아|낮아|불어|확대"
+                          r"|축소|떨어|바뀌|변했|변해)")
+_P_LIST = re.compile(_UNIT_WORD + r"(?:[,·~∼〜–]|와|과|및)\s?")
+
+
+def _expr_date(m: re.Match, year: str | None) -> str | None:
+    if m.group("iso"):
+        return m.group("iso")
+    y = m.group("y") or m.group("y2") or year
+    q = m.group("q") or m.group("q2") or m.group("q3") or m.group("q4")
+    if y is None:
+        return None
+    if q:
+        return f"{y}-{_QEND[int(q) - 1]}"
+    if m.group("m"):
+        import calendar
+        mo = int(m.group("m"))
+        return f"{y}-{mo:02d}-{calendar.monthrange(int(y), mo)[1]:02d}"
+    return f"{y}-12-31"
+
+
+def _period_wants(text: str, toks: list, ends: list[int]) -> dict[int, tuple]:
+    """숫자(id) → 문장이 말하는 분기: ('at', 'YYYY-MM-DD') · ('cur',) 최신 · ('before',) 최신보다 앞. 정하지 못하면 없음."""
+    wants: dict[int, tuple] = {}
+    cands = [t for t in toks if t.partner is None and t.kind not in ("rows_total", "rows_part", "rows_run", "months", "years",
+                                                                      "quarters")]
+    if not cands:
+        return wants
+
+    def sent(pos):
+        return max(b for b in ends if b <= pos), min((b for b in ends if b > pos), default=len(text))
+
+    exprs = []  # (시작, 끝, 분기 표현의 뜻)
+    year_at: dict[int, str] = {}
+    for m in _P_EXPR.finditer(text):
+        s0, _ = sent(m.start())
+        year = next((y for p, y in sorted(year_at.items(), reverse=True) if s0 <= p < m.start()), None)
+        if (m.group("q3") or m.group("q4")) and year is None:
+            continue  # 연도 없는 'N분기'는 같은 문장 앞에 연도가 있을 때만
+        d = _expr_date(m, year)
+        if d is None:
+            continue
+        year_at[m.start()] = d[:4]
+        exprs.append((m.start(), m.end(), ("at", d)))
+    exprs += [(m.start(), m.end(), ("cur",)) for m in _P_CUR.finditer(text)]
+    exprs += [(m.start(), m.end(), ("before",)) for m in _P_PREV.finditer(text)]
+    exprs.sort()
+
+    def bare_list(a, b) -> bool:
+        return a.kind == b.kind and bool(_P_LIST.fullmatch(text[a.end:b.start]))
+
+    # 'X에서 Y로 늘었다'의 짝(X → Y)과 'X에서' 바로 뒤의 숫자
+    pairs, after_from = {}, set()
+    for a, b in zip(cands, cands[1:]):
+        if a.kind == b.kind and sent(a.start) == sent(b.start) and _P_FROM.fullmatch(text[a.end:b.start]):
+            after_from.add(id(b))
+            if _P_TO.match(text, b.end):
+                pairs[id(a)] = b
+
+    def clause(t) -> str:
+        """숫자가 든 절(같은 문장 안, 쉼표·'…었고'·'…지만' 같은 이음말 사이)."""
+        s0, s1 = sent(t.start)
+        cuts = [m for m in _P_CLAUSE_END.finditer(text, s0, s1)]
+        c0 = max([m.end() for m in cuts if m.end() <= t.start], default=s0)
+        c1 = min([m.start() for m in cuts if m.start() >= t.end], default=s1)
+        return text[c0:c1]
+
+    def unclear(t) -> bool:
+        """분기를 말하지 않은 숫자를 최신 분기로 볼 수 없는 문장인가. 분기 표현은 문장과 앞 문장에서, 여러 분기를 말하는
+        낱말은 숫자가 든 절에서 본다."""
+        s0, s1 = sent(t.start)
+        p0 = max((b for b in ends if b < s0), default=s0)
+        i = cands.index(t)
+        prv = cands[i - 1] if i > 0 and cands[i - 1].end > s0 else None
+        nxt = cands[i + 1] if i + 1 < len(cands) and cands[i + 1].start < s1 else None
+        return bool(_P_MULTI.search(clause(t)) or _P_PREV.search(text[p0:s1]) or _P_VAGUE.search(text[p0:s1])
+                    or any(p0 <= e0 < s1 and w[0] == "at" for e0, _, w in exprs)
+                    or _P_AFTER.match(text, t.end) or id(t) in after_from
+                    or (prv is not None and bare_list(prv, t)) or (nxt is not None and bare_list(t, nxt)))
+
+    for k, (e0, e1, want) in enumerate(exprs):
+        if _P_ANCHOR.match(text, e1):
+            continue
+        t = next((x for x in cands if x.start >= e1), None)
+        if t is None or sent(e0) != sent(t.start) or any(e0 < o[0] < t.start for o in exprs[k + 1:]):
+            continue
+        if any(e1 <= x.start < t.start for x in toks if x is not t):
+            continue
+        gap = re.sub(r"\([^()]{0,30}\)", "", text[e1:t.start])
+        if len(gap) > 25 or _P_CLAUSE.search(gap):
+            continue
+        if id(t) in pairs:
+            # '최신 분기에는 X에서 Y로', '2026-06-30 분기에 45개에서 71개로': 그 분기는 Y의 분기다. 분기 표현이 X 바로 앞이면
+            # ('2024년 말 115.6억 달러에서 51.1억 달러로', '2025년 2분기말 117개에서 240개로') 그 분기가 X의 분기인지 변화가
+            # 일어난 분기인지 말만으로 가를 수 없으므로 X는 앞 분기로만 보고 Y는 정하지 않는다.
+            wants[id(t)] = ("before",)
+            if want[0] == "cur" or (want[0] == "at" and not re.fullmatch(r"\s*(?:말일?|말에|의)?\s*", gap)):
+                wants[id(pairs[id(t)])] = want
+            elif want[0] == "at":
+                wants[id(pairs[id(t)])] = ("none",)
+            continue
+        wants[id(t)] = want
+        if want[0] == "before":  # '이전 3개 분기는 43일, 44일, 44일로': 나열한 숫자 모두
+            i = cands.index(t)
+            for a, b in zip(cands[i:], cands[i + 1:]):
+                if not bare_list(a, b):
+                    break
+                wants[id(b)] = want
+    # '117개(2025년 2분기말)': 숫자 바로 뒤 괄호 속 분기
+    for e0, e1, want in exprs:
+        if want[0] != "at":
+            continue
+        t = next((x for x in reversed(cands) if x.end <= e0), None)
+        if t is not None and id(t) not in wants and re.fullmatch(_UNIT_WORD + r"\(\s*", text[t.end:e0]):
+            wants[id(t)] = want
+    for t in cands:
+        if id(t) in wants:
+            continue
+        if id(t) in pairs:  # 'X에서 Y로': X는 앞 분기, Y는 (문장이 여러 분기를 말하지 않으면) 최신
+            wants[id(t)] = ("before",)
+            y = pairs[id(t)]
+            if id(y) not in wants and not (_P_MULTI.search(clause(y)) or _P_VAGUE.search(text[slice(*sent(y.start))])
+                                           or any(w[0] == "at" and sent(e0) == sent(y.start) for e0, _, w in exprs)):
+                wants[id(y)] = ("cur",)
+            continue
+        if _P_FROM_MOVE.match(text, t.end):  # '16.9%에서 분기마다 올라'
+            wants[id(t)] = ("before",)
+            continue
+        if not unclear(t):
+            wants[id(t)] = ("cur",)
+    return {k: w for k, w in wants.items() if w[0] != "none"}
+
+
+def _period_note(t, lf: _Leaf, sib: _Leaf, want: tuple) -> str:
+    """분기가 맞지 않은 숫자의 반려 사유(조사 에이전트가 읽고 고칠 수 있게)."""
+    view = _views(t, sib)
+    scale = (t.scaled / t.value) if t.value else 1.0
+    num = re.search(r"\d[\d,]*(?:\.(\d+))?", t.raw)
+    dec = len(num.group(1)) if num and num.group(1) else 0
+    val = f"{view[0] / scale:,.{dec}f}{t.unit}" if view and scale else ""
+    val += {"count": "개", "days": "일", "shares": " 주", "usd": " 달러"}.get(t.kind, "") if val else ""
+    where = f"{sib.eid} {sib.period} 값 {val}".strip()
+    if want[0] == "cur":
+        return (f"{lf.period} 분기 값({lf.eid})인데 문장에 분기가 없어 최신 값으로 읽힘. 인용 근거의 최신 분기 값은 {where}. "
+                f"지난 분기 값이면 분기를 밝혀 쓰기")
+    if want[0] == "before":
+        return f"최신 분기({lf.period}) 값({lf.eid})인데 문장은 이전 분기 값을 말함. 직전 분기 값은 {where}"
+    return f"{lf.period} 분기 값({lf.eid})인데 문장은 {want[1]} 분기를 말함. 그 분기 값은 {where}"
+
+
 def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: list[dict], mandate: dict | None) -> dict:
     """브리프의 숫자를 '그 항목이 인용한 근거' 안에서만 대조한다(추가 질의 포함). 입출력이 없는 순수 함수.
 
@@ -1130,7 +1365,9 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
           + scope: "cited-evidence"
     matches·unmatched 항목에는 span(그 필드 문장 안에서 숫자의 [시작, 끝] 위치)도 붙는다(반려 사유·화면 강조용).
     unmatched 항목에는 reason 이 붙는다: no_citation(항목이 근거를 인용하지 않음) · wrong_field(인용 근거에 있으나
-          문장이 말한 지표·종목·자리(기준값/측정값)의 값이 아님) · uncited(인용하지 않은 근거에만 있음) · absent(근거에 없음).
+          문장이 말한 지표·종목·자리(기준값/측정값)의 값이 아님) · uncited(인용하지 않은 근거에만 있음) · absent(근거에 없음)
+          · wrong_period(인용 근거의 같은 항목이지만 문장이 말하는 분기가 아닌 다른 분기의 값. period: 맞은 값의 분기,
+          expected: 문장이 말하는 분기의 값 위치, note: 조사 에이전트에게 보이는 사유).
     rule: direct · threshold · mandate · importance · constant · brief_count · identifier
           · difference · change_rate · share_of · multiple · sum · mean
           · rows_total · count_rows(조건) · consecutive_rows(조건) · period_span
@@ -1147,7 +1384,7 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
         if not eid:
             continue
         data_of[eid] = e.get("data")
-        leaves_of[eid], periods_of[eid], strs, iss, labs = _collect(eid, e.get("data"))
+        leaves_of[eid], periods_of[eid], strs, iss, labs = _collect(eid, e.get("data"), e.get("type") or "")
         lists_of[eid] = _list_lengths(e.get("data"))
         issuers |= iss
         labels |= labs
@@ -1321,6 +1558,35 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
         results: dict[int, tuple] = {}
         ctx: dict[int, tuple] = {}
         sent_of = {}
+        # 분기 대조: 인용 근거 안에서 같은 항목(series)의 값들과 그 가장 늦은 분기
+        by_series: dict = {}
+        latest: dict = {}
+        for lf in scope_leaves:
+            if lf.period and not lf.bound:
+                by_series.setdefault(lf.series, []).append(lf)
+                latest[lf.series] = max(latest.get(lf.series, ""), lf.period)
+        wants = _period_wants(text, toks, ends) if by_series else {}
+        off_period: dict[int, tuple] = {}
+
+        def in_period(lf: _Leaf, want) -> bool:
+            if want is None or lf.period is None or lf.series not in latest:
+                return True
+            if want[0] == "cur":
+                return lf.period == latest[lf.series]
+            if want[0] == "before":
+                return lf.period < latest[lf.series]
+            return lf.period == want[1]
+
+        def period_value(t: _Tok, want) -> tuple | None:
+            """숫자가 문장이 말하는 분기가 아닌 값과만 맞고, 같은 항목의 그 분기 값이 인용 근거에 따로 있으면 (맞은 값, 그 분기 값)."""
+            for lf in scope_leaves:
+                if lf.bound or lf.period is None or not _allowed(lf, t) or not any(_fit(t, c) is not None for c in _views(t, lf)):
+                    continue
+                sibs = [s for s in by_series.get(lf.series, ()) if s.period != lf.period and in_period(s, want)
+                        and not any(_fit(t, c) is not None for c in _views(t, s))]
+                if sibs:
+                    return lf, max(sibs, key=lambda s: s.period)
+            return None
         for t in toks:
             s0 = max(b for b in ends if b <= t.start)
             s1 = min((b for b in ends if b >= t.end), default=len(text))
@@ -1435,7 +1701,14 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
                     if lf is not None and _direct(t.partner, scope_leaves, rank, bound=False) is not None:
                         r = (lf.eid, lf.path, "direct")
             if r is None and not t.thr and not special:  # 그 밖의 자리: 측정값만
-                lf = _direct(t, scope_leaves, rank, bound=False)
+                want = wants.get(id(t))
+                lf = _direct(t, [x for x in scope_leaves if in_period(x, want)] if want else scope_leaves, rank, bound=False)
+                if lf is None and want:  # 다른 분기의 값과만 맞는다: 그 분기 값이 근거에 따로 없으면 그대로 받는다
+                    off = period_value(t, want)
+                    if off is None:
+                        lf = _direct(t, scope_leaves, rank, bound=False)
+                    else:
+                        off_period[id(t)] = (*off, want)
                 if lf is not None:
                     t.hit = lf
                     r = (lf.eid, lf.path, "direct")
@@ -1486,6 +1759,11 @@ def check_brief_scoped(brief: dict, evidence_items: list[dict], assumptions: lis
             r = results.get(id(t))
             if r is not None:
                 matches.append({**base, "evidence_id": r[0], "path": r[1], "rule": r[2]})
+            elif id(t) in off_period:
+                lf, sib, want = off_period[id(t)]
+                unmatched.append({**base, "reason": "wrong_period", "hint": f"{lf.eid}:{lf.path}",
+                                  "period": lf.period, "expected": f"{sib.eid}:{sib.path}",
+                                  "note": _period_note(t, lf, sib, want)})
             else:
                 reason, hint = why(t, scope_leaves, scope)
                 unmatched.append({**base, "reason": reason, "hint": hint})
