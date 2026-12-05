@@ -4,7 +4,7 @@ import { html, cx, Component, useState, useEffect, useRef, useMemo } from '../li
 import { Chip, Icon, Empty, Notice, Segmented, Skeleton } from '../ui.js';
 import { BulletBar, BarSeries, SplitBar, WeightBar } from '../charts.js';
 import {
-  EVIDENCE_TYPES, CHECK_STATUS, ASSUMPTION_STATUS, METRICS, optionKind, metricShort,
+  EVIDENCE_TYPES, CHECK_STATUS, METRICS, optionKind, metricShort,
   ADV_CLIENT_TYPES, ADV_ITEM11, ADV_OWNERSHIP, ADV_OWNERSHIP_F_HELP, ADV_ENTITY, advFilingTypeWord, FILING_REPORT_TYPES, AMENDMENT_TYPES, COMPOSITION_ROLES,
   NPORT_TYPE_LABELS,
 } from '../labels.js';
@@ -15,6 +15,7 @@ import {
 import { evidenceType } from '../model.js';
 import { plain } from '../rich.js';
 import { CompositionBody } from './composition.js';
+import { Lineage } from './lineage.js';
 
 /* ───────────────────────── 표기 도우미 ───────────────────────── */
 
@@ -109,7 +110,7 @@ function filingStats(quarters, n = 12) {
 }
 
 /** 근거 번호 → 브리프에서 이 근거를 인용한 곳 */
-function citationIndex(m) {
+export function citationIndex(m) {
   const idx = {};
   const add = (id, place) => { (idx[id] ||= []).push(place); };
   for (const s of list(m?.topSignals)) {
@@ -131,6 +132,11 @@ function sourceLabel(e, m) {
   if (e?.synthetic && /SEC/.test(src)) return m?.sourceName || '가상 데이터(개발용)';
   return src;
 }
+
+/** 근거 계보(lineage.js)가 쓰는 이름: 종류 이름, 출처, 같은 종류의 원문을 묶는 열쇠(13F와 N-PORT 는 따로) */
+export const evidenceKind = e => typeDef(e).label;
+export const evidenceSource = (e, m) => sourceLabel(e, m);
+export const evidenceGroupKey = e => typeKey(e) + (isNport(e) ? ':nport' : '');
 
 /** 감사·재현용 원자료 파일 내려받기 (화면에는 그리지 않는다) */
 function downloadEvidence(e, m, ctx) {
@@ -1787,47 +1793,6 @@ const EvChip = ({ id, m, onOpen }) => {
   return html`<button type="button" class="ref ref-ev" title=${t ? `${typeDef(t).label} · ${evidenceTitle(t, m)}` : '근거 자료 열기'} onClick=${() => onOpen(id)}>${id}</button>`;
 };
 
-function ChipRow({ ids, m, onOpen }) {
-  const { limit, toggle } = useMore(ids.length, 12);
-  return html`<span class="evd-chips">${ids.slice(0, limit).map(id => html`<${EvChip} key=${id} id=${id} m=${m} onOpen=${onOpen} />`)}
-    ${toggle(`외 ${ids.length - 12}건`, '접기')}</span>`;
-}
-
-function Provenance({ e, m, ctx, onOpen }) {
-  const [opened, setOpen] = useState(null);                 // null = 아직 누르지 않음(인용한 곳이 적으면 펼쳐 둔다)
-  const derived = list(e.derived_from);
-  const used = list(m?.evidenceList).filter(x => list(x.derived_from).includes(e.id)).map(x => x.id);
-  const places = useMemo(() => citationIndex(m)[e.id] || [], [m, e.id]);
-  const signals = places.filter(p => p.kind === 'signal'), asms = places.filter(p => p.kind === 'assumption'), qs = places.filter(p => p.kind === 'question');
-  const goTab = (tab, anchor) => { ctx.closeEvidence(); ctx.setTab(tab, anchor); };
-  const hasBrief = Boolean(m?.brief);
-  if (!derived.length && !used.length && !hasBrief) return null;
-  const open = opened ?? (signals.length + asms.length <= 3);
-  const names = ps => ps.map(p => p.text).join('\n');
-  return html`<dl class="evd-prov">
-    ${derived.length > 0 && html`<div><dt>계산에 쓴 자료</dt><dd><${ChipRow} ids=${derived} m=${m} onOpen=${onOpen} /></dd></div>`}
-    ${used.length > 0 && html`<div><dt>이 자료로 계산한 근거</dt><dd><${ChipRow} ids=${used} m=${m} onOpen=${onOpen} /></dd></div>`}
-    ${hasBrief && html`<div><dt>이 근거를 인용한 곳</dt><dd>
-      ${places.length ? html`<span class="evd-cites">
-        ${signals.length > 0 && html`<button type="button" class="evd-cite" title=${`브리프로 이동\n${names(signals)}`} onClick=${() => goTab('brief', signals[0].anchor)}>
-          <${Icon} name="flag" size=${12} />신호 ${signals.length}건</button>`}
-        ${asms.length > 0 && html`<button type="button" class="evd-cite" title=${`가정 점검으로 이동\n${names(asms)}`} onClick=${() => goTab('assumptions', asms[0].anchor)}>
-          <span class="evd-cite-dots">${asms.map(p => html`<span class=${cx('dot', 'tone-' + (ASSUMPTION_STATUS[p.status]?.tone || 'neutral'))} key=${p.key}></span>`)}</span>가정 판정 ${asms.length}건</button>`}
-        ${qs.length > 0 && html`<button type="button" class="evd-cite" title=${`추가 질의로 이동\n${names(qs)}`} onClick=${() => goTab('questions', qs[0].anchor)}>
-          <${Icon} name="help" size=${12} />추가 질의 ${qs.length}건</button>`}
-        ${signals.length + asms.length > 0 && html`<button type="button" class="evd-cite-more" aria-expanded=${open} onClick=${() => setOpen(!open)}>
-          ${open ? '접기' : '자세히'}<${Icon} name="chevronDown" size=${13} class=${open ? 'is-flipped' : ''} /></button>`}
-      </span>
-      ${open && signals.length + asms.length > 0 && html`<ul class="evd-cite-list">
-        ${signals.map(p => html`<li key=${p.key}><button type="button" onClick=${() => goTab(p.tab, p.anchor)}><span class="evd-cite-kind">신호</span><span class="evd-cite-text">${p.text}</span></button></li>`)}
-        ${asms.map(p => { const st = ASSUMPTION_STATUS[p.status]; return html`<li key=${p.key}><button type="button" title=${p.tip} onClick=${() => goTab(p.tab, p.anchor)}>
-          <span class="evd-cite-kind">가정 판정</span><span class="evd-cite-text">${p.text}</span>${st && html`<${Chip} def=${st} dot class="evb-tag" />`}</button></li>`; })}
-      </ul>`}`
-      : html`<span class="faint">${used.length ? '브리프에서 직접 인용하지 않고, 다른 근거의 계산에 쓰였습니다.' : '브리프에서 직접 인용하지 않았습니다.'}</span>`}
-    </dd></div>`}
-  </dl>`;
-}
-
 export function EvidenceDrawer({ e, missingId, m, ctx }) {
   const open = Boolean(e || missingId);
   const id = e?.id || missingId || null;
@@ -1886,7 +1851,7 @@ export function EvidenceDrawer({ e, missingId, m, ctx }) {
                 ${e.fetched_at && html`<span class="num"><span class="faint">수집</span> ${dateTime(e.fetched_at)}</span>`}
                 ${e.synthetic && html`<${Chip} tone="warn">가상 데이터<//>`}
               </p>
-              <${Provenance} e=${e} m=${m} ctx=${ctx} onOpen=${jump} />
+              <${Lineage} e=${e} m=${m} ctx=${ctx} onOpen=${jump} />
             </div>
             ${pending ? html`<div class="run-skeleton evd-wait" aria-busy="true" aria-label="불러오는 중"><${Skeleton} w="45%" h=${16} /><${Skeleton} h=${120} /><${Skeleton} h=${180} /></div>`
               : html`<${EvidenceBody} e=${e} m=${m} ctx=${ctx} onOpen=${jump} />`}`

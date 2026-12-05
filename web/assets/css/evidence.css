@@ -86,32 +86,6 @@
 .evd-title { font-size: var(--fs-20); font-weight: 700; letter-spacing: -.02em; line-height: 1.3; font-feature-settings: "tnum" 0, "ss01" 1; }
 .evd-source { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--fs-13); color: var(--text-2); }
 .evd-source a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
-.evd-prov { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 0; font-size: var(--fs-13); }
-.evd-prov > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-.evd-prov dt { font-size: var(--fs-12); color: var(--text-3); }
-.evd-prov dd { margin: 0; min-width: 0; line-height: 1.5; }
-.evd-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.evd-chips .ref { height: 22px; margin: 0; padding: 0 7px; }
-.evd-chips .evb-more { height: 22px; margin: 0; padding: 0 6px; }
-.evd-cites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.evd-cite {
-  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px 0 8px; border-radius: var(--r-full);
-  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); font-size: var(--fs-12); font-weight: 600; white-space: nowrap;
-  transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
-}
-.evd-cite:hover { background: var(--n-50); border-color: var(--n-300); color: var(--text); }
-.evd-cite .icon { color: var(--text-3); }
-.evd-cite-dots { display: inline-flex; gap: 2px; }
-.evd-cite-more { display: inline-flex; align-items: center; gap: 2px; height: 24px; padding: 0 4px; border: 0; background: none; color: var(--text-3); font-size: var(--fs-12); font-weight: 500; }
-.evd-cite-more:hover { color: var(--text); }
-.evd-cite-more .icon { transition: transform .15s var(--ease); }
-.evd-cite-more .is-flipped { transform: rotate(180deg); }
-.evd-cite-list { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
-.evd-cite-list li + li { border-top: 1px solid var(--n-100); }
-.evd-cite-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; background: none; text-align: left; font-size: var(--fs-12); color: var(--text); }
-.evd-cite-list button:hover { background: var(--n-25); }
-.evd-cite-kind { flex: none; width: 52px; color: var(--text-3); }
-.evd-cite-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .evd-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: 10px var(--s-6) 10px var(--s-4); border-top: 1px solid var(--border); background: var(--surface-sunken); }
 .evd-foot-note { font-size: var(--fs-12); color: var(--text-3); text-align: right; }
 .evd-missing { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding-top: var(--s-6); color: var(--text-2); }
@@ -122,9 +96,87 @@
   .evd-head { padding: 10px 10px 10px var(--s-4); }
   .evd-body { padding: var(--s-5) var(--s-4) var(--s-8); gap: var(--s-5); }
   .evd-title { font-size: var(--fs-18); }
-  .evd-prov > div { grid-template-columns: 1fr; gap: 4px; }
   .evd-foot { padding: 8px var(--s-4) 8px var(--s-2); }
   .evd-foot-note { display: none; }
+}
+
+/* ───────── 근거 계보(서랍 위쪽 그림, views/lineage.js) ─────────
+   위 = 브리프에서 인용한 곳·이 자료로 계산한 근거, 가운데 = 이 근거, 아래 = 계산에 쓴 자료 → 공시 원문.
+   연결선은 목록 항목의 ::before(꺾인 선)·::after(다음 항목으로 이어지는 세로선)로 그린다. 줄 높이가 고정이라 선이 줄 가운데에 닿는다. */
+.lin {
+  --lin-row: 32px; --lin-indent: 26px; --lin-x: 14px; --lin-arm: calc(var(--lin-indent) - var(--lin-x) + 1px); --lin-line: var(--n-200);
+  margin-top: 6px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface);
+}
+.lin-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--n-100); }
+.lin-title { font-size: var(--fs-12); font-weight: 700; letter-spacing: .01em; color: var(--text-2); }
+.lin-legend { display: inline-flex; align-items: center; gap: 3px; font-size: var(--fs-11); font-weight: 500; color: var(--text-3); white-space: nowrap; }
+.lin-legend .icon { color: var(--n-300); }
+.lin-body { padding: 10px 10px 10px 12px; }
+
+.lin-up, .lin-kids { list-style: none; margin: 0; padding: 0 0 0 var(--lin-indent); }
+.lin-li { position: relative; }
+.lin-up > .lin-li::before, .lin-up > .lin-li::after, .lin-kids > .lin-li::before, .lin-kids > .lin-li::after {
+  content: ''; position: absolute; left: calc(var(--lin-x) - var(--lin-indent)); border: 0 solid var(--lin-line); pointer-events: none;
+}
+/* 아래(계산에 쓴 자료): └ 꺾인 선, 뒤에 형제가 있으면 세로선이 이어진다 */
+.lin-kids > .lin-li::before { top: 0; height: calc(var(--lin-row) / 2); width: var(--lin-arm); border-left-width: 1px; border-bottom-width: 1px; border-bottom-left-radius: 6px; }
+.lin-kids > .lin-li:not(:last-child)::after { top: 0; bottom: 0; border-left-width: 1px; }
+/* 위(쓰인 곳): 첫 줄은 ┌, 나머지는 세로선 + 가지. 마지막 줄의 세로선은 이 근거 상자 위 테두리까지 내려간다 */
+.lin-up { padding-bottom: 8px; }
+.lin-up > .lin-li::before { top: calc(var(--lin-row) / 2); bottom: 0; width: var(--lin-arm); border-left-width: 1px; border-top-width: 1px; border-top-left-radius: 6px; }
+.lin-up > .lin-li + .lin-li::before { top: 0; width: 0; border-top-width: 0; border-radius: 0; }
+.lin-up > .lin-li + .lin-li::after { top: calc(var(--lin-row) / 2); width: var(--lin-arm); border-top-width: 1px; }
+.lin-up > .lin-li:last-child::before { bottom: -8px; }
+
+.lin-row { display: flex; align-items: center; gap: 2px; height: var(--lin-row); min-width: 0; }
+.lin-node {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 4px; border: 0; border-radius: var(--r-sm);
+  background: none; text-align: left; font-size: var(--fs-13); color: var(--text); transition: background .12s var(--ease);
+}
+button.lin-node:hover { background: var(--n-50); }
+button.lin-node:focus-visible { outline-offset: -2px; }
+.lin-id { flex: none; height: 20px; margin: 0; padding: 0 6px; font-size: var(--fs-12); vertical-align: 0; }
+button.lin-node:hover .ref-ev { background: var(--info-bg); box-shadow: inset 0 0 0 1px var(--brand); }
+.lin-id.is-off { color: var(--text-3); box-shadow: inset 0 0 0 1px var(--border); cursor: default; }
+.lin-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; letter-spacing: -.005em; }
+.lin-sub { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.lin-row.is-group .lin-name { flex: none; }
+.lin-meta { flex: none; margin-left: auto; padding-left: 10px; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lin-kind { flex: none; display: inline-flex; align-items: center; gap: 5px; width: 72px; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.lin-kind .icon { color: var(--n-400); }
+.lin-tag { flex: none; margin-left: auto; height: 20px; padding: 0 7px; font-size: var(--fs-11); }
+.lin-link { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--info-fg); }
+.lin-link:hover { background: var(--info-bg); }
+.lin-stack { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 20px; border-radius: 5px; background: var(--n-100); color: var(--n-600); }
+.lin-slot { flex: none; width: 26px; }
+.lin-row.is-group .lin-node { padding-right: 0; }
+.lin-caret { flex: none; display: inline-flex; justify-content: center; width: 26px; margin-left: 2px; color: var(--text-3); }
+.lin-caret .icon { transition: transform .15s var(--ease); }
+.lin-caret .is-flipped { transform: rotate(180deg); }
+.lin-row.is-more .lin-node { font-size: var(--fs-12); }
+.lin-more { color: var(--text-3); font-weight: 500; }
+.lin-more:hover { color: var(--text); }
+
+/* 이 근거: 그림의 중심. 번호는 검정 바탕(지금 보는 근거, 누르는 표식이 아니다) */
+.lin-focus {
+  display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 8px; border: 1px solid var(--n-300); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-xs); font-size: var(--fs-13);
+}
+.lin-focus .lin-name { font-weight: 700; }
+.lin-id-here { background: var(--ink); color: var(--n-0); font-family: var(--font-mono); }
+.lin-note { margin: 10px 2px 0; font-size: var(--fs-12); line-height: 1.5; color: var(--text-3); }
+/* 작은 판(숫자 대조 내역 안): 머리 없이, 맨 위 근거는 흰 상자 */
+.lin-compact { margin-top: 0; border-color: var(--n-100); background: var(--surface-sunken); }
+.lin-compact .lin-body { padding: 6px 6px 6px 8px; }
+.lin-root { padding-left: 2px; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); }
+
+@media (max-width: 560px) {
+  .lin { --lin-indent: 22px; --lin-x: 12px; }
+  .lin-legend { display: none; }
+  .lin-body { padding: 8px 6px 10px 8px; }
+  .lin-kind { width: auto; }
+  .lin-meta { flex: 0 3 auto; min-width: 0; }
+  .lin-src, .lin-row.is-group .lin-meta { display: none; }
 }
 
 /* ───────── 종류별 전시 ───────── */

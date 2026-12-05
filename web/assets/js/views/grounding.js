@@ -9,6 +9,7 @@ import { Icon, Chip, AssumptionTag } from '../ui.js';
 import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionKind, evidenceTypeDef } from '../labels.js';
 import { num, pct, pp, usdExact, periodLabel, issuerName, issuerFull, josa, isNum, DASH } from '../format.js';
 import { evidenceTitle } from './evidence.js';
+import { SourceTree, hasSources } from './lineage.js';
 import { plain } from '../rich.js';
 
 const list = v => (Array.isArray(v) ? v : []);
@@ -366,6 +367,7 @@ const Snip = ({ s }) => (!s ? null : html`<p class="grd-snip"><span>${s.before}<
 
 /** 숫자 하나: 문장 속 자리, 근거와 그 안의 위치, 맞춘 방식 */
 function MatchRow({ item, info, m, ctx }) {
+  const [trace, setTrace] = useState(false);                          // 근거에서 공시 원문까지 펼쳐 보기
   const raw = useMemo(() => rawValue(item, m), [item, m]);
   const rule = ruleOf(item, raw);
   const loc = useMemo(() => locationWords(item, m), [item, m]);
@@ -385,10 +387,13 @@ function MatchRow({ item, info, m, ctx }) {
           ${ev && html`<span class="grd-src-type">${evidenceTypeDef(ev.type, m.mode)?.label || '근거 자료'}</span>`}
           <span class="grd-where">${loc.text}${rule.cond ? html`<span class="grd-cond"> · ${rule.cond}</span>` : null}</span>
           ${others.length > 0 && html`<span class="grd-also">${others.map(id => html`<${EvChip} key=${id} id=${id} m=${m} ctx=${ctx} />`)}</span>`}
+          ${item.evidence_id && hasSources(item.evidence_id, m) && html`<button type="button" class="grd-trace" aria-expanded=${trace} onClick=${() => setTrace(!trace)}
+            title="이 근거를 계산한 자료와 공시 원문 보기">원문까지<${Icon} name="chevronDown" size=${12} class=${trace ? 'is-flipped' : ''} /></button>`}
         </div>
       </div>
       <span class=${'grd-rule is-' + (RULE_GROUP[rule.key] || 'calc')} title=${raw ? `근거 값 ${raw.text}` : undefined}>
         ${rule.label}${raw && !raw.exact && html`<small class="num">${raw.text}</small>`}</span>
+      ${trace && html`<div class="grd-lin"><${SourceTree} id=${item.evidence_id} m=${m} onOpen=${id => ctx.openEvidence(id)} /></div>`}
     </li>`;
 }
 
