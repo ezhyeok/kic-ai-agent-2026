@@ -10,6 +10,7 @@ import { REMAINING_SIGNALS, directionSplit, signalKindLabel } from '../labels.js
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
 import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum, runIdTime } from '../format.js';
 import { runPath } from '../routes.js';
+import { decisionWord } from '../confirm.js';
 import { READONLY, runAvailable, ARCHIVED_RUN, ARCHIVED_RUN_TIP } from '../mode.js';
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 import { FundComposition } from './composition.js';  // 펀드 모드의 구성 변화와 기여 종목(구성 변화 구획이 없는 예전 실행은 그리지 않는다)
@@ -42,7 +43,10 @@ function factValue(metric, facts, compare) {
 
 /** 이 지표를 무엇과 견주는지: 가정의 기준이 먼저, 없으면 신호가 가진 기준, 가이드라인 조항 */
 function criterionFor(metric, a, facts) {
-  if (a && a.operator && a.operator !== 'none') return { crit: { metric, operator: a.operator, threshold: a.threshold, threshold_high: a.threshold_high }, word: '기준', proposed: Boolean(a.threshold_proposed) };
+  if (a && a.operator && a.operator !== 'none') {
+    return { crit: { metric, operator: a.operator, threshold: a.threshold, threshold_high: a.threshold_high }, word: '기준',
+             proposed: Boolean(a.threshold_proposed), confirmed: a.threshold_origin === 'confirmed' };
+  }
   if (facts.metric === metric) return { crit: { metric, operator: facts.operator, threshold: facts.threshold, threshold_high: facts.threshold_high }, word: '기준' };
   if (facts.rule === 'max_position_weight' && metric === 'max_position_weight' && isNum(facts.limit)) return { crit: { metric, operator: '<=', threshold: facts.limit }, word: '한도' };
   if (facts.rule === 'allow_options' && metric === 'option_rows') return { crit: { metric, operator: '==', threshold: 0 }, word: '기준' };
@@ -56,7 +60,7 @@ function makeFigure(metric, a, facts, m) {
   const value = isNum(a?.check?.value) ? a.check.value : factValue(metric, facts, m.compare);
   if (!isNum(value)) return null;
 
-  const { crit, word, proposed } = criterionFor(metric, a, facts);
+  const { crit, word, proposed, confirmed } = criterionFor(metric, a, facts);
   const text = measureTexts(crit, value);                     // 20.0% 대 20.0% 처럼 겹치면 둘 다 한 자리 더
   const fmt = v => metricValue(def, v, { precise: text.precise });
   const ok = passes(crit, value);
@@ -114,7 +118,7 @@ function makeFigure(metric, a, facts, m) {
 
   return {
     key: metric, label: def.label, help: def.help, value: text.value, tone: failed ? 'bad' : null, status,
-    basisLabel: word, basis: text.criterion, proposed: Boolean(proposed && text.criterion),
+    basisLabel: word, basis: text.criterion, proposed: Boolean(proposed && text.criterion), confirmed: Boolean(confirmed && text.criterion),
     bullet: scalar && ['<=', '>=', '<', '>', 'between'].includes(op) && isNum(lo) && (op !== 'between' || isNum(hi))
       ? { value, threshold: lo, thresholdHigh: hi, operator: op, tone: failed ? 'bad' : 'good', format: fmt } : null,
     trend, format: fmt, split, notes,
@@ -158,7 +162,8 @@ function Figure({ f, compact }) {
   const main = html`
     <div class="bf-fig-main">
       <span class=${cx('bf-fig-value num', f.tone && 'tone-' + f.tone)}>${f.value}</span>
-      ${f.basis && html`<span class="bf-fig-basis">${f.basisLabel} <b class="num">${f.basis}</b>${f.proposed && html`<span class="bf-fig-own" tabindex="0"
+      ${f.basis && html`<span class="bf-fig-basis">${f.basisLabel} <b class="num">${f.basis}</b>${f.confirmed ? html`<span class="bf-fig-own is-staff" tabindex="0"
+        title="담당자가 가정 점검 화면에서 확인해 확정한 기준입니다.">담당자 확정</span>` : f.proposed && html`<span class="bf-fig-own" tabindex="0"
         title="선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 기준입니다. 담당자가 확인해 확정합니다.">에이전트 제안</span>`}</span>`}
     </div>`;
   if (compact) {
@@ -314,6 +319,28 @@ function ReviewControls({ s, ctx, onApprove }) {
     </div>`;
 }
 
+/** 검토 시각: 같은 해면 "12-05 17:39", 아니면 "2025-12-05 17:39" */
+const shortTime = iso => { const t = dateTime(iso) || ''; return t.startsWith(String(new Date().getFullYear())) ? t.slice(5) : t; };
+
+/** 신호 하나의 검토 기록(저장할 때마다 덧붙인 항목, 오래된 것부터). 마지막 저장을 한 줄로 보이고, 두 번 이상 저장했으면 앞의 기록을 펼쳐 볼 수 있다. */
+function ReviewHistory({ entries }) {
+  if (!entries?.length) return null;
+  const last = entries.at(-1);
+  const line = e => [shortTime(e.at), e.reviewer || '검토자 미기재', decisionWord(e.decision)].filter(Boolean).join(' · ');
+  const head = html`<span class="bf-hist-last"><${Icon} name="history" size=${13} /><span>마지막 저장 <span class="num">${line(last)}</span></span></span>`;
+  if (entries.length < 2) return html`<div class="bf-hist">${head}</div>`;
+  return html`
+    <details class="bf-hist">
+      <summary>${head}<span class="bf-hist-more"><span>검토 기록 <b class="num">${entries.length}</b>건</span><${Icon} name="chevronDown" size=${13} /></span></summary>
+      <ol class="bf-hist-list">${[...entries].reverse().map(e => html`<li key=${e.seq}>
+        <span class="bf-hist-when num">${shortTime(e.at) || '시각 없음'}</span>
+        <span class="bf-hist-who">${e.reviewer || html`<span class="faint">검토자 미기재</span>`}</span>
+        <span class=${cx('bf-hist-dec', e.decision && 'is-' + e.decision)}>${decisionWord(e.decision)}</span>
+        <span class="bf-hist-memo">${e.memo || html`<span class="faint">메모 없음</span>`}${e.imported && html`<span class="bf-hist-tag" title="검토 기록을 남기기 전에 저장한 검토입니다. 처음 기록을 만들 때 옮겨 적었습니다.">기록 전 저장분</span>`}</span>
+      </li>`)}</ol>
+    </details>`;
+}
+
 /** 카드 머리의 신호 종류 이름. 신호가 선정 논리를 뒷받침하거나 신호가 가리키는 수치가 기준을 충족했으면 중립 이름을 쓴다
  *  ("단일 종목 비중 높음" 대신 "단일 종목 비중": 아래 수치 카드가 '기준 충족'인데 위에서 높다고 단정하지 않게). */
 export function signalKind(s, figs, mode) {
@@ -391,6 +418,7 @@ function SignalCard({ s, rank, m, ctx }) {
         ${ask && html`<${ReviewAsk} q=${ask} evId=${askEv} seen=${seen} nudge=${nudge} onOpen=${() => openEv(askEv)} onDismiss=${() => setNudge(false)} richCtx=${richCtx} />`}
         <${EvidenceRefs} ids=${s.evidenceIds} ctx=${cardCtx} label="근거 자료" />
         <${ReviewControls} s=${s} ctx=${ctx} onApprove=${onApprove} />
+        <${ReviewHistory} entries=${m.reviewLog?.bySignal?.[s.id]} />
       </footer>
     </li>`;
 }
@@ -442,7 +470,9 @@ function ReviewBar({ m, ctx }) {
     const now = ctx.review?.[s.id] || {}, was = m.review?.[s.id] || {};
     return (now.decision || null) !== (was.decision || null) || String(now.memo || '').trim() !== String(was.memo || '').trim();
   });
-  const save = async () => { setSaving(true); try { await ctx.saveReview(); } finally { setSaving(false); } };
+  const [name, setName] = useState(ctx.reviewer || '');
+  const save = async () => { setSaving(true); try { await ctx.saveReview(name); } finally { setSaving(false); } };
+  const log = m.reviewLog;
   return html`
     <section class="bf-savebar card" aria-label="담당자 검토 현황">
       <div class="bf-savebar-text">
@@ -455,9 +485,22 @@ function ReviewBar({ m, ctx }) {
           ${savedAt && html`<span class="bf-savebar-split num">마지막 저장 ${dateTime(savedAt)}</span>`}
           ${dirty && html`<span class="bf-savebar-split bf-savebar-dirty" title="다른 화면에 다녀와도 이 브라우저에 남아 있습니다. 저장해야 다른 담당자도 볼 수 있습니다.">저장하지 않은 변경이 있습니다 · 이 브라우저에 임시 보관 중</span>`}
         </div>
+        ${log && html`<div class=${cx('bf-savebar-log', log.verified === false && 'is-bad')}
+          title="검토를 저장할 때마다 시각·검토자·결정·메모를 한 줄씩 덧붙이고, 앞 줄의 해시를 이어 받아 SHA-256 해시를 매깁니다. 앞의 기록을 고치면 해시가 맞지 않습니다.">
+          <${Icon} name=${log.verified === false ? 'alert' : 'shieldCheck'} size=${13} />
+          <span>검토 기록 <b class="num">${log.count}</b>건 · ${log.verified === false ? '해시 체인이 맞지 않습니다. 저장된 기록이 바뀌었을 수 있습니다.'
+            : log.verified ? '해시 체인 확인됨' : '저장할 때마다 덧붙여 남깁니다'}</span></div>`}
       </div>
-      <button type="button" class="btn btn-primary" onClick=${save} disabled=${saving || !dirty} aria-busy=${saving ? 'true' : undefined}>
-        ${saving ? '저장하는 중' : !dirty && savedAt ? html`<${Icon} name="check" />저장됨` : '검토 저장'}</button>
+      <div class="bf-savebar-act">
+        <label class="bf-reviewer">
+          <span class="bf-reviewer-k">검토자</span>
+          <input class="input" type="text" maxlength="40" value=${name} placeholder="이름 (선택)" autocomplete="name"
+            title="검토 기록과 내보낸 파일에 함께 남습니다. 이 브라우저에 기억합니다."
+            onInput=${e => setName(e.target.value)} onChange=${e => ctx.setReviewer(e.target.value)} onBlur=${e => ctx.setReviewer(e.target.value)} />
+        </label>
+        <button type="button" class="btn btn-primary" onClick=${save} disabled=${saving || !dirty} aria-busy=${saving ? 'true' : undefined}>
+          ${saving ? '저장하는 중' : !dirty && savedAt ? html`<${Icon} name="check" />저장됨` : '검토 저장'}</button>
+      </div>
     </section>`;
 }
 
@@ -500,7 +543,9 @@ function SinceLast({ m, ctx }) {
       </header>
       ${skip ? html`<ul class="bf-since-list"><li class="bf-since-row is-none">
           <span class="bf-since-k"><span class="bf-since-name">비교</span></span>
-          <span class="bf-since-note">${skip.message || '지난 점검과 선정 논리가 달라 비교하지 않음'}. 권고와 가정 상태는 이번 선정 논리로만 판단했습니다.</span>
+          <span class="bf-since-note">${skip.reason === 'assumptions_changed'
+            ? '지난 점검과 가정의 기준(기준값이나 점검한 가정)이 달라 권고와 가정 상태를 견주지 않았습니다. 이번 결과는 이번에 확정한 기준으로만 판단했습니다.'
+            : `${skip.message || '지난 점검과 선정 논리가 달라 비교하지 않음'}. 권고와 가정 상태는 이번 선정 논리로만 판단했습니다.`}</span>
         </li></ul>` : html`<ul class="bf-since-list">
         ${was && now && html`<li class="bf-since-row">
           <span class="bf-since-k"><span class="bf-since-name">권고</span></span>

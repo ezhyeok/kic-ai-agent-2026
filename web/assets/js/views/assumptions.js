@@ -4,13 +4,17 @@
 // 둘은 다를 수 있다(예: 최신 분기는 기준 안이지만 앞선 분기들이 기준을 넘었다). 다르면 그 사실을 한 줄로 짚어 준다.
 // 가정마다 '이 가정을 깨는 관측'(반증 조건)과 그것을 공시로 판정할 수 있는지 운용사 답변이 있어야 하는지를 함께 보여 준다.
 // 맨 위 선정 논리 원문에는 편향 점검에서 짚은 구절을 표시하고, 바로 아래에 그 이유와 담당자가 답해 볼 질문을 둔다.
+// 끝난 점검에는 '기준 확인·확정'을 둔다: 담당자가 수치 기준(값·범위)과 중요도를 확인해 고치거나 가정을 빼고, 확정한 가정으로
+// 같은 대상·선정 논리·위탁 가이드라인·기준 시점의 점검을 새로 시작한다(새 점검의 기준은 '담당자 확정'으로 남는다, confirm.js).
 import { html, cx, useState, useEffect, useMemo } from '../lib.js';
 import { Chip, EvidenceRefs, Empty, Icon, Skeleton, Segmented, AgentTag } from '../ui.js';
 import { Rich, plain } from '../rich.js';
 import { SegmentBar, BarSeries, BulletBar, ChartKey } from '../charts.js';
 import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS, FALSIFIABLE_BY, THESIS_BIASES } from '../labels.js';
 import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, periodLabel, periodShort, isNum, DASH } from '../format.js';
-import { canOpenRun } from '../mode.js';
+import { canOpenRun, READONLY } from '../mode.js';
+import { runsLeft, startFailure } from '../wording.js';
+import { editKind, initialDraft, reviewDraft, confirmRequest, confirmLabel, originWord, staffLines, OP_WORDS, cleanReviewer } from '../confirm.js';
 
 /* ───────── 표기 도우미 ───────── */
 
@@ -217,6 +221,8 @@ export function splitQuote(statement) {
 
 /** 실행 번호(20261111-081952-…) → "2026-11-11 08:19" */
 const runTime = id => { const x = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(String(id || '')); return x ? `${x[1]}-${x[2]}-${x[3]} ${x[4]}:${x[5]}` : ''; };
+/** 서버가 적은 시각(2026-12-05T17:39:02+09:00) → "2026-12-05 17:39"(서버 현지 시각 그대로) */
+const runTimeIso = iso => { const x = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(String(iso || '')); return x ? `${x[1]} ${x[2]}` : ''; };
 
 function Source({ m, ctx }) {
   const [open, setOpen] = useState(false);
@@ -236,6 +242,8 @@ function Source({ m, ctx }) {
   const src = m.assumptionsSource;
   const confirmed = src?.kind === 'confirmed';
   const fromRun = confirmed && src.fromRun && src.fromRun !== m.id && canOpenRun(src.fromRun, ctx.runs) ? src.fromRun : null;
+  const staff = confirmed ? src.staff : null;               // 담당자가 가정 점검 화면에서 기준을 확인·확정한 점검
+  const lines = staffLines(staff, m.assumptionById);
   // 원문 속 구절 → 아래 편향 항목, 편향 항목의 인용 → 원문 속 구절(접혀 있으면 펼친 뒤)
   const toItem = k => flash('bias-' + k);
   const toMark = k => { if (long && !open) { setOpen(true); setTimeout(() => flash('bias-mark-' + k), 60); } else flash('bias-mark-' + k); };
@@ -263,11 +271,23 @@ function Source({ m, ctx }) {
         ${items.length > 0 && html`<p class="asm-source-note">${m.mode === 'fund' ? 'N-PORT는 이 펀드 한 개의 분기말 자료입니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.'
           : '13F는 운용사 전체 계좌를 합친 자료여서 운용사 전체 수준만 보여 줍니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.'}</p>`}
         <p class="asm-source-note">${n > 0
-          ? confirmed
+          ? staff
+            ? html`담당자${staff.reviewer ? `(${staff.reviewer})` : ''}가 기준을 확인해 확정한 가정 <b class="num">${n}개</b>로 점검했습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}
+                ${staff.at && html`<span class="asm-staff-when num">${runTimeIso(staff.at)} 확정</span>`}
+                ${fromRun && html`<a class="asm-source-link" href=${`#/runs/${fromRun}/assumptions`}>${runTime(fromRun) ? `${runTime(fromRun)} 점검에서 확정` : '확정한 점검 보기'}<${Icon} name="arrowRight" size=${12} /></a>`}`
+          : confirmed
             ? html`앞선 점검에서 담당자가 확정한 가정 <b class="num">${n}개</b>를 그대로 점검했습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}
                 ${fromRun && html`<a class="asm-source-link" href=${`#/runs/${fromRun}/assumptions`}>${runTime(fromRun) ? `${runTime(fromRun)} 점검의 가정` : '확정한 점검 보기'}<${Icon} name="arrowRight" size=${12} /></a>`}`
             : html`이 내용을 가정 <b class="num">${n}개</b>로 나눴습니다.${listId && html` <${EvidenceRefs} ids=${[listId]} ctx=${ctx} label="" />`}`
           : m.running ? '이 내용을 점검할 수 있는 가정으로 나누는 중입니다.' : '이 실행에는 나눈 가정이 없습니다.'}</p>
+        ${staff && (lines.changes.length > 0 || lines.excluded.length > 0) && html`<div class="asm-staff">
+          ${lines.changes.length > 0 && html`<div class="asm-staff-k">담당자가 바꾼 값</div>
+            <ul class="asm-staff-list">${lines.changes.map(c => html`<li key=${c.id + c.before}><span class="asm-staff-id">${c.id}</span>
+              <span class="asm-staff-name">${c.label}</span><span class="asm-staff-move num">${c.before}<${Icon} name="arrowRight" size=${11} />${c.after}</span></li>`)}</ul>`}
+          ${lines.excluded.length > 0 && html`<div class="asm-staff-k">담당자가 뺀 가정</div>
+            <ul class="asm-staff-list">${lines.excluded.map(x => html`<li key=${x.id}><span class="asm-staff-id">${x.id}</span><span class="asm-staff-name">${x.label}</span></li>`)}</ul>`}
+        </div>`}
+        ${staff && staff.known && !lines.changes.length && !lines.excluded.length && html`<p class="asm-source-note">고치기 전 가정과 값이 같습니다. 담당자가 기준을 그대로 확정했습니다.</p>`}
       </div>
     </section>`;
 }
@@ -407,8 +427,10 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
         ${hasValue ? html`<span class=${cx('asm-value num', WORD_UNITS.has(a.metricDef?.unit) && 'is-word')}>${valueText}</span>`
           : pending ? html`<span class="asm-value-wait"><${Skeleton} w=${104} h=${28} /></span>`
           : html`<span class="asm-value is-empty">${DASH}</span>`}
-        ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span>${a.threshold_proposed && html`<span class="asm-crit-own" tabindex="0"
-          title="선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 기준입니다. 담당자가 확인해 확정합니다.">에이전트 제안</span>`}</span>`}
+        ${crit && html`<span class="asm-crit"><span class="asm-crit-k">기준</span><span class="num">${crit}</span>${a.threshold_origin === 'confirmed'
+          ? html`<span class="asm-crit-own is-staff" tabindex="0" title="담당자가 가정 점검 화면에서 확인해 확정한 기준입니다.">담당자 확정</span>`
+          : a.threshold_proposed && html`<span class="asm-crit-own" tabindex="0"
+          title="선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 기준입니다. 아래 '기준 확인·확정'에서 담당자가 확인해 확정합니다.">에이전트 제안</span>`}</span>`}
         ${hasValue && c.near_threshold && html`<span class="asm-crit-own asm-near" tabindex="0"
           title="측정값이 기준의 ±5% 안입니다. 분기말 한 시점의 값이고 13F 지표는 추정치라 이 정도 차이로는 훼손으로 판정하지 않고, 다음 분기 값이나 위탁 계좌 자료로 확인합니다.">기준 경계</span>`}
       </div>
@@ -484,6 +506,172 @@ function Row({ a, m, ctx, richCtx, checksId }) {
     </article>`;
 }
 
+/* ───────── 기준 확인·확정 ───────── */
+
+/** 숫자 칸: 단위가 칸 안 오른쪽에 붙는다(%·개·일·분기) */
+const NumField = ({ id, value, unit, label, error, onInput }) => html`
+  <span class=${cx('cf-num', error && 'is-bad')}>
+    <input class="input num" id=${id} type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value=${value}
+      aria-label=${label} aria-invalid=${error ? 'true' : undefined} onInput=${e => onInput(e.target.value)} />
+    <span class="cf-unit" aria-hidden="true">${unit.suffix}</span>
+  </span>`;
+
+/** 중요도 1~5: 처음 값에는 작은 점을 찍어 바꾼 것을 알아보게 한다 */
+const ImportancePick = ({ id, value, was, onPick, disabled }) => html`
+  <div class="cf-imp" role="radiogroup" aria-label=${`${id} 중요도`}>
+    ${[1, 2, 3, 4, 5].map(n => html`<button type="button" key=${n} role="radio" aria-checked=${value === n ? 'true' : 'false'} disabled=${disabled}
+      class=${cx('cf-imp-btn num', value === n && 'is-on', was === n && 'is-was')} title=${was === n ? `처음 값 ${n}` : undefined}
+      onClick=${() => onPick(n)}>${n}</button>`)}
+  </div>`;
+
+function ConfirmRow({ r, d, set }) {
+  const { a, kind, unit } = r;
+  const changed = r.changed.threshold || r.changed.importance;
+  const origin = originWord(a);
+  const op = a.operator;
+  return html`
+    <li class=${cx('cf-row', changed && 'is-changed', !r.include && 'is-off')} key=${a.id}>
+      <div class="cf-asm">
+        <span class="cf-no">${a.id}</span>
+        <div class="cf-asm-text">
+          <span class="cf-name" title=${plain(a.statement)}>${a.label}</span>
+          <span class="cf-meta">${a.metricDef ? a.metricLabel : ''}${origin && html`<span class=${cx('cf-origin', origin === '에이전트 제안' && 'is-agent', origin === '담당자 확정' && 'is-staff')}>${origin}</span>`}</span>
+        </div>
+      </div>
+      <div class="cf-crit">
+        ${kind === 'number' ? html`
+          <div class="cf-crit-in">
+            <${NumField} id=${'cf-lo-' + a.id} value=${d.lo} unit=${unit} label=${`${a.id} ${op === 'between' ? '하한' : '기준값'}`} error=${r.errors.lo}
+              onInput=${v => set(a.id, { lo: v })} />
+            ${op === 'between' ? html`<span class="cf-tilde" aria-hidden="true">~</span>
+              <${NumField} id=${'cf-hi-' + a.id} value=${d.hi} unit=${unit} label=${`${a.id} 상한`} error=${r.errors.hi} onInput=${v => set(a.id, { hi: v })} />`
+              : html`<span class="cf-op">${OP_WORDS[op]}</span>`}
+          </div>`
+          : html`<div class="cf-crit-in"><span class="cf-fixed">${r.before || DASH}</span></div>
+            <p class="cf-hint">조건으로 정한 기준이라 값은 고치지 않습니다.</p>`}
+        ${(r.errors.lo || r.errors.hi) && html`<p class="cf-err" role="alert"><${Icon} name="alert" size=${12} />${r.errors.lo || r.errors.hi}</p>`}
+        ${r.changed.threshold && html`<p class="cf-was num">처음 값 ${r.before}<${Icon} name="arrowRight" size=${11} /><b>${r.after}</b></p>`}
+      </div>
+      <div class="cf-imp-cell">
+        <${ImportancePick} id=${a.id} value=${r.importance} was=${a.importance} disabled=${!r.include} onPick=${n => set(a.id, { importance: n })} />
+        ${r.changed.importance && html`<p class="cf-was num">처음 값 ${a.importance}<${Icon} name="arrowRight" size=${11} /><b>${r.importance}</b></p>`}
+      </div>
+      <div class="cf-inc">
+        <button type="button" role="switch" aria-checked=${r.include ? 'true' : 'false'} class=${cx('cf-switch', r.include && 'is-on')}
+          aria-label=${`${a.id} 점검에 넣기`} onClick=${() => set(a.id, { include: !r.include })}><span class="cf-switch-knob"></span></button>
+        <span class="cf-inc-k">${r.include ? '넣음' : '뺌'}</span>
+      </div>
+    </li>`;
+}
+
+function Confirm({ m, ctx }) {
+  const list = m.assumptions || [];
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(() => initialDraft(list));
+  const [name, setName] = useState(ctx.reviewer || '');
+  const [code, setCode] = useState('');
+  const [codeAsked, setCodeAsked] = useState(false);
+  const [codeErr, setCodeErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState(null);
+  useEffect(() => { setDraft(initialDraft(list)); setFail(null); setOpen(false); }, [m.id]);
+  const rv = useMemo(() => reviewDraft(list, draft), [list, draft]);
+  const editable = rv.rows.filter(r => r.kind !== 'qual');
+  const qual = rv.rows.filter(r => r.kind === 'qual');
+  const numeric = rv.rows.filter(r => r.kind === 'number').length;
+  const proposed = list.filter(a => a.threshold_proposed).length;
+  const staff = m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource.staff : null;
+  const pub = ctx.limits?.public === true ? ctx.limits : null;   // 공개 주소일 때만(로컬 주소는 제한이 없다)
+  const left = runsLeft(pub);
+  const needCode = Boolean(pub?.code_required) || codeAsked;
+  const criteriaChanged = rv.rows.some(r => r.changed.threshold) || rv.excluded > 0;
+  const set = (id, patch) => { setDraft(d => ({ ...d, [id]: { ...(d[id] || {}), ...patch } })); setFail(null); };
+  const reset = () => { setDraft(initialDraft(list)); setFail(null); };
+  const target = m.mode === 'fund' ? '펀드' : '운용사';
+
+  const submit = async () => {
+    if (busy) return;
+    const bad = rv.rows.find(r => r.errors.lo || r.errors.hi);
+    if (bad) { document.getElementById((bad.errors.lo ? 'cf-lo-' : 'cf-hi-') + bad.a.id)?.focus(); return; }
+    if (!rv.included) return;
+    setBusy(true); setFail(null); setCodeErr(null);
+    const who = cleanReviewer(name);
+    ctx.setReviewer?.(who);
+    try {
+      await ctx.startRun(confirmRequest(m, rv, { reviewer: who }), needCode && code.trim() ? { code: code.trim() } : {});
+      setOpen(false);
+    } catch (ex) {
+      const fx = startFailure(ex, { perIp: pub?.per_ip_limit ?? null });
+      setFail(fx);
+      if (fx.field === 'code') {                      // 접근 코드 칸을 보이고 짚는다
+        setCodeAsked(true);
+        setCodeErr(code.trim() ? '접근 코드가 맞지 않습니다. 다시 확인해 주십시오.' : '접근 코드를 적어 주십시오.');
+        setTimeout(() => document.getElementById('cf-code')?.focus(), 40);
+      }
+      ctx.refreshRuns?.();
+      if (ex?.status === 429 || ex?.status === 403) ctx.refreshLimits?.();   // 남은 실행 수·접근 코드 요구를 새로 받는다
+    } finally { setBusy(false); }
+  };
+
+  const lead = staff
+    ? `담당자가 확정한 기준으로 점검한 결과입니다. 기준을 다시 고쳐 확정하면 같은 ${target}${josa(target, '을')} 새로 점검합니다.`
+    : proposed > 0
+      ? html`수치 기준 <b class="num">${numeric}개</b> 가운데 <b class="num">${proposed}개</b>는 선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 값입니다. 기준값과 중요도를 확인해 확정하면 확정한 기준으로 같은 ${target}${josa(target, '을')} 다시 점검합니다.`
+      : `기준값과 중요도를 확인해 확정하면 확정한 기준으로 같은 ${target}${josa(target, '을')} 다시 점검합니다. 확정한 기준은 결과와 내보낸 파일에 '담당자 확정'으로 남습니다.`;
+  const failTone = fail?.kind === 'busy' || fail?.kind === 'quota' ? 'warn' : 'bad';
+
+  return html`
+    <section class=${cx('cf card', open && 'is-open')} aria-label="기준 확인·확정" id="asm-confirm">
+      <div class="cf-hd">
+        <span class="cf-icon" aria-hidden="true"><${Icon} name="sliders" size=${16} /></span>
+        <div class="cf-hd-text">
+          <h3 class="cf-title">기준 확인·확정${proposed > 0 && !staff && html`<span class="cf-pending num">에이전트 제안 ${proposed}개</span>`}</h3>
+          <p class="cf-lead">${lead}</p>
+        </div>
+        <button type="button" class=${cx('btn', open ? 'btn-ghost' : '')} aria-expanded=${open} aria-controls="cf-body" onClick=${() => setOpen(o => !o)}>
+          ${open ? '접기' : '기준 확인하기'}<${Icon} name="chevronDown" class=${open ? 'is-up' : ''} /></button>
+      </div>
+      ${open && html`<div class="cf-body" id="cf-body">
+        <div class="cf-cols" aria-hidden="true"><span>가정</span><span>기준</span><span>중요도</span><span>점검</span></div>
+        <ul class="cf-list">${editable.map(r => html`<${ConfirmRow} key=${r.a.id} r=${r} d=${draft[r.a.id] || {}} set=${set} />`)}</ul>
+        ${qual.length > 0 && html`<div class="cf-qual">
+          <p class="cf-qual-hd"><${Icon} name="help" size=${13} /><span>공시로 잴 수 없는 가정 <b class="num">${qual.length}개</b>는 운용사에 확인할 항목이라 그대로 점검합니다.</span></p>
+          <ul class="cf-qual-list">${qual.map(r => html`<li key=${r.a.id}><span class="cf-no">${r.a.id}</span><span class="cf-name">${r.a.label}</span>
+            ${isNum(r.a.importance) && html`<span class="cf-qual-imp num">중요도 ${r.a.importance}</span>`}</li>`)}</ul>
+        </div>`}
+        <footer class="cf-foot">
+          <div class="cf-sum">
+            <span>점검할 가정 <b class="num">${rv.included}개</b></span>
+            <span class="cf-sum-split">바꾼 값 <b class=${cx('num', rv.changed > 0 && 'is-on')}>${rv.changed}개</b></span>
+            <span class="cf-sum-split">뺀 가정 <b class=${cx('num', rv.excluded > 0 && 'is-on')}>${rv.excluded}개</b></span>
+            ${(rv.changed > 0 || rv.excluded > 0) && html`<button type="button" class="btn btn-ghost btn-sm cf-reset" onClick=${reset}><${Icon} name="refresh" size=${13} />처음 값으로</button>`}
+          </div>
+          ${criteriaChanged && html`<p class="cf-note"><${Icon} name="info" size=${14} /><span>기준값을 바꾸거나 가정을 빼면 새 점검은 이 점검과 기준이 달라 '지난 점검 대비'에서 권고와 가정 상태를 견주지 않습니다. 중요도만 바꾸면 그대로 견줍니다.</span></p>`}
+          <div class="cf-fields">
+            <label class="cf-field"><span class="cf-field-k">확정한 담당자</span>
+              <input class="input" type="text" maxlength="40" value=${name} placeholder="이름 (선택)" autocomplete="name"
+                onInput=${e => setName(e.target.value)} /></label>
+            ${needCode && html`<label class="cf-field"><span class="cf-field-k">접근 코드</span>
+              <input class="input" id="cf-code" type="password" value=${code} placeholder="운영자에게 받은 코드" autocomplete="off"
+                aria-invalid=${codeErr ? 'true' : undefined} onInput=${e => { setCode(e.target.value); setCodeErr(null); setFail(null); }} />
+              ${codeErr && html`<span class="cf-err" role="alert"><${Icon} name="alert" size=${12} />${codeErr}</span>`}</label>`}
+          </div>
+          ${fail && html`<div class=${cx('notice cf-fail', 'tone-' + failTone)} role="alert"><${Icon} name="alert" />
+            <div>${fail.title && html`<p class="cf-fail-title">${fail.title}</p>`}<p>${fail.text}</p></div></div>`}
+          <div class="cf-go">
+            <p class="cf-go-note">같은 ${target}·선정 논리·위탁 가이드라인${m.asOf ? `·기준 시점(${m.asOf})` : ''}으로 새 점검을 시작합니다. 보통 3~5분 걸리고, 지금 결과는 그대로 남습니다.</p>
+            <div class="cf-go-act">
+              ${left !== null && html`<p class=${cx('nr-quota', left > 0 ? 'tone-good' : 'tone-warn')}><span class="dot" aria-hidden="true"></span><span>오늘 남은 실행 <b class="num">${left}회</b></span></p>`}
+              <button type="button" class="btn btn-primary" onClick=${submit} disabled=${busy || rv.invalid > 0 || !rv.included || left === 0}
+                aria-busy=${busy ? 'true' : undefined}>${busy ? '점검을 시작하는 중' : html`${confirmLabel(m)}<${Icon} name="arrowRight" />`}</button>
+            </div>
+          </div>
+          ${ctx.PublicNotice && html`<${ctx.PublicNotice} limits=${ctx.limits} />`}
+        </footer>
+      </div>`}
+    </section>`;
+}
+
 /* ───────── 화면 ───────── */
 
 export function Assumptions({ m, ctx }) {
@@ -505,6 +693,8 @@ export function Assumptions({ m, ctx }) {
   return html`
     <div class="asm">
       <${Source} m=${m} ctx=${ctx} />
+      ${!READONLY && !m.running && m.status === 'completed' && !m.blind && ctx.startRun && list.some(a => editKind(a) !== 'qual')
+        && html`<${Confirm} m=${m} ctx=${ctx} />`}
       ${!list.length
         ? html`<div class="card"><${Empty} icon="scale" title=${m.running ? '가정을 나누는 중입니다' : '나눈 가정이 없습니다'}>
             ${m.running ? '선정 논리를 점검할 수 있는 가정으로 나누고 있습니다. 잠시 뒤 여기에 나타납니다.'

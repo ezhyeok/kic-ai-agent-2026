@@ -3,6 +3,8 @@
 - 견줄 수 있다 = 선정 논리 글이 같고(유니코드 호환 정규화 뒤 대소문자·공백 차이는 무시한 SHA-256), 두 점검이 모두 확정한 가정
   (assumptions_source.kind == 'confirmed')으로 점검했다면 그 가정의 기준(지표·비교 방식·기준값, 측정 불가 가정은 짧은 이름)도 같다.
   한쪽만 확정 가정이면 선정 논리로 정한다(같은 선정 논리를 다시 나눈 가정은 이름·기준값이 조금 달라도 같은 선정 논리를 잰 것이다).
+  다만 어느 한쪽이 담당자가 가정 점검 화면에서 기준을 확정한 점검(threshold_origin 'confirmed')이면 상대가 분해한 가정이어도 기준을
+  견준다: 담당자가 기준을 바꿨다면 가정 상태가 달라져도 운용사가 달라진 것인지 기준이 달라진 것인지 가릴 수 없다.
 - 선정 논리가 다르면 지난 점검 대비 변화·권고 변화를 말하지 않는다. 다른 이유로 고른 점검끼리의 차이는 운용사의 변화가 아니다
   (예: 같은 운용사를 '집중 투자, 장기 보유'로 본 점검과 '소비재 집중, 회전율 15% 이하'로 본 점검).
 - 점검일은 실행을 만든 시각(created_at, UTC 로 저장)을 한국 시각(Asia/Seoul)으로 바꾼 날짜다. 과거 시점 분석이면 그 기준일.
@@ -62,8 +64,13 @@ def criteria_key(assumptions) -> str | None:
 
 
 def basis(thesis, assumptions, source_kind) -> dict:
-    """점검의 비교 기준: {thesis: 선정 논리 지문, confirmed: 확정한 가정의 기준 지문(확정 가정이 아니면 None)}."""
-    return {"thesis": thesis_key(thesis), "confirmed": criteria_key(assumptions) if source_kind == "confirmed" else None}
+    """점검의 비교 기준: {thesis: 선정 논리 지문, confirmed: 확정한 가정의 기준 지문(확정 가정이 아니면 None),
+    criteria: 가정의 기준 지문(분해한 가정도), staff: 담당자가 기준을 확정한 점검인지}."""
+    crit = criteria_key(assumptions)
+    staff = source_kind == "confirmed" and any(isinstance(a, dict) and a.get("threshold_origin") == "confirmed"
+                                               for a in assumptions or [])
+    return {"thesis": thesis_key(thesis), "confirmed": crit if source_kind == "confirmed" else None, "criteria": crit,
+            "staff": staff}
 
 
 def basis_of(result: dict) -> dict:
@@ -80,6 +87,9 @@ def comparable(cur: dict | None, prev: dict | None) -> tuple[bool, str | None]:
         return False, "thesis_changed"
     if cur.get("confirmed") and prev.get("confirmed") and cur["confirmed"] != prev["confirmed"]:
         return False, "assumptions_changed"
+    if (cur.get("staff") or prev.get("staff")) and cur.get("criteria") and prev.get("criteria") \
+            and cur["criteria"] != prev["criteria"]:
+        return False, "assumptions_changed"  # 담당자가 확정한 기준이 상대 점검의 기준과 다르다
     return True, None
 
 

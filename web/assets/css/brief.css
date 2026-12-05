@@ -345,3 +345,44 @@
   .qs-sig { max-width: 100%; }
 }
 .qs-tally-closing .dot { background: var(--n-200); }
+
+/* 담당자 확정 기준(에이전트 제안의 주황 대신 초록) */
+.bf-fig-own.is-staff { background: var(--good-bg); box-shadow: inset 0 0 0 1px var(--good-border); color: var(--good-fg); }
+
+/* 신호별 검토 기록(카드 바닥, 승인·기각 아래): 마지막 저장 한 줄 + 두 번 이상 저장했으면 펼쳐 보는 기록 */
+.bf-hist { flex: 1 1 100%; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--fs-12); color: var(--text-3); }
+.bf-hist > summary { display: inline-flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
+.bf-hist > summary::-webkit-details-marker { display: none; }
+.bf-hist-last { display: inline-flex; align-items: center; gap: 5px; }
+.bf-hist-last .icon { color: var(--n-400); }
+.bf-hist-more { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--text-2); }
+.bf-hist-more b { font-weight: 700; }
+.bf-hist-more .icon { transition: transform .15s var(--ease); }
+.bf-hist[open] .bf-hist-more .icon { transform: rotate(180deg); }
+.bf-hist > summary:hover .bf-hist-more { color: var(--text); }
+.bf-hist-list { list-style: none; align-self: stretch; margin: 8px 0 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.bf-hist-list li { display: grid; grid-template-columns: 96px minmax(64px, 120px) 64px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed var(--border); color: var(--text-2); }
+.bf-hist-list li:last-child { border-bottom: 0; }
+.bf-hist-when { color: var(--text-3); }
+.bf-hist-who { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bf-hist-dec { font-weight: 700; color: var(--text-3); }
+.bf-hist-dec.is-approve { color: var(--good-fg); }
+.bf-hist-dec.is-reject { color: var(--bad-fg); }
+.bf-hist-memo { min-width: 0; overflow-wrap: anywhere; }
+.bf-hist-tag { display: inline-flex; align-items: center; height: 18px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-full); background: var(--n-100); font-size: var(--fs-11); font-weight: 600; color: var(--text-3); cursor: help; }
+
+/* 검토 띠: 해시 체인 확인 결과와 검토자 이름 */
+.bf-savebar-log { display: flex; align-items: center; gap: 5px; margin-top: 6px; font-size: var(--fs-12); color: var(--good-fg); cursor: help; }
+.bf-savebar-log b { font-weight: 700; }
+.bf-savebar-log.is-bad { color: var(--bad-fg); }
+.bf-savebar-act { display: flex; align-items: center; gap: var(--s-3); flex: none; }
+.bf-reviewer { display: inline-flex; align-items: center; gap: 8px; }
+.bf-reviewer-k { font-size: var(--fs-12); font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.bf-reviewer .input { width: 150px; height: 36px; }
+@media (max-width: 640px) {
+  .bf-hist { align-items: stretch; }
+  .bf-hist-list li { grid-template-columns: 80px minmax(0, 1fr) auto; }
+  .bf-hist-memo { grid-column: 1 / -1; }
+  .bf-savebar-act { flex-direction: column; align-items: stretch; }
+  .bf-reviewer .input { flex: 1; width: auto; }
+}

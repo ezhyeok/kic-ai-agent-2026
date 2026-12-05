@@ -460,8 +460,44 @@ def _assumptions(r: dict, finals: dict, refs: _Refs) -> list[dict]:
             "summary": refs.prose(f.get("summary")), "evidence_ids": [x for x in _list(f.get("evidence_ids")) if isinstance(x, str)],
             "importance": a.get("importance") if _isnum(a.get("importance")) else None,
             "insight": _insight(measurable, check_status, final_status) if f else "",
+            # 기준값을 누가 정했는지: 담당자가 가정 점검 화면에서 확정 / 선정 논리·가이드라인에 없어 에이전트가 제안(화면과 같은 표시)
+            "criterion_origin": ("담당자 확정" if a.get("threshold_origin") == "confirmed"
+                                 else "에이전트 제안" if a.get("threshold_proposed") else "") if measurable else "",
         })
     return out
+
+
+_STAFF_FIELD = {"threshold": "기준", "threshold_high": "기준", "importance": "중요도"}
+
+
+def _criterion_of(a: dict) -> str:
+    return L.criterion_text({k: a.get(k) for k in ("metric", "operator", "threshold", "threshold_high")}) or DASH
+
+
+def _staff_view(r: dict) -> dict | None:
+    """담당자가 가정 점검 화면에서 기준을 확인·확정한 기록(assumptions_source.staff) → 메모·표에 적을 말. 없으면 None."""
+    staff = _dict(_dict(r.get("assumptions_source")).get("staff"))
+    if not staff:
+        return None
+    current = {a.get("id"): a for a in _list(r.get("assumptions")) if isinstance(a, dict)}
+    changes = [c for c in _list(staff.get("changes")) if isinstance(c, dict)]
+    lines, seen = [], set()
+    for c in changes:
+        aid, field = c.get("id"), _STAFF_FIELD.get(c.get("field"))
+        if field is None or (aid, field) in seen:
+            continue
+        seen.add((aid, field))
+        a = _dict(current.get(aid))
+        name = f"{aid} {_assumption_label(a) if a else _clean(c.get('label'))}".strip()
+        if field == "중요도":
+            lines.append(f"{name}: 중요도 {c.get('before')} → {c.get('after')}")
+            continue
+        old = {**a, **{x["field"]: x.get("before") for x in changes
+                       if x.get("id") == aid and x.get("field") in ("threshold", "threshold_high")}}
+        lines.append(f"{name}: 기준 {_criterion_of(old)} → {_criterion_of(a)}")
+    excluded = [f"{_dict(x).get('id')} {_clean(_dict(x).get('label'))}".strip() for x in _list(staff.get("excluded"))]
+    return {"reviewer": " ".join(str(staff.get("reviewer") or "").split()), "at": _hm(_local(staff.get("confirmed_at"))),
+            "changes": lines, "excluded": excluded, "known": staff.get("changes") is not None}
 
 
 def _periods_text(periods) -> str:
@@ -526,10 +562,36 @@ def _kind_is_neutral(raw: dict | None, direction, linked: list[str], r: dict) ->
     return any(metric_of.get(a) in own and _dict(checks.get(a)).get("status") == "PASS" for a in ids)
 
 
+_DECISION_WORD = {"approve": "승인", "reject": "기각"}
+
+
 def _review(doc: dict, sid: str) -> dict:
+    """신호 하나의 담당자 검토: 지금 상태(결정·메모·검토자·저장 시각)와 검토 기록(review_log)의 그 신호 항목들(오래된 것부터)."""
     rv = _dict(_dict(doc.get("review")).get(sid))
-    decision = {"approve": "승인", "reject": "기각"}.get(rv.get("decision"), "")
-    return {"decision": decision, "memo": str(rv.get("memo") or "").strip(), "at": _hm(_local(rv.get("at")))}
+    decision = _DECISION_WORD.get(rv.get("decision"), "")
+    history = [{"at": _hm(_local(e.get("at"))), "reviewer": _clean(e.get("reviewer")),
+                "decision": _DECISION_WORD.get(e.get("decision"), "결정 없음"), "memo": str(e.get("memo") or "").strip()}
+               for e in _list(_dict(doc.get("review_log")).get("entries")) if isinstance(e, dict) and e.get("signal_id") == sid]
+    return {"decision": decision, "memo": str(rv.get("memo") or "").strip(), "at": _hm(_local(rv.get("at"))),
+            "at_dt": _local(rv.get("at")), "reviewer": _clean(rv.get("reviewer")), "history": history}
+
+
+def _review_log_view(doc: dict) -> dict | None:
+    """검토 기록 전체(표의 '검토 기록' 시트)와 해시 체인을 맞춰 본 결과. 기록이 없는 실행은 None."""
+    from .review_log import verify
+
+    log = _dict(doc.get("review_log"))
+    entries = [e for e in _list(log.get("entries")) if isinstance(e, dict)]
+    if not entries:
+        return None
+    ok = verify(doc)
+    return {"verified": ok, "count": len(entries),
+            "text": f"{len(entries)}건 · " + ("해시 체인 확인됨(SHA-256)" if ok else "해시 체인이 맞지 않음(기록이 바뀌었을 수 있음)"),
+            "rows": [{"seq": e.get("seq"), "at": _local(e.get("at")), "reviewer": _clean(e.get("reviewer")),
+                      "signal_id": str(e.get("signal_id") or ""), "decision": _DECISION_WORD.get(e.get("decision"), "결정 없음"),
+                      "memo": str(e.get("memo") or "").strip(),
+                      "kind": "기록 전 저장분" if e.get("imported") else "저장",
+                      "prev": str(e.get("prev") or "")[:16], "hash": str(e.get("hash") or "")[:16]} for e in entries]}
 
 
 def _signals(doc: dict, r: dict, brief: dict, refs: _Refs, asm: dict) -> tuple[list[dict], list[dict]]:
@@ -756,7 +818,8 @@ def build_view(doc: dict) -> dict:
         "as_of_text": f"{inp['as_of']}까지 접수된 공시" if inp.get("as_of") else "최신 공시(실행 시점 기준)",
         "created": created, "created_text": _hm(created),
         "cik": None if fund_mode else focus.get("cik"), "crd": focus.get("crd"),
-        "data_source": data_source, "assumption_source": asm_source,
+        "data_source": data_source, "assumption_source": asm_source, "staff": _staff_view(r),
+        "review_log": _review_log_view(doc),
         "recommendation": rec.get("memo", ""), "recommendation_tone": rec.get("tone", "neutral"),
         "recommendation_blurb": rec.get("blurb", ""), "headline": headline, "summary": summary,
         "rule_check": _rule_check(overall),
@@ -1783,12 +1846,28 @@ class _Memo:
         if not n:
             self.para("이 실행에는 선정 논리를 나눈 가정이 기록되지 않았습니다.", color=TEXT2, before=6)
             return
-        lead = (f"담당자가 확정한 가정 {n}개로 점검했습니다." if v["assumption_source"] == "담당자가 확정한 가정"
+        st = v.get("staff")
+        who = f"({st['reviewer']})" if st and st["reviewer"] else ""
+        lead = (f"담당자{who}가 기준을 확인해 확정한 가정 {n}개로 점검했습니다." if st
+                else f"담당자가 확정한 가정 {n}개로 점검했습니다." if v["assumption_source"] == "담당자가 확정한 가정"
                 else f"투자설명서의 투자 목표·전략을 점검할 수 있는 가정 {n}개로 나눴습니다." if v.get("thesis_from_prospectus")
                 else f"선정 논리를 점검할 수 있는 가정 {n}개로 나눴습니다.")
         scope = "이 펀드의 N-PORT" if v.get("mode") == "fund" else "운용사 전체"
         self.para(lead + f" 수치 점검은 코드가 공시 수치({scope})를 가정의 기준과 비교한 결과이고, 최종 판정은 에이전트가 "
                   "조사와 반대 측 검증을 거쳐 내린 결론입니다.", before=8, after=5, color=TEXT2, size=9)
+        if st and (st["changes"] or st["excluded"]):
+            t = self.table([2.7, 13.9], rules=True, inner=True, pad=(60, 100))
+
+            def label(text):
+                return lambda c: self._run(c.paragraphs[0], text, size=8, bold=True, color=TEXT2)
+
+            if st["changes"]:
+                self.row(t, [label("담당자가 바꾼 값"), "\n".join(st["changes"])])
+            if st["excluded"]:
+                self.row(t, [label("담당자가 뺀 가정"), ", ".join(st["excluded"])])
+            if st["at"]:
+                self.row(t, [label("확정 시각"), st["at"] + (f" · {st['reviewer']}" if st["reviewer"] else "")])
+            self.spacer(4)
         t = self.table([1.0, 5.6, 4.2, 2.0, 1.9, 1.9], header=["번호", "가정", "지표 · 기준", "측정값", "수치 점검", "최종 판정"])
         for a in v["assumptions"]:
             def name(cell, a=a):
@@ -1803,6 +1882,9 @@ class _Memo:
                 self._run(p, a["metric_label"], size=7.5, color=TEXT2)
                 q = cell.add_paragraph(style="표 본문")
                 self._run(q, a["criterion"])
+                if a["criterion_origin"]:
+                    tone = "good" if a["criterion_origin"] == "담당자 확정" else "warn"
+                    self._run(q, f"  {a['criterion_origin']}", size=7.5, bold=True, color=TONE[tone][0])
 
             def status(text, tone, bold):
                 return lambda cell: self._run(cell.paragraphs[0], text or DASH, color=TONE[tone][0], bold=bold)
@@ -1885,8 +1967,18 @@ class _Memo:
                 self.row(t, [label("근거 자료"), ", ".join(s["evidence_ids"])])
             rv = s["review"]
             if rv["decision"] or rv["memo"]:
-                text = " · ".join(x for x in (rv["decision"], rv["memo"], f"{rv['at']} 저장" if rv["at"] else "") if x)
-                self.row(t, [label("담당자 검토"), text])
+                saved = " ".join(x for x in (rv["at"], rv["reviewer"], "저장") if x) if rv["at"] or rv["reviewer"] else ""
+                text = " · ".join(x for x in (rv["decision"], rv["memo"], saved) if x)
+
+                def review_cell(cell, text=text, rv=rv):
+                    self._rich(cell.paragraphs[0], text)
+                    if len(rv["history"]) > 1:  # 결정·메모를 바꾼 적이 있으면 앞의 기록도 짧게 남긴다(검토 기록 전체는 표에 있다)
+                        q = cell.add_paragraph(style="표 본문")
+                        steps = " → ".join(" ".join(x for x in (h["at"][5:], h["reviewer"], h["decision"]) if x)
+                                           for h in rv["history"])
+                        self._run(q, f"검토 기록 {len(rv['history'])}건: {steps}", size=7.5, color=TEXT3)
+
+                self.row(t, [label("담당자 검토"), review_cell])
 
     def _discarded(self) -> None:
         v = self.v
@@ -2085,6 +2177,13 @@ class _Sheet:
             self.ws.auto_filter.ref = f"A1:{get_column_letter(self.n)}{self.ws.max_row}"
 
 
+def _staff_line(st: dict) -> str:
+    """표 요약의 '기준 확정' 한 줄: 누가 언제, 바꾼 값·뺀 가정 수."""
+    parts = [f"담당자 {st['reviewer']}" if st["reviewer"] else "담당자", st["at"],
+             f"바꾼 값 {len(st['changes'])}개, 뺀 가정 {len(st['excluded'])}개" if st["known"] else ""]
+    return " · ".join(x for x in parts if x)
+
+
 def _xdt(d: datetime | None):
     return d.replace(tzinfo=None) if d else None
 
@@ -2130,6 +2229,8 @@ def workbook_xlsx(view: dict) -> bytes:
         ("브리프 숫자(대조한 수)", g["checked"] if g else None, '0"개"'),
         ("브리프 숫자(근거와 일치)", g["matched"] if g else None, '0"개"'),
         ("수치 대조 결과", g["text"] if g else "기록 없음", None),
+        *([("기준 확정", _staff_line(v["staff"]), None)] if v.get("staff") else []),
+        *([("검토 기록", v["review_log"]["text"], None)] if v.get("review_log") else []),
         ("고지", v["disclaimer"], None),
     ]
     for label, value, fmt in rows:
@@ -2238,12 +2339,13 @@ def workbook_xlsx(view: dict) -> bytes:
     # 가정 점검
     s = _Sheet(wb.create_sheet("가정 점검"), [
         ("번호", 7), ("가정", 22), ("내용", 44), ("지표", 30), ("기준", 16), ("기준값", 10), ("기준 상한", 10), ("측정값", 10),
-        ("수치 점검", 14), ("최종 판정", 11), ("중요도(1~5)", 11), ("판정 사유", 70), ("근거", 14), ("지표 정의", 60)], freeze="C2")
+        ("수치 점검", 14), ("최종 판정", 11), ("중요도(1~5)", 11), ("판정 사유", 70), ("근거", 14), ("지표 정의", 60),
+        ("기준 출처", 12)], freeze="C2")
     for a in v["assumptions"]:
         fmt = a["number_format"]
         s.add([a["id"], a["label"], a["statement"], a["metric_label"], a["criterion"], a["threshold"], a["threshold_high"],
                a["value"], a["check"], a["status"] or None, int(a["importance"]) if a["importance"] is not None else None,
-               a["summary"], ", ".join(a["evidence_ids"]), a["definition"]],
+               a["summary"], ", ".join(a["evidence_ids"]), a["definition"], a["criterion_origin"]],
               formats={6: fmt, 7: fmt, 8: fmt},
               colors={9: tone_fg(a["check_tone"]) if a["check"] else None, 10: tone_fg(a["tone"]) if a["status"] else None},
               fills={10: TONE[a["tone"]][1] if a["status_code"] in ("BROKEN", "WEAKENED", "UNVERIFIABLE") else None})
@@ -2253,12 +2355,15 @@ def workbook_xlsx(view: dict) -> bytes:
     s = _Sheet(wb.create_sheet("신호"), [
         ("구분", 10), ("순위", 7), ("번호", 7), ("신호", 44), ("신호 종류", 22), ("방향", 18), ("관련 가정", 24),
         ("반대 측 판정", 18), ("영향 크기", 10), ("확신도", 9), ("왜 중요한가 · 버린 이유", 70), ("반대 측 메모", 70),
-        ("따져 본 반박", 40), ("승인 전 확인할 질문", 44), ("근거", 14), ("담당자 검토", 11), ("검토 메모", 30)], freeze="D2")
+        ("따져 본 반박", 40), ("승인 전 확인할 질문", 44), ("근거", 14), ("담당자 검토", 11), ("검토 메모", 30),
+        ("검토자", 12), ("검토 시각(한국)", 17), ("검토 기록", 10)], freeze="D2")
     for t in v["top_signals"]:
         rv = t["review"]
         s.add(["남은 신호", t["rank"], t["id"], t["headline"], t["kind"], t["direction"], ", ".join(t["assumptions"]),
                t["redteam"], t["magnitude"], t["confidence"], t["why"], t["redteam_note"], " · ".join(t["checks"]),
-               t["review_question"], ", ".join(t["evidence_ids"]), rv["decision"], rv["memo"]],
+               t["review_question"], ", ".join(t["evidence_ids"]), rv["decision"], rv["memo"], rv["reviewer"] or None,
+               _xdt(rv["at_dt"]) if rv["decision"] or rv["memo"] else None, len(rv["history"]) or None],
+              formats={19: "yyyy-mm-dd hh:mm", 20: '0"건"'},
               colors={6: tone_fg(t["direction_tone"]) if t["direction"] else None, 8: TONE["accent"][0] if t["redteam"] else None})
     for d in v["discarded"]:
         s.add(["버린 신호", None, d["id"], d["title"], d["kind"], d["judgment"], None, d["redteam"], None, None, d["reason"]])
@@ -2273,6 +2378,17 @@ def workbook_xlsx(view: dict) -> bytes:
               colors={2: INK if q["must"] else None,
                       6: tone_fg(q["assumption_tone"]) if q["assumption_status"] else None})
     s.finish()
+
+    # 검토 기록(담당자 검토를 저장할 때마다 덧붙인 해시 체인, diligent/review_log.py). 기록이 있는 실행만
+    lg = v.get("review_log")
+    if lg:
+        s = _Sheet(wb.create_sheet("검토 기록"), [
+            ("순번", 7), ("시각(한국)", 17), ("검토자", 14), ("신호", 8), ("결정", 10), ("메모", 50), ("구분", 14),
+            ("이전 해시(앞 16자리)", 20), ("해시(앞 16자리)", 20)], freeze="B2")
+        for e in lg["rows"]:
+            s.add([e["seq"], _xdt(e["at"]), e["reviewer"] or None, e["signal_id"], e["decision"], e["memo"], e["kind"], e["prev"],
+                   e["hash"]], formats={2: "yyyy-mm-dd hh:mm"})
+        s.finish()
 
     # 근거
     s = _Sheet(wb.create_sheet("근거"), [

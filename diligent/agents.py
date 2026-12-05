@@ -260,6 +260,9 @@ def prompt_investigate(inv: Investigation) -> Prompt:
     src = inv.assumptions_source or {}
     origin = ("담당자가 확정한 가정" + (f"(실행 {src['from_run']}에서 불러옴)" if src.get("from_run") else "")
               if src.get("kind") == "confirmed" else "이번 실행에서 선정 논리를 분해한 가정")
+    if src.get("kind") == "confirmed" and isinstance(src.get("staff"), dict):
+        # 담당자가 가정 점검 화면에서 기준을 확인·확정했다: 그 기준을 에이전트가 제안한 값처럼 쓰지 않게 알린다
+        origin += ". 담당자가 수치 기준을 모두 확인해 확정했다(threshold_origin이 confirmed). 상태를 설명할 때 '담당자 확정 기준'이라고 쓴다"
     flags = [{k: f[k] for k in ("bias_label", "quote", "why")} for f in inv.thesis_bias_flags]
     # 기준 수치를 가정 분해 단계가 제안한 가정(tools.Investigation._threshold_origin): 담당자가 준 기준처럼 쓰지 않게 알린다
     proposed_note = (". threshold_proposed가 true인 가정의 기준 수치는 선정 논리·가이드라인에 없어 가정 분해 단계가 제안한 값이다. 그 "
@@ -425,9 +428,15 @@ async def run_pipeline(inv: Investigation, backend, emit) -> None:
         # 담당자가 확정한 가정: 선정 논리 분해를 건너뛰고 그대로 쓴다(검증은 불러올 때 submit_assumptions 와 같게 했다)
         src = inv.assumptions_source.get("from_run")
         emit("harness", "phase", name="decompose", title="① 확정된 가정 불러오기")
+        staff = inv.assumptions_source.get("staff")
+        changed = ""
+        if isinstance(staff, dict):  # 담당자가 가정 점검 화면에서 기준을 확인·확정한 점검
+            moved = len({c.get("id") for c in staff.get("changes") or []})
+            dropped = len(staff.get("excluded") or [])
+            changed = " 담당자가 기준을 확인해 확정했다" + (f"(값을 바꾼 가정 {moved}개, 뺀 가정 {dropped}개)" if moved or dropped else "") + "."
         emit("harness", "assumptions_loaded", count=len(inv.assumptions), from_run=src,
              text=f"담당자가 확정한 가정 {len(inv.assumptions)}개를 불러왔다" + (f"(실행 {src}의 가정)" if src else "")
-             + ". 선정 논리 분해 단계는 건너뛴다.")
+             + ". 선정 논리 분해 단계는 건너뛴다." + changed)
     else:
         emit("harness", "phase", name="decompose",
              title="① 펀드의 약속 → 가정 분해" if mode_of(inv) == "fund" else "① 선정 논리 → 가정 분해")
