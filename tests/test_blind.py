@@ -262,7 +262,9 @@ def _brief(s, prompt):
                "evidence_ids": [eid]} for a, st in (("A1", "BROKEN"), ("A2", "WEAKENED"), ("A3", "BROKEN"), ("A4", "UNVERIFIABLE"))]
     s.call("submit_brief", {
         "overall": {"recommendation": "WATCH", "headline": "운용사 A의 종목 수가 기준을 넘어 관찰대상 편입 검토를 권고한다.",
-                    "summary": "운용역 가가 이끄는 운용사 A의 종목 수가 기준을 벗어났다."},
+                    "summary": "운용역 가가 이끄는 운용사 A의 종목 수가 기준을 벗어났다.",
+                    # 권고 기준표로는 심층 점검(중요도 4 이상 훼손): 한 단계 낮춘 이유를 남긴다(diligent/guardrails.py)
+                    "rule_deviation_reason": "훼손된 가정이 운용사 전체 값이라 위탁 계좌 자료를 받기 전까지 관찰로 둔다."},
         "assumption_status": status, "top_signals": [_top(x) for x in s.signals], "discarded": [],
         "changes_since_last": [], "ddq_questions": _questions()})
 
