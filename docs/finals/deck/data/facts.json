@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-05T09:22:07+00:00",
+ "generated_at": "2026-12-05T09:27:26+00:00",
  "generator": "scripts/finals_deck/collect_facts.py",
- "git_head": "80a224c",
+ "git_head": "9df6ab5",
  "stale": [],
  "facts": {
   "akre.a2_limit": {
@@ -847,53 +847,53 @@
   "batch.date": {
    "value": "2026-12-05",
    "display": "2026-12-05",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
   },
   "batch.id": {
    "value": "b-179b4d32",
    "display": "b-179b4d32",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+   "source": "runs/_batch/queue.json"
   },
   "batch.n": {
    "value": 10,
    "display": "10곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32]"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32]"
   },
   "batch.n_done": {
    "value": 7,
    "display": "7곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=done"
+   "source": "runs/_batch/queue.json#jobs.status=done"
   },
   "batch.n_failed": {
    "value": 2,
    "display": "2곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=failed"
+   "source": "runs/_batch/queue.json#jobs.status=failed"
   },
   "batch.n_ok_first": {
    "value": 8,
    "display": "8곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status in (done, unchanged)"
+   "source": "runs/_batch/queue.json#jobs.status in (done, unchanged)"
   },
   "batch.n_unchanged": {
    "value": 1,
    "display": "1곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=unchanged",
+   "source": "runs/_batch/queue.json#jobs.status=unchanged",
    "note": "새 공시가 없어 지난 점검을 그대로 쓴 곳"
   },
   "batch.rerun_n": {
    "value": 2,
    "display": "2곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
   },
   "batch.rerun_ok": {
    "value": 2,
    "display": "2곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
   },
   "batch.rerun_wall_s": {
    "value": 361.0,
    "display": "6분 1초",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
   },
   "batch.rows": {
    "value": [
@@ -1043,22 +1043,22 @@
     }
    ],
    "display": null,
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
+   "source": "runs/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
   },
   "batch.wall_s": {
    "value": 1186.0,
    "display": "19분 46초",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
   },
   "blind.blind.rec": {
    "value": "REVIEW",
    "display": "심층 점검 상정",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
   },
   "blind.blind.run_id": {
    "value": "20261205-163456-d28adf",
    "display": "20261205-163456-d28adf",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json"
   },
   "blind.blind.statuses": {
    "value": {
@@ -1067,22 +1067,22 @@
     "UNVERIFIABLE": 2
    },
    "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
   },
   "blind.manager": {
    "value": "AKRE CAPITAL MANAGEMENT LLC",
    "display": "Akre",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
   },
   "blind.named.rec": {
    "value": "WATCH",
    "display": "관찰대상 편입 검토",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
   },
   "blind.named.run_id": {
    "value": "20261205-164058-3ea880",
    "display": "20261205-164058-3ea880",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json"
   },
   "blind.named.statuses": {
    "value": {
@@ -1091,12 +1091,12 @@
     "UNVERIFIABLE": 2
    },
    "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
   },
   "blind.same_statuses": {
    "value": true,
    "display": "같았다",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json · runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json · runs/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
   },
   "cost.claude_list_6": {
    "value": 8.6707,
@@ -1117,13 +1117,13 @@
   "cost.gpt_run_avg_usd": {
    "value": 0.15940000000000001,
    "display": "$0.16",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
+   "source": "runs/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
    "note": "API 키로 돌렸다면의 정가 환산(OpenAI 가격표 2026-11-11 확인)"
   },
   "cost.gpt_run_n": {
    "value": 9,
    "display": "9건",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+   "source": "runs/_batch/queue.json"
   },
   "design.boundary": {
    "value": 0.05,
@@ -1733,24 +1733,24 @@
    "source": "docs/eval/akre_repeat.json#repeat.recommendations.WATCH"
   },
   "judge.rule_agree": {
-   "value": 90,
-   "display": "90건",
-   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+   "value": 76,
+   "display": "76건",
+   "source": "scripts/rule_calibration.py 2 --before 20261205-162104(기준표를 넣기 전 완료 실행: demo_runs, runs, docs/eval/gpt_runs)"
   },
   "judge.rule_rate": {
-   "value": 0.8571428571428571,
-   "display": "86%",
-   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+   "value": 0.8539325842696629,
+   "display": "85%",
+   "source": "scripts/rule_calibration.py 2 --before 20261205-162104(기준표를 넣기 전 완료 실행: demo_runs, runs, docs/eval/gpt_runs)"
   },
   "judge.rule_runs": {
-   "value": 105,
-   "display": "105건",
-   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+   "value": 89,
+   "display": "89건",
+   "source": "scripts/rule_calibration.py 2 --before 20261205-162104(기준표를 넣기 전 완료 실행: demo_runs, runs, docs/eval/gpt_runs)"
   },
   "judge.rule_two_step": {
    "value": 0,
    "display": "0건",
-   "source": "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+   "source": "scripts/rule_calibration.py 2 --before 20261205-162104(기준표를 넣기 전 완료 실행: demo_runs, runs, docs/eval/gpt_runs)"
   },
   "judge.trap_cases": {
    "value": 12,
@@ -2061,17 +2061,17 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_n": {
-   "value": 3058,
-   "display": "3,058번",
+   "value": 3059,
+   "display": "3,059번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_ok": {
-   "value": 3035,
-   "display": "3,035번",
+   "value": 3036,
+   "display": "3,036번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
   },
   "ops.health_ok_rate": {
-   "value": 0.9924787442773054,
+   "value": 0.9924812030075187,
    "display": "99.2%",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
@@ -2086,13 +2086,13 @@
    "source": "python -m pytest -q (2026-12-05 실행)"
   },
   "ops.tests_passed": {
-   "value": 1169,
-   "display": "1,169개",
+   "value": 1187,
+   "display": "1,187개",
    "source": "python -m pytest -q (2026-12-05 실행)"
   },
   "ops.tests_skipped": {
-   "value": 18,
-   "display": "18개",
+   "value": 0,
+   "display": "0개",
    "source": "python -m pytest -q (2026-12-05 실행)"
   },
   "ops.tests_total": {
@@ -2234,16 +2234,21 @@
    "source": "docs/governance/oss_adoptions.json#design"
   },
   "oss.n_software": {
-   "value": 9,
-   "display": "9개",
+   "value": 10,
+   "display": "10개",
    "source": "docs/governance/oss_adoptions.json#software"
   },
   "oss.software": {
    "value": [
     {
+     "name": "Codex CLI (@openai/codex)",
+     "license": "Apache-2.0",
+     "used_for": "에이전트 실행(기본 실행 계층, GPT). 따로 설치하고 저장소에 넣지 않음"
+    },
+    {
      "name": "Claude Agent SDK",
      "license": "Anthropic 상용 약관",
-     "used_for": "에이전트 실행(현재 백엔드)"
+     "used_for": "에이전트 실행(선택 실행 계층, Claude)"
     },
     {
      "name": "FastAPI / Pydantic / Uvicorn / httpx / lxml",
@@ -2702,13 +2707,13 @@
    "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
   },
   "sec.git_commits_all": {
-   "value": 116,
-   "display": "116개",
+   "value": 120,
+   "display": "120개",
    "source": "git rev-list --count --all"
   },
   "sec.gitleaks_commits": {
-   "value": 108,
-   "display": "108개",
+   "value": 111,
+   "display": "111개",
    "source": "gitleaks 8.30.1 git --log-opts=--all --redact (2026-12-05 실행)"
   },
   "sec.gitleaks_detail": {
@@ -2741,62 +2746,62 @@
   "turn.dodge.limit": {
    "value": 0.3,
    "display": "30%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].threshold"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3].threshold"
   },
   "turn.dodge.name": {
    "value": "Dodge & Cox",
    "display": "Dodge & Cox",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3]"
   },
   "turn.dodge.period": {
    "value": "2026-09-30",
    "display": "2026-09-30",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.focus.period_new"
+   "source": "runs/20261205-163127-68cc0e.json#result.focus.period_new"
   },
   "turn.dodge.run_id": {
    "value": "20261205-163127-68cc0e",
    "display": "20261205-163127-68cc0e",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3]"
   },
   "turn.dodge.status": {
    "value": "HOLDS",
    "display": "유지",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.brief.assumption_status"
+   "source": "runs/20261205-163127-68cc0e.json#result.brief.assumption_status"
   },
   "turn.dodge.value": {
    "value": 0.2462,
    "display": "24.6%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].value"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3].value"
   },
   "turn.polen.limit": {
    "value": 0.2,
    "display": "20%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].threshold"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3].threshold"
   },
   "turn.polen.name": {
    "value": "Polen Capital Management",
    "display": "Polen",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3]"
   },
   "turn.polen.period": {
    "value": "2026-09-30",
    "display": "2026-09-30",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.focus.period_new"
+   "source": "runs/20261205-162852-1cfef5.json#result.focus.period_new"
   },
   "turn.polen.run_id": {
    "value": "20261205-162852-1cfef5",
    "display": "20261205-162852-1cfef5",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3]"
   },
   "turn.polen.status": {
    "value": "WEAKENED",
    "display": "약화",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.brief.assumption_status"
+   "source": "runs/20261205-162852-1cfef5.json#result.brief.assumption_status"
   },
   "turn.polen.value": {
    "value": 0.2413,
    "display": "24.1%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].value"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3].value"
   }
  }
 }

@@ -571,13 +571,18 @@ HIT_SHORT = {"sands": "Sands Capital", "edgewood": "Edgewood", "brown-capital": 
              "fundsmith": "Fundsmith", "davis": "Davis"}
 
 
+RULE_ADDED = "20261205-162104"  # 권고 기준표를 넣은 시각(커밋 bc65cf9)
+
+
 def rule_calibration(app: Path, py: str) -> None:
-    out = subprocess.run([py, str(ROOT / "scripts" / "rule_calibration.py"), "2"], cwd=app, capture_output=True, text=True, timeout=600).stdout
+    # 기준표를 넣기 전(커밋 bc65cf9) 실행만: 넣은 뒤 실행은 에이전트가 기준표를 보고 권고해 일치가 부풀려진다
+    out = subprocess.run([py, str(ROOT / "scripts" / "rule_calibration.py"), "2", "--before", RULE_ADDED],
+                         cwd=app, capture_output=True, text=True, timeout=600).stdout
     m = re.search(r"rule 2 agree (\d+) / (\d+) two-step (\d+)", out)
     if not m:
         raise RuntimeError("rule_calibration 출력 형식이 다름")
     a, t, two = map(int, m.groups())
-    src = "scripts/rule_calibration.py 2(앱 루트에서 실행: demo_runs, runs, docs/eval/gpt_runs 의 완료 실행)"
+    src = f"scripts/rule_calibration.py 2 --before {RULE_ADDED}(기준표를 넣기 전 완료 실행: demo_runs, runs, docs/eval/gpt_runs)"
     put("judge.rule_agree", a, f"{a}건", src)
     put("judge.rule_runs", t, f"{t}건", src)
     put("judge.rule_rate", a / t, pct(a / t, 0), src)
