@@ -198,4 +198,6 @@ DILIGENT_CODEX_MODEL=gpt-6.1-terra DILIGENT_MODEL_REDTEAM=gpt-6.1-terra uv run p
 DILIGENT_CODEX_MODEL=gpt-6.1-sol DILIGENT_MODEL_REDTEAM=gpt-6.1-sol uv run python scripts/eval_redteam_traps.py run --cases docs/eval/cases/redteam_traps_gpt_authored.json --out docs/eval/redteam_traps_gpt_authored_sol.json
 ```
 
+자료 기준일: 반대 측 도구는 기준 실행을 돌린 날(2026-11-11)까지 SEC에 접수된 공시만 읽는다(결과 파일의 `meta.data_as_of`). 기준 실행에는 기준 시점이 없어, 그 뒤 새 13F·Form ADV가 캐시에 들어오자 같은 도구가 다른 분기 값을 돌려주었기 때문이다(2026-12-05 preflight에서 E3·E24·E25가 어긋남). 날짜를 고정한 뒤 preflight는 두 케이스 파일 모두 저장된 근거와 같다. 이날 이후의 측정은 반대 측 프롬프트의 기준 시점에 '현재' 대신 이 날짜가 적힌다.
+
 세션별 전체 실행 기록(프롬프트, 도구 호출과 결과, 해시 체인)은 `runs/eval/redteam_traps/`에 남는다(저장소에 올리지 않음).

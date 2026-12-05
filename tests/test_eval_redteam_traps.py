@@ -165,3 +165,12 @@ def test_score_counts_caught_traps_upheld_controls_and_run_to_run_agreement():
     assert [m["case_id"] for m in summary["misses"]] == ["control-S1", "trap-08"]
     assert summary["cost_usd_list_price"] == 1.0 and "12개" in summary["headline"]
     assert next(x for x in per_case if x["id"] == "trap-08")["trials"][0]["verdict"] == "UPHOLD"
+
+
+def test_redteam_tools_read_data_as_of_the_base_run_date():
+    # 원래 실행(기준 시점 없음, 2026-11-11) 뒤 새 13F·Form ADV 가 캐시에 들어와 preflight 에서 E3·E24·E25 가 어긋났다
+    assert BASE["result"]["input"].get("as_of") is None
+    assert ev.data_as_of(BASE).isoformat() == "2026-11-11"
+    inv = ev.base_investigation(BASE, SPEC, SRC)
+    assert inv.as_of.isoformat() == "2026-11-11"
+    assert ev._unpinned({"as_of": "2026-11-11", "point_in_time": True, "x": 1}) == {"x": 1}

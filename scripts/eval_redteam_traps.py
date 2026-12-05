@@ -161,13 +161,25 @@ def _put(inv: Investigation, eid: str, ev: dict, key: str | None) -> None:
         inv.store._by_key[key] = eid
 
 
+def data_as_of(base: dict) -> date:
+    """반대 측 도구가 읽을 자료의 기준일. 원래 실행에 기준 시점이 없었으면 그 실행을 돌린 날.
+
+    원래 실행(기준 시점 없음) 뒤에 새 공시가 캐시에 들어오면 같은 도구가 다른 분기·다른 Form ADV 를 돌려주어
+    저장된 근거와 어긋난다(2026-12-05 preflight: E3·E24·E25). 실행한 날로 고정하면 그날까지 접수된 공시만 읽는다."""
+    inp = base["result"]["input"]
+    if inp.get("as_of"):
+        return date.fromisoformat(inp["as_of"])
+    run_id = str(base["result"].get("run_id") or Path(base["path"]).stem)
+    return date(int(run_id[:4]), int(run_id[4:6]), int(run_id[6:8]))
+
+
 def base_investigation(base: dict, spec: dict, source=None) -> Investigation:
-    """반대 측 단계가 시작될 때의 조사 상태(저장된 실행에서 재구성)."""
+    """반대 측 단계가 시작될 때의 조사 상태(저장된 실행에서 재구성). 자료 기준일은 data_as_of()."""
     r, upto = base["result"], int(spec["evidence_upto"])
     check_cutoff(base, upto)
     inp = r["input"]
     inv = Investigation(source=source if source is not None else data_source(), manager_query=inp["manager"],
-                        thesis=inp["thesis"], as_of=date.fromisoformat(inp["as_of"]) if inp.get("as_of") else None,
+                        thesis=inp["thesis"], as_of=data_as_of(base),
                         mandate=dict(inp.get("mandate") or {}), runs_dirs=())
     focus = dict(r["focus"])
     for ev in r["evidence"]:
@@ -304,6 +316,13 @@ def validate_design(base: dict, spec: dict, source=None) -> dict:
     return {"batches": info}
 
 
+PIN_KEYS = ("as_of", "point_in_time")  # 기준일을 고정해서 생기는 표시 칸(값은 같다)
+
+
+def _unpinned(d):
+    return {k: v for k, v in d.items() if k not in PIN_KEYS} if isinstance(d, dict) else d
+
+
 def preflight(base: dict, spec: dict) -> list[dict]:
     """반대 측이 부를 만한 도구를 캐시로 불러 저장된 근거와 같은 번호·같은 값이 나오는지(추가 근거는 그 도구 값과 같은지)."""
     def norm(x):
@@ -320,14 +339,14 @@ def preflight(base: dict, spec: dict) -> list[dict]:
     for name, args in calls:
         r = tools[name].handler(dict(args))
         eid = r.get("evidence_id")
-        same = eid in frozen and norm(inv.store.get(eid).data) == norm(frozen[eid])
-        body = {k: v for k, v in r.items() if k not in ("evidence_id", "note", "hint")}
+        same = eid in frozen and _unpinned(norm(inv.store.get(eid).data)) == _unpinned(norm(frozen[eid]))
+        body = {k: v for k, v in r.items() if k not in ("evidence_id", "note", "hint", *PIN_KEYS)}
         fresh = all(norm(body.get(k)) == norm(frozen.get(eid, {}).get(k)) for k in body)
         out.append({"tool": name, "args": args, "evidence_id": eid, "stored_equal": same, "tool_output_equal": fresh})
     for ev in spec.get("extra_evidence") or []:
         made = ev["made_by"]
         r = getattr(inv, made["tool"])(dict(made["args"]))
-        body = {k: v for k, v in r.items() if k not in ("evidence_id", "note")}
+        body = {k: v for k, v in r.items() if k not in ("evidence_id", "note", *PIN_KEYS)}
         out.append({"tool": made["tool"], "args": made["args"], "extra_ref": ev["ref"],
                     "tool_output_equal": norm(body) == norm(ev["data"])})
     return out
@@ -609,6 +628,7 @@ def meta(spec: dict, base: dict, backend=None, online: bool = False) -> dict:
         "model": redteam_model(backend), "default_model": getattr(backend, "model", None),  # model: 반대 측 세션의 모델
         "backend": getattr(backend, "name", None),
         "data": "SEC 캐시만(DILIGENT_OFFLINE=1)" if not online else "SEC 실시간 조회 허용",
+        "data_as_of": data_as_of(base).isoformat(),  # 반대 측 도구가 읽은 자료의 기준일(원래 실행일. 프롬프트의 기준 시점도 이 날)
         "git_commit": _git("rev-parse", "HEAD"),
         "diligent_package_modified": bool(_git("status", "--porcelain", "--", "diligent")),
         "redteam_system_prompt_sha256": hashlib.sha256(redteam_prompt.encode()).hexdigest(),
