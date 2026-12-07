@@ -6,7 +6,7 @@ import { pendingParts, mergePart } from './runload.js';
 import { readDraft, writeDraft, clearDraft, withDraft, hasChanges } from './drafts.js';
 import { readReviewer, saveReviewer } from './confirm.js';
 import { buildModel } from './model.js';
-import { parseHash, runPath } from './routes.js';
+import { parseHash, runPath, targetKey } from './routes.js';
 import { accessToken, onAccessDenied, saveToken } from './access.js';
 import { Shell, Logo, PublicRunNotice } from './views/shell.js';
 import { AccessGate } from './views/gate.js';
@@ -60,6 +60,7 @@ function App() {
   const [reviewer, setReviewerState] = useState(() => (READONLY ? '' : readReviewer()));   // 검토자 이름(이 브라우저에 기억)
   const [toast, setToast] = useState(null);
   const [anchor, setAnchor] = useState(null);      // { id, seq } 탭을 옮기며 가리킨 자리
+  const [numbers, setNumbers] = useState(null);    // 숫자 대조 내역 서랍: null(닫힘) | { focus: 'try' | null, seq }
   // 접근 코드(access.js): 서버가 요구하면 화면 전체를 접근 안내로 바꾼다. null | 'missing'(코드 없음) | 'wrong'(코드가 맞지 않음).
   const [gate, setGate] = useState(null);
   // 코드 없이 연 주소는 첫 응답(실행 목록)을 받은 뒤에 그린다: 코드가 필요한 공개 주소에서 소개 화면이 잠깐 보였다 바뀌지 않게.
@@ -130,6 +131,7 @@ function App() {
     if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; }
     setEvidenceId(null);
     setAnchor(null);
+    setNumbers(null);
     synced.current = null;
     if (!runId) { api.endReplay(); setDoc(null); setLoadError(null); return; }   // 다른 화면으로 옮기면 다시 보기는 끝난다
     let alive = true;
@@ -240,6 +242,33 @@ function App() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
 
+  // 주소에 붙은 열 자리(routes.js: ?ev= 근거 서랍, ?at= 탭 안의 자리, ?numbers= 숫자 대조 내역). 소개 화면의 '처음이라면' 링크와
+  // 뒤로·앞으로 가기로 그 주소에 닿았을 때, 실행 문서와 그 탭의 자료가 온 뒤 한 번 적용한다. 그 실행에 없는 근거이거나 숫자 대조
+  // 기록이 없으면 서랍을 열지 않고 주소에서 그 표시만 지운다(탭은 그대로 열린다).
+  const wanted = targetKey(route);
+  const applied = useRef('');
+  /** 주소로 연 서랍의 표시(ev, numbers)를 지금 화면에 맞춘다. 주소에 그 표시가 있을 때만 고치고, 뒤로 가기 기록은 늘리지 않는다
+   *  (서랍을 닫으면 지우고, 서랍 안에서 다른 근거로 옮기면 그 번호로 바꾼다). */
+  const retarget = useCallback((name, value) => {
+    const now = parseHash();
+    if (now.name !== 'run' || !now[name] || now[name] === value) return;
+    const next = runPath(now.id, now.tab, { ev: now.ev, at: now.at, numbers: now.numbers, [name]: value || undefined });
+    try { history.replaceState(history.state, '', location.pathname + location.search + next); } catch { return; }
+    const route2 = parseHash();
+    applied.current = targetKey(route2);               // 남은 표시는 이미 적용한 것이다(다시 적용하지 않는다)
+    setRoute(route2);
+  }, []);
+  useEffect(() => {
+    if (!wanted) { applied.current = ''; return; }
+    if (applied.current === wanted || !model || model.id !== route.id || model.running) return;
+    const tabWaits = route.tab === 'activity' ? model.partial?.events || model.partial?.evidence : route.tab === 'evidence' && model.partial?.evidence;
+    if (route.at && tabWaits) return;                    // 자리는 그 탭이 그려진 뒤에 찾는다
+    applied.current = wanted;
+    if (route.ev) { if (model.evidence[route.ev]) setEvidenceId(route.ev); else retarget('ev', null); }
+    if (route.numbers) { if (model.grounding) setNumbers({ focus: route.numbers === 'try' ? 'try' : null, seq: Date.now() }); else retarget('numbers', null); }
+    if (route.at) setAnchor({ id: route.at, seq: Date.now() });
+  }, [wanted, model]);
+
   // 가리킨 자리로 이동(탭이 그려진 뒤)
   useEffect(() => { if (anchor?.id) revealAnchor(anchor.id); }, [anchor]);
 
@@ -261,8 +290,12 @@ function App() {
       if (runId) location.hash = runPath(runId);
       setReplayCut(n => n + 1);
     },
-    openEvidence: id => setEvidenceId(id),
-    closeEvidence: () => setEvidenceId(null),
+    openEvidence: id => { setEvidenceId(id); retarget('ev', id); },
+    closeEvidence: () => { setEvidenceId(null); retarget('ev', null); },
+    /** 숫자 대조 내역 서랍(views/grounding.js). focus 'try': 그 안의 '숫자를 바꿔 직접 확인'으로 간다 */
+    numbers,
+    openNumbers: focus => setNumbers({ focus: focus || null, seq: Date.now() }),
+    closeNumbers: () => { setNumbers(null); retarget('numbers', null); },
     review,
     /** 검토자 이름: 검토 저장과 기준 확정에 함께 남는다. 이 브라우저에 기억한다(confirm.js) */
     reviewer,
@@ -324,7 +357,7 @@ function App() {
       location.hash = runPath(r.run_id, 'activity');
       return r;
     }),
-  }), [route, runs, review, reviewer, runId, anchor, limits, reused]);
+  }), [route, runs, review, reviewer, runId, anchor, numbers, limits, reused]);
 
   if (gate && !READONLY) return html`<${AccessGate} reason=${gate} onSubmit=${unlock} />`;
   if (!booted) return html`<div class="boot" aria-busy="true"><${Logo} /></div>`;

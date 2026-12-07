@@ -47,6 +47,44 @@
 .grd-mix-item b { font-weight: 700; color: var(--text); }
 .grd-how { font-size: var(--fs-12); line-height: 1.65; color: var(--text-3); }
 
+/* 숫자를 바꿔 직접 확인: 문장 하나의 숫자를 고쳐 서버의 같은 검사에 넣어 본다(views/grounding.js TryPanel) */
+.grd-try { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); scroll-margin-top: var(--s-2); }
+.grd-try-hd { display: flex; flex-direction: column; gap: 4px; }
+.grd-try-title { display: flex; align-items: center; gap: 7px; font-size: var(--fs-14); font-weight: 700; letter-spacing: -.01em; }
+.grd-try-title .icon { color: var(--text-3); }
+.grd-try-lead { font-size: var(--fs-13); line-height: 1.6; color: var(--text-2); }
+.grd-try-k { flex: none; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); }
+.grd-try-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.grd-try-seg { overflow-x: auto; scrollbar-width: none; }
+.grd-try-seg::-webkit-scrollbar { display: none; }
+.grd-try-sentence { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 11px; border-radius: var(--r-sm); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.grd-try-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-12); font-weight: 600; color: var(--text-2); }
+.grd-try-where .ref { margin: 0; }
+.grd-try-text { font-size: var(--fs-14); line-height: 1.7; color: var(--text); overflow-wrap: anywhere; }
+.grd-try-text mark { padding: 1px 4px; border-radius: 4px; background: var(--good-bg); color: var(--good-fg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.grd-try-text mark.is-edited { background: var(--warn-bg); color: var(--warn-fg); box-shadow: inset 0 0 0 1px var(--warn-border); }
+.grd-try-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.grd-try-in { width: 116px; height: 34px; padding: 0 10px; font-size: var(--fs-14); font-weight: 700; }
+.grd-try-form .btn-sm { height: 34px; padding: 0 14px; font-size: var(--fs-13); }
+.grd-try-quick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-left: auto; }
+.grd-try-link { height: 28px; padding: 0; border: 0; background: none; color: var(--brand); font-size: var(--fs-12); font-weight: 600; white-space: nowrap; }
+.grd-try-link:hover { color: var(--brand-hover); text-decoration: underline; }
+.grd-try-out { display: flex; flex-direction: column; gap: 8px; min-height: 46px; justify-content: center; padding: 11px 14px 12px; border-radius: var(--r-sm); background: var(--tone-bg); box-shadow: inset 0 0 0 1px var(--tone-border); transition: opacity .15s var(--ease); }
+.grd-try-out.is-busy { opacity: .55; }
+.grd-try-msg { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); color: var(--tone-fg); }
+.grd-try-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.grd-try-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px 0 7px; border-radius: var(--r-full); background: var(--tone-solid); color: var(--text-on-dark); font-size: var(--fs-12); font-weight: 700; }
+.grd-try-said { min-width: 0; font-size: var(--fs-13); font-weight: 500; line-height: 1.55; color: var(--tone-fg); }
+.grd-try-said b { margin-right: 7px; font-size: var(--fs-14); font-weight: 800; }
+.grd-try-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; align-items: baseline; margin: 0; font-size: var(--fs-12); line-height: 1.6; }
+.grd-try-facts > div { display: contents; }
+.grd-try-facts dt { font-weight: 500; color: var(--text-2); }
+.grd-try-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; margin: 0; color: var(--text); }
+.grd-try-facts dd .ref { margin: 0; }
+.grd-try-facts dd b { font-weight: 700; }
+.grd-src-plain { color: var(--text-2); }
+.grd-try-note { font-size: var(--fs-12); line-height: 1.6; color: var(--text-2); }
+
 /* 자리(종합 요약, 가정 판정, 신호 …)별 묶음 */
 .grd-group { display: flex; flex-direction: column; gap: 8px; }
 .grd-group-hd { display: flex; align-items: center; gap: 8px; min-height: 24px; }
@@ -123,4 +161,10 @@
   .grd-row .grd-rule { grid-area: rule; flex-direction: row; align-items: center; gap: 6px; }
   .grd-row .grd-main { grid-area: main; }
   .grd-miss { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .grd-try { padding: 12px 12px 14px; }
+  .grd-try-quick { margin-left: 0; width: 100%; }
+  .grd-try-in { flex: 1 1 96px; width: auto; min-width: 0; }
+  .grd-try-in { font-size: 16px; }   /* 좁은 화면의 브라우저가 입력 칸을 확대하지 않게 */
+  .grd-try-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .grd-try-facts dd { margin-bottom: 5px; }
 }

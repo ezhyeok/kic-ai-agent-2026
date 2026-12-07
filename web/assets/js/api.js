@@ -251,6 +251,13 @@ export const saveReview = live((id, decisions, reviewer = '') => {
   }).then(json);
 });
 
+/** 브리프의 문장 하나를 고쳐 숫자 대조를 다시 해 본다(views/grounding.js 의 '숫자를 바꿔 직접 확인'). 서버가 저장된 실행의 근거로 점검 때와
+ *  같은 검사를 돌리고 그 문장의 결과만 준다: { pass, numbers_checked, matches[], unmatched[](reason), cited[], unchanged }.
+ *  저장된 실행은 바뀌지 않는다. 읽기 전용 데모에는 없는 경로다(그 화면은 이 구획을 그리지 않는다). */
+export const tryGrounding = live((id, field, text) => fetch(`/api/runs/${encodeURIComponent(id)}/grounding/try`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field, text }),
+}).then(json));
+
 /** 내려받기 파일(점검 메모 Word·표 Excel)의 응답 그대로(views/download.js 가 저장한다). 읽기 전용 데모도 같은 경로에 사본이 있다. */
 export const fetchExport = (id, kind) => fetch(`/api/runs/${encodeURIComponent(id)}/export.${kind}`);
 
