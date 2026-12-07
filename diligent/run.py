@@ -20,9 +20,10 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import blind, reuse
+from . import blind, custody, reuse
 from .agents import mode_of, run_pipeline, skills_used
 from .backends import make_backend, plan_snapshot, usage_section
+from .custody_review import build as build_account
 from .fund_review import FundInvestigation
 from .fund_source import FundSource
 from .nport import NportInputError, NportUnsupportedFund
@@ -112,12 +113,16 @@ def build_result(inv: Investigation, run_id: str, backend_name: str, status: str
         "status": status,
         "error": error,
         "backend": backend_name,
-        "source": {"name": inv.source.name, "synthetic": inv.source.synthetic},
+        # kind: 13F 가 아닌 자료로 한 점검의 자료 종류(account_file = 올린 위탁 계좌 보유내역 파일, diligent/custody.py). 13F 점검에는 없다
+        "source": {"name": inv.source.name, "synthetic": inv.source.synthetic,
+                   **({"kind": inv.source.kind} if getattr(inv.source, "kind", None) else {})},
         "input": {"manager": inv.manager_query, "thesis": inv.thesis,
                   "as_of": str(inv.as_of) if inv.as_of else None, "mandate": inv.mandate,
                   # 점검 모드(manager: 위탁운용사, fund: 등록 펀드 한 개), 펀드 모드의 대상 펀드와 약속 문구(선정 논리)의 출처
                   "mode": mode_of(inv), "fund": fund_input(inv), "thesis_source": getattr(inv, "thesis_source", None),
-                  "manager_hint": getattr(inv, "manager_hint", None) or None},  # 자동완성에서 고른 법인 번호(있으면)
+                  "manager_hint": getattr(inv, "manager_hint", None) or None,  # 자동완성에서 고른 법인 번호(있으면)
+                  # 올린 계좌 파일로 한 점검: 파일의 사본(요약, 읽은 행 전체, 지문). 이 사본으로 같은 점검을 다시 만들 수 있다
+                  **(inv.input_extras() if callable(getattr(inv, "input_extras", None)) else {})},
         "assumptions_source": inv.assumptions_source,
         "assumptions": inv.assumptions,
         "thesis_bias_flags": inv.thesis_bias_flags,
@@ -270,6 +275,11 @@ async def execute(inv: Investigation, backend, rec: Recorder, out_dir: Path, run
     status, error, failure = "completed", None, None
     before = await plan_snapshot(backend)  # Codex: 실행 앞의 요금제 한도 사용률(5시간 창·주간 창)
     await resolve_by_name(inv)  # 목록에서 고르지 않고 이름만 적었으면, 맞는 최근 13F 제출 법인이 하나일 때 그 법인을 정해 둔다
+    if callable(getattr(inv, "opening_events", None)):
+        # 13F 가 아닌 자료로 하는 점검: 무엇을 읽었는지(올린 파일의 지문)를 실행 기록 맨 앞에 남긴다. 해시 체인에 들어가므로
+        # 실행에 붙여 둔 사본이 나중에 바뀌면 드러난다(diligent/custody.py 의 verify_stored)
+        for kind, data in inv.opening_events():
+            rec.emit("harness", kind, **data)
     try:
         await run_pipeline(inv, backend, rec.emit)
         if inv.brief is None:
@@ -491,6 +501,10 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     ap.add_argument("--manager-cik", type=int, help="점검할 13F 제출 법인의 CIK(화면에서 목록으로 고른 것과 같다). 이름과 맞는 최근 "
                                                      "13F 제출 법인이 여럿이면 이것으로 정한다")
     ap.add_argument("--manager-crd", type=int, help="그 법인의 투자자문사 등록 번호(CRD, 있으면)")
+    ap.add_argument("--holdings-file",
+                    help="위탁 계좌 보유내역 CSV(형식: diligent/custody.py, 예: examples/sample_account_holdings.csv). 주면 13F 대신 "
+                         "이 파일의 보유내역으로 점검한다. 운용사 단위 자료(Form ADV·IAPD)는 --manager 나 --manager-crd 를 함께 줄 "
+                         "때만 SEC 에서 읽는다")
     ap.add_argument("--thesis")
     ap.add_argument("--thesis-file")
     ap.add_argument("--as-of", help="YYYY-MM-DD (과거 시점 분석)")
@@ -506,8 +520,8 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     ap.add_argument("--blind-terms", default="",
                     help="--blind 에서 함께 가릴 말(쉼표로 구분). 선정 논리에 운용사명을 한글 등 다른 표기로 적었을 때 넣는다")
     a = ap.parse_args(argv)
-    if a.blind and a.mode == "fund":
-        ap.error("--blind 는 운용사 모드에서만 쓸 수 있습니다.")
+    if a.blind and (a.mode == "fund" or a.holdings_file):
+        ap.error("--blind 는 운용사 모드(13F 공시 점검)에서만 쓸 수 있습니다.")
 
     confirmed = None
     if a.assumptions_file:
@@ -528,6 +542,21 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
                                            runs_dirs=(Path(a.out), DEMO_RUNS))
         except ToolInputError as e:
             ap.error(str(e))
+    elif a.holdings_file:  # 올린 위탁 계좌 보유내역 파일로 점검(13F 를 읽지 않는다). 운용사는 주지 않아도 된다
+        if not thesis:
+            ap.error("선정 논리(--thesis 또는 --thesis-file)가 필요합니다.")
+        try:
+            book = custody.parse(Path(a.holdings_file).read_bytes(), Path(a.holdings_file).name)
+        except OSError as e:
+            ap.error(f"계좌 보유내역 파일을 읽을 수 없습니다: {e}")
+        except custody.HoldingsFileError as e:
+            ap.error(f"계좌 보유내역 파일을 쓸 수 없습니다: {e}")
+        firm = None
+        if a.manager or a.manager_crd:
+            firm = FixtureSource(a.fixture_dir or "tests/fixtures/dev_manager") if a.source == "fixture" else SecSource()
+        inv = build_account(book, thesis, manager=a.manager or "", manager_crd=a.manager_crd, firm=firm,
+                            as_of=date.fromisoformat(a.as_of) if a.as_of else None,
+                            mandate=json.loads(a.mandate) if a.mandate else {})
     else:
         if not a.manager:
             ap.error("운용사 모드에는 운용사명(--manager)이 필요합니다. 펀드·ETF는 --mode fund --fund <티커>로 점검합니다.")
@@ -561,7 +590,8 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     if a.blind:  # 별칭표를 미리 채우고 선정 논리를 가린 글로 바꾼 뒤, 실행 계층을 감싼다(재사용하지 않는다)
         terms = [t.strip() for t in a.blind_terms.split(",") if t.strip()]
         backend = blind.BlindBackend(backend, blind.prepare(inv, terms))
-    elif not a.fresh:  # 같은 입력·같은 공시로 끝난 점검(숫자 대조 통과)이 있으면 모델을 부르지 않고 그 결과를 돌려준다
+    # 같은 입력·같은 공시로 끝난 점검(숫자 대조 통과)이 있으면 모델을 부르지 않고 그 결과를 돌려준다(올린 파일로 하는 점검은 다시 쓰지 않는다)
+    elif not a.fresh and not a.holdings_file:
         hit = _safe(lambda: asyncio.run(reuse.find_reusable(inv, backend, (Path(a.out), DEMO_RUNS),
                                                             fixture_dir=a.fixture_dir or "tests/fixtures/dev_manager",
                                                             fund_fixture_dir=a.fixture_dir or FUND_FIXTURE_DIR)))

@@ -256,6 +256,12 @@ def _manager_hint(inv: Investigation) -> str:
         "제출 법인이 하나뿐일 때만 그 법인으로 점검한다. 여럿이면 하나를 고르지 않고 후보를 밝힌 뒤 멈춘다")
 
 
+def _scope_note(inv: Investigation) -> str:
+    """데이터 소스가 스스로 밝히는 자료의 범위(scope_note). 13F 가 아닌 자료로 점검할 때만 있다(예: 올린 위탁 계좌 파일, diligent/custody.py)."""
+    note = str(getattr(inv.source, "scope_note", "") or "").strip()
+    return f" — {note}" if note else ""
+
+
 def prompt_investigate(inv: Investigation) -> Prompt:
     src = inv.assumptions_source or {}
     origin = ("담당자가 확정한 가정" + (f"(실행 {src['from_run']}에서 불러옴)" if src.get("from_run") else "")
@@ -287,7 +293,7 @@ def prompt_investigate(inv: Investigation) -> Prompt:
         return Prompt(text, INVESTIGATE_HEAD)
     text = f"""[대상 운용사] {inv.manager_query}{_manager_hint(inv)}
 [분석 기준 시점 as_of] {_asof(inv)}
-[데이터 출처] {inv.source.name}{" — 개발용 가상 데이터" if inv.source.synthetic else ""}
+[데이터 출처] {inv.source.name}{" — 개발용 가상 데이터" if inv.source.synthetic else ""}{_scope_note(inv)}
 [위탁 가이드라인] {json.dumps(inv.mandate, ensure_ascii=False) if inv.mandate else "없음"}
 [가정의 출처] {origin}
 
@@ -318,6 +324,8 @@ def prompt_redteam(inv: Investigation) -> Prompt:
     target = (f"[조사 대상] 펀드 {inv.source.fund_label()}, 시리즈 ID {inv.focus.get('series_id')}, 비교 공시 분기 "
               f"{inv.focus.get('period_old')} → {inv.focus.get('period_new')}, 투자자문사 CRD {inv.focus.get('crd') or '없음'}" if fund else
               f"[조사 대상] CIK {inv.focus.get('cik')}, 비교 분기 {inv.focus.get('period_old')} → {inv.focus.get('period_new')}, CRD {inv.focus.get('crd')}")
+    if not fund and _scope_note(inv):  # 13F 가 아닌 자료로 한 점검: 반대 측도 수치의 범위를 알고 검증한다
+        target += f"\n[데이터 출처] {inv.source.name}{_scope_note(inv)}"
     text = f"""{target}
 [as_of] {_asof(inv)}
 
