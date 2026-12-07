@@ -29,9 +29,13 @@ from .sources import DataSource
 
 SOURCE_KIND = "account_file"
 SOURCE_NAME = "위탁 계좌 자료(올린 파일)"
-# 에이전트 요청의 [데이터 출처] 줄에 붙는 한 문장(diligent/agents.py 가 소스의 scope_note 를 그대로 붙인다)
+# 에이전트 요청의 [데이터 출처] 줄에 붙는 글(diligent/agents.py 가 소스의 scope_note 를 그대로 붙인다)
 SCOPE_NOTE = ("보유내역은 담당자가 올린 위탁 계좌 파일에서 읽는다. 이 계좌 한 개의 수치이고 13F(운용사 전체) 수치와 다르다. 13F 공시는 "
-              "이 점검에서 읽지 않는다. 가이드라인 한도는 이 계좌 보유내역에 바로 견준 값이다. 파일이 수탁은행 원장과 같은지는 확인하지 않았다")
+              "이 점검에서 읽지 않는다. 가이드라인 한도는 이 계좌 보유내역에 바로 견준 값이다. 파일이 수탁은행 원장과 같은지는 확인하지 않았다. "
+              "지표 목록의 보유내역 지표(종목 수, 비중, 회전율, 보유 기간, 옵션)는 이 파일의 보유내역으로 잰다. 13F 제출 기한, 13F 포착 비율, "
+              "보유 종목 기준 수익률·업종 지표는 이 점검에서 잴 수 없다. 문장에는 '13F' 대신 '계좌 보유내역'이라고 쓴다")
+SCOPE_NOTE_NO_FIRM = ("담당자가 등록 운용사를 고르지 않아 운용사 단위 자료(Form ADV·브로셔·IAPD)가 없다. 그 자료로 재는 지표는 이 점검에서 "
+                      "잴 수 없다")
 MAX_BYTES = 2_000_000  # 올린 파일 크기 상한
 MAX_ROWS = 5_000  # 자료 행 수 상한(머리글 제외)
 MAX_DATES = 16  # 기준일 수 상한(추이 도구가 보는 분기 수와 같다)
@@ -439,12 +443,17 @@ def _find_header(records: list[list[str]]) -> tuple[int, dict[str, int], list[st
                             "있어야 합니다.")
 
 
+def too_big_message(size: int | None = None) -> str:
+    """파일 크기 상한을 넘었을 때의 안내(서버는 본문을 끝까지 읽지 않으므로 크기를 모를 수 있다)."""
+    head = f"파일이 {size / 1_000_000:.1f}MB로" if size else "파일이"
+    return f"{head} {MAX_BYTES // 1_000_000}MB를 넘습니다. 기간을 줄이거나 계좌를 나눠 올려 주십시오."
+
+
 def parse(data: bytes | str, file_name: str = "") -> AccountFile:
     """올린 파일 → AccountFile. 쓸 수 없으면 HoldingsFileError(고칠 곳을 행과 열로 적는다)."""
     raw = data.encode("utf-8") if isinstance(data, str) else bytes(data)
     if len(raw) > MAX_BYTES:
-        raise HoldingsFileError(f"파일이 {len(raw) / 1_000_000:.1f}MB로 {MAX_BYTES // 1_000_000}MB를 넘습니다. "
-                                "기간을 줄이거나 계좌를 나눠 올려 주십시오.")
+        raise HoldingsFileError(too_big_message(len(raw)))
     if not raw.strip():
         raise HoldingsFileError("빈 파일입니다.")
     records = _records(_decode(raw))
@@ -634,11 +643,15 @@ class CustodySource(DataSource):
     kind = SOURCE_KIND
     name = SOURCE_NAME
     synthetic = False
-    scope_note = SCOPE_NOTE
 
     def __init__(self, book: AccountFile, firm: DataSource | None = None):
         self.book = book
         self.firm = firm
+
+    @property
+    def scope_note(self) -> str:
+        """이 자료의 범위(에이전트 요청의 [데이터 출처] 줄에 붙는다)."""
+        return SCOPE_NOTE if self.firm is not None else f"{SCOPE_NOTE}. {SCOPE_NOTE_NO_FIRM}"
 
     # ---- 보유내역(올린 파일)
     def filing_for(self, period: str) -> Filing13F:

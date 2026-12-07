@@ -89,6 +89,35 @@ def account_title(title: str) -> str:
     return title
 
 
+# 지표 이름·설명(analytics.METRIC_SPECS)과 경계값 안내(guardrails)의 13F·운용사 전체 표현 → 계좌 파일 표현. 화면과 내려받은 문서에
+# 이 글이 그대로 나오므로, 계좌 파일로 잰 값에 '13F'·'운용사 전체'라는 말이 붙지 않게 한다
+_METRIC_WORDS = (
+    ("13F에 보고된 주식 현물 종목 수", "계좌 파일에 있는 주식 현물 종목 수"),
+    ("13F에 보고된 옵션(Put/Call) 보유 포지션 수. 옵션 매도(발행) 포지션은 13F에 나오지 않는다.",
+     "계좌 파일에 있는 옵션(Put/Call) 행 수. 매도(발행) 포지션도 파일에 있으면 센다."),
+    ("13F 보고 금액 합계 가운데 옵션의 기초자산 금액이 차지하는 비중", "주식·옵션 평가액 합계 가운데 옵션 평가액이 차지하는 비중"),
+    ("13F에 보이는 매매 규모이며", "분기말 보유내역으로 본 매매 규모이며"),
+    ("13F 주식 보유액", "계좌 주식 보유액"),
+    ("최근 3년(13개 분기말) 구간 안에서만", "파일에 있는 기준일(최대 13개 분기말) 안에서만"),
+    ("운용사 전체 기준, 13(f) 증권만", "위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)"),
+    ("옵션 비중(기초자산 기준)", "옵션 비중(평가액 기준)"),
+    ("(13F 지표는 분기 중 매매를 반영하지 못한 추정치) 이 정도 차이는 오차나 일시적 변동 안입니다.",
+     "(올린 파일이 수탁은행 원장과 같은지 확인하지 않았습니다) 이 정도 차이는 일시적 변동 안입니다."),
+    ("13F 지표는 분기 중 매매·배당·계좌 차이를 반영하지 못한 추정치라 이 정도 차이는 오차나 일시적 변동 안이다.",
+     "올린 파일이 수탁은행 원장과 같은지 확인하지 않았으므로 이 정도 차이는 일시적 변동으로 본다."),
+    ("위탁 계좌(수탁은행 보유내역)·펀드 자료로", "수탁은행 원장으로"),
+)
+
+
+def account_text(text):
+    """13F 점검용으로 쓰인 지표 이름·설명·안내 문장을 계좌 파일 점검의 표현으로(글이 아니면 그대로)."""
+    if not isinstance(text, str):
+        return text
+    for old, new in _METRIC_WORDS:
+        text = text.replace(old, new)
+    return text
+
+
 def _why_not_measured(metric: str, has_firm: bool) -> str | None:
     if metric in ONLY_13F_METRICS:
         return NOT_MEASURED["13f"]
@@ -290,6 +319,11 @@ class AccountInvestigation(Investigation):
             a = {k: v for k, v in a.items() if k != "crd"}
         out = super().evaluate_assumptions(a)
         out["note"] = CHECK_NOTE
+        for c in self.checks:  # 지표 이름·설명을 계좌 파일 표현으로(근거 '가정 수치 점검'에도 같은 글이 남는다)
+            for key in ("metric_label", "metric_definition"):
+                c[key] = account_text(c.get(key))
+        if out.get("boundary"):
+            out["boundary"] = {**out["boundary"], "note": account_text(out["boundary"].get("note"))}
         why = [{"assumption_id": c["assumption_id"], "reason": r} for c in self.checks
                if c["status"] == "NOT_MEASURABLE" and (r := _why_not_measured(c["metric"], self.source.firm is not None))]
         if why:  # 근거에는 남기지 않고 이번 응답에만 붙인다
@@ -317,6 +351,12 @@ class AccountInvestigation(Investigation):
             raise ToolInputError(f"{ids}: 이 점검의 자료로는 잴 수 없는 가정입니다({why}). 측정하지 못한 가정은 '유지'(HOLDS)로 보고할 수 "
                                  "없습니다. '공개 자료로 확인 불가'(UNVERIFIABLE)로 보고하고 운용사 추가 질의에 넣으세요.")
         return super().submit_brief(a)
+
+    def _check_guardrails(self, a: dict, status_of: dict[str, str]) -> None:
+        try:
+            super()._check_guardrails(a, status_of)
+        except ToolInputError as e:  # 경계값 반려 문장의 13F 표현을 계좌 파일 표현으로
+            raise ToolInputError(account_text(str(e))) from None
 
     # ------------------------------------------------------------------ 도구 등록부
     def specs(self, role: str) -> list[ToolSpec]:

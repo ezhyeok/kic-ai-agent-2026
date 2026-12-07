@@ -231,13 +231,15 @@ def prompt_decompose(inv: Investigation) -> Prompt:
 
 """ + FUND_DECOMPOSE_HEAD
         return Prompt(text, FUND_DECOMPOSE_HEAD, FUND_DECOMPOSE_HEAD.replace("이 약속을", "아래 약속을", 1))
+    # 13F 가 아닌 자료로 하는 점검: 어떤 자료로 재는지(무엇을 잴 수 없는지)를 가정을 나누는 단계에도 알린다
+    scope = f"[데이터 출처] {inv.source.name}{_scope_note(inv)}\n\n" if _scope_note(inv) else ""
     text = f"""[선정 논리]
 {inv.thesis}
 
 [위탁 가이드라인(있으면)]
 {mandate}
 
-""" + DECOMPOSE_HEAD
+{scope}""" + DECOMPOSE_HEAD
     return Prompt(text, DECOMPOSE_HEAD, DECOMPOSE_HEAD.replace("이 선정 논리를", "아래 선정 논리를", 1))
 
 

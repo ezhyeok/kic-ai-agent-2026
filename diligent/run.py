@@ -520,8 +520,10 @@ def main(argv: list[str] | None = None, backend=None) -> dict:
     ap.add_argument("--blind-terms", default="",
                     help="--blind 에서 함께 가릴 말(쉼표로 구분). 선정 논리에 운용사명을 한글 등 다른 표기로 적었을 때 넣는다")
     a = ap.parse_args(argv)
-    if a.blind and (a.mode == "fund" or a.holdings_file):
-        ap.error("--blind 는 운용사 모드(13F 공시 점검)에서만 쓸 수 있습니다.")
+    if a.blind and a.mode == "fund":
+        ap.error("--blind 는 운용사 모드에서만 쓸 수 있습니다.")
+    if a.blind and a.holdings_file:
+        ap.error("--blind 는 계좌 보유내역 파일 점검(--holdings-file)과 함께 쓸 수 없습니다.")
 
     confirmed = None
     if a.assumptions_file:
