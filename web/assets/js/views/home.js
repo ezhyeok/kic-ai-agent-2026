@@ -15,6 +15,10 @@ import { runPath } from '../routes.js';
 import { READONLY } from '../mode.js';
 import { showcaseHint } from '../runload.js';
 import { byReference } from './shell.js';
+import { citationIndex } from './evidence.js';
+import { hasSources } from './lineage.js';
+import { activityTargets } from './activity.js';
+import { canTryNumbers } from './grounding.js';
 
 const DEMO_REPLAY_SPEED = 20;                 // '조사 과정 다시 보기' 링크의 배속
 const models = new Map();   // 실행 번호 → 화면 모델. 소개 화면으로 돌아올 때 다시 받지 않는다.
@@ -193,6 +197,65 @@ const PreviewAnatomy = () => html`
     </article>
   </div>`;
 
+/* ───────────── 처음이라면 이 순서로 ───────────── */
+
+/** 숫자의 출처를 따라가 볼 근거: 브리프가 인용했고 계산에 쓴 자료(공시 원문까지)가 남아 있는 것. 종목 상세를 먼저 고른다(보유내역 공시의
+ *  그 종목 줄로 이어진다). 없으면 null. */
+function tracedEvidence(m) {
+  const cited = Object.keys(citationIndex(m)).filter(id => m.evidence?.[id] && hasSources(id, m));
+  const n = id => Number(String(id).replace(/\D/g, '')) || 0;
+  return cited.sort((a, b) => n(a) - n(b)).find(id => m.evidence[id].type === 'position') || cited[0] || null;
+}
+
+/** 처음 온 사람이 볼 네 곳: [{ key, title, line, links: [{ label, href }] }]. 주소는 시연용 실행의 그 자리를 바로 연다(routes.js 의 ?ev·?at·?numbers).
+ *  m(시연용 실행의 화면 모델)이 아직 없으면 주소 없이 글만 준다. 그 실행에 가리킬 자리가 없으면(근거 계보, 반대 측 단계, 계획 변경,
+ *  바꿔 볼 숫자) 그 탭의 주소로 바꾸거나 그 링크를 뺀다: 열리지 않는 링크는 만들지 않는다. */
+export function firstVisitSteps(m, id, runs) {
+  const to = (tab, target) => (m && id ? runPath(id, tab, target) : null);
+  const ev = m ? tracedEvidence(m) : null;
+  const act = m ? activityTargets(m) : { redteam: null, planChange: null };
+  const tryable = m ? canTryNumbers(m, runs) : !READONLY;
+  const broken = m ? (m.counts?.BROKEN > 0 ? '훼손' : m.counts?.WEAKENED > 0 ? '약화' : null) : '훼손';
+  const steps = [
+    { key: 'brief', title: '브리프', line: broken ? `권고와, 어느 가정이 ${broken}됐는지` : '권고와 가정별 판정',
+      links: [{ label: '브리프 열기', href: to('brief') }] },
+    { key: 'source', title: '숫자의 출처', line: !m || ev ? '브리프의 숫자 하나가 어느 SEC 공시 원문에서 나왔는지' : '브리프가 인용한 근거 자료',
+      links: [{ label: !m || ev ? '근거 계보 열기' : '근거 자료 열기', href: to('evidence', ev ? { ev } : undefined) }] },
+    { key: 'redteam', title: '반대 측 검증', line: !m || act.planChange ? '반대 측이 판정을 다시 따진 과정과, 조사 도중 계획을 바꾼 자리' : '반대 측이 판정을 다시 따진 과정',
+      links: [{ label: !m || act.redteam ? '반대 측 검증 보기' : '조사 과정 열기', href: to('activity', act.redteam ? { at: act.redteam } : undefined) },
+        (!m || act.planChange) && { label: '계획 변경 보기', href: to('activity', act.planChange ? { at: act.planChange } : undefined) }].filter(Boolean) },
+    tryable ? { key: 'try', title: '직접 바꿔 보기', line: '브리프의 숫자를 바꾸면 대조에서 반려되는지', links: [{ label: '숫자 바꿔 보기', href: to('brief', { numbers: 'try' }) }] }
+      : !m || m.grounding ? { key: 'numbers', title: '숫자 대조', line: '브리프의 숫자마다 어느 근거의 값과 맞췄는지', links: [{ label: '숫자 대조 내역 열기', href: to('brief', { numbers: '1' }) }] }
+      : null,
+  ];
+  return steps.filter(Boolean);
+}
+
+/** 첫 화면 아래 띠: 처음 온 사람이 볼 곳을 순서대로 적고, 시연용 실행의 그 자리를 바로 여는 링크를 단다. 시연용 실행이 없으면 그리지 않는다. */
+function FirstVisit({ show, ctx }) {
+  const { state, id, m } = show;
+  if (state === 'none') return null;
+  const steps = firstVisitSteps(m, id, ctx.runs);
+  return html`
+    <nav class="lp-first" aria-labelledby="lp-first-title">
+      <div class="lp-first-hd">
+        <h2 class="lp-first-title" id="lp-first-title">처음이라면 이 순서로 보십시오</h2>
+        <p class="lp-first-sub">${m ? `${m.manager} 점검의 해당 화면이 바로 열립니다.` : '저장된 점검의 해당 화면이 바로 열립니다.'}</p>
+      </div>
+      <ol class="lp-first-list">${steps.map((st, i) => html`
+        <li class="lp-first-step" key=${st.key}>
+          <span class="lp-first-n num" aria-hidden="true">${i + 1}</span>
+          <div class="lp-first-body">
+            <b class="lp-first-t">${st.title}</b>
+            <p class="lp-first-d">${st.line}</p>
+            <p class="lp-first-go">${st.links.map(l => html`<a key=${l.label} class=${cx(!l.href && 'is-pending')} href=${l.href || undefined}
+              aria-disabled=${l.href ? undefined : 'true'} onClick=${l.href ? inApp(() => ctx.go(l.href)) : undefined}>${l.label}<${Icon} name="arrowRight" size=${12} /></a>`)}</p>
+          </div>
+        </li>`)}
+      </ol>
+    </nav>`;
+}
+
 function Hero({ show, ctx }) {
   const { state, id, m } = show;
   const open = inApp(() => ctx.openRun(id));
@@ -226,6 +289,7 @@ function Hero({ show, ctx }) {
           ${state === 'ready' ? html`<${Preview} m=${m} href=${savedHref(id)} onOpen=${open} rc=${rc} />`
             : state === 'loading' ? html`<${PreviewSkeleton} />` : html`<${PreviewAnatomy} />`}
         </div>
+        <${FirstVisit} show=${show} ctx=${ctx} />
       </div>
     </section>`;
 }
