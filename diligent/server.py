@@ -25,10 +25,11 @@ from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
 from . import accesslog, nport, resolve, reuse, review_log, runstore
+from . import grounding as _grounding
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
-from .public_limits import LimitError, PublicLimits
+from .public_limits import LimitError, PublicLimits, Throttle
 from .run import (Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed,
                   staff_confirmation)
 from .sec_client import SecAccessError
@@ -605,6 +606,97 @@ def save_review(run_id: str, review: Review):
     review_log.served(doc)
     return {"saved": len(review.decisions), "added": len(added), "review": doc.get("review") or {},
             "review_log": doc.get("review_log")}
+
+
+TRY_TEXT_MAX = 600      # 다시 대조해 볼 문장의 글자 수 한도
+TRY_BODY_LIMIT = 8192   # 본문 한도(바이트): 한글 600자(1,800바이트)와 필드 이름을 담고 남는다
+TRY_FIELD_MAX = 80
+TRY_THROTTLE = Throttle(limit=30, window_s=60.0)  # 공개 주소에서 접속 위치별 1분 30회(로컬 주소는 세지 않는다)
+_TRY_LOCK = threading.Lock()  # 대조는 한 번에 하나씩 계산한다(0.1~0.3초. 한꺼번에 몰려도 진행 중인 점검과 CPU 를 한 개만 나눠 쓴다)
+_TRY_MATCH_KEYS = ("text", "value", "unit", "span", "evidence_id", "path", "rule")
+_TRY_MISS_KEYS = ("text", "value", "unit", "span", "reason", "hint", "period", "expected")
+
+
+async def _body_within(request: Request, limit: int) -> bytes | None:
+    """요청 본문을 limit 바이트까지만 읽는다. 넘으면 None(나머지는 읽지 않는다)."""
+    try:
+        if int(request.headers.get("content-length") or 0) > limit:
+            return None
+    except ValueError:
+        return None
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > limit:
+            return None
+    return bytes(buf)
+
+
+def _try_input(body: bytes | None) -> tuple[str, str]:
+    """본문 → (필드 이름, 고친 문장). 문장 하나가 아니면 4xx 와 화면에 그대로 보일 사유."""
+    if body is None:
+        raise HTTPException(413, "보낸 내용이 너무 깁니다. 문장 하나만 보내 주십시오.")
+    try:
+        data = json.loads(body)
+    except ValueError:  # 잘못된 JSON, 잘못된 UTF-8
+        raise HTTPException(400, "요청을 읽지 못했습니다. 문장 하나를 다시 보내 주십시오.") from None
+    if not isinstance(data, dict) or set(data) != {"field", "text"}:
+        raise HTTPException(422, "대조할 문장 하나만 보낼 수 있습니다.")
+    field, text = data["field"], data["text"]
+    if not isinstance(field, str) or not isinstance(text, str) or not 0 < len(field) <= TRY_FIELD_MAX:
+        raise HTTPException(422, "대조할 문장 하나만 보낼 수 있습니다.")
+    if not text.strip():
+        raise HTTPException(422, "대조할 문장을 입력해 주십시오.")
+    if len(text) > TRY_TEXT_MAX:
+        raise HTTPException(422, f"문장은 {TRY_TEXT_MAX}자까지 대조할 수 있습니다.")
+    if any(ord(c) < 32 and c not in "\n\r\t" for c in text):
+        raise HTTPException(422, "대조할 수 없는 글자가 들어 있습니다.")
+    return field, text
+
+
+def _try_grounding(run_id: str, field: str, text: str) -> dict:
+    """저장된 실행의 브리프에서 field 문장만 text 로 바꿔 수치 대조를 다시 한다. 파일은 읽기만 한다."""
+    p = _find(run_id) if _RUN_ID.fullmatch(run_id) else None
+    if p is None:
+        raise HTTPException(404, "이 점검을 찾을 수 없습니다.")
+    try:
+        result = runstore.loads(p.read_bytes()).get("result") or {}
+    except (OSError, ValueError, AttributeError):
+        raise HTTPException(404, "이 점검을 찾을 수 없습니다.") from None
+    brief, evidence = result.get("brief"), result.get("evidence")
+    if not isinstance(brief, dict) or not isinstance(evidence, list) or not evidence:
+        raise HTTPException(409, "이 점검에는 대조할 브리프와 근거 자료가 저장돼 있지 않습니다.")
+    original = _grounding.field_text(brief, field)
+    if original is None:
+        raise HTTPException(422, "이 브리프에 없는 문장입니다.")
+    edited = _grounding.with_field_text(brief, field, text)
+    assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
+    mandate = (result.get("input") or {}).get("mandate") or {}
+    # 제출 때와 같은 검사, 같은 인자: tools.Investigation._ground_brief 가 부르는 함수에 저장된 근거·가정·가이드라인을 넘긴다
+    with _TRY_LOCK:
+        g = _grounding.check_brief_scoped(edited, evidence, assumptions, mandate)
+    rows = {kind: [{k: u[k] for k in keys if k in u} for u in g.get(kind) or [] if u.get("field") == field]
+            for kind, keys in (("matches", _TRY_MATCH_KEYS), ("unmatched", _TRY_MISS_KEYS))}
+    return {"field": field, "pass": not rows["unmatched"], "numbers_checked": len(rows["matches"]) + len(rows["unmatched"]),
+            "matches": rows["matches"], "unmatched": rows["unmatched"],
+            "cited": _grounding.cited_scope(edited, evidence, assumptions).get(field, []),
+            "unchanged": text == original}
+
+
+@app.post("/api/runs/{run_id}/grounding/try")
+async def grounding_try(run_id: str, request: Request):
+    """브리프의 문장 하나를 고쳐 수치 대조를 다시 해 본다(화면의 '숫자를 바꿔 직접 확인').
+
+    본문은 {"field": 브리프 필드 이름, "text": 고친 문장} 뿐이다(문장 600자, 본문 8KB 까지. 그 밖의 모양은 4xx).
+    저장된 실행의 브리프에서 그 문장만 바꾼 사본을, 제출 때와 같은 검사(grounding.check_brief_scoped)에 저장된 근거·가정·
+    가이드라인과 함께 넘긴다. 모델도 네트워크도 부르지 않고, 파일에 쓰지 않으며, 저장된 실행은 바뀌지 않는다.
+    응답: 그 문장의 숫자만. pass, numbers_checked, matches[], unmatched[](reason 포함), cited(문장이 인용한 근거), unchanged."""
+    if _from_public_port(request) and not TRY_THROTTLE.allow(request.headers):
+        raise HTTPException(429, "대조 요청이 많습니다. 잠시 뒤에 다시 눌러 주십시오.")
+    field, text = _try_input(await _body_within(request, TRY_BODY_LIMIT))
+    if run_id in ACTIVE:
+        raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 대조해 볼 수 있습니다.")
+    return await asyncio.to_thread(_try_grounding, run_id, field, text)
 
 
 # 새 점검 화면: 운용사 찾기(자동완성), 최근 점검한 운용사, 선정 논리 작성 도우미의 '현재 특징'(diligent/search.py)
