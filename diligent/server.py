@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
-from . import accesslog, nport, resolve, reuse, review_log, runstore
+from . import accesslog, nport, resolve, reuse, review_log, runstore, visitor_reviews
 from .backends import make_backend
 from . import search as manager_search
 from .fund_source import FundSource
@@ -585,26 +585,62 @@ def _stored_assumptions(run_id: str | None) -> list | None:
 _REVIEW_LOCK = threading.Lock()  # 검토 저장은 실행 파일을 읽고 고쳐 쓴다: 동시에 온 저장이 서로의 기록을 지우지 않게 한 번에 하나씩
 
 
+def _review_scope(request: Request) -> tuple[bool, str | None]:
+    """(공개용 포트로 온 요청인지, 방문자 번호의 해시). 공개용 포트의 검토는 방문자별로 따로 둔다(diligent/visitor_reviews.py)."""
+    if not _from_public_port(request):
+        return False, None
+    return True, visitor_reviews.visitor_key(request.headers.get(visitor_reviews.VISITOR_HEADER))
+
+
 @app.post("/api/runs/{run_id}/review")
-def save_review(run_id: str, review: Review):
+def save_review(run_id: str, review: Review, request: Request):
     """담당자 검토 저장: 신호별 지금 상태(review)를 고치고, 바뀐 것마다 검토 기록(review_log, 해시 체인)에 한 줄씩 덧붙인다.
-    앞의 기록은 고치지 않는다(diligent/review_log.py). 파일은 같은 폴더의 임시 파일에 쓴 뒤 바꿔 끼운다."""
+    앞의 기록은 고치지 않는다(diligent/review_log.py). 파일은 같은 폴더의 임시 파일에 쓴 뒤 바꿔 끼운다.
+    공개용 포트로 온 저장은 실행 파일을 고치지 않고 방문자별 파일에 쓴다: 한 사람의 결정과 이름이 다른 사람에게 보이지 않는다."""
     if run_id in ACTIVE:
         raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 검토를 저장할 수 있습니다.")
     p = _path(run_id)
+    public, visitor = _review_scope(request)
+    if public and not visitor:
+        raise HTTPException(400, "이 브라우저를 구분하는 값을 받지 못했습니다. 화면을 새로 고친 뒤 다시 저장해 주십시오.")
     with _REVIEW_LOCK:
         doc = json.loads(p.read_text(encoding="utf-8"))
+        if public:
+            visitor_reviews.overlay(doc, visitor_reviews.load(RUNS, run_id, visitor))
+        at = _now()
         try:
-            added = review_log.record(doc, review.decisions, reviewer=review.reviewer, at=_now())
+            added = review_log.record(doc, review.decisions, reviewer=review.reviewer, at=at)
         except review_log.ReviewInputError as e:
             raise HTTPException(400, str(e)) from None
-        if added:
+        if added and public:
+            try:
+                visitor_reviews.save(RUNS, run_id, visitor, doc, at)
+            except visitor_reviews.VisitorLimit as e:
+                raise HTTPException(429, str(e)) from None
+        elif added:
             tmp = p.with_name(f".{p.name}.tmp")
             tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
             os.replace(tmp, p)
     review_log.served(doc)
     return {"saved": len(review.decisions), "added": len(added), "review": doc.get("review") or {},
-            "review_log": doc.get("review_log")}
+            "review_log": doc.get("review_log"), "scope": "visitor" if public else "shared"}
+
+
+@app.get("/api/runs/{run_id}/review")
+def get_review(run_id: str, request: Request):
+    """이 요청자에게 보일 검토. scope: 'shared'(로컬 포트: 실행 문서의 검토가 곧 모두의 검토다) | 'visitor'(공개용 포트: 방문자별).
+    mine 이 참이면 이 방문자가 저장해 둔 검토와 검토 기록을 함께 준다(화면이 실행 문서의 것 대신 쓴다). 없으면 실행 문서의 것을 그대로 쓴다."""
+    public, visitor = _review_scope(request)
+    scope = "visitor" if public else "shared"
+    if run_id in ACTIVE:
+        return {"scope": scope, "mine": False}
+    p = _path(run_id)  # 없는 실행은 404
+    saved = visitor_reviews.load(RUNS, run_id, visitor) if public and visitor else None
+    if not saved:
+        return {"scope": scope, "mine": False}
+    doc = visitor_reviews.overlay(json.loads(p.read_text(encoding="utf-8")), saved)
+    review_log.served(doc)
+    return {"scope": scope, "mine": True, "review": doc.get("review") or {}, "review_log": doc.get("review_log")}
 
 
 # 새 점검 화면: 운용사 찾기(자동완성), 최근 점검한 운용사, 선정 논리 작성 도우미의 '현재 특징'(diligent/search.py)
@@ -822,7 +858,7 @@ app.router.on_startup.append(_resume_batch_queue)
 
 
 # ---------------------------------------------------------------- 내려받기: 점검 메모(Word)와 표(Excel)
-def _export(run_id: str, kind: str):
+def _export(run_id: str, kind: str, request: Request):
     """저장된 실행을 문서로 내보낸다(diligent/report.py). 진행 중이면 409, 없는 실행은 404.
     파일 이름은 한국어(RFC 5987 filename*)와 ASCII 대체 이름을 함께 준다. 캐시 금지는 OriginGate 가 붙인다."""
     from fastapi.responses import Response
@@ -832,15 +868,18 @@ def _export(run_id: str, kind: str):
     if run_id in ACTIVE:
         raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 내려받을 수 있습니다.")
     doc = json.loads(_path(run_id).read_text(encoding="utf-8"))
+    public, visitor = _review_scope(request)
+    if public and visitor:  # 공개 주소: 이 방문자가 저장한 검토를 문서에 싣는다(다른 방문자의 검토는 싣지 않는다)
+        visitor_reviews.overlay(doc, visitor_reviews.load(RUNS, run_id, visitor))
     body, name, fallback, media = report.export(doc, kind)
     return Response(body, media_type=media, headers={"Content-Disposition": report.content_disposition(name, fallback)})
 
 
 @app.get("/api/runs/{run_id}/export.docx")
-def export_docx(run_id: str):
-    return _export(run_id, "docx")
+def export_docx(run_id: str, request: Request):
+    return _export(run_id, "docx", request)
 
 
 @app.get("/api/runs/{run_id}/export.xlsx")
-def export_xlsx(run_id: str):
-    return _export(run_id, "xlsx")
+def export_xlsx(run_id: str, request: Request):
+    return _export(run_id, "xlsx", request)

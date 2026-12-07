@@ -96,6 +96,8 @@
 @keyframes dl-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 /* 좁은 화면: 내려받기는 첫 줄 오른쪽 끝의 아이콘 단추로(글자는 화면 읽기용으로만 남긴다). 머리 칩이 줄을 바꿔도 단추만 따로 한 줄을 차지하지 않는다 */
 @media (max-width: 560px) {
+  .tab { gap: 0; padding: 0 8px; font-size: var(--fs-13); }   /* 탭 다섯 개가 한 줄에 들어가게: 아이콘과 건수는 뺀다 */
+  .tab .icon, .tab-count { display: none; }
   .run-head { position: relative; }
   .run-head-eyebrow { padding-right: 48px; }
   .run-head-eyebrow .dl { position: absolute; top: -3px; right: 0; margin: 0; }

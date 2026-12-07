@@ -106,7 +106,7 @@ def test_every_ui_api_path_is_exported_or_hidden(built):
         sample = sample.replace(f"export.{ids[0]}", "export.docx")               # export.${kind}
         assert site.resolve(out, config, sample)[0] is not None, f"정적 사이트에 없고 읽기 전용 화면에서 숨기지도 않는 경로: {path}"
     api = (ROOT / "web" / "assets" / "js" / "api.js").read_text(encoding="utf-8")
-    for name in ("startRun", "saveReview", "searchManagers", "searchFunds", "managerSuggestions", "managerProfile",
+    for name in ("startRun", "saveReview", "myReview", "searchManagers", "searchFunds", "managerSuggestions", "managerProfile",
                  "getPortfolio", "getFreshness", "getFundFreshness", "listBatch", "startBatch", "cancelBatch", "getLimits"):
         assert re.search(rf"export const {name} = live\(", api), f"{name} 는 읽기 전용 데모에서 요청을 보내지 않아야 한다"
 

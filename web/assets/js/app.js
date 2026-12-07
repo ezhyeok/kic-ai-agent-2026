@@ -22,6 +22,15 @@ import { initTelemetry, beacon, view as noteView } from './telemetry.js';
 // 읽기 전용 데모: 안내 띠 높이에 맞춰 붙는 요소들(shell.css)이 이 표시를 본다
 if (READONLY) document.documentElement.classList.add('is-readonly');
 
+/** 탭 띠 아래(탭 내용의 처음)보다 더 내려가 있으면 그 자리로 올린다. 탭 띠가 아직 화면 위쪽에 붙지 않았으면 그대로 둔다. */
+function toTabStart() {
+  const body = document.querySelector('.tab-body');
+  const tabs = document.querySelector('.tabs');
+  if (!body || !tabs) return;
+  const top = Math.max(0, Math.round(body.getBoundingClientRect().top + window.scrollY - tabs.offsetHeight));
+  if (window.scrollY > top) window.scrollTo({ top });
+}
+
 /** 다른 화면에서 건너온 자리(신호 카드, 가정 줄, 질문)를 찾아 화면에 올리고 잠깐 짚어 준다.
  *  탭이 막 바뀐 뒤라 아직 그려지지 않았을 수 있어 잠시 기다리며 찾는다. 접힌 묶음 안에 있으면 펼친다. */
 function revealAnchor(id, tries = 30) {
@@ -73,6 +82,19 @@ function App() {
   const loads = useRef(new Map());   // `${실행 번호}:${부분 | 'server'}` → 받는 중인 요청(같은 것을 두 번 받지 않는다)
   const synced = useRef(null);       // 정적 사본으로 연 실행 가운데 서버와 맞춰 보기 시작한 것
   const reviewRun = useRef(null);    // 지금 담당자 검토(review)가 어느 실행의 것인지(저장하지 않은 변경을 그 실행 이름으로 남긴다)
+  // 공개 주소에서는 검토가 방문자별로 저장된다(visitor.js, 서버 diligent/visitor_reviews.py). 이 방문자가 저장해 둔 검토를 받아 두고,
+  // 실행 문서를 새로 받을 때마다(정적 사본 → 서버 문서) 그 위에 얹는다. 로컬 주소에서는 비어 있다(실행 문서의 검토가 모두의 검토다).
+  const mine = useRef(null);         // { id, review, review_log } | null
+  const [reviewScope, setReviewScope] = useState(null);
+  const withMine = d => (d && mine.current && mine.current.id === d.result?.run_id
+    ? { ...d, review: mine.current.review, ...(mine.current.review_log ? { review_log: mine.current.review_log } : {}) } : d);
+  const adoptMine = (id, r) => {
+    if (r?.scope) setReviewScope(r.scope);
+    if (!r?.mine || !r.review || typeof r.review !== 'object') return;
+    mine.current = { id, review: r.review, review_log: r.review_log || null };
+    setDoc(d => (d?.result?.run_id === id ? withMine(d) : d));
+    if (reviewRun.current === id) setReview(withDraft(r.review, READONLY ? null : readDraft(id)));
+  };
 
   useEffect(() => {
     const on = () => setRoute(parseHash());
@@ -124,13 +146,21 @@ function App() {
     setTimeout(() => setToast(t => (t && Date.now() - t.at >= 2600 ? null : t)), 2700);
   }, []);
 
+  // '뒤로'·'앞으로': 그 기록 칸에 근거 서랍이 열려 있었으면 열고, 아니면 닫는다
+  useEffect(() => {
+    const onPop = () => setEvidenceId(history.state?.dgEvidence || null);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   // 실행 불러오기 + 실행 중이면 실시간 구독
   const runId = route.name === 'run' ? route.id : null;
   useEffect(() => {
     if (stopFollow.current) { stopFollow.current(); stopFollow.current = null; }
-    setEvidenceId(null);
+    setEvidenceId(runId ? history.state?.dgEvidence || null : null);   // 새로 고친 화면: 서랍을 열어 둔 기록 칸이면 그 근거를 다시 연다
     setAnchor(null);
     synced.current = null;
+    if (mine.current?.id !== runId) mine.current = null;
     if (!runId) { api.endReplay(); setDoc(null); setLoadError(null); return; }   // 다른 화면으로 옮기면 다시 보기는 끝난다
     let alive = true;
     setDoc(d => (d?.result?.run_id === runId ? d : null));
@@ -141,7 +171,8 @@ function App() {
       reviewRun.current = runId;
       setReview(withDraft(d.review, READONLY ? null : readDraft(runId)));   // 이 브라우저에 남겨 둔 저장하지 않은 검토를 얹는다
       if (d.result.status !== 'running') {
-        setDoc(d);
+        setDoc(withMine(d));
+        if (!READONLY) api.myReview(runId).then(r => { if (alive) adoptMine(runId, r); }).catch(() => { /* 실행 문서의 검토를 그대로 쓴다 */ });
         const now = parseHash();
         if (ended && d.result.status === 'completed' && d.result.brief && now.name === 'run' && now.id === runId && now.tab !== 'brief') {
           location.hash = runPath(runId);
@@ -176,9 +207,10 @@ function App() {
   const adopt = useCallback((id, full) => {
     const prev = docRef.current;
     if (prev?.result?.run_id !== id || !full?.result || full.result.run_id !== id || full.result.status === 'running') return;
-    setDoc(full);
+    const next = withMine(full);
+    setDoc(next);
     // 저장된 검토와 다른 것이 없으면(손대지 않았으면) 서버에 저장된 검토로 맞추고, 손대고 있었으면(이 브라우저의 임시 변경 포함) 그대로 둔다
-    setReview(cur => (hasChanges(cur, prev.review) ? cur : withDraft(full.review, null)));
+    setReview(cur => (hasChanges(cur, prev.review) ? cur : withDraft(next.review, null)));
   }, []);
   const once = (key, start) => {
     if (loads.current.has(key)) return;
@@ -252,6 +284,8 @@ function App() {
       if (!runId) return;
       location.hash = runPath(runId, tab);
       setAnchor(anchorId ? { id: anchorId, seq: Date.now() } : null);
+      // 가리키는 자리 없이 탭만 바꿀 때는 새 탭의 처음을 보인다(앞 탭에서 내려가 있던 만큼 새 탭도 내려가 있지 않게)
+      if (!anchorId) requestAnimationFrame(() => requestAnimationFrame(toTabStart));
     },
     /** 다시 보기 중인 실행이면 { speed, startedAt, total }(api.replayInfo). 화면이 그릴 때마다 지금 상태를 읽는다. */
     replayOf: id => api.replayInfo(id),
@@ -261,9 +295,24 @@ function App() {
       if (runId) location.hash = runPath(runId);
       setReplayCut(n => n + 1);
     },
-    openEvidence: id => setEvidenceId(id),
-    closeEvidence: () => setEvidenceId(null),
+    // 근거 서랍은 브라우저 기록에 한 칸을 둔다: 서랍을 연 채 '뒤로'를 누르면 화면을 떠나지 않고 서랍만 닫힌다(휴대폰의 뒤로 단추).
+    // 서랍 안에서 다른 근거로 옮길 때는 그 칸의 번호만 바꾼다. 기록을 쓸 수 없는 환경에서는 전처럼 열고 닫는다.
+    openEvidence: id => {
+      if (id) {
+        try {
+          if (history.state?.dgEvidence) history.replaceState({ ...history.state, dgEvidence: id }, '');
+          else history.pushState({ ...(history.state || {}), dgEvidence: id }, '');
+        } catch { /* 기록에 남기지 못해도 서랍은 연다 */ }
+      }
+      setEvidenceId(id);
+    },
+    closeEvidence: () => {
+      if (history.state?.dgEvidence) { try { history.back(); return; } catch { /* 아래에서 닫는다 */ } }
+      setEvidenceId(null);
+    },
     review,
+    /** 검토가 누구에게 보이는지: 'shared'(실행 문서에 저장, 모두에게) | 'visitor'(공개 주소: 이 브라우저의 방문자에게만) | null(아직 모름) */
+    reviewScope,
     /** 검토자 이름: 검토 저장과 기준 확정에 함께 남는다. 이 브라우저에 기억한다(confirm.js) */
     reviewer,
     setReviewer: name => setReviewerState(saveReviewer(name)),
@@ -285,6 +334,8 @@ function App() {
       try {
         const res = await api.saveReview(runId, payload, name);
         if (name !== reviewer) setReviewerState(name);
+        if (res?.scope) setReviewScope(res.scope);
+        if (res?.scope === 'visitor' && res.review && typeof res.review === 'object') mine.current = { id: runId, review: res.review, review_log: res.review_log || null };
         const at = new Date().toISOString();
         // 서버가 돌려준 지금 상태와 검토 기록(덧붙인 항목 포함)을 그대로 쓴다. 예전 서버(기록 없음)면 보낸 값으로 고친다
         setDoc(d => (d && d.result?.run_id === runId

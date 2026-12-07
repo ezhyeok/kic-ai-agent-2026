@@ -15,7 +15,7 @@
 .pf-head-actions { display: flex; gap: var(--s-2); }
 
 /* ───────── 요약 띠 ───────── */
-.pf-stats { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.08fr); overflow: hidden; }
+.pf-stats { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) minmax(max-content, 1.08fr); overflow: hidden; }   /* 마지막 칸(날짜)은 잘리지 않게 글자 너비만큼은 잡는다 */
 .pf-stat {
   display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 20px 17px;
   border: 0; border-left: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left;
@@ -24,7 +24,7 @@
 .pf-stat-k { font-size: var(--fs-12); font-weight: 600; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-stat-v { font-size: 26px; font-weight: 750; letter-spacing: -.025em; line-height: 1.12; color: var(--text); white-space: nowrap; }
 .pf-stat-v small { margin-left: 2px; font-size: var(--fs-14); font-weight: 600; letter-spacing: 0; color: var(--text-3); }
-.pf-stat-s { font-size: var(--fs-12); line-height: 1.45; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-stat-s { font-size: var(--fs-12); line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
 .pf-stat-btn { cursor: pointer; transition: background .15s var(--ease), box-shadow .15s var(--ease); }
 .pf-stat-btn:hover { background: var(--n-25); }
 .pf-stat-btn.is-on { background: var(--brand-soft); box-shadow: inset 0 -2px 0 var(--brand-solid); }
@@ -334,7 +334,7 @@
   .pf-stat:nth-child(2) { grid-column: 1 / -1; order: -1; border-top: 0; }
   .pf-stat:nth-child(3), .pf-stat:nth-child(5) { border-left: 1px solid var(--border); }
   .pf-stat-v { font-size: var(--fs-24); }
-  .pf-stat-s { white-space: normal; }
+  .pf-stat:nth-child(5) .pf-stat-v { font-size: var(--fs-20, 20px); white-space: normal; }   /* 날짜: 반 칸에 들어가게 */
   .pf-tools-r { flex-wrap: wrap; width: 100%; margin-left: 0; }
   .pf-search { order: 1; flex: 1; min-width: 160px; }
   .pf-search input { width: 100%; }
