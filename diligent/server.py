@@ -115,6 +115,10 @@ class OriginGate:
             else:  # 화면은 code_required 를 보고 접근 안내를 띄운다(web/assets/js/access.js)
                 await JSONResponse(ACCESS_REQUIRED, status_code=401, headers={"cache-control": "no-store"})(scope, receive, send)
             return
+        if public and scope["type"] == "http" and not _owner_ok(scope):
+            # 다른 방문자가 올린 파일로 한 점검: 없는 실행과 같은 답을 준다(/api/runs/<번호> 아래의 모든 경로)
+            await JSONResponse({"detail": "run not found"}, status_code=404, headers={"cache-control": "no-store"})(scope, receive, send)
+            return
         path = scope.get("path", "") if scope["type"] == "http" else ""
         if path.startswith("/api/") or path.startswith("/assets/") or path == "/":
             # API 응답은 앞단 프록시·CDN이 저장하지 못하게 하고, 화면 파일은 매번 최신인지 확인하게 한다.
@@ -185,11 +189,62 @@ class Review(BaseModel):
 # 올린 파일은 검증을 통과하면 메모리에만 잠깐 둔다(토큰으로 찾는다, 디스크에 쓰지 않는다). 점검을 시작하면 읽은 행 전체가 실행 결과에
 # 사본으로 들어가고, 그 실행은 runs/account_files/ 에 따로 저장한다. 실행 목록·지난 점검·재사용·포트폴리오 화면·읽기 전용 사본은 실행
 # 폴더의 바로 아래 파일만 읽으므로 이 폴더의 실행은 어디에도 나오지 않는다. 실행 번호(추측할 수 없는 값)를 아는 사람만 연다.
+# 공개용 포트에서는 한 겹 더 둔다: 올린 파일(토큰)과 그 파일로 시작한 점검은 올린 방문자(머리글 x-dg-visitor 또는 쿠키 dg_visitor,
+# 담당자 검토를 방문자별로 두는 것과 같은 값, diligent/visitor_reviews.py)에게만 내준다. 다른 방문자에게는 없는 실행과 같다(404).
+# 로컬 포트나 명령줄로 시작한 점검은 주인이 없다: 운영자가 만든 것이므로 번호를 아는 사람에게 연다.
 ACCOUNT_RUNS_DIR = "account_files"
 UPLOAD_TTL_S = 30 * 60  # 올린 파일을 메모리에 두는 시간
 UPLOAD_MAX_PENDING = 20  # 점검을 시작하지 않은 채 메모리에 둘 수 있는 올린 파일 수(넘으면 오래된 것부터 버린다)
-UPLOADS: dict[str, tuple[float, custody.AccountFile]] = {}
+UPLOAD_MAX_PER_VISITOR = 3  # 공개용 포트: 한 방문자가 점검을 시작하지 않은 채 둘 수 있는 올린 파일 수(다른 방문자의 파일을 밀어내지 않게)
+UPLOADS: dict[str, tuple[float, custody.AccountFile, str | None]] = {}  # 토큰 → (올린 시각, 파일, 올린 방문자의 해시 또는 None)
 UPLOAD_MISSING = "올린 파일을 찾지 못했습니다(올린 지 30분이 지났거나 서버가 다시 시작됐습니다). 파일을 다시 올려 주십시오."
+VISITOR_MISSING = "이 브라우저를 구분하는 값을 받지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주십시오."
+VISITOR_COOKIE = "dg_visitor"
+ACCOUNT_OWNERS: dict[str, str] = {}  # 실행 번호 → 그 점검을 시작한 방문자의 해시(파일 <실행 번호>.owner 를 읽어 둔 것)
+_OWNER_KEY = re.compile(r"[0-9a-f]{32}")
+_RUN_PATH = re.compile(r"/api/runs/([^/]+)")
+
+
+def _visitor_from(headers) -> str | None:
+    """요청 머리글 → 방문자 번호의 해시. 머리글 x-dg-visitor 를 먼저 보고, 없으면 쿠키 dg_visitor(머리글을 달 수 없는 실행 기록
+    스트림용, web/assets/js/visitor.js). 형식이 맞지 않으면 None."""
+    header, cookies = "", []
+    for name, value in headers or []:
+        if name == visitor_reviews.VISITOR_HEADER.encode():
+            header = value.decode("latin-1")
+        elif name == b"cookie":
+            cookies.append(value.decode("latin-1"))
+    return (visitor_reviews.visitor_key(header)
+            or visitor_reviews.visitor_key(unquote(cookie_parser("; ".join(cookies)).get(VISITOR_COOKIE, ""))))
+
+
+def _run_owner(run_id: str) -> str | None:
+    """올린 파일로 한 점검을 시작한 방문자의 해시. 주인이 없으면(다른 종류의 실행, 로컬 포트·명령줄로 시작한 점검) None.
+    주인 파일이 있는데 읽을 수 없는 값이면 누구와도 맞지 않는 값을 돌려준다(열어 주지 않는다)."""
+    if not _RUN_ID.fullmatch(str(run_id)):
+        return None
+    hit = ACCOUNT_OWNERS.get(run_id)
+    if hit:
+        return hit
+    try:
+        text = (_account_runs() / f"{run_id}.owner").read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return "unreadable"
+    if not _OWNER_KEY.fullmatch(text):
+        return "unreadable"
+    ACCOUNT_OWNERS[run_id] = text
+    return text
+
+
+def _owner_ok(scope) -> bool:
+    """공개용 포트로 온 요청이 가리키는 실행을 이 방문자에게 내줘도 되는지(주인이 있는 실행은 주인에게만)."""
+    m = _RUN_PATH.match(scope.get("path", ""))
+    if not m:
+        return True
+    owner = _run_owner(m.group(1))
+    return owner is None or hmac.compare_digest(owner, _visitor_from(scope.get("headers")) or "")
 
 
 def _account_runs() -> Path:
@@ -208,9 +263,15 @@ def _listed_active() -> dict[str, Recorder]:
 
 def _prune_uploads() -> None:
     now = time.monotonic()
-    for token in [t for t, (at, _) in UPLOADS.items() if now - at > UPLOAD_TTL_S]:
+    for token in [t for t, hit in UPLOADS.items() if now - hit[0] > UPLOAD_TTL_S]:
         UPLOADS.pop(token, None)
-    for token in sorted(UPLOADS, key=lambda t: UPLOADS[t][0])[:max(0, len(UPLOADS) - UPLOAD_MAX_PENDING)]:
+    oldest_first = sorted(UPLOADS, key=lambda t: UPLOADS[t][0])
+    owner = {t: UPLOADS[t][2] for t in oldest_first}
+    for visitor in set(owner.values()) - {None}:  # 한 방문자는 최근 몇 개만 남긴다
+        mine = [t for t in oldest_first if owner[t] == visitor]
+        for token in mine[:max(0, len(mine) - UPLOAD_MAX_PER_VISITOR)]:
+            UPLOADS.pop(token, None)
+    for token in [t for t in oldest_first if t in UPLOADS][:max(0, len(UPLOADS) - UPLOAD_MAX_PENDING)]:
         UPLOADS.pop(token, None)
 
 
@@ -499,7 +560,11 @@ async def _read_capped(request: Request, limit: int) -> bytes | None:
 async def upload_holdings(request: Request):
     """위탁 계좌 보유내역 CSV 를 받아 검증한다(diligent/custody.py). 본문은 파일 그대로(2MB 까지), 파일 이름은 머리글 x-file-name
     (퍼센트 인코딩. 주소에 넣지 않는 것은 접속 기록에 남지 않게 하려는 것이다). 통과하면 파일 요약과 토큰을 돌려준다: 토큰은 30분 동안,
-    점검을 한 번 시작할 때까지 쓴다(POST /api/runs 의 holdings_token). 형식이 맞지 않으면 400 과 고칠 곳(행·열) 목록."""
+    점검을 한 번 시작할 때까지 쓴다(POST /api/runs 의 holdings_token). 형식이 맞지 않으면 400 과 고칠 곳(행·열) 목록.
+    공개용 포트에서는 토큰을 올린 방문자에게 묶는다(같은 방문자만 그 토큰으로 점검을 시작한다)."""
+    visitor = _visitor_from(request.scope.get("headers")) if _from_public_port(request) else None
+    if _from_public_port(request) and not visitor:
+        raise HTTPException(400, VISITOR_MISSING)
     body = await _read_capped(request, custody.MAX_BYTES)
     if body is None:
         raise HTTPException(413, custody.too_big_message())
@@ -509,7 +574,7 @@ async def upload_holdings(request: Request):
     except custody.HoldingsFileError as e:
         return JSONResponse({"detail": str(e), "errors": e.messages, "total": e.total}, status_code=400)
     token = secrets.token_urlsafe(24)
-    UPLOADS[token] = (time.monotonic(), book)
+    UPLOADS[token] = (time.monotonic(), book, visitor)
     _prune_uploads()
     return {"token": token, "expires_in_s": UPLOAD_TTL_S, "file": book.summary()}
 
@@ -528,25 +593,28 @@ def holdings_sample():
     return FileResponse(custody.SAMPLE_PATH, media_type="text/csv; charset=utf-8", filename=custody.SAMPLE_PATH.name)
 
 
-def _account_book(req: RunRequest) -> custody.AccountFile:
-    """점검할 계좌 보유내역: 방금 올린 파일(토큰), 또는 앞서 이 파일로 한 점검에 저장된 사본(실행 번호)."""
+def _account_book(req: RunRequest, visitor: str | None = None) -> custody.AccountFile:
+    """점검할 계좌 보유내역: 방금 올린 파일(토큰), 또는 앞서 이 파일로 한 점검에 저장된 사본(실행 번호).
+    visitor: 공개용 포트로 온 요청의 방문자 해시(로컬 포트는 None). 다른 방문자가 올린 파일과 그 점검의 사본은 찾지 못한 것으로 답한다."""
     if req.holdings_token:
         _prune_uploads()
         hit = UPLOADS.get(req.holdings_token)
-        if hit is None:
+        if hit is None or hit[2] != visitor:
             raise HTTPException(400, UPLOAD_MISSING)
         return hit[1]
     run_id = str(req.holdings_run or "")
     try:
         if not _RUN_ID.fullmatch(run_id):
             raise ValueError("실행 번호가 아님")
+        if visitor is not None and _run_owner(run_id) not in (None, visitor):
+            raise ValueError("다른 방문자의 점검")
         doc = json.loads((_account_runs() / f"{run_id}.json").read_text(encoding="utf-8"))
         return custody.AccountFile.from_stored(doc["result"]["input"]["holdings_file"])
     except (OSError, ValueError, KeyError, TypeError):
         raise HTTPException(400, "앞선 점검에 저장된 계좌 보유내역을 찾지 못했습니다. 파일을 다시 올려 주십시오.") from None
 
 
-def _account_investigation(req: RunRequest):
+def _account_investigation(req: RunRequest, visitor: str | None = None):
     """올린 위탁 계좌 보유내역 파일로 하는 점검. 운용사는 고르지 않아도 된다: 목록에서 고른 등록 운용사(manager_crd)가 있을 때만
     운용사 단위 자료(Form ADV·브로셔·IAPD)를 SEC 에서 읽고, 없으면 그 자료 없이 점검한다(그 자료에 기대는 가정은 측정 불가)."""
     if not req.thesis.strip():
@@ -555,7 +623,7 @@ def _account_investigation(req: RunRequest):
         # 이름만 적은 운용사: 어느 등록 운용사인지 서버가 정하지 않는다(조사 에이전트가 대신 고르지 않게)
         raise HTTPException(422, "등록 운용사는 목록에서 골라 주십시오. 고르지 않으려면 운용사 칸을 비워 두십시오(운용사 단위 자료 없이 "
                                  "계좌 보유내역만 점검합니다).")
-    book = _account_book(req)
+    book = _account_book(req, visitor)
     if req.as_of and sum(1 for p in book.periods if p <= req.as_of.isoformat()) < custody.MIN_DATES:
         raise HTTPException(400, f"분석 기준 시점({req.as_of}) 이전의 기준일이 두 개 이상 있어야 합니다. 파일의 기준일: "
                                  f"{', '.join(book.periods)}.")
@@ -599,7 +667,10 @@ async def start_run(req: RunRequest, request: Request):
             raise HTTPException(400, str(e)) from None
         source = inv.source
     elif req.holdings_token or req.holdings_run:  # 올린 위탁 계좌 보유내역 파일로 점검(13F 를 읽지 않는다)
-        inv = _account_investigation(req)
+        visitor = _visitor_from(request.scope.get("headers")) if public else None
+        if public and not visitor:  # 공개용 포트: 이 점검을 누구에게 내줄지 정할 수 없으면 시작하지 않는다
+            raise HTTPException(400, VISITOR_MISSING)
+        inv = _account_investigation(req, visitor)
         source = inv.source
     else:
         if not req.manager.strip() or not req.thesis.strip():
@@ -661,6 +732,10 @@ async def start_run(req: RunRequest, request: Request):
         out_dir = _account_runs()
         if req.holdings_token:
             UPLOADS.pop(req.holdings_token, None)  # 토큰은 점검을 한 번 시작하면 끝난다
+        if public:  # 공개용 포트로 시작한 점검은 시작한 방문자에게만 내준다(_owner_ok). 서버가 다시 시작돼도 남게 파일로도 둔다
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / f"{run_id}.owner").write_text(visitor, encoding="ascii")
+            ACCOUNT_OWNERS[run_id] = visitor
     ACTIVE[run_id] = rec
 
     async def go():

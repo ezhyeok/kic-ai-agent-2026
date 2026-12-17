@@ -17,6 +17,7 @@ from test_agent_design import ScriptedBackend, _redteam
 from test_custody import CRD, FX, MANDATE, SAMPLE, THESIS, TINY, _asm, _investigate, _write_brief
 
 SECRET = "s3cret-origin"
+ALICE, BOB = "visitor-alice-0123456789", "visitor-bob-9876543210"  # 방문자 번호(화면이 브라우저에 만들어 두는 임의 값)
 
 
 def _backend():
@@ -235,11 +236,13 @@ def test_public_port_gate_and_limits_apply(api, monkeypatch):
     assert _upload(api).status_code == 403 and api.get("/api/holdings/sample").status_code == 403
     monkeypatch.setenv("DILIGENT_ACCESS_TOKEN", "letmein")
     assert _upload(api, **{"x-origin-secret": SECRET}).status_code == 401
-    ok = _upload(api, **{"x-origin-secret": SECRET, "x-dg-access": "letmein"})
+    nobody = _upload(api, **{"x-origin-secret": SECRET, "x-dg-access": "letmein"})  # 방문자 번호가 없으면 받지 않는다
+    assert nobody.status_code == 400 and nobody.json()["detail"] == server.VISITOR_MISSING and not server.UPLOADS
+    ok = _upload(api, **{"x-origin-secret": SECRET, "x-dg-access": "letmein", "x-dg-visitor": ALICE})
     assert ok.status_code == 200
     # 하루 실행 횟수와 접근 코드는 13F 점검과 같은 자리에서 본다
     monkeypatch.setattr(server, "_public_limits", lambda: PublicLimits(code="open-sesame"))
-    head = {"x-origin-secret": SECRET, "x-dg-access": "letmein"}
+    head = {"x-origin-secret": SECRET, "x-dg-access": "letmein", "x-dg-visitor": ALICE}
     denied = api.post("/api/runs", json=_body(ok.json()["token"]), headers=head)
     assert denied.status_code == 403 and "접근 코드" in denied.json()["detail"] and not server.ACTIVE
     monkeypatch.setattr(server, "_public_limits", lambda: PublicLimits(daily=0))
@@ -253,3 +256,82 @@ def test_path_like_names_cannot_reach_other_folders(api, tmp_path):
     for name in ("../secret", "account_files/x", "..%2Fsecret"):
         assert api.post("/api/runs", json=_body(None, holdings_run=name)).status_code == 400
     assert Path(custody.parse(SAMPLE.read_bytes(), "../../etc/passwd.csv").file_name).name == "passwd.csv"
+
+
+# ================================================================ 공개용 포트: 방문자별로 따로
+def test_public_uploads_and_their_runs_belong_to_the_visitor(api, monkeypatch):
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
+    monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", SECRET)
+    monkeypatch.setattr(server, "_public_limits", lambda: PublicLimits())
+    alice, bob = ({"x-origin-secret": SECRET, "x-dg-visitor": v} for v in (ALICE, BOB))
+    token = _upload(api, **alice).json()["token"]
+    # 다른 방문자는 그 토큰으로 점검을 시작하지 못하고(찾지 못한 것과 같은 답), 올린 파일은 그대로 남는다
+    other = api.post("/api/runs", json=_body(token), headers=bob)
+    assert other.status_code == 400 and other.json()["detail"] == server.UPLOAD_MISSING and not server.ACTIVE
+    assert api.post("/api/runs", json=_body(token), headers={"x-origin-secret": SECRET}).json()["detail"] == server.VISITOR_MISSING
+    assert token in server.UPLOADS
+    run_id = api.post("/api/runs", json=_body(token), headers=alice).json()["run_id"]
+    paths = [f"/api/runs/{run_id}", f"/api/runs/{run_id}/events", f"/api/runs/{run_id}/events.json",
+             f"/api/runs/{run_id}/evidence.json", f"/api/runs/{run_id}/review", f"/api/runs/{run_id}/export.docx",
+             f"/api/runs/{run_id}/export.xlsx"]
+    # 진행 중에도, 끝난 뒤에도 다른 방문자에게는 없는 실행이다(실행 번호를 알아도)
+    assert api.get(paths[0], headers=bob).status_code == 404
+    end = time.time() + 20
+    while time.time() < end and run_id in server.ACTIVE:
+        asyncio.run(asyncio.sleep(0.02))
+    assert run_id not in server.ACTIVE
+    for path in paths:
+        assert api.get(path, headers=bob).status_code == 404, path
+        assert api.get(path, headers={"x-origin-secret": SECRET}).status_code == 404, path
+        assert api.get(path, headers=alice).status_code == 200, path
+    mine = api.get(paths[0], headers=alice).json()["result"]
+    assert mine["status"] == "completed" and mine["source"]["kind"] == "account_file"
+    assert "owner" not in json.dumps(mine) and ALICE not in json.dumps(mine)  # 방문자 번호는 실행 문서에 남지 않는다
+    # 머리글을 달 수 없는 실행 기록 스트림은 쿠키로 같은 값을 보낸다
+    by_cookie = {"x-origin-secret": SECRET, "cookie": f"dg_visitor={ALICE}"}
+    assert api.get(paths[1], headers=by_cookie).status_code == 200
+    assert api.get(paths[1], headers={"x-origin-secret": SECRET, "cookie": f"dg_visitor={BOB}"}).status_code == 404
+    # 검토 저장, 저장된 사본으로 다시 점검도 주인만 한다
+    review = {"decisions": {"S1": {"decision": "approve", "memo": ""}}}
+    assert api.post(f"/api/runs/{run_id}/review", json=review, headers=bob).status_code == 404
+    again = api.post("/api/runs", json=_body(None, holdings_run=run_id), headers=bob)
+    assert again.status_code == 400 and "찾지 못했습니다" in again.json()["detail"] and not server.ACTIVE
+    assert api.post("/api/runs", json=_body(None, holdings_run=run_id), headers=alice).status_code == 200
+    # 서버가 다시 시작돼도(메모리의 주인 표가 비어도) 주인 파일로 같은 답을 준다. 주인 파일이 깨졌으면 아무에게도 열지 않는다
+    server.ACTIVE.clear()
+    server.ACCOUNT_OWNERS.clear()
+    assert api.get(paths[0], headers=bob).status_code == 404 and api.get(paths[0], headers=alice).status_code == 200
+    server.ACCOUNT_OWNERS.clear()
+    (server.RUNS / "account_files" / f"{run_id}.owner").write_text("???", encoding="ascii")
+    assert api.get(paths[0], headers=alice).status_code == 404
+    # 목록에는 누구에게도 나오지 않는다
+    assert api.get("/api/runs", headers=alice).json() == []
+
+
+def test_one_visitor_cannot_crowd_out_other_uploads(api, monkeypatch):
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
+    monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", SECRET)
+    alice, bob = ({"x-origin-secret": SECRET, "x-dg-visitor": v} for v in (ALICE, BOB))
+    kept = _upload(api, **bob).json()["token"]
+    tokens = [_upload(api, **alice).json()["token"] for _ in range(server.UPLOAD_MAX_PER_VISITOR + 2)]
+    assert kept in server.UPLOADS and [t for t in tokens if t in server.UPLOADS] == tokens[-server.UPLOAD_MAX_PER_VISITOR:]
+    # 여러 방문자가 저마다 한도를 넘겨도(어느 순서로 정리하든) 저마다 최근 것만 남는다
+    for who in ("visitor-carol-0000000001", "visitor-dave-00000000002", "visitor-erin-00000000003"):
+        mine = [_upload(api, **{"x-origin-secret": SECRET, "x-dg-visitor": who}).json()["token"] for _ in range(server.UPLOAD_MAX_PER_VISITOR + 1)]
+        assert [t for t in mine if t in server.UPLOADS] == mine[1:]
+    assert kept in server.UPLOADS and len(server.UPLOADS) == 1 + 4 * server.UPLOAD_MAX_PER_VISITOR
+
+
+def test_local_runs_open_by_link_and_local_uploads_stay_local(api, monkeypatch):
+    token = _upload(api).json()["token"]  # 로컬 포트로 올린 파일
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
+    monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", SECRET)
+    monkeypatch.setattr(server, "_public_limits", lambda: PublicLimits())
+    head = {"x-origin-secret": SECRET, "x-dg-visitor": BOB}
+    assert api.post("/api/runs", json=_body(token), headers=head).json()["detail"] == server.UPLOAD_MISSING
+    monkeypatch.delenv("DILIGENT_PUBLIC_PORT")
+    run_id = api.post("/api/runs", json=_body(token)).json()["run_id"]
+    _finish(api, run_id)
+    assert not (server.RUNS / "account_files" / f"{run_id}.owner").exists()
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")  # 운영자가 로컬에서 만든 점검은 번호를 아는 방문자에게 연다
+    assert api.get(f"/api/runs/{run_id}", headers=head).status_code == 200
