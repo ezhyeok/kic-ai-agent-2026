@@ -14,6 +14,7 @@
 - 이어 돌리기: 끝난(completed) 케이스는 다시 돌리지 않는다(--rerun 으로 지정한 것만). 실패한 케이스는 다음에 다시 돈다. 한 운용사에서
   실패가 나면 그 운용사의 뒤 날짜는 이번에 돌리지 않는다. 실명은 앞 날짜의 점검이 '지난 점검'으로 잡혀야 하므로 앞 날짜가 끝나야 다음
   날짜를 돈다(--allow-gaps 로 풀면 비어 있던 앞 날짜를 기록에 남긴다). 가림 실행은 지난 점검을 보지 않으므로 순서를 따지지 않는다.
+- 크레딧: --credit-floor <잔액> 을 주면 요금제 창을 다 쓴 뒤에도 계정의 크레딧으로 돈다. 잔액이 그 값 이하가 되면 멈춘다.
 - 요금제 보호: 실행마다 앞서 ChatGPT 요금제 사용률을 읽어, 주간 창이 --weekly-limit(기본 85%) 이상이거나 5시간 창이
   --five-hour-limit(기본 90%) 이상이면 멈추고 이어 돌리는 명령을 알려 준다. 사용률을 읽지 못해도 멈춘다(--no-plan-guard 로 끈다).
 - 결과: 실명 runs/eval/hit_test/<운용사>/, 가림 runs/eval/hit_test/blind/<운용사>/. 케이스 → 실행 번호는 docs/eval/hit_test.runs.json
@@ -139,10 +140,28 @@ def read_plan() -> dict | None:
     return asyncio.run(codex_appserver.read_plan_usage())
 
 
-def plan_block(snap: dict | None, weekly: float, five_hour: float) -> str | None:
-    """멈출 까닭(없으면 None)."""
+def credit_balance(snap: dict | None) -> float | None:
+    """쓸 수 있는 크레딧 잔액(없거나 읽지 못하면 None). 무제한이면 inf."""
+    c = (snap or {}).get("credits") or {}
+    if not c.get("has"):
+        return None
+    if c.get("unlimited"):
+        return float("inf")
+    return c["balance"] if isinstance(c.get("balance"), (int, float)) else None
+
+
+def plan_block(snap: dict | None, weekly: float, five_hour: float, credit_floor: float | None = None) -> str | None:
+    """멈출 까닭(없으면 None). credit_floor 를 주면 크레딧으로 도는 실행이다: 요금제 창은 보지 않고(창을 다 쓴 뒤의 사용이 크레딧에서
+    나간다) 잔액이 그 값보다 많을 때만 돈다."""
     if not snap:
         return "요금제 사용률을 읽지 못했다(Codex 로그인·DILIGENT_CODEX_CLI·PATH 확인)"
+    if credit_floor is not None:
+        bal = credit_balance(snap)
+        if bal is None:
+            return "크레딧 잔액을 읽지 못했거나 계정에 크레딧이 없다"
+        if bal <= credit_floor:
+            return f"크레딧 잔액 {bal:,.0f}이 정해 둔 바닥값 {credit_floor:,.0f} 이하다"
+        return None
     for key, label, limit in (("secondary", "주간 창", weekly), ("primary", "5시간 창", five_hour)):
         w = snap.get(key) or {}
         if isinstance(w.get("used_percent"), (int, float)) and w["used_percent"] >= limit:
@@ -154,7 +173,9 @@ def plan_text(snap: dict | None) -> str:
     if not snap:
         return "사용률 읽지 못함"
     p, s = snap.get("primary") or {}, snap.get("secondary") or {}
-    return f"5시간 창 {p.get('used_percent')}% · 주간 창 {s.get('used_percent')}%(주간 새 창 {s.get('resets_at')})"
+    bal = credit_balance(snap)
+    return (f"5시간 창 {p.get('used_percent')}% · 주간 창 {s.get('used_percent')}%(주간 새 창 {s.get('resets_at')})"
+            + (f" · 크레딧 잔액 {bal:,.0f}" if bal is not None else ""))
 
 
 # ================================================================ 실행
@@ -180,8 +201,9 @@ def run_case(arm: str, case: dict, src: dict | None, defaults: dict, gaps: list[
 
 
 def resume_hint(arm: str, a) -> str:
+    floor = getattr(a, "credit_floor", None)
     return (f".venv/bin/python scripts/hit_test.py run --arm {arm} --weekly-limit {a.weekly_limit:g} "
-            f"--five-hour-limit {a.five_hour_limit:g}")
+            f"--five-hour-limit {a.five_hour_limit:g}" + (f" --credit-floor {floor:g}" if floor is not None else ""))
 
 
 def cmd_run(a, *, plan_reader=read_plan, runner=run_case) -> int:
@@ -206,7 +228,7 @@ def cmd_run(a, *, plan_reader=read_plan, runner=run_case) -> int:
                 return 0
             if not a.no_plan_guard:
                 snap = plan_reader()
-                why = plan_block(snap, a.weekly_limit, a.five_hour_limit)
+                why = plan_block(snap, a.weekly_limit, a.five_hour_limit, getattr(a, "credit_floor", None))
                 if why:
                     print(f"요금제 보호로 멈춘다: {why}.\n이어서(끝난 케이스는 건너뛴다): {resume_hint(a.arm, a)}", flush=True)
                     return 2
@@ -733,6 +755,8 @@ def main(argv=None) -> int:
     r.add_argument("--max-runs", type=int, help="이번에 돌릴 모델 실행 수 상한")
     r.add_argument("--weekly-limit", type=float, default=85.0)
     r.add_argument("--five-hour-limit", type=float, default=90.0)
+    r.add_argument("--credit-floor", type=float,
+                   help="크레딧으로 돈다: 요금제 창은 보지 않고, 크레딧 잔액이 이 값보다 많을 때만 실행한다(이 값 이하가 되면 멈춘다)")
     r.add_argument("--no-plan-guard", action="store_true", help="요금제 사용률을 보지 않는다(API 키 경로 등)")
     r.add_argument("--dry-run", action="store_true", help="돌리지 않고 다음에 돌 케이스만 보인다")
     sub.add_parser("status")

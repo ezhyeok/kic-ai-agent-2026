@@ -164,7 +164,7 @@ def _window(w) -> dict | None:
 
 
 def normalize_rate_limits(result: dict | None) -> dict | None:
-    """account/rateLimits/read 결과 → {plan_type, limit_id, primary, secondary}(창마다 used_percent, window_minutes, resets_at).
+    """account/rateLimits/read 결과 → {plan_type, limit_id, primary, secondary[, credits]}(창마다 used_percent, window_minutes, resets_at).
 
     primary 는 보통 5시간 창(300분), secondary 는 주간 창(10080분)이다. 창 길이는 응답에 적힌 값을 그대로 둔다."""
     rl = (result or {}).get("rateLimits") if isinstance(result, dict) else None
@@ -175,7 +175,21 @@ def normalize_rate_limits(result: dict | None) -> dict | None:
            "read_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat()}
     if out["primary"] is None and out["secondary"] is None:
         return None
+    credits = _credits(rl.get("credits"))
+    if credits:
+        out["credits"] = credits  # 요금제 창을 다 쓴 뒤에 쓰이는 크레딧(계정에 있을 때만 응답에 온다)
     return out
+
+
+def _credits(raw) -> dict | None:
+    """rateLimits.credits → {has, unlimited, balance}. balance 는 숫자로 읽히지 않으면 None."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        balance = float(raw.get("balance"))
+    except (TypeError, ValueError):
+        balance = None
+    return {"has": bool(raw.get("hasCredits")), "unlimited": bool(raw.get("unlimited")), "balance": balance}
 
 
 async def read_plan_usage(*, cli: str | None = None, timeout: float = DEFAULT_TIMEOUT_S) -> dict | None:
