@@ -2,7 +2,7 @@
    다 그리면 window.__deckReport 에 채울 자리·빠진 값·빠진 캡처·넘친 요소·뺀 쪽·꺼 둔 자리를 적고 window.__deckReady = true 로 알린다(빌드가 읽는다).
 
    쪽을 넣고 빼는 규칙
-   - <section data-needs="키 키">: 그 값이 아직 없거나 채울 자리이면 쪽을 뺀다(작업본은 options.keep_optional 로 채울 자리째 남긴다).
+   - <section data-needs="키 키">: 그 값이 아직 없거나 채울 자리이면 쪽을 뺀다(build.py --allow-placeholders --keep-optional 이면 options.keep_optional 로 채울 자리째 남긴다).
    - data-opt="키": 그 값이 아직 없으면 그 요소만 뺀다(작업본은 남긴다).
    - data-if="스위치" / data-if="!스위치": manual.json switches 의 on 값에 따라 요소를 남기거나 뺀다(아직 없는 화면 캡처 자리).
    - data-ref="쪽 이름": 그 쪽의 지금 번호('7쪽', '부록 2')를 적는다. 그 쪽이 빠졌으면 가장 가까운 data-ref-wrap(없으면 자신)을 뺀다.
