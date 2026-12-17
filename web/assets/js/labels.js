@@ -412,7 +412,7 @@ export const ACCOUNT_WORDING = {
     position: { label: '종목 상세', source: '올린 파일 · 코드 계산', tone: 'neutral' },
   },
   REDTEAM_CHECKS: { '③': '파일의 행을 잘못 읽었는가', '④': '계좌 파일의 한계 때문인가' },
-  SIGNAL_CODES: { MANDATE_BREACH: `가이드라인 한도 초과(${ACCOUNT_SCOPE})` },
+  SIGNAL_CODES: { MANDATE_BREACH: `가이드라인 조항 저촉(${ACCOUNT_SCOPE})` },
 };
 /** 지표 설명(METRICS 의 help)과 안내 문장의 13F·운용사 전체 표현 → 계좌 파일 표현(서버 custody_review.account_text 와 같은 뜻) */
 const ACCOUNT_TEXT = [
@@ -458,6 +458,12 @@ const FALSIFIABLE_BY_ACCOUNT = {
   public_data: { label: '점검 자료로 판정', long: '올린 계좌 보유내역 파일(운용사를 골랐으면 SEC 등록 자료 포함)만으로 이 관측이 나타났는지 확인할 수 있습니다.', icon: 'database' },
   manager_answer: { label: '운용사 답변으로 판정', long: '이번 점검의 자료에는 없는 사실이라 운용사의 답변을 받아야 확인할 수 있습니다.', icon: 'user' },
 };
+/** 단계 설명. 계좌 파일 점검의 조사 단계는 공시가 아니라 올린 계좌 보유내역을 조사한다. */
+export const ACCOUNT_INVESTIGATE = '올린 계좌 보유내역을 조사해 신호를 가정에 연결';
+export const phaseText = (name, desc, mode) => (mode === 'account' && name === 'investigate' && desc === PHASES.investigate.desc ? ACCOUNT_INVESTIGATE : desc);
+/** 수치 점검 결과의 이름. 계좌 파일 점검에서 잴 수 없는 까닭은 공시가 아니라 이번 점검의 자료(올린 파일과 고른 운용사의 등록 자료)다. */
+export const checkStatus = (key, mode) => (mode === 'account' && key === 'NOT_MEASURABLE'
+  ? { ...CHECK_STATUS.NOT_MEASURABLE, label: '이번 자료로 측정 불가' } : CHECK_STATUS[key]);
 export const falsifiableBy = (key, mode) => (mode === 'account' ? FALSIFIABLE_BY_ACCOUNT[key] : FALSIFIABLE_BY[key]);
 
 /** 선정 논리 편향 점검의 편향 이름(서버 tools.BIAS_LABELS 와 같다. 서버가 bias_label 을 주면 그것을 쓴다) */

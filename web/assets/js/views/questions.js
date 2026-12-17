@@ -3,7 +3,7 @@
 import { html, cx, useState } from '../lib.js';
 import { Chip, AssumptionTag, Icon, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
-import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, DDQ_PRIORITY, DDQ_PRIORITY_ORDER } from '../labels.js';
+import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, DDQ_PRIORITY, DDQ_PRIORITY_ORDER, ACCOUNT_SOURCE } from '../labels.js';
 import { quarter, periodLabel, dateOnly } from '../format.js';
 import { downloadExport } from './download.js';
 
@@ -47,12 +47,16 @@ const signalOf = (m, id) => (id ? m.topSignals.find(s => s.id === id) || m.disca
 const today = () => dateOnly(new Date().toISOString());
 
 /** 면담에 들고 갈 추가 질의 목록(일반 텍스트) */
+const targetName = m => (m.mode === 'account' ? m.account?.label || m.manager || '위탁 계좌' : m.manager || (m.mode === 'fund' ? '펀드' : '운용사'));
 export function buildLetter(m, items, { withReason = true } = {}) {
-  const lines = ['추가 질의 목록', '', m.mode === 'fund' ? `펀드: ${m.manager || '펀드'}` : `운용사: ${m.manager || '운용사'}`, `작성일: ${today()}`];
+  const account = m.mode === 'account';   // 계좌 파일 점검: 대상은 계좌, 자료는 담당자가 올린 계좌 보유내역 파일
+  const lines = ['추가 질의 목록', '', m.mode === 'fund' ? `펀드: ${m.manager || '펀드'}` : account ? `계좌: ${targetName(m)}` : `운용사: ${m.manager || '운용사'}`, `작성일: ${today()}`];
   if (m.focus?.period_new) lines.push(m.mode === 'fund'
     ? `대상 공시: ${periodLabel(m.focus.period_new)} N-PORT 보유내역(직전 공시 대비), 투자설명서, 투자자문사 등록 정보`
+    : account ? `대상 자료: ${quarter(m.focus.period_new)} 계좌 보유내역(${ACCOUNT_SOURCE}, 직전 기준일 대비)`
     : `대상 공시: ${quarter(m.focus.period_new)} 13F 보유내역(직전 분기 대비), 투자자문사 등록 정보`);
-  lines.push('', '정기 점검에서 공개 공시만으로 확인할 수 없었던 사항입니다. 운용사 면담에서 확인합니다.', '');
+  lines.push('', account ? '정기 점검에서 올린 계좌 자료만으로 확인할 수 없었던 사항입니다. 운용사 면담에서 확인합니다.'
+    : '정기 점검에서 공개 공시만으로 확인할 수 없었던 사항입니다. 운용사 면담에서 확인합니다.', '');
   items.forEach((q, n) => {
     const tag = q.catchAll ? '[마무리 질문] ' : q.priority ? `[${DDQ_PRIORITY[q.priority].label}] ` : '';
     lines.push(`${n + 1}. ${tag}${forSending(q.question, m)}`);
@@ -106,7 +110,7 @@ export function Questions({ m, ctx }) {
   if (m.running) {
     return html`<div class="qs">
       <${State} tone="info" live title="추가 질의는 조사가 끝나면 정리됩니다" action=${toActivity}>
-        공시로 확인할 수 없는 가정을 운용사 면담에서 물을 질문으로 바꿔 여기에 정리합니다.</${State}>
+        ${m.mode === 'account' ? '올린 계좌 자료로' : '공시로'} 확인할 수 없는 가정을 운용사 면담에서 물을 질문으로 바꿔 여기에 정리합니다.</${State}>
       <div class="qs-doc qs-ghost card" aria-hidden="true">
         <${Skeleton} w=${120} h=${10} /><${Skeleton} w=${'46%'} h=${24} /><${Skeleton} w=${'88%'} h=${10} /><${Skeleton} w=${'70%'} h=${10} />
       </div>
@@ -120,7 +124,7 @@ export function Questions({ m, ctx }) {
   if (!items.length) {
     return html`<div class="qs"><${State} tone="good" icon="shieldCheck" title="운용사에 물을 추가 질의가 없습니다"
       action=${html`<button type="button" class="btn" onClick=${() => ctx.setTab('assumptions')}>가정 점검 보기<${Icon} name="arrowRight" /></button>`}>
-      이번 점검에서는 공시만으로 가정을 모두 확인했습니다.</${State}></div>`;
+      이번 점검에서는 ${m.mode === 'account' ? '올린 계좌 자료만으로' : '공시만으로'} 가정을 모두 확인했습니다.</${State}></div>`;
   }
 
   const richCtx = { onEvidence: ctx.openEvidence, assumptionById: m.assumptionById };
@@ -184,7 +188,7 @@ export function Questions({ m, ctx }) {
           <div class="qs-head-text">
             <div class="qs-eyebrow">운용사 면담용 초안 · 고쳐서 쓸 수 있습니다</div>
             <h2 class="qs-title">추가 질의</h2>
-            <p class="qs-intro">공시만으로는 확인할 수 없는 것을 운용사 면담에서 물을 질문으로 정리했습니다. ${ranked
+            <p class="qs-intro">${m.mode === 'account' ? '올린 계좌 자료만으로는' : '공시만으로는'} 확인할 수 없는 것을 운용사 면담에서 물을 질문으로 정리했습니다. ${ranked
               ? '꼭 물어야 할 필수 질문부터, 같은 우선순위 안에서는 가정의 상태가 나쁜 것부터 놓았습니다.'
               : '가정의 상태가 나쁜 것부터 놓았습니다.'}</p>
           </div>
@@ -198,9 +202,10 @@ export function Questions({ m, ctx }) {
         </header>
 
         <dl class="qs-meta">
-          <div><dt>${m.mode === 'fund' ? '펀드' : '운용사'}</dt><dd>${m.manager || (m.mode === 'fund' ? '펀드' : '운용사')}</dd></div>
+          <div><dt>${m.mode === 'fund' ? '펀드' : m.mode === 'account' ? '계좌' : '운용사'}</dt><dd>${targetName(m)}</dd></div>
           <div><dt>작성일</dt><dd class="num">${today()}</dd></div>
-          ${m.focus?.period_new && html`<div><dt>대상 공시</dt><dd>${m.mode === 'fund' ? `${periodLabel(m.focus.period_new)} N-PORT · 투자설명서` : `${quarter(m.focus.period_new)} 13F · 등록 정보`}</dd></div>`}
+          ${m.focus?.period_new && html`<div><dt>${m.mode === 'account' ? '대상 자료' : '대상 공시'}</dt><dd>${m.mode === 'fund' ? `${periodLabel(m.focus.period_new)} N-PORT · 투자설명서`
+            : m.mode === 'account' ? `${quarter(m.focus.period_new)} 계좌 보유내역 · ${ACCOUNT_SOURCE}` : `${quarter(m.focus.period_new)} 13F · 등록 정보`}</dd></div>`}
           <div><dt>문항</dt><dd><span class="num">${items.length}</span>개
             ${ranked ? html`<span class="qs-tally">${priorityTally.map(t => html`<span class=${'qs-tally-item qs-tally-' + t.k}><span class="dot"></span>${t.def.label} <span class="num">${t.n}</span></span>`)}</span>`
               : tally.length > 0 && html`<span class="qs-tally">${tally.map(t => html`<span class=${'qs-tally-item tone-' + t.def.tone}><span class="dot"></span>${t.def.label} <span class="num">${t.n}</span></span>`)}</span>`}</dd></div>

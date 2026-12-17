@@ -10,7 +10,8 @@ import { html, cx, useState, useEffect, useMemo } from '../lib.js';
 import { Chip, EvidenceRefs, Empty, Icon, Skeleton, Segmented, AgentTag } from '../ui.js';
 import { Rich, plain } from '../rich.js';
 import { SegmentBar, BarSeries, BulletBar, ChartKey } from '../charts.js';
-import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, CHECK_STATUS, FALSIFIABLE_BY, THESIS_BIASES } from '../labels.js';
+import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, THESIS_BIASES, falsifiableBy, checkStatus } from '../labels.js';
+import { rememberAccountRun } from './newrun-holdings.js';
 import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, periodLabel, periodShort, isNum, DASH } from '../format.js';
 import { canOpenRun, READONLY } from '../mode.js';
 import { runsLeft, startFailure } from '../wording.js';
@@ -50,6 +51,9 @@ function sourceOf(m, a) {
   if (IAPD_METRICS.has(a.metric)) return 'SEC IAPD 등록 정보';
   if (ADV_METRICS.has(a.metric)) return 'Form ADV';
   if (!q) return '';
+  if (m.mode === 'account' && !AGE_METRICS.has(a.metric) && a.metric !== 'key_person_departures') {
+    return a.metric === 'turnover_ttm' ? `${q}까지 4개 분기 · 올린 파일` : `${q} 계좌 파일`;
+  }
   if (a.metric === 'turnover_ttm') return `${q}까지 4개 분기`;
   if (AGE_METRICS.has(a.metric)) return `${q} 보유 기준`;
   if (a.metric === 'filing_days_late') return `${q} 13F 제출`;
@@ -85,7 +89,11 @@ function trendMark(a) {
 const EXPECTED = { PASS: 'HOLDS', FAIL: 'BROKEN', NOT_MEASURABLE: 'UNVERIFIABLE' };
 
 /** 수치 점검과 최종 판정이 다를 때 그 차이를 짚는 한 줄(같으면 null) */
-function insight(a) {
+function insight(a, mode) {
+  const text = insightText(a);   // 계좌 파일 점검: 판정 자료가 공시가 아니라 올린 파일(과 고른 운용사의 등록 자료)이다
+  return text && mode === 'account' ? text.replace('공시만으로는', '이번 점검의 자료만으로는').replace('공시 수치로는', '이번 점검의 자료로는') : text;
+}
+function insightText(a) {
   const c = a.measurable ? a.check?.status : 'NOT_MEASURABLE';
   const f = a.final?.status;
   const label = ASSUMPTION_STATUS[f]?.label;
@@ -269,6 +277,7 @@ function Source({ m, ctx }) {
           ? html`<dl class="asm-mandate">${items.map(it => html`<div><dt>${it.label}</dt><dd class="num">${it.value}</dd></div>`)}</dl>`
           : html`<p class="asm-source-note">입력된 위탁 가이드라인이 없습니다.</p>`}
         ${items.length > 0 && html`<p class="asm-source-note">${m.mode === 'fund' ? 'N-PORT는 이 펀드 한 개의 분기말 자료입니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.'
+          : m.mode === 'account' ? '수치는 올린 계좌 보유내역 파일의 이 계좌 한 개 값입니다. 13F(운용사 전체) 수치가 아니며, 파일이 수탁은행 원장과 같은지는 이 점검이 확인하지 않았습니다.'
           : '13F는 운용사 전체 계좌를 합친 자료여서 운용사 전체 수준만 보여 줍니다. 위탁 계좌 기준은 수탁 자료로 확인해야 합니다.'}</p>`}
         <p class="asm-source-note">${n > 0
           ? staff
@@ -319,7 +328,7 @@ function Toolbar({ m, filter, setFilter, sort, setSort, differ }) {
         </div>
       </div>
       <p class="asm-legend">
-        <span><b>수치 점검</b>은 코드가 공시 수치(${m.mode === 'fund' ? '이 펀드의 N-PORT' : '운용사 전체'})를 가정의 기준과 비교한 결과이고, <b>최종 판정</b>은 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론입니다.</span>
+        <span><b>수치 점검</b>은 코드가 ${m.mode === 'account' ? '올린 계좌 파일의 수치(이 계좌 한 개)' : `공시 수치(${m.mode === 'fund' ? '이 펀드의 N-PORT' : '운용사 전체'})`}를 가정의 기준과 비교한 결과이고, <b>최종 판정</b>은 에이전트가 조사와 반대 측 검증을 거쳐 내린 결론입니다.</span>
         ${differ > 0 && html`<span class="asm-legend-differ"><${Icon} name="split" size=${13} />둘이 다른 가정 <b class="num">${differ}개</b></span>`}
         ${!judged && m.running && html`<span class="asm-legend-differ"><span class="dot dot-live tone-info"></span>최종 판정은 조사가 끝나면 채워집니다</span>`}
       </p>
@@ -342,10 +351,10 @@ const QuestionsLink = ({ n, a, ctx, strong }) => html`
     <${Icon} name="help" size=${14} />${n > 0 ? html`관련 추가 질의 <span class="num">${n}건</span>` : '추가 질의 보기'}<${Icon} name="arrowRight" size=${14} /></button>`;
 
 /** 이 가정을 깨는 관측(반증 조건)과, 그것을 무엇으로 판정하는지 */
-function Falsifier({ a }) {
+function Falsifier({ a, mode }) {
   const text = plain(a.falsifier || '').trim();
   if (!text) return null;
-  const by = FALSIFIABLE_BY[a.falsifiable_by];
+  const by = falsifiableBy(a.falsifiable_by, mode);
   return html`
     <div class="asm-fals">
       <div class="asm-fals-cap"><${Icon} name="eye" size=${13} />이 가정을 깨는 관측</div>
@@ -386,15 +395,16 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
     const need = plain(a.evidence_needed).replace(/^\s*추가\s*질의\s*[:：]\s*/, '').trim();
     return html`
       <div class="asm-measure is-qual">
-        <${ZoneHead} title="수치 점검" by="코드 계산"><${Chip} def=${CHECK_STATUS.NOT_MEASURABLE} dot /><//>
-        <p class="asm-qual-lead">공개 공시에는 이 가정을 잴 수 있는 수치가 없습니다. 운용사에 직접 확인해야 합니다.</p>
+        <${ZoneHead} title="수치 점검" by="코드 계산"><${Chip} def=${checkStatus('NOT_MEASURABLE', m.mode)} dot /><//>
+        <p class="asm-qual-lead">${m.mode === 'account' ? '이번 점검의 자료에는 이 가정을 잴 수 있는 수치가 없습니다. 운용사에 직접 확인해야 합니다.'
+          : '공개 공시에는 이 가정을 잴 수 있는 수치가 없습니다. 운용사에 직접 확인해야 합니다.'}</p>
         ${need && html`<div class="asm-need"><div class="asm-need-cap">확인이 필요한 것</div><p>${need}</p></div>`}
         ${m.running && !m.ddq.length
           ? html`<p class="asm-pending-note">점검이 끝나면 운용사에 물을 추가 질의가 정리됩니다.</p>`
           : html`<${QuestionsLink} n=${questions} a=${a} ctx=${ctx} strong />`}
       </div>`;
   }
-  const def = c ? CHECK_STATUS[c.status] : null;
+  const def = c ? checkStatus(c.status, m.mode) : null;
   const hasValue = Boolean(c) && c.value != null && c.status !== 'NOT_MEASURABLE';
   const pending = !c && m.running;
   const text = measureTexts(a, c?.value);             // 측정값과 기준을 같은 자릿수로(20.01% 대 20.00% 이하)
@@ -432,15 +442,18 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
           : a.threshold_proposed && html`<span class="asm-crit-own" tabindex="0"
           title="선정 논리·가이드라인에 수치가 없어 에이전트가 제안한 기준입니다. 아래 '기준 확인·확정'에서 담당자가 확인해 확정합니다.">에이전트 제안</span>`}</span>`}
         ${hasValue && c.near_threshold && html`<span class="asm-crit-own asm-near" tabindex="0"
-          title="측정값이 기준의 ±5% 안입니다. 분기말 한 시점의 값이고 13F 지표는 추정치라 이 정도 차이로는 훼손으로 판정하지 않고, 다음 분기 값이나 위탁 계좌 자료로 확인합니다.">기준 경계</span>`}
+          title=${m.mode === 'account' ? '측정값이 기준의 ±5% 안입니다. 분기말 한 시점의 값이고 올린 파일이 수탁은행 원장과 같은지 확인하지 않았으므로, 이 정도 차이로는 훼손으로 판정하지 않고 다음 기준일 값이나 수탁은행 원장으로 확인합니다.'
+            : '측정값이 기준의 ±5% 안입니다. 분기말 한 시점의 값이고 13F 지표는 추정치라 이 정도 차이로는 훼손으로 판정하지 않고, 다음 분기 값이나 위탁 계좌 자료로 확인합니다.'}>기준 경계</span>`}
       </div>
       ${canBullet && (hasValue
         ? html`<div class="asm-bullet"><${BulletBar} value=${c.value} threshold=${a.threshold} thresholdHigh=${a.threshold_high}
             operator=${a.operator} tone=${tone} format=${v => fmt(a, v)} width=${280} /></div>`
         : pending ? html`<div class="asm-bullet is-wait"><${Skeleton} h=${8} /></div>` : null)}
-      ${pending && html`<p class="asm-pending-note">공시를 조회하면 값이 채워집니다.</p>`}
+      ${pending && html`<p class="asm-pending-note">${m.mode === 'account' ? '계좌 보유내역을 조회하면 값이 채워집니다.' : '공시를 조회하면 값이 채워집니다.'}</p>`}
       ${!c && !m.running && html`<p class="asm-pending-note">이 실행에는 수치 점검 기록이 없습니다.</p>`}
-      ${c && !hasValue && html`<p class="asm-pending-note">이번 점검에서는 이 지표를 계산할 공시 자료를 찾지 못했습니다.</p>`}
+      ${c && !hasValue && html`<p class="asm-pending-note">${m.mode === 'account'
+        ? (typeof c.note === 'string' && /[가-힣]/.test(c.note) ? `이번 점검에서는 이 지표를 재지 못했습니다(${c.note}).` : '이번 점검의 자료로는 이 지표를 계산할 수 없습니다.')
+        : '이번 점검에서는 이 지표를 계산할 공시 자료를 찾지 못했습니다.'}</p>`}
       ${trend ? html`<${Trend} a=${a} v=${trend} />` : expectTrend ? html`<div class="asm-trend is-wait"><${Skeleton} h=${76} /></div>` : null}
       ${(refs.length > 0 || trend?.judged) && html`<div class="asm-zone-ft">
         ${trend?.judged && html`<span class="asm-trend-note">${trend.breaches
@@ -455,7 +468,7 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
 function FinalZone({ a, m, ctx, richCtx, questions }) {
   const f = a.final;
   const def = f ? ASSUMPTION_STATUS[f.status] : null;
-  const note = insight(a);
+  const note = insight(a, m.mode);
   // 예전 실행의 글에는 '(null)' 같은 프로그램 값이 섞여 있다(새 실행은 쓰지 않는다)
   const summary = String(f?.summary || '').replace(/\s*\((?:null|none|undefined|nan)\)/gi, '');
   return html`
@@ -499,7 +512,7 @@ function Row({ a, m, ctx, richCtx, checksId }) {
         ${useStatement ? html`<h3 class="asm-title is-long">${statement}</h3>`
           : html`<h3 class="asm-title">${a.label}</h3>${statement && html`<p class="asm-statement">${statement}</p>`}`}
         ${split && html`<${QuoteToggle} quote=${split.quote} />`}
-        <${Falsifier} a=${a} />
+        <${Falsifier} a=${a} mode=${m.mode} />
       </div>
       <${MeasureZone} a=${a} m=${m} ctx=${ctx} checksId=${checksId} questions=${questions} />
       <${FinalZone} a=${a} m=${m} ctx=${ctx} richCtx=${richCtx} questions=${questions} />
@@ -587,7 +600,7 @@ function Confirm({ m, ctx }) {
   const criteriaChanged = rv.rows.some(r => r.changed.threshold) || rv.excluded > 0;
   const set = (id, patch) => { setDraft(d => ({ ...d, [id]: { ...(d[id] || {}), ...patch } })); setFail(null); };
   const reset = () => { setDraft(initialDraft(list)); setFail(null); };
-  const target = m.mode === 'fund' ? '펀드' : '운용사';
+  const target = m.mode === 'fund' ? '펀드' : m.mode === 'account' ? '계좌' : '운용사';
 
   const submit = async () => {
     if (busy) return;
@@ -598,7 +611,8 @@ function Confirm({ m, ctx }) {
     const who = cleanReviewer(name);
     ctx.setReviewer?.(who);
     try {
-      await ctx.startRun(confirmRequest(m, rv, { reviewer: who }), needCode && code.trim() ? { code: code.trim() } : {});
+      const started = await ctx.startRun(confirmRequest(m, rv, { reviewer: who }), needCode && code.trim() ? { code: code.trim() } : {});
+      if (m.mode === 'account' && started?.run_id) rememberAccountRun(started.run_id, { label: m.account?.label });   // 목록에 나오지 않는 점검
       setOpen(false);
     } catch (ex) {
       const fx = startFailure(ex, { perIp: pub?.per_ip_limit ?? null });
@@ -635,7 +649,7 @@ function Confirm({ m, ctx }) {
         <div class="cf-cols" aria-hidden="true"><span>가정</span><span>기준</span><span>중요도</span><span>점검</span></div>
         <ul class="cf-list">${editable.map(r => html`<${ConfirmRow} key=${r.a.id} r=${r} d=${draft[r.a.id] || {}} set=${set} />`)}</ul>
         ${qual.length > 0 && html`<div class="cf-qual">
-          <p class="cf-qual-hd"><${Icon} name="help" size=${13} /><span>공시로 잴 수 없는 가정 <b class="num">${qual.length}개</b>는 운용사에 확인할 항목이라 그대로 점검합니다.</span></p>
+          <p class="cf-qual-hd"><${Icon} name="help" size=${13} /><span>${m.mode === 'account' ? '이번 자료로 잴 수 없는 가정' : '공시로 잴 수 없는 가정'} <b class="num">${qual.length}개</b>는 운용사에 확인할 항목이라 그대로 점검합니다.</span></p>
           <ul class="cf-qual-list">${qual.map(r => html`<li key=${r.a.id}><span class="cf-no">${r.a.id}</span><span class="cf-name">${r.a.label}</span>
             ${isNum(r.a.importance) && html`<span class="cf-qual-imp num">중요도 ${r.a.importance}</span>`}</li>`)}</ul>
         </div>`}
@@ -683,7 +697,7 @@ export function Assumptions({ m, ctx }) {
     [list, filter, sort]);
   const richCtx = useMemo(() => ({ onEvidence: ctx.openEvidence, assumptionById: m.assumptionById }), [ctx, m]);
   const checksId = m.evidenceList.filter(e => e.type === 'checks').at(-1)?.id || null;
-  const differ = list.filter(a => insight(a)).length;
+  const differ = list.filter(a => insight(a, m.mode)).length;
   // 다른 화면에서 특정 가정을 가리키며 건너왔는데 지금 필터에 가려 있으면 필터를 푼다
   const target = /^asm-(.+)$/.exec(ctx.anchor?.id || '')?.[1];
   useEffect(() => {

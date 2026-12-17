@@ -3,7 +3,7 @@ import { html, cx, useState, useEffect } from '../lib.js';
 import { Icon, Chip, Stat, Empty, Notice, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { SegmentBar } from '../charts.js';
-import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES, REMAINING_SIGNALS, directionSplit, ACCOUNT_SOURCE } from '../labels.js';
+import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES, REMAINING_SIGNALS, directionSplit, ACCOUNT_SOURCE, phaseText } from '../labels.js';
 import { periodLabel, dateTime, duration, num, issuerFull } from '../format.js';
 import { failureText } from '../wording.js';
 import { READONLY, canOpenRun } from '../mode.js';
@@ -48,7 +48,7 @@ function PhaseSteps({ m }) {
   return html`<ol class="phase-steps">${Object.entries(PHASES).filter(([k, p]) => !p.optional || reached.has(k)).map(([k, p]) => html`
     <li class=${cx('phase-step', reached.has(k) && 'is-reached', m.running && current === k && 'is-current')}>
       <span class="phase-step-n">${reached.has(k) && !(m.running && current === k) ? html`<${Icon} name="check" size=${13} />` : p.n ?? html`<${Icon} name=${p.icon || 'refresh'} size=${13} />`}</span>
-      <span class="phase-step-text"><b>${p.label}</b><span>${p.desc}</span></span>
+      <span class="phase-step-text"><b>${p.label}</b><span>${phaseText(k, p.desc, m.mode)}</span></span>
     </li>`)}</ol>`;
 }
 
