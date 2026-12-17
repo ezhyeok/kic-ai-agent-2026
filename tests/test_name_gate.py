@@ -89,7 +89,11 @@ def test_name_without_a_recent_13f_filer_is_refused(local, monkeypatch):
     monkeypatch.setattr(search, "search", lambda q, limit: found(cand(2, "SEQUOIA HERITAGE TRUST", "other", 1, status="no_13f")))
     r = local.post("/api/runs", json={**RUN, "manager": "Sequoia Heritage"})
     assert r.status_code == 422 and r.json()["code"] == "manager_not_found"
-    assert "‘Sequoia Heritage’" in r.json()["detail"] and "영문 법인명" in r.json()["detail"]
+    assert "13F 보유내역 보고를 내지 않습니다" in r.json()["detail"]      # 맞는 법인은 있으나 13F 가 없다: 다시 적으라고 하지 않고 까닭을 알린다
+    monkeypatch.setattr(search, "search", lambda q, limit: found())
+    r = local.post("/api/runs", json={**RUN, "manager": "Zzyzx Partners"})   # 맞는 법인이 아예 없으면 영문 법인명으로 찾으라고 알린다
+    assert r.status_code == 422 and "‘Zzyzx Partners’" in r.json()["detail"] and "영문 법인명" in r.json()["detail"]
+    monkeypatch.setattr(search, "search", lambda q, limit: found(cand(2, "SEQUOIA HERITAGE TRUST", "other", 1, status="no_13f")))
     calls = []
     monkeypatch.setattr(search, "search", lambda q, limit: calls.append(q) or found(notice="english"))
     r = local.post("/api/runs", json={**RUN, "manager": "삼성자산운용"})  # 표에 없는 한글 이름은 찾지도 않는다

@@ -115,8 +115,11 @@ const notFound = q => `‘${q}’ 이름과 맞는 최근 13F 제출 법인을 �
 export function typedNameProblem(text, lastRes) {
   const q = String(text || '').trim();
   if (!q) return null;
-  if (!/[A-Za-z]/.test(q)) return `${ENGLISH_ONLY} 예: Bridgewater, Dodge & Cox`;
-  if (freshFor(lastRes, q) && lastRes?.resolution?.status === 'none') return notFound(q);
+  const r = freshFor(lastRes, q) ? lastRes?.resolution : null;
+  // 한글 이름: 널리 쓰는 이름으로 법인을 찾았으면(예: 국민연금) 그대로 두고, 못 찾았으면 영문 이름을 청한다
+  if (!/[A-Za-z]/.test(q)) return r && (r.status === 'resolved' || r.status === 'ambiguous') ? null : `${ENGLISH_ONLY} 예: Bridgewater, Dodge & Cox`;
+  // 맞는 법인은 있으나 13F 보유내역을 내지 않는 경우(예: 13F 통지만 내는 법인)는 서버가 준 까닭을 그대로 보인다
+  if (r?.status === 'none') return r.reason && r.message ? r.message : notFound(q);
   return null;
 }
 /** 고를 후보 한 줄의 사실: 13F 건수·최근 분기, IAPD 등록 */
@@ -164,7 +167,7 @@ export function validate(f, sel, lastRes, fsel = null, up = null) {
   else if (manager.length < 2) e.manager = '운용사 이름을 두 글자 이상 적어 주십시오.';
   else if (blocked) e.manager = `${managerName(blocked)}: ${statusLine(blocked)}. 목록에서 13F를 내는 운용사를 고르십시오.`;
   else if (typed) e.manager = typed;
-  if (!thesis) e.thesis = '선정 논리를 적어 주십시오.';
+  if (!thesis) e.thesis = "선정 논리를 적어 주십시오. 선정 문서가 없으면 이 칸 오른쪽의 '작성 도우미'로 초안을 만들 수 있습니다.";
   else if (thesisProblem(thesis)) e.thesis = thesis.length < THESIS_MIN ? `${thesisProblem(thesis)} 한두 문장이면 됩니다.` : thesisProblem(thesis);
   if (limit && !(Number(limit) > 0 && Number(limit) <= 100)) e.limit = '0보다 크고 100 이하인 숫자로 적어 주십시오.';
   if (asOf && !validDate(asOf)) e.asOf = '2025-08-15처럼 연-월-일로 적어 주십시오.';
@@ -383,7 +386,7 @@ export function NewRun({ ctx, initialMode = null }) {
         setTimeout(() => document.getElementById('nr-choices')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
         return;
       } else if (r?.status === 'none') {
-        refuse(/[A-Za-z]/.test(name) ? notFound(name) : `${ENGLISH_ONLY} 예: Bridgewater, Dodge & Cox`);
+        refuse(r.reason && r.message ? r.message : /[A-Za-z]/.test(name) ? notFound(name) : `${ENGLISH_ONLY} 예: Bridgewater, Dodge & Cox`);
         return;
       } else if (r?.status === 'pending') {
         refuse(r.message || '운용사 목록을 준비하고 있습니다. 잠시 뒤 다시 시도해 주십시오.');
@@ -543,7 +546,7 @@ export function NewRun({ ctx, initialMode = null }) {
             <${Row} title="선정 논리" optional=${fundMode} desc=${fundMode
               ? '비워 두면 펀드의 요약 투자설명서(497K)에 적힌 투자목적·주요 투자전략을 약속으로 써서 점검합니다. 이 펀드를 고른 이유가 따로 있으면 적으십시오.'
               : accountMode ? '이 계좌를 맡긴 이유와 선정 당시 약속받은 내용. 점검은 이 글에서 출발합니다. 선정 문서의 내용을 옮겨 적으십시오.'
-              : '이 운용사를 고른 이유. 점검은 이 글에서 출발합니다. 선정 문서의 내용을 옮겨 적으십시오.'}
+              : "이 운용사를 고른 이유. 점검은 이 글에서 출발합니다. 선정 문서의 내용을 옮겨 적으십시오. 선정 문서가 없으면 '작성 도우미'가 공시 수치로 초안을 만들어 줍니다."}
               aside=${fundMode || accountMode ? null : html`<button type="button" class=${cx('btn btn-sm nr-helper-btn', helper.open && 'is-on')} aria-expanded=${helper.open ? 'true' : 'false'}
                 aria-controls="nr-helper" onClick=${() => setHelper(h => ({ ...h, open: !h.open }))}>
                 <${Icon} name="pencil" size=${14} />작성 도우미<${Icon} name="chevronDown" size=${14} class="nr-helper-chev" /></button>`}>

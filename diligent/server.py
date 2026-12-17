@@ -532,7 +532,8 @@ def _name_refusal(name: str, res: dict) -> JSONResponse | None:
                              "query": shown, "candidates": cands}, status_code=409)
     if status == "none":
         english = not re.search(r"[A-Za-z0-9]", shown)
-        detail = res["message"] if english else f"‘{shown}’ 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다. " + \
+        # 까닭이 따로 있으면(13F 통지만 내는 법인, 오래된 13F 등) 그 문장을 그대로 준다
+        detail = res["message"] if english or res.get("reason") else f"‘{shown}’ 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다. " + \
             "운용사의 영문 법인명으로 찾아 목록에서 골라 주십시오."
         return JSONResponse({"detail": detail, "code": "manager_not_found", "query": shown, "candidates": []}, status_code=422)
     if status == "pending":
