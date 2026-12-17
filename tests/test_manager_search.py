@@ -431,7 +431,7 @@ def test_query_length_rules_and_non_english_queries():
     with pytest.raises(search.SearchError) as e:
         search.search("x" * 61)
     assert e.value.status == 400
-    r = search.search("아크레 캐피탈")
+    r = search.search("삼성자산운용")  # 널리 쓰는 이름 표에 없는 한글 이름
     assert r["notice"] == "english" and r["candidates"] == []
 
 
