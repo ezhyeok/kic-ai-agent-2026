@@ -15,7 +15,7 @@
 
 | | |
 |---|---|
-| 넣는 것 | 운용사명과 선정 논리(자연어). 선택: 위탁 가이드라인, 기준 시점(as_of), 담당자가 확정한 가정. 펀드 모드는 티커나 시리즈 ID만으로 시작할 수 있다 |
+| 넣는 것 | 운용사명과 선정 논리(자연어). 선택: 위탁 가이드라인, 기준 시점(as_of), 담당자가 확정한 가정. 펀드 모드는 티커나 시리즈 ID만으로 시작할 수 있고, 위탁 계좌의 보유내역 파일(CSV)을 올려 계좌 기준으로 점검할 수도 있다 |
 | 나오는 것 | 권고(유지 / 관찰대상 검토 / 심층 점검), 가정별 상태, 핵심 신호와 담당자 검토 질문, 버린 신호, 지난 점검 대비 변화, 운용사 추가 질의. 숫자마다 근거 번호(E#)와 원문 주소가 붙고, 점검 메모(Word)와 표(Excel)로 내려받는다 |
 | 에이전트 | 가정 분해 → 조사·판정 → 반대 측 검증(별도 세션) → 최종 브리프. 기본 모델은 OpenAI `gpt-6.1-terra`(Codex CLI)이고, Claude(Claude Agent SDK)로 바꾸거나 역할별로 섞을 수 있다 |
 | 데이터 | SEC EDGAR(13F, N-PORT, N-CEN, 투자설명서), SEC IAPD·Form ADV, OpenFIGI. 모두 공개 자료이고, 받은 원문은 수집 주소·수집 시각과 함께 캐시에 남긴다 |
@@ -46,7 +46,7 @@ KIC는 위탁받은 자산의 일부를 해외 외부 운용사에 맡긴다. �
 ```bash
 uv sync
 cp .env.example .env      # 처음 한 번. SEC_USER_AGENT 등을 채운다
-uv run pytest             # 단위 테스트(모델·네트워크를 쓰지 않는다. 2026-12-05 기준 1,187개)
+uv run pytest             # 단위 테스트(모델·네트워크를 쓰지 않는다. 2026-12-17 기준 1,434개)
 ```
 
 ### 1) 가상 데이터로 실행(명령줄)
@@ -200,7 +200,7 @@ DILIGENT_MODEL_REDTEAM=claude-opus-5-5 uv run python -m diligent.run --source fi
 | `writing-oversight-findings` | 모든 단계의 공통 규칙(점검 범위, 해석 규칙, 도구 결과 다루기, 글쓰기) |
 | `reviewing-registered-funds` | 펀드 모드. 운용사 기준(13F) 구획을 펀드 기준으로 바꾼다. 참고: 투자설명서의 약속, N-PORT, ETF 설정·환매, 투자자문사와 N-CEN, 벤치마크 비교 |
 
-### 점검 모드 두 가지
+### 점검 모드
 
 | | 운용사 모드(기본) | 펀드 모드 `--mode fund` |
 |---|---|---|
@@ -211,6 +211,15 @@ DILIGENT_MODEL_REDTEAM=claude-opus-5-5 uv run python -m diligent.run --source fi
 | 브리프에 더해지는 것 | 없음 | 성과와 요인, 구성 변화와 기여 종목: 두 N-PORT 공시 사이 새로 편입·편출된 종목(발행인 기준), 계속 보유한 종목의 비중 변화, 수익률에 가장 크게 더하고 뺀 종목. 화면 문장은 수치 대조를 통과한 것만 싣는다(`composition.py`) |
 | 운용사 정보 | IAPD, Form ADV Part 1, 브로셔(Part 2A/2B), 그 운용사 등록 펀드의 자금 유출입 | N-CEN에 적힌 투자자문사에 한해 IAPD, Form ADV, 브로셔 |
 | 시작 | 명령줄, 웹 새 점검 화면(`#/new`), API | 명령줄, 웹 새 점검 화면(`#/new/fund`), API(`POST /api/runs`에 `"mode": "fund"`, 펀드 찾기 `GET /api/funds/search`) |
+
+**위탁 계좌 보유내역 파일로 점검(운용사 모드의 자료만 바꾼다).** 13F는 운용사 전체의 미국 상장 주식만 보여 준다. 위탁 계좌 하나의 수치로 점검하려면 그 계좌의 분기말 보유내역을 CSV로 올린다(`diligent/custody.py`, `diligent/custody_review.py`).
+
+- 형식: 포지션 한 줄에 기준일, 종목명, 종목코드(CUSIP·ISIN·티커 가운데 하나), 수량, 평가액(달러). 선택 열은 상품 유형, 옵션 구분, 통화, 계좌. 열 이름은 한글·영문 여러 표기를 받고(`GET /api/holdings/format`), 내용이 틀리면 줄과 열을 짚어 알린다. 기준일이 두 개 이상이어야 하고 2MB·5,000행까지 받는다.
+- 점검: 종목 수, 단일 발행인 비중, 상위 10종목 비중, 옵션 포지션, 분기 사이 변화를 같은 도구로 잰다. 등록 운용사를 함께 고르면 Form ADV·브로셔도 읽고, 고르지 않으면 그 자료가 필요한 가정은 '확인 불가'로 둔다.
+- 표시: 화면 머리, 탭마다의 안내, 근거(파일 이름과 줄 범위), 내려받는 Word·Excel에 '위탁 계좌 자료(올린 파일)'라고 적는다. 13F의 운용사 전체 수치와 섞이지 않는다.
+- 보관: 올린 파일은 검증 뒤 메모리에 30분만 두고, 점검을 시작하면 읽은 행이 실행 기록에 사본과 해시로 남는다. 이 실행은 목록·포트폴리오·재사용에 나오지 않는다. 공개 주소에서는 올린 방문자에게만 열린다.
+- 예시: `examples/sample_account_holdings.csv`(시연용 가상 계좌)와 그 파일로 실제 점검한 결과 `demo_runs/account_files/`. 새 점검 화면의 '위탁 계좌(파일)'에서 '예시 파일로 해 보기'와 '먼저 결과를 보고 싶다면'으로 연다. 명령줄은 `uv run python -m diligent.run --holdings-file examples/sample_account_holdings.csv --thesis-file examples/sample_account_thesis_hypothetical.txt`.
+- 공개 시연 서버에는 실제 계좌 자료를 올리지 않는다.
 
 ## 데이터 출처와 이용 조건
 
@@ -271,6 +280,9 @@ API(`diligent/server.py`)
 | `GET /api/runs/{id}/events` | 실행 기록 실시간 스트림(SSE). `Last-Event-ID`로 이어받는다 |
 | `POST /api/runs/{id}/review` | 신호별 담당자 승인·기각과 메모 저장(선택: `reviewer`). 바꿀 때마다 검토 기록에 한 줄씩 덧붙인다 |
 | `POST /api/runs/{id}/grounding/try` | 브리프 문장 하나를 고쳐 수치 대조를 다시 해 본다(화면의 '숫자를 바꿔 직접 확인'). 본문: `field`(브리프 필드 이름), `text`(고친 문장, 600자까지). 제출 때와 같은 검사(`grounding.check_brief_scoped`)에 저장된 근거·가정을 넘긴다. 모델·네트워크를 부르지 않고 저장된 실행은 바뀌지 않는다. 공개 주소에서는 접속 위치별로 1분에 30회까지 |
+| `POST /api/holdings` | 위탁 계좌 보유내역 파일(CSV 본문)을 올려 검증한다. 통과하면 30분 동안 쓸 수 있는 토큰과 파일 요약(기준일별 종목 수·옵션 행)을 준다. 점검은 `POST /api/runs`에 `holdings_token`을 실어 시작한다 |
+| `GET /api/holdings/format`, `GET /api/holdings/sample` | 받는 파일 형식(열과 받는 열 이름, 상한)과 시연용 예시 파일. 형식 응답의 `example_run_id`는 저장소에 넣어 둔 계좌 파일 점검 예시의 실행 번호다 |
+| `GET /api/runs/{id}/review` | 이 요청자에게 보일 담당자 검토. 공개 주소에서는 방문자별로 따로 저장한 검토를 준다 |
 | `GET /api/runs/{id}/export.docx`, `export.xlsx` | 점검 메모(Word), 표(Excel). 진행 중이면 409 |
 | `GET /api/limits` | 공개 주소의 오늘 남은 실행 수(전체, 접속 위치별)와 실행 시작 코드(`DILIGENT_PUBLIC_RUN_CODE`)가 필요한지. 로컬 주소면 `public: false` |
 | `GET /api/managers/search?q=`, `/api/managers/suggestions`, `/api/managers/profile?cik=&crd=` | 운용사 자동완성(이름만 적었을 때 정할 법인 `resolution` 포함), 최근 점검한 운용사, 공시로 계산한 현재 특징(계산 중이면 202) |
@@ -458,6 +470,7 @@ systemctl --user enable --now diligent
 | 요청 앞부분 고정 | 모델 호출 없음 | 실행이 달라도 같은 요청 앞부분(프롬프트 캐시 대상)이 얼마나 긴가 | 역할별 첫 요청의 공통 앞부분이 실행 환경 안내의 작업 폴더 경로에서 끊기던 것을 요청 글 안까지 늘렸다. 최종 브리프 요청은 운용사 점검 기준 11,063 → 13,524토큰 | [prompt_prefix.json](docs/eval/prompt_prefix.json) |
 | 운용사명을 가린 실행 | GPT-6.1-Terra | 운용사 이름·번호·인물을 별칭으로 가리면 모델에 실제 이름이 가지 않는가, 권고가 같은가(Akre 2025-11-20, 가림·그대로 각 1회) | 가정 10개의 상태와 반대 측 판정은 같았고, 권고는 가린 실행이 심층 점검, 가리지 않은 실행이 관찰대상 검토였다(한 번씩이라 원인을 가릴 수 없다). 별칭표와 따로 짠 검사에서 펀드 클래스 티커 2개가 가려지지 않은 것을 찾아 고쳤다. 보유 종목과 숫자는 가리지 않는다 | [README_eval.md 11절](docs/README_eval.md#11-운용사명을-가린-실행) |
 | 13F 파서 교차 확인 | 모델 호출 없음 | 우리 13F 파서와 공개 파서 edgartools(MIT)가 같은 공시에서 같은 숫자를 읽는가(운용사 6곳, 최근 8개 분기) | 공시 49건, 정보표 5,570행의 금액·주식 수와 표지 합계, 금액 단위가 모두 같았다(차이 0건). 정정 공시를 합치는 방식이 다른 과거 분기 2개(Akre 2024-03-31, 2016-12-31)는 따로 적었다 | [crosscheck_13f.json](docs/eval/crosscheck_13f.json), [README_crosscheck_13f.md](docs/eval/README_crosscheck_13f.md) |
+| 사후 적중 시험 | GPT-6.1-Terra | 나중에 공시로 확인된 사건(운용자산 이탈·징계·핵심 인력)이 있는 운용사 10곳과 대조군 10곳을 과거 날짜로 되돌려 점검하면 사건에 해당하는 가정이 언제 약화·훼손으로 나오는가(실명 65건, 이름을 가린 35건) | 100건 모두 완료. 사건 운용사 10곳 중 공개 전에 짚은 곳 1곳(65일 앞), 공시 반영 뒤까지 4곳. 대조군 오경보는 날짜 30건 중 2건. 이름을 가린 점검은 35건 중 34건이 같은 판정. 에이전트가 읽은 수치 521건은 다시 계산한 값과 모두 일치. 놓친 운용자산 사건 5곳은 운용 규모 가정을 연 1회 갱신되는 Form ADV 값으로 쟀다(13F 네 분기 순매도 −27~−35%는 읽었지만 판정 지표가 아니었다) | [hit_test.json](docs/eval/hit_test.json), [hit_test/README.md](docs/eval/hit_test/README.md) |
 
 고정해 둔 GPT 실행 기록(GPT-6.1-Sol로 돌린 Akre 점검 2건, 일관성 8건, 권고 규칙 확인 3건, 추가 조사 단계 확인 4건)은 `docs/eval/gpt_runs/`에 있다.
 
@@ -467,7 +480,7 @@ systemctl --user enable --now diligent
 
 | 확인할 것 | 명령 | 나오는 것 |
 |---|---|---|
-| 단위 테스트 | `uv run pytest` | 1,187개 통과(2026-12-05) |
+| 단위 테스트 | `uv run pytest` | 1,434개 통과(2026-12-17) |
 | 실행 기록이 바뀌지 않았는가 | `uv run python scripts/verify_runs.py --tamper` | 시연 실행 17건 모두 해시 체인 일치. 이벤트 한 글자를 바꾼 사본은 불일치. 담당자 검토 기록이 있으면 그 체인도 확인한다 |
 | 수치 대조 주입 실험 | `uv run python scripts/eval_grounding.py --inputs-from docs/eval/grounding_injection.json --out /tmp/grounding.json` | [grounding_injection.json](docs/eval/grounding_injection.json)에 적힌 실행 15건과 시드로 다시 재어 같은 탐지율이 나온다(수 분 걸린다) |
 | 화면 | `uv run python -m diligent.serve` | http://127.0.0.1:8767 에서 저장된 시연 점검(운용사 6곳, 펀드 4개, Akre 과거 시점)을 연다 |
@@ -487,6 +500,7 @@ systemctl --user enable --now diligent
 - 수치 대조는 숫자가 인용 근거에 있는지와 문장이 말하는 분기의 값인지를 본다. 분기 대조는 문장이 숫자 하나의 분기를 정해 줄 때만 한다. 여러 분기를 나열하거나 묶어 말한 문장, 분기 표시가 없는 근거의 값은 분기를 보지 않아, 주입 실험의 같은 필드 다른 분기 값 75건 중 38건을 아직 놓친다. 해석이 맞는지는 반대 측 검증과 담당자 검토의 몫이다.
 - 반대 측 함정 시험은 함정을 모두 잡아 천장에 닿았다. 반대 측이 어디서부터 놓치는지는 아직 재지 못했다.
 - 평가에 전문가가 매긴 정답은 없다. 선정 논리는 가상의 글이고, 대부분의 케이스는 한 번씩만 돌렸다.
+- 운용 규모 변화를 늦게 본다. 사후 적중 시험에서 사건 운용사 10곳 중 공시 반영 뒤까지 짚은 곳은 4곳이었다. 운용 규모 가정을 Form ADV의 규제 기준 운용자산(연 1회 갱신)으로 재서, 13F 네 분기 순매도가 −25%를 넘은 5곳이 '유지'로 나왔다. 순매도는 신호와 추가 질의로는 올라오지만 대조군에서도 같은 신호가 날짜 30건 중 17건 나와 구분력이 없다. 운용 규모 가정에 13F 순매도 비율을 함께 재는 것이 다음 개선이다([docs/eval/hit_test/README.md](docs/eval/hit_test/README.md) 9절).
 
 모델과 실행
 - 기본 실행 계층은 이 서버에 로그인된 Codex CLI(ChatGPT 계정)를 쓴다. 구독 로그인은 계정 주인 본인의 사용 용도라 누구나 쓰는 공개 서비스는 API 키로 돌려야 한다. Codex CLI를 API 키로 돌리는 경로는 아직 시험하지 않았다([docs/codex_backend.md](docs/codex_backend.md) 8절).
@@ -496,7 +510,7 @@ systemctl --user enable --now diligent
 
 공개 서비스
 - 하루 실행 수와 접속 위치별 셈은 서버 메모리에 있어 서버를 다시 시작하면 처음부터 센다. 접속 위치를 읽지 못한 요청은 한 바구니로 센다.
-- 접근 코드는 하나를 모두가 함께 쓴다. 사용자별 계정이나 권한 구분은 없다. 검토자 이름은 담당자가 적은 글이라 본인 확인을 거치지 않는다. 검토 기록의 해시 체인은 고친 흔적을 드러낼 뿐이고, 파일 전체를 다시 쓰고 해시를 모두 새로 계산하는 것까지 막지는 못한다.
+- 접근 코드는 하나를 모두가 함께 쓴다. 사용자별 계정이나 권한 구분은 없다. 공개 주소에서 저장한 담당자 검토와 올린 계좌 파일은 브라우저마다 만든 임의 번호로 구분해 그 방문자에게만 보인다(`diligent/visitor_reviews.py`). 번호를 지우거나 다른 브라우저로 열면 이어지지 않는다. 검토자 이름은 담당자가 적은 글이라 본인 확인을 거치지 않는다. 검토 기록의 해시 체인은 고친 흔적을 드러낼 뿐이고, 파일 전체를 다시 쓰고 해시를 모두 새로 계산하는 것까지 막지는 못한다.
 
 ## 사용한 AI 도구
 
