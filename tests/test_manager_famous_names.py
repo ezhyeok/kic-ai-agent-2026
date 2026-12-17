@@ -315,6 +315,31 @@ def test_resolution_reasons_from_candidate_statuses():
     assert (only["status"], only["reason"]) == ("none", "notice_only")
 
 
+# ---------------------------------------------------------------- 철자가 틀린 이름
+@pytest.mark.parametrize("typed, used, cik", [
+    ("Blakrock", "BLACKROCK", 2012383), ("Welington Management", "WELLINGTON MANAGEMENT", 902219),
+    ("Fidelty", "FIDELITY", 315066), ("Bridgwater", "BRIDGEWATER", 1350694), ("Goldmann Sachs", "GOLDMAN SACHS", 886982),
+])
+def test_a_misspelled_name_offers_the_closest_filers_without_choosing(typed, used, cik):
+    out, res = find(typed)
+    assert out["spelling"] == {"typed": typed, "used": used}
+    assert out["candidates"][0]["cik"] == cik and all(c["match"] >= 2 for c in out["candidates"])
+    assert res["status"] == "ambiguous" and res["candidate"] is None and res["message"] == resolve.MESSAGES["similar"]
+
+
+def test_spelling_is_only_tried_when_nothing_matches():
+    search.set_source(LocalStub(filers=FILERS, advisers=ADVISERS, filings={**FILINGS, 77: summary(0)},
+                                entities={**ENTITIES, "marlinn": [{"cik": 77, "name": "MARLINN HOLDINGS INC"}]}))
+    out, _ = find("Marlinn")  # EDGAR 에 그 이름의 법인이 있으면 고치지 않는다
+    assert "spelling" not in out and [c["cik"] for c in out["candidates"]] == [77]
+    for typed in ("Zzyzx Partners", "Duquin", "Akre", "Wellington", "Qwrt"):  # 비슷한 낱말이 없거나, 이미 맞는 이름이 있다
+        assert "spelling" not in find(typed)[0]
+    t = time.monotonic()
+    local = search._local["index"]
+    assert local.respell(search.Name("Blakrock")) == "BLACKROCK" and local.respell(search.Name("Akre")) is None
+    assert time.monotonic() - t < 0.3
+
+
 # ---------------------------------------------------------------- 후보마다의 13F 보고 총액
 def test_cover_totals_are_fetched_in_the_background_for_pickable_candidates_only():
     class Covers(LocalStub):

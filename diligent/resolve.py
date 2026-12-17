@@ -7,6 +7,7 @@
 - none: 이름이 맞는 최근 13F 제출 법인이 없다(영문이 아닌 이름 포함). 점검을 시작하지 않는다(화면·서버 모두). 이름이 맞는 법인은
   있는데 13F 보유내역을 내지 않는 곳이면 reason 에 까닭을 담는다: no_13f(13F 없음) / notice_only(통지만 제출) / stale(최근
   보고가 오래됨). 그때의 message 는 다시 찾으라고 하지 않고 이 방식으로 점검할 수 없다고 알린다(등록 펀드가 있으면 펀드 점검을 알린다).
+  맞는 이름이 없어 철자가 비슷한 이름으로 찾은 후보(search 의 spelling)도 ambiguous 다: 하나뿐이어도 담당자가 고른다.
 - pending: 13F 제출 법인 색인을 아직 만드는 중이거나(예전 방식) 후보의 13F 를 아직 확인하는 중이다.
 
 화면(새 점검)은 GET /api/managers/search 응답의 resolution 으로, 서버는 실행을 시작할 때(POST /api/runs, gate) 같은 규칙으로 정한다.
@@ -29,6 +30,7 @@ MESSAGES = {
     "resolved": "이 이름과 맞는 최근 13F 제출 법인이 하나입니다.",
     "ambiguous": "이 이름과 맞는 13F 제출 법인이 여러 곳입니다. 점검할 법인을 골라 주십시오.",
     "partial": "이름의 앞부분만 맞는 13F 제출 법인이 있습니다. 맞는 법인인지 골라 주십시오.",
+    "similar": "이 이름과 맞는 법인이 없습니다. 철자가 비슷한 이름의 13F 제출 법인이 있으니 맞는 법인인지 골라 주십시오.",
     "none": "이 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다. 운용사의 영문 법인명으로 찾아 목록에서 골라 주십시오.",
     # 이름이 맞는 법인은 있지만 13F 보유내역이 없다: 다시 찾으라고 하지 않는다
     "no_13f": "이 이름과 맞는 법인은 13F 보유내역 보고를 내지 않습니다. 13F 공시로 보는 이 점검은 할 수 없습니다.",
@@ -99,7 +101,7 @@ def from_search(out: dict) -> dict:
                 and (rival.get("aum_usd") or 0) > (top[0].get("aum_usd") or 0)):
             return _out("ambiguous", filers, "partial")
         return _out("resolved", top)
-    return _out("ambiguous", filers, "ambiguous" if best <= CLEAR_MATCH else "partial")
+    return _out("ambiguous", filers, "ambiguous" if best <= CLEAR_MATCH else "similar" if out.get("spelling") else "partial")
 
 
 def resolve_manager(name: str, *, wait_s: float = 8.0) -> dict:

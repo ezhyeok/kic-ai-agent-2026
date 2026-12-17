@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 import bisect
+import difflib
 import gzip
 import json
 import os
@@ -58,6 +59,7 @@ LOCAL_REFRESH_S = 24 * 3600  # 로컬 색인(13F 제출 법인, Form ADV 자문�
 LOCAL_RETRY_S = 600  # 색인을 만들지 못했으면 이만큼 뒤에 다시 시도한다
 MATCH_LOCAL = 3  # 로컬 색인에서 후보로 넣는 일치 정도 상한(3: 검색어 낱말마다 이름 낱말의 앞부분). 4(글자 중간)는 넣지 않는다
 SCAN_MAX = 4000  # 검색어 하나로 일치 정도를 따져 보는 로컬 이름 수 한도(두 글자 검색어 대비)
+RESPELL_MIN, RESPELL_CUTOFF = 5, 0.8  # 철자가 비슷한 낱말로 다시 찾기: 낱말 길이 하한, 닮은 정도(difflib ratio) 하한
 STATUS_DISK_S = 0.08  # 첫 응답에서 디스크 캐시의 13F 요약을 읽는 데 쓰는 시간 한도(넘으면 뒤에서 읽고 '확인 중')
 GROUPS = ("filer", "adviser", "other")  # 후보 묶음(순서대로): 최근 13F 제출 법인, SEC 등록 투자자문사, 그 밖의 법인·개인
 
@@ -748,6 +750,29 @@ class LocalIndex:
                     break
         self._hits: OrderedDict = OrderedDict()
         self._lock = threading.Lock()
+        # 철자가 틀린 검색어를 고쳐 볼 낱말: 13F 제출 법인 이름과 널리 쓰는 이름의 낱말(첫 글자별로 나눠 둔다)
+        words = set(self.filers._words) | {w for _, _, en, _ in _BRAND_NAMES for _, n in en for w in n.core.split()}
+        self.vocab: dict[str, list[str]] = {}
+        for w in sorted(words):
+            if len(w) >= RESPELL_MIN and w.isalpha():
+                self.vocab.setdefault(w[0], []).append(w)
+
+    def respell(self, q: Name) -> str | None:
+        """맞는 이름이 하나도 없는 검색어에서, 색인에 없는 낱말을 철자가 가장 비슷한 낱말로 바꾼 검색어(바꿀 것이 없으면 None).
+        첫 글자가 같은 낱말끼리만 견준다(수백 개라 1ms 안팎). 예: 'Blakrock' → 'BLACKROCK', 'Welington Management'."""
+        out, changed = [], False
+        for w in q.core.split():
+            near = self.vocab.get(w[:1], []) if w.isalpha() else []
+            i = bisect.bisect_left(near, w)
+            if len(w) < RESPELL_MIN or (i < len(near) and near[i].startswith(w)) or self.filers.find(Name(w)):
+                out.append(w)  # 색인에 있는 낱말(또는 그 앞부분)이거나 고쳐 보기에는 너무 짧다
+                continue
+            close = difflib.get_close_matches(w, [x for x in near if abs(len(x) - len(w)) <= 2], n=1, cutoff=RESPELL_CUTOFF)
+            if not close:
+                return None
+            out.append(close[0])
+            changed = True
+        return " ".join(out) if changed else None
 
     def filer(self, cik: int) -> dict | None:
         i = self.filer_at.get(cik)
@@ -962,7 +987,8 @@ def search(q: str, limit: int | str = LIMIT_DEFAULT) -> dict:
 
     후보마다 group(filer: 최근 13F 제출 법인, adviser: 13F 를 내지 않는 SEC 등록 투자자문사, other: 그 밖의 법인·개인)이
     붙고 그 순서로 온다. 예전 방식으로 찾았으면 group 은 None 이다. 널리 쓰는 이름(_BRANDS)으로 맞은 후보는 alias 에 그 이름이
-    들어 있다. 13F 제출 법인 후보에는 size_step(규모 단계 0~4)이 붙는다. adviser_rival: 이름이 가장 잘 맞는 '13F 를 내지 않는 SEC 등록 자문사'({name, match, aum_usd}, 없으면 None).
+    들어 있다. 13F 제출 법인 후보에는 size_step(규모 단계 0~4)이 붙는다. spelling: 맞는 이름이 없어 철자가 비슷한 이름으로
+    찾았을 때 {typed, used}. adviser_rival: 이름이 가장 잘 맞는 '13F 를 내지 않는 SEC 등록 자문사'({name, match, aum_usd}, 없으면 None).
     notice: 'english'(영문 이름이 아니고 널리 쓰는 한글 이름도 아님),
     'filer_index_building'(13F 제출 법인 색인을 처음 만드는 중이라 예전 방식으로 찾음, pending 이 켜져 다시 물으면 바뀜),
     'filer_index_unavailable'(색인을 만들지 못해 예전 방식으로 찾음).
@@ -1046,8 +1072,10 @@ def _statuses(src, cands: list[dict], today: date) -> None:
         _apply_filings(c, fut, today)
 
 
-def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, today: date, base: dict) -> dict:
-    """로컬 색인으로 후보를 모아 줄 세우고 자른 뒤 13F 요약을 붙인다. SEC 에 묻는 일은 뒤에서 하고 기다리지 않는다."""
+def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, today: date, base: dict, *, respell: bool = True) -> dict:
+    """로컬 색인으로 후보를 모아 줄 세우고 자른 뒤 13F 요약을 붙인다. SEC 에 묻는 일은 뒤에서 하고 기다리지 않는다.
+    맞는 이름이 하나도 없으면 철자가 비슷한 낱말로 한 번 다시 찾는다(spelling: {typed, used}). 그 후보는 이름이 분명히 맞는 것으로
+    세지 않는다(match 2 이상): 담당자가 보고 고른다."""
     qn, key = Name(text), text.lower()
     korean = bool(_HANGUL.search(text))  # 한글 이름: 널리 쓰는 이름 표로만 찾는다(SEC 이름 색인·EDGAR 이름 검색은 영문뿐)
     filer_hits, adviser_hits = ([], []) if korean else local.find(qn)
@@ -1139,6 +1167,15 @@ def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, toda
         c = cands[f"cik:{cik}"] = _blank(f"cik:{cik}", name, len(cands))
         c.update(cik=cik, group="other")
         c["_efts"] = j
+
+    if respell and not cands and not korean and "pending" not in (e_state, i_state):
+        used = local.respell(qn)
+        if used:  # 철자가 비슷한 이름으로 다시 찾는다(한 번만)
+            out = _search_local(src, local, used, limit, t0, today, base, respell=False)
+            if out["candidates"]:
+                for c in out["candidates"]:
+                    c["match"] = max(c["match"], 2)
+                return {**out, "adviser_rival": None, "spelling": {"typed": text, "used": used}}
 
     for c in cands.values():  # 대표 이름으로 잰 일치 정도. 다른 이름(법적 이름, IAPD 의 이전 이름)으로만 맞으면 한 단계 낮춘다
         a, f = c.get("_adv") or {}, c.get("_firm") or {}

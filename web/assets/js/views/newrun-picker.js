@@ -172,6 +172,8 @@ export function onEnter(e, { open, hasList, stale = false, activeIndex }) {
  *  후보가 정해지지 않았을 때(asked)의 안내. 문장은 서버가 준다(diligent/resolve.py 의 MESSAGES). */
 export function listNote(res, asked = false) {
   const r = res?.resolution;
+  // 맞는 이름이 없어 서버가 철자가 비슷한 이름으로 찾았다(예: Blakrock → BlackRock)
+  if (res?.spelling?.used) return `‘${res.spelling.typed}’와 맞는 이름이 없어 철자가 비슷한 이름(${legalCase(res.spelling.used)})으로 찾은 결과입니다.`;
   if (!r) return null;
   if (r.status === 'none' && r.reason && !res.pending) return r.message || null;
   if (!asked) return null;

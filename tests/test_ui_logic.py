@@ -234,3 +234,15 @@ def test_manager_names_read_as_legal_names():
       const names = {json.dumps(list(names))};
       console.log(JSON.stringify(names.map(n => P.managerName({{ name: n }}))));""")
     assert dict(zip(names, got)) == names
+
+
+def test_manager_picker_says_when_results_come_from_a_similar_spelling():
+    """맞는 이름이 없어 서버가 철자가 비슷한 이름으로 찾았으면(spelling) 목록 위에 알리고, Enter 로 고를 후보를 미리 강조하지 않는다."""
+    got = _node(f"""
+      globalThis.location = new URL('http://127.0.0.1/');
+      const P = await import({json.dumps((JS / 'views' / 'newrun-picker.js').as_uri())});
+      const list = [{{ key: 'cik:2012383', group: 'filer', status: 'ready', selectable: true, match: 2 }}];
+      const res = {{ query: 'Blakrock', candidates: list, spelling: {{ typed: 'Blakrock', used: 'BLACKROCK' }},
+                    resolution: {{ status: 'ambiguous', candidate: null, message: 'M' }} }};
+      console.log(JSON.stringify({{ note: P.listNote(res), auto: P.autoPick(res, list) }}));""")
+    assert got == {"note": "‘Blakrock’와 맞는 이름이 없어 철자가 비슷한 이름(Blackrock)으로 찾은 결과입니다.", "auto": None}
