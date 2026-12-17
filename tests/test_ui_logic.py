@@ -153,3 +153,97 @@ def test_manager_picker_stale_options_and_typed_names_that_cannot_start():
     assert got["english"] == server.resolve.ENGLISH                          # 서버의 422 문구와 같은 문장
     assert "‘Sequoia Heritage’ 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다" in got["none"]
     assert got["noneOtherQuery"] is None and got["picked"] is None and got["pending"] is None
+
+
+def test_manager_picker_enter_picks_only_the_resolved_entity_and_never_submits_the_form():
+    """운용사 찾기: Enter 로 바로 고를 후보는 서버가 이 이름을 법인 하나로 정했을 때만 미리 강조한다. 이름이 맞는 법인이 여럿이거나
+    13F 가 오래된 법인만 있으면 강조하지 않는다. 입력칸의 Enter 는 어느 상태에서도 양식을 내지 않는다(고른 뒤 한 번 더 눌러도)."""
+    got = _node(f"""
+      globalThis.location = new URL('http://127.0.0.1/');
+      const P = await import({json.dumps((JS / 'views' / 'newrun-picker.js').as_uri())});
+      const c = (key, status = 'ready', more = {{}}) => ({{ key, group: 'filer', status, selectable: status === 'ready' || status === 'stale', ...more }});
+      const list = [c('cik:315066'), c('cik:1331875')];
+      const resolved = {{ query: 'fidelity', candidates: list, resolution: {{ status: 'resolved', candidate: list[0], message: 'R' }} }};
+      const several = {{ query: 'capital group', candidates: list, resolution: {{ status: 'ambiguous', candidate: null, message: '여러 곳' }} }};
+      const old = [c('crd:1', 'no_edgar', {{ group: 'adviser' }}), c('cik:1535106', 'stale', {{ group: 'adviser' }})];
+      const none = {{ query: 'samsung asset management', candidates: old, resolution: {{ status: 'none', reason: 'stale', message: '오래됨' }} }};
+      const checking = [c('cik:315066', 'pending')];
+      const wait = {{ query: 'fidelity', candidates: checking, pending: true, resolution: {{ status: 'resolved', candidate: checking[0] }} }};
+      let prevented = 0;
+      const enter = state => P.onEnter({{ key: 'Enter', preventDefault() {{ prevented += 1; }} }}, state);
+      const states = [{{ open: false, hasList: true, activeIndex: 0 }},        // 후보를 고른 뒤: 목록이 닫혀 있다
+        {{ open: true, hasList: false, activeIndex: -1 }},                    // 후보가 없다
+        {{ open: true, hasList: true, stale: true, activeIndex: 0 }},         // 새 검색어의 후보가 오기 전
+        {{ open: true, hasList: true, activeIndex: -1 }},                     // 강조한 후보가 없다(여러 곳)
+        {{ open: true, hasList: true, activeIndex: 1 }}];
+      console.log(JSON.stringify({{
+        auto: [P.autoPick(resolved, list), P.autoPick(several, list), P.autoPick(none, old), P.autoPick(wait, checking),
+               P.autoPick(resolved, list, true), P.autoPick({{ candidates: list }}, list)],
+        enter: states.map(enter), prevented, states: states.length,
+        note: [P.listNote(none), P.listNote({{ ...none, pending: true }}), P.listNote(several), P.listNote(several, true),
+               P.listNote(resolved), P.listNote(wait, true), P.listNote(null, true)],
+        size: [P.sizeOf({{ value_13f_usd: 7e11, aum_usd: 5e12, latest_13f_period: '2026-09-30', aum_date: '2026-03-30' }}),
+               P.sizeOf({{ aum_usd: 3e11, aum_date: '2026-03-30' }}), P.sizeOf({{}})],
+        meta: [P.metaParts({{ cik: 1, crd: 2, value_13f_usd: 7e11, aum_usd: 5e12 }}), P.metaParts({{ cik: 1, aum_usd: 5e12 }})],
+      }}));""")
+    assert got["auto"] == ["cik:315066", None, None, None, None, None]
+    assert got["enter"] == [None, None, None, "ask", "choose"] and got["prevented"] == got["states"] == 5
+    assert got["note"] == ["오래됨", None, None, "여러 곳", None, "13F 제출 여부를 확인하고 있습니다. 잠시 뒤 다시 눌러 주십시오.", None]
+    assert got["size"][0] == {"kind": "13f", "value": 7e11, "label": "13F 보고액, 2026년 3분기"}
+    assert got["size"][1] == {"kind": "aum", "value": 3e11, "label": "운용자산, 2026-03 기준"} and got["size"][2] is None
+    assert got["meta"] == [["CIK 1", "CRD 2", "운용자산 5.00조 달러"], ["CIK 1"]]  # 오른쪽에 13F 보고액을 보일 때만 운용자산을 옮겨 적는다
+    # 펀드 찾기도 같은 함수로 Enter 를 받는다(펀드만 골라도 양식이 채워지므로 Enter 두 번에 점검이 시작되면 안 된다)
+    fund = (JS / "views" / "newrun-fund.js").read_text(encoding="utf-8")
+    assert fund.count("e.key === 'Enter'") == 1 and "if (onEnter(e, { open, hasList, activeIndex }) === 'choose')" in fund
+
+
+def test_manager_names_read_as_legal_names():
+    """법인 형태는 Corp·Inc·Ltd·LLC·LP 로, 약칭(AQR, KKR, FMR, PIMCO, GIC, NPS 등과 모음이 없는 2~4글자 낱말)은 대문자로."""
+    names = {
+        "Korea Investment CORP": "Korea Investment Corp",
+        "AQR CAPITAL MANAGEMENT LLC": "AQR Capital Management LLC",
+        "PIMCO HIGH INCOME FUND": "PIMCO High Income Fund",
+        "FMR LLC": "FMR LLC",
+        "Kohlberg Kravis Roberts & Co. L.P.": "Kohlberg Kravis Roberts & Co. L.P.",
+        "KKR & CO L P DEL": "KKR & Co LP",
+        "ACCEL-KKR": "Accel-KKR",
+        "PERSHING SQUARE INC.": "Pershing Square Inc.",
+        "WELLINGTON MANAGEMENT GROUP LLP": "Wellington Management Group LLP",
+        "PRICE T ROWE ASSOCIATES INC /MD/": "Price T Rowe Associates Inc",
+        "VANGUARD ASSET MANAGEMENT, Ltd": "Vanguard Asset Management, Ltd",
+        "GIC Private Ltd": "GIC Private Ltd",
+        "NPS HOLDCO INC": "NPS Holdco Inc",
+        "UBS GROUP AG": "UBS Group AG",
+        "WELLINGTON-ALTUS USA INC.": "Wellington-Altus USA Inc.",
+        "ARK ETF TRUST": "ARK ETF Trust",
+        "PGGM INVESTMENTS": "PGGM Investments",
+        "BNY MELLON CORP": "BNY Mellon Corp",
+        "US BANCORP \\DE\\": "US Bancorp",
+        "SKY HARBOUR CAPITAL": "Sky Harbour Capital",
+        "Samsung C&T Corp": "Samsung C&T Corp",
+        "BlackRock, Inc.": "BlackRock, Inc.",
+        "BLACKROCK FUND ADVISORS": "BlackRock Fund Advisors",
+        "JPMORGAN CHASE & CO": "JPMorgan Chase & Co",
+        "St. James's Place Wealth Management Plc": "St. James's Place Wealth Management plc",
+        "Wellington Grp LLC": "Wellington Grp LLC",
+        "AKRE CAPITAL MANAGEMENT LLC": "Akre Capital Management LLC",
+        "DODGE & COX": "Dodge & Cox",
+    }
+    got = _node(f"""
+      globalThis.location = new URL('http://127.0.0.1/');
+      const P = await import({json.dumps((JS / 'views' / 'newrun-picker.js').as_uri())});
+      const names = {json.dumps(list(names))};
+      console.log(JSON.stringify(names.map(n => P.managerName({{ name: n }}))));""")
+    assert dict(zip(names, got)) == names
+
+
+def test_manager_picker_says_when_results_come_from_a_similar_spelling():
+    """맞는 이름이 없어 서버가 철자가 비슷한 이름으로 찾았으면(spelling) 목록 위에 알리고, Enter 로 고를 후보를 미리 강조하지 않는다."""
+    got = _node(f"""
+      globalThis.location = new URL('http://127.0.0.1/');
+      const P = await import({json.dumps((JS / 'views' / 'newrun-picker.js').as_uri())});
+      const list = [{{ key: 'cik:2012383', group: 'filer', status: 'ready', selectable: true, match: 2 }}];
+      const res = {{ query: 'Blakrock', candidates: list, spelling: {{ typed: 'Blakrock', used: 'BLACKROCK' }},
+                    resolution: {{ status: 'ambiguous', candidate: null, message: 'M' }} }};
+      console.log(JSON.stringify({{ note: P.listNote(res), auto: P.autoPick(res, list) }}));""")
+    assert got == {"note": "‘Blakrock’와 맞는 이름이 없어 철자가 비슷한 이름(BlackRock)으로 찾은 결과입니다.", "auto": None}

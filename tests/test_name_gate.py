@@ -92,7 +92,7 @@ def test_name_without_a_recent_13f_filer_is_refused(local, monkeypatch):
     assert "‘Sequoia Heritage’" in r.json()["detail"] and "영문 법인명" in r.json()["detail"]
     calls = []
     monkeypatch.setattr(search, "search", lambda q, limit: calls.append(q) or found(notice="english"))
-    r = local.post("/api/runs", json={**RUN, "manager": "브리지워터"})  # 영문 글자가 없는 이름은 찾지도 않는다
+    r = local.post("/api/runs", json={**RUN, "manager": "삼성자산운용"})  # 표에 없는 한글 이름은 찾지도 않는다
     assert r.status_code == 422 and r.json()["detail"].startswith(resolve.ENGLISH) and calls == []
     assert local.started == []
 
