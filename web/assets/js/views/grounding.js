@@ -4,6 +4,8 @@
 //   field → 브리프의 어느 자리(종합 요약, 가정 판정, 신호 S1 중요한 이유 …), span → 문장 속 그 숫자의 앞뒤,
 //   path → 근거 안의 위치("rows[2].n_equity_positions" → "2025년 2분기 보유 종목 수"), rule → 맞춘 방식(값 그대로, 반올림, 두 값의 차이 …).
 // 숫자별 내역이 없는 예전 실행은 요약 수치만 보여 준다.
+// 서랍 안의 '숫자를 바꿔 직접 확인'(TryPanel): 브리프 문장의 숫자 하나를 고쳐 서버의 같은 검사에 넣어 본다(POST …/grounding/try).
+// 저장된 실행은 바뀌지 않는다. 서버가 없는 화면(읽기 전용 데모, 서버에 닿지 않아 사본으로 연 화면)에서는 이 구획을 그리지 않는다.
 import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Chip, AssumptionTag } from '../ui.js';
 import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionKind, evidenceTypeDef } from '../labels.js';
@@ -11,6 +13,8 @@ import { num, pct, pp, usdExact, periodLabel, issuerName, issuerFull, josa, isNu
 import { evidenceTitle } from './evidence.js';
 import { SourceTree, hasSources } from './lineage.js';
 import { plain } from '../rich.js';
+import { READONLY } from '../mode.js';
+import { tryGrounding } from '../api.js';
 
 const list = v => (Array.isArray(v) ? v : []);
 
@@ -434,9 +438,184 @@ function FieldGroup({ field, items, m, ctx, onGo }) {
     </section>`;
 }
 
+/* ───────────────────────── 숫자를 바꿔 직접 확인 ───────────────────────── */
+
+const TRY_MAX = 600;        // 서버가 받는 문장 길이(diligent/server.py TRY_TEXT_MAX)
+const TRY_VALUE_MAX = 24;   // 고친 값의 길이
+const TRY_CHOICES = 5;      // 고를 수 있는 숫자 수
+const TRY_EXAMPLE_STEPS = [3, 7, 13];   // 예시 값 후보: 적힌 숫자에 더할 수. 앞의 것이 근거와 맞으면 다음 것을 쓴다
+
+/** 바꿔 볼 숫자 후보: 근거의 값과 바로 맞춘(값 그대로·반올림) 숫자 가운데, 그 문장의 숫자가 모두 근거와 맞았던 것.
+ *  [{ item(저장된 대조 내역), info(문장이 있는 자리), field, start, end }]. 같은 숫자는 한 번만, 소수점이 있는 비율을 앞에 둔다. */
+export function tryChoices(m) {
+  const g = m?.grounding || {};
+  const missed = new Set(list(g.misses).map(x => String(x.field || '')));
+  const seen = new Set(), out = [];
+  for (const it of list(g.matches)) {
+    if (it.rule !== 'direct' || !it.evidence_id || !it.text || missed.has(String(it.field || '')) || seen.has(it.text)) continue;
+    const info = fieldInfo(it.field, m);
+    const [start, end] = Array.isArray(it.span) ? it.span : [];
+    if (info.kind === 'other' || !info.text || info.text.length > TRY_MAX - TRY_VALUE_MAX || info.text.slice(start, end) !== it.text) continue;
+    seen.add(it.text);
+    out.push({ item: it, info, field: String(it.field), start, end });
+  }
+  const rank = c => (c.item.unit === '%' ? 0 : 2) + (/\./.test(c.item.text) ? 0 : 1) + (c.info.kind === 'assumption' ? 0 : 0.5);
+  return out.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i).slice(0, TRY_CHOICES).map(x => x.c);
+}
+
+/** 근거에 없을 만한 예시 값: 적힌 숫자에 step(기본 3)을 더한다(자릿수·단위는 그대로). "22.0%" → "25.0%", "1,204개" → "1,207개" */
+export function exampleValue(text, step = 3) {
+  const t = String(text ?? '');
+  const x = /\d[\d,]*(?:\.\d+)?/.exec(t);
+  if (!x) return null;
+  const digits = (x[0].split('.')[1] || '').length;
+  const v = Number(x[0].replace(/,/g, ''));
+  if (!Number.isFinite(v)) return null;
+  const [whole, frac] = (v + step).toFixed(digits).split('.');
+  const shown = (x[0].includes(',') ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole) + (frac ? '.' + frac : '');
+  return t.slice(0, x.index) + shown + t.slice(x.index + x[0].length);
+}
+
+/** 서버가 이 화면에서 대조해 줄 수 없다는 실패(연결 실패, 없는 경로, 서버 오류 …). 이때는 구획을 감춘다. 나머지는 사유를 보여 준다. */
+const tryUnavailable = e => typeof e?.status !== 'number' || ![400, 413, 422, 429].includes(e.status);
+
+/** 대조 결과 한 줄에 적는 근거의 값: 근거 번호, 그 안의 위치, 값 */
+function TrySource({ item, m, ctx, label }) {
+  const raw = rawValue(item, m);
+  const loc = locationWords(item, m);
+  const asmRef = !item.evidence_id && /^assumptions\[(A\d+)\]/.exec(String(item.path || ''));
+  const a = asmRef ? m.assumptionById?.[asmRef[1]] : null;
+  return html`<div><dt>${label}</dt><dd>
+    ${item.evidence_id ? html`<${EvChip} id=${item.evidence_id} m=${m} ctx=${ctx} />` : a ? html`<span class="ref ref-asm">${a.label}</span>` : null}
+    <span class="grd-where">${loc.text}</span>${raw && html`<b class="num">${raw.text}</b>`}</dd></div>`;
+}
+
+function TryPanel({ m, ctx }) {
+  const choices = useMemo(() => tryChoices(m), [m.grounding, m.brief]);
+  const [pick, setPick] = useState(0);
+  const [value, setValue] = useState('');
+  const [state, setState] = useState({ phase: 'idle' });      // idle | busy | done | hint | error | gone
+  const [example, setExample] = useState(null);                // { value, res }: 서버가 반려한 것을 확인한 예시 값
+  const turn = useRef(0);
+  const c = choices[Math.min(pick, Math.max(0, choices.length - 1))] || null;
+  const usable = !READONLY && !ctx.runs?.offline && !m.running && Boolean(c);
+
+  const withValue = (cur, v) => cur.info.text.slice(0, cur.start) + v + cur.info.text.slice(cur.end);
+  const check = (cur, v) => {
+    const typed = String(v ?? '').trim();
+    const text = withValue(cur, typed);
+    if (!/\d/.test(typed)) { setState({ phase: 'hint', message: '숫자를 넣어 주십시오.' }); return; }
+    if (text.length > TRY_MAX) { setState({ phase: 'hint', message: '값이 너무 깁니다. 숫자와 단위만 적어 주십시오.' }); return; }
+    const mine = ++turn.current;
+    setState(prev => ({ phase: 'busy', last: prev.phase === 'done' ? prev : prev.last }));
+    tryGrounding(m.id, cur.field, text).then(res => {
+      if (mine === turn.current) setState({ phase: 'done', value: typed, res });
+    }).catch(e => {
+      if (mine !== turn.current) return;
+      setState(tryUnavailable(e) ? { phase: 'gone' } : { phase: 'error', message: e.message });
+    });
+  };
+  // 서랍을 열거나 다른 숫자를 고르면 브리프에 적힌 값 그대로 한 번 대조한다(서버가 닿는지도 이때 안다).
+  // 예시로 내놓을 값도 이때 대조해 둔다: 근거와 맞지 않는 것이 확인된 첫 후보만 내놓고, 누르면 그 결과를 바로 보여 준다
+  useEffect(() => {
+    if (!usable) return undefined;
+    let current = true;
+    setValue(c.item.text);
+    setState({ phase: 'idle' });
+    setExample(null);
+    check(c, c.item.text);
+    (async () => {
+      for (const step of TRY_EXAMPLE_STEPS) {
+        const v = exampleValue(c.item.text, step);
+        if (!v || v.length > TRY_VALUE_MAX) continue;
+        const res = await tryGrounding(m.id, c.field, withValue(c, v)).catch(() => null);
+        if (!current || !res) return;
+        if (!res.pass) { setExample({ value: v, res }); return; }
+      }
+    })();
+    return () => { current = false; turn.current += 1; };
+  }, [m.id, usable, c?.field, c?.start]);
+
+  if (!usable || state.phase === 'gone') return null;
+  const typed = value.trim();
+  const edited = typed !== c.item.text;
+  const done = state.phase === 'done' ? state : state.phase === 'busy' ? state.last : null;
+  const res = done?.res;
+  const miss = res && !res.pass ? (list(res.unmatched).find(u => u.span?.[0] === c.start) || res.unmatched[0]) : null;
+  const hit = res?.pass ? list(res.matches).find(x => x.span?.[0] === c.start) : null;
+  const hitRule = hit ? ruleOf({ ...hit, field: c.field }, rawValue(hit, m)) : null;
+  const hint = miss?.hint ? splitRef(String(miss.hint), null) : null;                    // 같은 숫자나 가까운 값이 있는 곳
+  const hintEv = hint?.eids[0] ? m.evidence?.[hint.eids[0]] : null;
+  const hintWords = hintEv ? placeWords(hintEv, hint.path, m) : '';
+  const hintWhere = /[가-힣]/.test(hintWords) && !/[A-Za-z_]{3,}/.test(hintWords) ? hintWords : '';   // 말로 풀지 못한 위치는 적지 않는다
+  const hintLabel = !hintEv ? null : miss.reason === 'uncited' ? '이 숫자가 있는 근거' : hintWhere ? '가까운 값' : null;
+  const run = v => { setValue(v); check(c, v); };
+  const showExample = () => { turn.current += 1; setValue(example.value); setState({ phase: 'done', value: example.value, res: example.res }); };
+  const st = c.info.a ? ASSUMPTION_STATUS[c.info.a.status] : null;
+
+  return html`
+    <section class="grd-try" id="grd-try" aria-labelledby="grd-try-title">
+      <header class="grd-try-hd">
+        <h3 class="grd-try-title" id="grd-try-title"><${Icon} name="pencil" size=${15} />숫자를 바꿔 직접 확인</h3>
+        <p class="grd-try-lead">브리프 문장의 숫자 하나를 고쳐, 점검 때와 같은 대조에 넣어 볼 수 있습니다. 저장된 브리프는 바뀌지 않습니다.</p>
+      </header>
+      ${choices.length > 1 && html`<div class="grd-try-picks">
+        <span class="grd-try-k" id="grd-try-picks">바꿔 볼 숫자</span>
+        <div class="seg seg-sm grd-try-seg" role="group" aria-labelledby="grd-try-picks">${choices.map((x, i) => html`
+          <button type="button" key=${x.field + x.start} class=${cx('seg-btn num', x === c && 'is-on')} aria-pressed=${x === c}
+            title=${`${x.info.label}${x.info.a ? ` · ${x.info.a.label}` : x.info.sub ? ` · ${x.info.sub}` : ''}`} onClick=${() => setPick(i)}>${x.item.text}</button>`)}</div>
+      </div>`}
+      <div class="grd-try-sentence">
+        <div class="grd-try-where">${c.info.kind === 'assumption' && c.info.a
+          ? html`<span>가정 판정</span><span class="ref ref-asm">${c.info.a.label}</span>${st && html`<${Chip} def=${st} dot class="grd-tag" />`}`
+          : html`<span>${c.info.label}</span>${c.info.sub && html`<span class="grd-group-sub">${c.info.sub}</span>`}`}</div>
+        <p class="grd-try-text">${plain(c.info.text.slice(0, c.start).replace(/\*\*/g, ''))}<mark class=${cx(edited && 'is-edited')}>${typed || c.item.text}</mark>${plain(c.info.text.slice(c.end).replace(/\*\*/g, ''))}</p>
+      </div>
+      <form class="grd-try-form" onSubmit=${ev => { ev.preventDefault(); check(c, value); }}>
+        <label class="grd-try-k" for="grd-try-in">고친 값</label>
+        <input id="grd-try-in" class="input grd-try-in num" type="text" value=${value} maxlength=${TRY_VALUE_MAX} autocomplete="off" autocapitalize="off" spellcheck=${false}
+          aria-describedby="grd-try-out" onInput=${ev => setValue(ev.currentTarget.value)} />
+        <button type="submit" class="btn btn-primary btn-sm" disabled=${state.phase === 'busy'}>대조하기</button>
+        <span class="grd-try-quick">
+          ${example && example.value !== typed && html`<button type="button" class="grd-try-link" onClick=${showExample}
+            title="인용한 근거에 없는 값으로 바꿔 대조합니다">예시: <span class="num">${c.item.text} → ${example.value}</span></button>`}
+          ${edited && html`<button type="button" class="grd-try-link" onClick=${() => run(c.item.text)}>원래 값으로</button>`}
+        </span>
+      </form>
+      <div class=${cx('grd-try-out', state.phase === 'busy' && 'is-busy', res ? (res.pass ? 'tone-good' : 'tone-bad') : state.phase === 'error' ? 'tone-warn' : 'tone-neutral')}
+        id="grd-try-out" role="status" aria-live="polite">
+        ${state.phase === 'hint' || state.phase === 'error' ? html`<p class="grd-try-msg"><${Icon} name="info" size=${14} />${state.message}</p>`
+        : !res ? html`<p class="grd-try-msg">브리프에 적힌 값을 대조하는 중입니다.</p>`
+        : res.pass ? html`
+          <div class="grd-try-verdict">
+            <span class="grd-try-badge"><${Icon} name="check" size=${13} />통과</span>
+            <span class="grd-try-said"><b class="num">${done.value}</b>${res.unchanged ? '브리프에 적힌 값입니다. 근거와 맞습니다.'
+              : hitRule?.key === 'rounded' ? '근거의 값을 적힌 자릿수로 반올림한 값과 같습니다.' : '근거와 맞습니다.'}</span>
+          </div>
+          ${hit && html`<dl class="grd-try-facts"><${TrySource} item=${{ ...hit, field: c.field }} m=${m} ctx=${ctx} label="맞춘 근거" /></dl>`}`
+        : html`
+          <div class="grd-try-verdict">
+            <span class="grd-try-badge"><${Icon} name="x" size=${13} />반려</span>
+            <span class="grd-try-said"><b class="num">${miss?.text || done.value}</b>${GROUNDING_MISS[miss?.reason] || GROUNDING_MISS.absent}</span>
+          </div>
+          <dl class="grd-try-facts">
+            ${list(res.cited).length > 0 && html`<div><dt>문장이 인용한 근거</dt><dd>${res.cited.map(id => html`<${EvChip} key=${id} id=${id} m=${m} ctx=${ctx} />`)}</dd></div>`}
+            <${TrySource} item=${c.item} m=${m} ctx=${ctx} label="근거의 값" />
+            ${hintLabel && html`<div><dt>${hintLabel}</dt>
+              <dd><${EvChip} id=${hint.eids[0]} m=${m} ctx=${ctx} />${hintWhere ? html`<span class="grd-where">${hintWhere}</span>`
+                : html`<span class="grd-src-plain">${evidenceTypeDef(hintEv.type, m.mode)?.label || '근거 자료'} · 이 문장이 인용하지 않은 근거</span>`}</dd></div>`}
+          </dl>
+          <p class="grd-try-note">점검 중에 브리프에 이런 숫자가 있으면 검증기가 제출을 돌려보내 고치게 합니다.</p>`}
+      </div>
+    </section>`;
+}
+
+/** 이 화면에서 '숫자를 바꿔 직접 확인'을 쓸 수 있는지(소개 화면의 링크가 묻는다). 서버가 닿는지는 열어 봐야 안다. */
+export const canTryNumbers = (m, runs) => !READONLY && !runs?.offline && Boolean(m) && !m.running && tryChoices(m).length > 0;
+
 /* ───────────────────────── 서랍 ───────────────────────── */
 
-export function GroundingPanel({ m, ctx, onClose }) {
+export function GroundingPanel({ m, ctx, onClose, focus }) {
   const panel = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -450,6 +629,18 @@ export function GroundingPanel({ m, ctx, onClose }) {
     if (panel.current) panel.current.focus({ preventScroll: true });
     return () => document.removeEventListener('keydown', onKey);
   }, []);
+  // 주소로 '숫자를 바꿔 직접 확인'을 가리켜 열었으면 그 구획을 서랍 위쪽으로 올려 잠깐 짚어 준다
+  useEffect(() => {
+    if (focus !== 'try') return undefined;
+    const t = setTimeout(() => {
+      const el = panel.current?.querySelector('#grd-try');
+      if (!el) return;
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      el.classList.add('is-flash');
+      setTimeout(() => el.classList.remove('is-flash'), 1900);
+    }, 220);
+    return () => clearTimeout(t);
+  }, [focus]);
 
   const g = m.grounding || {};
   const matches = list(g.matches);
@@ -495,6 +686,7 @@ export function GroundingPanel({ m, ctx, onClose }) {
             </div>
             ${scoped && html`<p class="grd-how">숫자마다 같은 문장이 인용한 근거 안에서, 문장이 말하는 지표·종목의 값과 맞춥니다. 적힌 자릿수만큼의 반올림만 허용하고, 차이·비율·분기 수 같은 계산값은 근거로 다시 계산해 봅니다.</p>`}
           </div>
+          ${detailed && scoped && html`<${TryPanel} m=${m} ctx=${ctx} />`}
           ${misses.length > 0 && html`<section class="grd-misses" aria-label="근거와 맞지 않은 숫자">
             <h3 class="grd-misses-title"><${Icon} name="alert" size=${15} />근거와 맞지 않은 숫자 ${num(misses.length)}개</h3>
             <ul class="grd-miss-list">${misses.map((it, i) => html`<${MissRow} key=${i} item=${it} m=${m} ctx=${ctx} />`)}</ul>
@@ -515,14 +707,13 @@ export function GroundingPanel({ m, ctx, onClose }) {
 
 /** '브리프 숫자, 근거와 일치' 타일. 누르면 숫자별 대조 내역 서랍이 열린다(실행 중이거나 대조 기록이 없으면 누를 수 없다). */
 export function GroundingStat({ m, ctx }) {
-  const [open, setOpen] = useState(false);
   const btn = useRef(null);
-  useEffect(() => { setOpen(false); }, [m.id]);
   const g = m.grounding;
-  const shut = () => { setOpen(false); if (btn.current) btn.current.focus({ preventScroll: true }); };
+  const open = Boolean(ctx.numbers);                                    // 서랍 상태는 app.js 가 든다(주소의 ?numbers= 로도 연다)
+  const shut = () => { ctx.closeNumbers(); if (btn.current) btn.current.focus({ preventScroll: true }); };
   return html`
     <div class="stat verdict-kpi gr-kpi">
-      <button type="button" class="gr-kpi-btn" ref=${btn} disabled=${!g} aria-haspopup="dialog" onClick=${() => setOpen(true)}
+      <button type="button" class="gr-kpi-btn" ref=${btn} disabled=${!g} aria-haspopup="dialog" onClick=${() => ctx.openNumbers()}
         title=${g ? '숫자마다 어느 근거의 어떤 값과 맞췄는지 보기' : undefined}>
         <span class="stat-value">${g ? (g.checked > 0 ? `${Math.floor((g.matched / g.checked) * 100)}%` : DASH) : DASH}</span>
         <span class="stat-label">${g && g.checked > 0
@@ -533,7 +724,7 @@ export function GroundingStat({ m, ctx }) {
           : html`<span class="gr-kpi-fail"><${Icon} name="alert" size=${13} />불일치 ${num(g.unmatched)}개</span>`}<span class="gr-kpi-more">내역 보기<${Icon} name="chevronRight" size=${12} /></span></span>`}
       </button>
     </div>
-    ${open && g && html`<${GroundingPanel} m=${m} ctx=${ctx} onClose=${shut} />`}`;
+    ${open && g && html`<${GroundingPanel} m=${m} ctx=${ctx} focus=${ctx.numbers.focus} onClose=${shut} />`}`;
 }
 
 /** 숫자 하나의 대조 내역을 말로(다른 화면·점검 도구가 쓸 수 있게 내보낸다): { where, rule, raw } */
