@@ -14,7 +14,7 @@ import { ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, THESIS_BIASES, falsifiableB
 import { rememberAccountRun } from './newrun-holdings.js';
 import { metricValue, measureTexts, criterionText, passes, mandateItems, josa, periodLabel, periodShort, isNum, DASH } from '../format.js';
 import { canOpenRun, READONLY } from '../mode.js';
-import { runsLeft, startFailure } from '../wording.js';
+import { runsLeft, startFailure, demoThesis, DEMO_THESIS_PILL } from '../wording.js';
 import { editKind, initialDraft, reviewDraft, confirmRequest, confirmLabel, originWord, staffLines, OP_WORDS, cleanReviewer } from '../confirm.js';
 
 /* ───────── 표기 도우미 ───────── */
@@ -258,7 +258,7 @@ function Source({ m, ctx }) {
   return html`
     <section class=${cx('asm-source card', flags && 'has-bias')} aria-label=${heading}>
       <div class="asm-source-main">
-        <h2 class="asm-source-title"><${Icon} name=${prospectus ? 'doc' : 'user'} />${heading}</h2>
+        <h2 class="asm-source-title"><${Icon} name=${prospectus ? 'doc' : 'user'} />${heading}${demoThesis(m, ctx.runs) && html`<span class="asm-source-sub is-demo">${DEMO_THESIS_PILL}</span>`}</h2>
         ${prospectus && html`<p class="asm-source-from">
           <span>${ts.filing_date ? `${ts.filing_date} 제출 · ` : ''}담당자가 선정 논리를 비워 두어 펀드가 공시한 원문(영문)을 약속으로 점검했습니다.</span>
           ${/^https:\/\/www\.sec\.gov\//.test(ts.source_url || '') && html`<a class="asm-source-link" href=${ts.source_url} target="_blank" rel="noopener noreferrer">SEC EDGAR 원문<${Icon} name="arrowUpRight" size=${12} /></a>`}

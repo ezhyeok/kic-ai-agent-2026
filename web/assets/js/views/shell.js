@@ -1,7 +1,9 @@
 // 전체 틀: 왼쪽 사이드바(로고, 새 점검, 점검 기록)와 본문 영역.
 // 점검 기록은 운용사별로 묶는다: 운용사마다 최신 점검 하나를 보여 주고, 앞선 점검은 '이전 점검 N건'으로 접어 둔다.
 // 지금 연 점검이 앞선 점검이면 그 묶음을 펼쳐 둔다(바로가기 주소로 들어와도 어느 점검인지 보이게).
-import { html, cx } from '../lib.js';
+// 묶음의 순서(orderGroups): 운용사 점검이 펀드·ETF 점검보다 위, 그 안에서는 권고가 무거운 순서, 같으면 최근 순서.
+// 계좌 파일 점검 예시(ctx.accountExample)는 목록 맨 위에 고정해 보인다(서버의 실행 목록에는 없는 점검이다).
+import { html, cx, useEffect, useRef } from '../lib.js';
 import { Icon, Dot } from '../ui.js';
 import { RECOMMENDATION, RUN_STATUS } from '../labels.js';
 import { plain } from '../rich.js';
@@ -67,6 +69,28 @@ export function groupByManager(runs) {
     .sort((a, b) => live(b) - live(a) || byReference(a[0], b[0]));
 }
 
+const SEVERITY = { REVIEW: 0, WATCH: 1, MAINTAIN: 2 };
+
+/** 목록에 보일 묶음의 순서. 실행 중인 점검이 있는 묶음이 맨 앞, 다음은 운용사 점검, 그다음 펀드·ETF 점검.
+ *  그 안에서는 권고가 무거운 순서(심층 점검 상정 → 관찰대상 편입 검토 → 유지 → 권고 없음), 같으면 시연 점검이 있는 묶음, 그다음 기준일이 최근인 순서.
+ *  권고는 묶음에서 권고가 있는 가장 최근 점검의 것으로 본다(최근 점검이 중단됐어도 그 운용사의 자리가 바뀌지 않게). */
+export function orderGroups(groups) {
+  const live = g => g.some(isRunning);
+  const kind = g => (g[0]?.mode === 'fund' ? 1 : 0);
+  const severity = g => SEVERITY[(g.find(r => RECOMMENDATION[r.recommendation]) || g[0])?.recommendation] ?? 3;
+  const shown = g => (g[0]?.demo ? 0 : 1);  // 같은 권고면 소개 화면이 여는 시연 점검이 있는 묶음을 앞에
+  return (groups || []).slice().sort((a, b) => live(b) - live(a) || kind(a) - kind(b) || severity(a) - severity(b)
+    || shown(a) - shown(b) || byReference(a[0], b[0]));
+}
+
+/** 같은 운용사(펀드)의 점검 가운데 이 점검보다 기준일이 최근인 끝난 점검(권고가 있는 것). 없으면 null. 실행 화면이 알린다. */
+export function newerRun(runId, runs) {
+  const group = groupByManager(runs).find(g => g.some(r => r.run_id === runId));
+  if (!group) return null;
+  const cur = group.find(r => r.run_id === runId);
+  return group.find(r => r.run_id !== runId && r.status === 'completed' && RECOMMENDATION[r.recommendation] && byReference(r, cur) < 0) || null;
+}
+
 /** 운용사 점검의 법인명: 서버가 실행 목록에 점검한 13F 제출 법인의 정식 이름(legal_name)을 실어 주면 그것(대문자 표기는 읽기 좋게).
  *  입력한 이름과 같거나, 펀드 점검이거나, 예전 서버·예전 실행이라 없으면 null. */
 export function legalNameOf(r) {
@@ -103,7 +127,8 @@ function RunItem({ r, active, compact, class: cls }) {
   const verdict = running ? '실행 중' : rec?.label || st.label;
   // 서버가 한 줄 결론·걸린 시간을 주면 툴팁에 보탠다(예전 서버는 주지 않는다)
   const legal = legalNameOf(r);
-  const tip = [legal ? `${legal}\n입력한 이름: ${r.manager}` : r.manager, r.headline && plain(r.headline), past && `기준 시점 ${referenceDate(r)}(과거 시점 점검)`, when && `${when} 실행`,
+  const tip = [legal ? `${legal}\n입력한 이름: ${r.manager}` : r.manager, r.example && (r.sample ? '시연용 예시 파일로 한 계좌 파일 점검입니다. 실제 계좌가 아닙니다.' : '계좌 보유내역 파일로 한 점검의 예시입니다.'),
+    r.headline && plain(r.headline), past && `기준 시점 ${referenceDate(r)}(과거 시점 점검)`, when && `${when} 실행`,
     !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
   const dot = running ? html`<${Dot} tone="info" live />` : html`<${Dot} tone=${rec?.tone || st.tone} />`;
   const shown = listName(r);
@@ -114,9 +139,11 @@ function RunItem({ r, active, compact, class: cls }) {
         <span class="run-item-top">${dot}<span class="run-item-name">${shown.name || '이름 없는 점검'}</span></span>
         <span class="run-item-meta">
           <span>${verdict}</span>
-          <span aria-hidden="true">·</span>${r.synthetic ? html`<span>가상</span>` : shown.ticker ? html`<span class="run-item-tk" title="티커">${shown.ticker}</span>` : html`<span>SEC</span>`}
-          ${stamp && html`<span aria-hidden="true">·</span><span class="num">${stamp}</span>`}
-        </span>`}
+          <span aria-hidden="true">·</span>${r.synthetic ? html`<span>가상</span>` : shown.ticker ? html`<span class="run-item-tk" title="티커">${shown.ticker}</span>`
+            : r.mode === 'account' ? html`<span>계좌 파일</span>` : html`<span>${r.mode === 'fund' ? '펀드' : '운용사'}</span>`}
+          ${stamp && html`<span aria-hidden="true">·</span><span class="num">${past ? stamp : html`${stamp.slice(0, 5)}<span class="run-item-hm">${stamp.slice(5)}</span>`}</span>`}
+        </span>
+        ${r.example && html`<span class="run-item-flag"><span class="run-item-tag">${r.sample ? '시연용 예시 파일' : '계좌 파일 점검 예시'}</span></span>`}`}
     </a>`;
 }
 
@@ -144,12 +171,36 @@ export function PublicRunNotice({ limits }) {
     <span>공개 시연 사이트입니다. 입력한 선정 논리와 점검 결과는 접근 코드를 가진 다른 방문자도 볼 수 있습니다. 실제 내부 문서의 문장은 넣지 마십시오.</span></p>`;
 }
 
+/** 본문으로 건너뛰기: 주소(해시)를 바꾸지 않고 본문으로 초점을 옮긴다(해시는 화면 주소로 쓴다) */
+function skipToMain(e) {
+  e.preventDefault();
+  const main = document.getElementById('main');
+  if (!main) return;
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: 'start' });
+}
+
 export function Shell({ ctx, currentRunId, children }) {
   const runs = ctx.runs;
-  const real = groupByManager((runs || []).filter(r => !r.synthetic));
+  const real = orderGroups(groupByManager((runs || []).filter(r => !r.synthetic)));
   const synthRuns = (runs || []).filter(r => r.synthetic);
   const synth = groupByManager(synthRuns);
+  // 계좌 파일 점검 예시: 서버 목록에 이미 있으면 따로 그리지 않는다
+  const example = ctx.accountExample && !(runs || []).some(r => r.run_id === ctx.accountExample.run_id) ? ctx.accountExample : null;
+  // 지금 연 점검이 목록에서 보이게 목록만 민다(넓은 화면은 세로, 좁은 화면은 가로. 본문의 스크롤은 건드리지 않는다)
+  const listRef = useRef(null);
+  const listed = Array.isArray(runs) ? runs.length : -1;
+  useEffect(() => {
+    const box = listRef.current;
+    if (!box || !currentRunId) return;
+    const el = [...box.querySelectorAll('.run-item.is-active')].find(x => x.getClientRects().length > 0);
+    if (!el) return;
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+    if (r.left < b.left || r.right > b.right) box.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+  }, [currentRunId, listed, Boolean(example)]);
   return html`
+    <a class="skip-link" href="#main" onClick=${skipToMain}>본문으로 건너뛰기</a>
     <div class="shell">
       <aside class="sidebar">
         <a class="sidebar-brand" href="#/" aria-label="DiliGent 소개"><${Logo} /></a>
@@ -158,12 +209,14 @@ export function Shell({ ctx, currentRunId, children }) {
           <a class=${cx('nav-item', ctx.route.name === 'home' && 'is-active')} href="#/"><${Icon} name="home" />소개</a>
           ${!READONLY && html`<a class=${cx('nav-item', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio" aria-current=${ctx.route.name === 'portfolio' ? 'page' : undefined}><${Icon} name="building" />운용사 현황</a>`}
         </nav>
-        <div class="sidebar-scroll">
+        <div class="sidebar-scroll" ref=${listRef}>
           ${!READONLY && html`<a class=${cx('pf-mobile-entry', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio"><${Icon} name="building" size=${15} />운용사 현황</a>`}
           <div class="sidebar-label">점검 기록</div>
           ${runs == null && html`<div class="sidebar-empty">불러오는 중입니다.</div>`}
           ${runs?.offline && html`<div class="sidebar-offline" role="status"><${Icon} name="alert" size=${13} /><span>서버에 연결하지 못해 시연용 점검만 보여 드립니다. 새 점검은 잠시 뒤 다시 시도해 주십시오.</span></div>`}
-          ${runs && !runs.length && html`<div class="sidebar-empty">아직 점검 기록이 없습니다.</div>`}
+          ${runs?.failed ? html`<div class="sidebar-offline" role="status"><${Icon} name="alert" size=${13} /><span>점검 기록을 불러오지 못했습니다. 조금 뒤 자동으로 다시 불러옵니다.</span></div>`
+            : runs && !runs.length && !example && html`<div class="sidebar-empty">아직 점검 기록이 없습니다.</div>`}
+          ${example && html`<div class="run-group run-pinned"><${RunItem} r=${example} active=${example.run_id === currentRunId} class="run-latest" /></div>`}
           ${real.map(g => html`<${RunGroup} runs=${g} currentRunId=${currentRunId} key=${g[0].run_id} />`)}
           ${synthRuns.length > 0 && html`<details class="sidebar-more" open=${synthRuns.some(r => r.run_id === currentRunId) || undefined}>
             <summary><${Icon} name="chevronRight" size=${12} />가상 데이터 점검 ${synthRuns.length}건</summary>
@@ -174,6 +227,6 @@ export function Shell({ ctx, currentRunId, children }) {
           <span class="faint">투자 의견이 아닙니다. 최종 판단은 담당자가 합니다.</span>
         </div>
       </aside>
-      <main class="main">${children}</main>
+      <main class="main" id="main" tabindex="-1">${children}</main>
     </div>`;
 }

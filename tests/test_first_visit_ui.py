@@ -99,7 +99,7 @@ def test_old_addresses_read_as_before_and_targets_round_trip():
         R.runPath('r1', 'evidence', { ev: '<b>', at: 'a b', numbers: 'yes', other: 'x' }), R.runPath('r1', 'evidence', {}), R.runPath('r1', 'evidence', null)];
       console.log(JSON.stringify({ parse, paths, back: paths.map(p => R.parseHash(p)),
         keys: [R.targetKey(R.parseHash('#/runs/r1')), R.targetKey(R.parseHash('#/runs/r1/evidence?ev=E23')), R.targetKey(R.parseHash('#/')), R.targetKey(null)] }));""",
-                {"hashes": ["", "#/", "#/new", "#/new/fund", "#/portfolio", "#run=r1", "#/runs/r1", "#/runs/r1/activity", "#/runs/r1/nope", "#/nothing",
+                {"hashes": ["", "#/", "#/new", "#/new/fund", "#/portfolio", "#/portfolio?history=r1", "#/portfolio?history=%3Cb%3E", "#run=r1", "#/runs/r1", "#/runs/r1/activity", "#/runs/r1/nope", "#/nothing",
                             "#/runs/r1/evidence?ev=E23", "#/runs/r1/activity?at=act-phase-redteam", "#/runs/r1?numbers=try", "#/runs/r1?numbers=1",
                             "#/runs/r1/activity?ev=E9&at=act-plan-1-16&numbers=1", "#/runs/r1?numbers=2&ev=%3Cb%3E&at=a%20b&x=1", "#/runs/r1/evidence?", "#run=r1?ev=E1"]})
     run = lambda tab="brief", **target: {"name": "run", "id": "r1", "tab": tab, **target}  # noqa: E731
@@ -108,6 +108,8 @@ def test_old_addresses_read_as_before_and_targets_round_trip():
     assert p[""] == p["#/"] == p["#/nothing"] == {"name": "home"}
     assert p["#/new"] == {"name": "new", "mode": None} and p["#/new/fund"] == {"name": "new", "mode": "fund"}
     assert p["#/portfolio"] == {"name": "portfolio"}
+    # 운용사 현황 주소 뒤의 history: 점검 이력을 펼칠 운용사를 실행 번호로 가리킨다(규칙에 맞지 않으면 버린다)
+    assert p["#/portfolio?history=r1"] == {"name": "portfolio", "history": "r1"} and p["#/portfolio?history=%3Cb%3E"] == {"name": "portfolio"}
     assert p["#run=r1"] == p["#/runs/r1"] == p["#/runs/r1/nope"] == run()
     assert p["#/runs/r1/activity"] == run("activity") and p["#/runs/r1/evidence?"] == run("evidence")
     # 열 자리
@@ -128,12 +130,13 @@ def test_old_addresses_read_as_before_and_targets_round_trip():
 def test_first_visit_links_point_at_places_the_showcase_run_has(docs):
     got = _node(STEPS, {"docs": {"full": docs["full"], "light": docs["light"]}})
     full = got["full"]
-    assert [s["key"] for s in full["steps"]] == ["brief", "source", "redteam", "try"]
+    assert [s["key"] for s in full["steps"]] == ["brief", "source", "redteam", "try", "portfolio"]
     links = {s["key"]: s["links"] for s in full["steps"]}
     assert links["brief"] == [["브리프 열기", RUN]]
     assert links["source"] == [["근거 계보 열기", f"{RUN}/evidence?ev=E23"]]            # Mastercard 종목 상세: 분기 비교 → 13F 공시 원문
     assert links["redteam"] == [["반대 측 검증 보기", f"{RUN}/activity?at=act-phase-redteam"], ["계획 변경 보기", f"{RUN}/activity?at=act-plan-1-16"]]
     assert links["try"] == [["숫자 바꿔 보기", f"{RUN}?numbers=try"]]
+    assert links["portfolio"] == [["운용사 현황 열기", f"#/portfolio?history={RUN_ID}"]]      # 다섯째: 운용사 현황을 이 운용사의 점검 이력을 펼쳐 연다
     assert full["targets"] == {"redteam": "act-phase-redteam", "planChange": "act-plan-1-16"}
     # 가리키는 것이 실행에 실제로 있다
     result, events = docs["full"]["result"], docs["full"]["events"]
@@ -145,7 +148,7 @@ def test_first_visit_links_point_at_places_the_showcase_run_has(docs):
     assert set(docs["light"]["parts"]) == {"events", "evidence"} and len(json.dumps(docs["light"])) < len(json.dumps(docs["full"])) * 0.6
     assert got["light"]["steps"] == full["steps"] and got["light"]["targets"] == full["targets"]
     # 아직 실행을 받지 못했으면 글만 있고 주소는 없다
-    assert got["loading"] == [["brief", [None]], ["source", [None]], ["redteam", [None, None]], ["try", [None]]]
+    assert got["loading"] == [["brief", [None]], ["source", [None]], ["redteam", [None, None]], ["try", [None]], ["portfolio", [None]]]
     # 한 줄 설명에 내부 이름이 나오지 않는다
     for s in full["steps"]:
         assert not any(w in s["title"] + s["line"] for w in ("redteam", "grounding", "evidence", "act-")), s
@@ -158,7 +161,8 @@ def test_first_visit_degrades_to_tab_links_when_the_run_lacks_the_place(docs):
         ("brief", [["브리프 열기", RUN]]),
         ("source", [["근거 자료 열기", f"{RUN}/evidence"]]),
         ("redteam", [["조사 과정 열기", f"{RUN}/activity"]]),                         # 계획 변경 링크는 없다
-    ]                                                                              # 숫자 대조가 없는 실행: 넷째 걸음이 없다
+        ("portfolio", [["운용사 현황 열기", f"#/portfolio?history={RUN_ID}"]]),        # 숫자 대조가 없는 실행: 넷째 걸음(숫자)이 없다
+    ]
     for s in got["steps"]:
         assert "계획을 바꾼" not in s["line"] and "공시 원문" not in s["line"]
 
@@ -198,6 +202,7 @@ def test_try_choices_sit_in_stored_sentences_that_pass_unchanged(docs):
               G.canTryNumbers({ ...m, running: true }, runs)],
         none: G.tryChoices(bare).length,
         examples: ['22.0%', '1,204개', '9,998', '15.9억', '-2.7%', '20', '없음'].map(t => G.exampleValue(t)), next: G.exampleValue('7.3%', 7),
+        shown: G.exampleCandidates('22.0%', G.evidenceNumbers(m)).slice(0, 2), known: [G.inEvidence('25.0%', G.evidenceNumbers(m)), G.inEvidence('27.3%', G.evidenceNumbers(m))],
       }));""", {"doc": docs["full"], "bare": _bare(docs["full"])})
     assert got["can"] == [True, False, False, False, False] and got["none"] == 0
     assert got["examples"] == ["25.0%", "1,207개", "10,001", "18.9억", "-5.7%", "23", None] and got["next"] == "14.3%"
@@ -208,8 +213,13 @@ def test_try_choices_sit_in_stored_sentences_that_pass_unchanged(docs):
         assert c["sentence"][c["start"]:c["end"]] == c["text"] and c["evidence"] and len(c["sentence"]) <= server.TRY_TEXT_MAX
         r = docs["client"].post(f"/api/runs/{RUN_ID}/grounding/try", json={"field": c["field"], "text": c["sentence"]})
         assert r.status_code == 200 and r.json()["pass"] is True and r.json()["unchanged"] is True, c
-    # 화면의 예시(첫 숫자에 3을 더한 값)는 서버가 반려한다
+    # 첫 숫자에 3을 더한 값은 서버가 반려한다
     first = choices[0]
     edited = first["sentence"][:first["start"]] + got["examples"][0] + first["sentence"][first["end"]:]
     r = docs["client"].post(f"/api/runs/{RUN_ID}/grounding/try", json={"field": first["field"], "text": edited})
     assert r.status_code == 200 and r.json()["pass"] is False and r.json()["unmatched"][0]["text"] == "25.0%"
+    # 화면이 내놓는 예시는 이 실행의 근거 자료 어디에도 없는 값이다(25 는 다른 근거에 있다): 반려 사유가 '근거 자료에서 찾지 못했다'로 나온다
+    assert got["known"] == [True, False] and got["shown"][0] == "27.3%"
+    edited = first["sentence"][:first["start"]] + got["shown"][0] + first["sentence"][first["end"]:]
+    r = docs["client"].post(f"/api/runs/{RUN_ID}/grounding/try", json={"field": first["field"], "text": edited})
+    assert r.status_code == 200 and r.json()["pass"] is False and r.json()["unmatched"][0].get("reason") in (None, "absent")

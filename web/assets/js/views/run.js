@@ -1,11 +1,13 @@
 // 실행 화면: 머리(운용사, 권고, 요약, 핵심 수치)와 탭. 탭 내용은 각 화면 모듈이 그린다.
-import { html, cx, useState, useEffect } from '../lib.js';
+import { html, cx, useState, useEffect, useRef, useCallback } from '../lib.js';
 import { Icon, Chip, Stat, Empty, Notice, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { SegmentBar } from '../charts.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES, REMAINING_SIGNALS, directionSplit, ACCOUNT_SOURCE, phaseText } from '../labels.js';
-import { periodLabel, dateTime, duration, num, issuerFull } from '../format.js';
-import { failureText } from '../wording.js';
+import { periodLabel, dateTime, duration, num, issuerFull, runIdTime } from '../format.js';
+import { failureText, demoThesis, DEMO_THESIS_PILL, DEMO_THESIS_NOTE, DEMO_ACCOUNT_NOTE } from '../wording.js';
+import { cleanReviewer } from '../confirm.js';
+import { runPath } from '../routes.js';
 import { READONLY, canOpenRun } from '../mode.js';
 import { Brief, SignalSplit } from './brief.js';
 import { Assumptions } from './assumptions.js';
@@ -14,7 +16,7 @@ import { EvidenceList } from './evidence.js';
 import { Questions } from './questions.js';
 import { DownloadMenu } from './download.js';
 import { GroundingStat } from './grounding.js';   // '브리프 숫자, 근거와 일치' 타일 + 숫자별 대조 서랍
-import { nameKey } from './shell.js';
+import { nameKey, newerRun, referenceDate, isPastDated } from './shell.js';
 
 const TAB_DEFS = [
   { key: 'brief', label: '브리프', icon: 'flag', count: m => m.topSignals.length || null },
@@ -32,12 +34,13 @@ function Elapsed({ since }) {
   return Number.isNaN(start) ? null : html`<span class="num">${duration(Math.max(0, (Date.now() - start) / 1000))} 경과</span>`;
 }
 
-/** 다시 보기의 위치: 원래 기록의 몇 분 몇 초 지점인지(배속을 곱한 값)와 원래 걸린 시간 */
-function ReplayClock({ info }) {
+/** 다시 보기의 위치: 원래 기록의 몇 분 몇 초 지점인지와 원래 걸린 시간. 멈춘 동안에는 흐르지 않는다(위치는 api.replayInfo 가 센다). */
+function ReplayClock({ id, ctx }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 500); return () => clearInterval(t); }, []);
-  const at = info.startedAt ? ((Date.now() - info.startedAt) / 1000) * info.speed : 0;
-  const pos = info.total ? Math.min(at, info.total) : at;
+  const info = ctx.replayOf ? ctx.replayOf(id) : null;
+  if (!info) return null;
+  const pos = info.total ? Math.min(info.pos || 0, info.total) : info.pos || 0;
   return html`<span class="num">${duration(pos)}${info.total ? ` / ${duration(info.total)}` : ''}</span>`;
 }
 
@@ -59,23 +62,50 @@ function splitLead(summary) {
   return m && !/\n/.test(m[1]) ? { lead: m[1], rest: text.slice(m[0].length) } : { lead: '', rest: text };
 }
 
-// 권고 기준표(diligent/guardrails.py)와 같은 말. 서버가 rule_recommendation 을 붙인 실행에만 보인다(예전 실행은 없다).
-const RULE_HELP_13F = '권고 기준표: 중요도 4 이상인 가정이 훼손이면 심층 점검 상정, 그 밖에 약화나 훼손이 있으면 관찰대상 편입 검토, '
+// 규칙 기준 권고(diligent/guardrails.py 의 권고 기준표)와 같은 말. 서버가 rule_recommendation 을 붙인 실행에만 보인다(예전 실행은 없다).
+const RULE_HELP_13F = '규칙 기준: 중요도 4 이상인 가정이 훼손이면 심층 점검 상정, 그 밖에 약화나 훼손이 있으면 관찰대상 편입 검토, '
   + '둘 다 없으면 유지. 기준 경계 값과 운용사 전체 값으로만 본 전략 약속의 훼손은 심층 점검의 근거로 세지 않습니다. '
   + '에이전트는 한 단계까지 다르게 권고할 수 있고, 그때는 이유를 남깁니다.';
 
-/** 규칙 기준 권고: 같으면 한 줄 표시, 다르면 규칙 기준 권고와 에이전트가 남긴 이유 */
+/** 권고의 실무 이름(규칙을 문장으로 적을 때) */
+const RULE_NAME = { MAINTAIN: '유지', WATCH: '관찰대상 편입 검토', REVIEW: '심층 점검 상정' };
+
+/** 규칙 기준 권고가 그렇게 나온 까닭을 한 구절로: 서버가 적어 둔 근거 가정(rule_basis: 그 권고를 정한 가정 번호)의 수로 만든다.
+ *  "중요도 4 이상인 가정 4개가 훼손돼" · "약화되거나 훼손된 가정 2개가 있어" · "약화되거나 훼손된 가정이 없어" */
+export function ruleReason(overall) {
+  const ov = overall || {};
+  const n = Array.isArray(ov.rule_basis) ? ov.rule_basis.length : 0;
+  if (ov.rule_recommendation === 'REVIEW') return n ? `중요도 4 이상인 가정 ${num(n)}개가 훼손돼` : '중요도 4 이상인 가정이 훼손돼';
+  if (ov.rule_recommendation === 'WATCH') return n ? `약화되거나 훼손된 가정 ${num(n)}개가 있어` : '약화되거나 훼손된 가정이 있어';
+  if (ov.rule_recommendation === 'MAINTAIN') return '약화되거나 훼손된 가정이 없어';
+  return '';
+}
+
+/** 규칙 기준 권고: 같으면 규칙과 그 결과를 한 문장으로, 다르면 규칙 기준 권고와 에이전트가 남긴 이유 */
 function RuleCheck({ m }) {
   const ov = m.brief?.overall || {};
   const rule = RECOMMENDATION[ov.rule_recommendation];
   if (!rule) return null;
   const same = ov.rule_recommendation === m.recommendation;
+  const name = RULE_NAME[ov.rule_recommendation] || rule.label;
   // 계좌 파일 점검의 수치는 이 계좌 한 개의 값이다(운용사 전체 값으로만 본 약속이라는 예외가 없다)
   const RULE_HELP = m.mode === 'account' ? RULE_HELP_13F.replace('기준 경계 값과 운용사 전체 값으로만 본 전략 약속의 훼손은', '기준 경계 값의 훼손은') : RULE_HELP_13F;
   return same
-    ? html`<p class="verdict-rule" title=${RULE_HELP}><${Icon} name="shieldCheck" size=${13} />권고 기준표와 같은 권고입니다</p>`
+    ? html`<p class="verdict-rule" title=${RULE_HELP}><${Icon} name="shieldCheck" size=${13} /><span>${ruleReason(ov)} 규칙 기준으로도 ${name}입니다</span></p>`
     : html`<p class="verdict-rule is-diff" title=${RULE_HELP}><${Icon} name="info" size=${13} />
-        <span><b>권고 기준표로는 ${rule.label}</b>${ov.rule_deviation_reason ? html` · 다르게 권고한 이유: ${plain(ov.rule_deviation_reason)}` : ''}</span></p>`;
+        <span><b>${ruleReason(ov)} 규칙 기준으로는 ${name}입니다</b>${ov.rule_deviation_reason ? html` · 다르게 권고한 이유: ${plain(ov.rule_deviation_reason)}` : ''}</span></p>`;
+}
+
+/** 반대 측 검증이 바꾼 것 한 줄: "반대 측 검증: 하향 1건 · 추론 오류 지적 1건 · 버린 신호 확인 2건". 누르면 브리프의 그 신호로 간다.
+ *  바꾼 것이 없으면(모든 신호를 그대로 유지) 그리지 않는다. */
+function RedTeamLine({ m, ctx }) {
+  const rt = m.redteamSummary;
+  if (!rt?.parts?.length) return null;
+  const go = rt.target ? () => ctx.setTab('brief', 'sig-' + rt.target) : null;
+  const body = html`<${Icon} name="swords" size=${13} /><span><b>반대 측 검증:</b> ${rt.parts.map((x, i) => html`${i > 0 && ' · '}<span class="nowrap">${x.label} <span class="num">${num(x.count)}</span>건</span>`)}</span>`;
+  return go
+    ? html`<button type="button" class="verdict-red tone-agent-redteam" onClick=${go} title="브리프에서 이 신호의 반대 측 검증 보기">${body}<${Icon} name="arrowRight" size=${13} class="verdict-red-go" /></button>`
+    : html`<p class="verdict-red tone-agent-redteam">${body}</p>`;
 }
 
 function Verdict({ m, ctx }) {
@@ -95,6 +125,7 @@ function Verdict({ m, ctx }) {
           ${rest ? html`<${Rich} text=${rest} ctx=${richCtx} class="verdict-summary" />`
             : !m.headline && !lead && html`<p class="verdict-summary">${rec.blurb}</p>`}
           <${RuleCheck} m=${m} />
+          <${RedTeamLine} m=${m} ctx=${ctx} />
         </div>
       </div>
       <div class="verdict-kpis">
@@ -135,11 +166,27 @@ function AccountNotice({ m }) {
   </${Notice}>`;
 }
 
-function RunHeader({ m, ctx }) {
+/** 저장된 담당자 검토의 요약(실행 화면 머리의 한 줄): { total, decided, reviewer, at } | null(저장된 검토 없음).
+ *  남은 신호 가운데 승인·기각을 저장한 건수, 가장 늦게 저장한 사람과 시각. 저장하지 않은 변경은 세지 않는다. */
+export function savedReview(m) {
+  const saved = Object.values(m?.review || {}).filter(r => r && typeof r === 'object' && r.at);
+  if (!saved.length) return null;
+  const last = saved.slice().sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0)).at(-1);
+  const decided = (m.topSignals || []).filter(s => ['approve', 'reject'].includes(m.review?.[s.id]?.decision)).length;
+  return { total: (m.topSignals || []).length, decided, reviewer: cleanReviewer(last.reviewer), at: last.at };
+}
+
+/** 실행 번호 → 점검한 날 "11-12"(실행 번호의 서버 현지 시각). 모양이 다르면 '' */
+const runDay = id => runIdTime(id).slice(5, 10);
+
+function RunHeader({ m, ctx, demo }) {
   const st = RUN_STATUS[m.status] || RUN_STATUS.incomplete;
   const s = m.stats;
   const replay = m.running && ctx.replayOf ? ctx.replayOf(m.id) : null;   // 저장된 기록을 배속으로 다시 보는 중
   const legal = legalName(m);
+  const rv = m.running ? null : savedReview(m);
+  const rvWhen = rv ? (dateTime(rv.at) || '').slice(5) : '';
+  const from = m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource.fromRun : null;
   return html`
     <header class="run-head">
       <div class="run-head-eyebrow">
@@ -147,8 +194,9 @@ function RunHeader({ m, ctx }) {
         ${m.mode === 'account' ? html`<${Chip} tone="accent" title="보유내역 수치는 담당자가 올린 계좌 보유내역 파일에서 읽었습니다. 13F(운용사 전체) 수치가 아닙니다."><${Icon} name="doc" size=${12} /> ${ACCOUNT_SOURCE}</${Chip}>
           ${m.account?.sample && html`<${Chip} tone="warn" title="저장소에 든 시연용 예시 파일입니다. 실제 계좌가 아닙니다.">시연용 예시 파일</${Chip}>`}`
           : m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || (m.mode === 'fund' ? 'SEC EDGAR N-PORT·N-CEN' : 'SEC EDGAR / IAPD')} 공개 공시</${Chip}>`}
+        ${demo && html`<${Chip} tone="warn" title=${m.mode === 'account' ? DEMO_ACCOUNT_NOTE : DEMO_THESIS_NOTE}>${DEMO_THESIS_PILL}</${Chip}>`}
         ${m.blind && html`<${Chip} tone="info" title="평가용 실행: 에이전트는 운용사명·법인 번호·인물 이름을 별칭으로만 봤습니다">운용사명 가림</${Chip}>`}
-        ${replay ? html`<${Chip} tone="accent" dot class="chip-live chip-replay" title="저장된 점검 기록을 배속으로 다시 보여 줍니다. 모델을 다시 부르지 않습니다.">다시 보기 · ${num(replay.speed)}배속</${Chip}>`
+        ${replay ? html`<${Chip} tone="accent" dot class="chip-live chip-replay" title="저장된 점검 기록을 배속으로 다시 보여 줍니다. 모델을 다시 부르지 않습니다.">다시 보기 · ${replay.paused ? '멈춤' : `${num(replay.speed)}배속`}</${Chip}>`
           : m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
         <${DownloadMenu} m=${m} ctx=${ctx} />
       </div>
@@ -168,13 +216,15 @@ function RunHeader({ m, ctx }) {
         ${m.mode === 'account' && m.account?.rows != null && html`<div><dt>올린 파일</dt><dd>기준일 <span class="num">${m.account.periods.length}</span>개 · <span class="num">${num(m.account.rows)}</span>행</dd></div>`}
         <div><dt>기준 시점</dt><dd>${m.mode === 'account' ? (m.asOf ? m.asOf + '까지의 기준일' : '파일의 최근 기준일') : m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
         ${(replay?.createdAt || m.createdAt) && html`<div><dt>실행</dt><dd class="num">${dateTime(replay?.createdAt || m.createdAt)}</dd></div>`}
-        ${replay ? html`<div><dt>다시 보기</dt><dd><${ReplayClock} info=${replay} /></dd></div>`
+        ${replay ? html`<div><dt>다시 보기</dt><dd><${ReplayClock} id=${m.id} ctx=${ctx} /></dd></div>`
           : m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
           : s.durationSec != null && html`<div><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`}
         ${!m.running && s.lookups > 0 && html`<div><dt>에이전트 조회</dt><dd class="num">${s.lookups}회</dd></div>`}
-        ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${m.assumptionsSource.fromRun && canOpenRun(m.assumptionsSource.fromRun, ctx.runs)
-          ? html`<a href=${'#/runs/' + m.assumptionsSource.fromRun} title="가정을 확정한 점검 열기">확정된 가정으로 점검<${Icon} name="arrowUpRight" size=${12} /></a>`
+        ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${from && from !== m.id && canOpenRun(from, ctx.runs)
+          ? html`<a class="run-meta-link" href=${runPath(from)} title="가정을 확정한 점검을 이 화면에서 엽니다">${runDay(from) ? `${runDay(from)} 점검에서 확정한 가정` : '가정을 확정한 점검'}<${Icon} name="arrowRight" size=${12} /></a>`
           : '확정된 가정으로 점검'}</dd></div>`}
+        ${rv && html`<div><dt>담당자 검토</dt><dd><button type="button" class="run-meta-link is-plain" onClick=${() => ctx.setTab('brief', 'bf-review')} title="브리프의 담당자 검토로 가기">
+          <span class="num">${`${num(rv.total)}건 중 ${num(rv.decided)}건 결정${rv.reviewer ? ` · ${rv.reviewer}` : ''}${rvWhen ? ` · ${rvWhen}` : ''}`}</span><${Icon} name="arrowDown" size=${12} /></button></dd></div>`}
       </dl>
     </header>`;
 }
@@ -238,6 +288,12 @@ function showTab(el) {
 }
 
 export function RunView({ m, tab, error, ctx }) {
+  // 탭 띠를 화살표 키로 옮겼을 때 옮긴 탭으로 초점을 보낸다(아래 onTabKey 가 표시하고, 새 탭이 그려질 때 옮긴다)
+  const focusTab = useRef(false);
+  const activeTab = useCallback(el => {
+    showTab(el);
+    if (el && focusTab.current) { focusTab.current = false; el.focus({ preventScroll: true }); }
+  }, []);
   if (error && READONLY) return html`<div class="page"><${Empty} icon="info" title="이 점검 기록을 열 수 없습니다">
     읽기 전용 데모에는 저장된 시연 점검만 들어 있습니다. 점검 기록 목록에서 다른 점검을 골라 주십시오. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
   if (error) return html`<div class="page"><${Empty} icon="alert" title="점검 기록을 불러오지 못했습니다">
@@ -254,9 +310,23 @@ export function RunView({ m, tab, error, ctx }) {
     : html`<${Brief} m=${m} ctx=${ctx} />`;
   const reusedInfo = !m.running && ctx.reusedInfo ? ctx.reusedInfo(m.id) : null;
   const replay = m.running && ctx.replayOf ? ctx.replayOf(m.id) : null;   // 저장된 기록을 배속으로 다시 보는 중
+  const demo = demoThesis(m, ctx.runs);                                   // 선정 논리가 시연용 가상 글인 점검
+  const newer = m.running ? null : newerRun(m.id, ctx.runs);              // 같은 운용사의 더 최근 점검
+  const newerDay = newer ? (isPastDated(newer) ? `${referenceDate(newer)} 기준` : referenceDate(newer).slice(5)) : '';
+  // 탭 띠: 왼쪽·오른쪽 화살표(Home·End)로 옮긴다. 옮긴 탭으로 초점도 따라간다
+  const onTabKey = e => {
+    const i = TAB_DEFS.findIndex(t => t.key === tab);
+    const to = e.key === 'ArrowRight' ? (i + 1) % TAB_DEFS.length : e.key === 'ArrowLeft' ? (i - 1 + TAB_DEFS.length) % TAB_DEFS.length
+      : e.key === 'Home' ? 0 : e.key === 'End' ? TAB_DEFS.length - 1 : -1;
+    if (to < 0 || to === i || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    focusTab.current = true;
+    ctx.setTab(TAB_DEFS[to].key);
+  };
   return html`
     <div class="page page-run">
-      <${RunHeader} m=${m} ctx=${ctx} />
+      <${RunHeader} m=${m} ctx=${ctx} demo=${demo} />
+      ${newer && html`<${Notice} tone="info" icon="history">더 최근 점검이 있습니다(<span class="num">${newerDay}</span>) · <a class="run-newer-link" href=${runPath(newer.run_id)}>최신 점검 열기<${Icon} name="arrowRight" size=${13} /></a></${Notice}>`}
       ${reusedInfo && html`<${ReusedNotice} info=${reusedInfo} m=${m} ctx=${ctx} />`}
       ${m.mode === 'account' && html`<${AccountNotice} m=${m} />`}
       ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
@@ -264,16 +334,24 @@ export function RunView({ m, tab, error, ctx }) {
       ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
       ${m.running ? html`<section class="card run-progress"><${PhaseSteps} m=${m} />
           ${replay ? html`<div class="run-replay-note">
-              <p class="muted">저장된 점검 기록을 ${num(replay.speed)}배속으로 다시 보여 주고 있습니다. 모델을 다시 부르지 않으며, 끝나면 브리프가 열립니다.</p>
-              <button type="button" class="btn btn-sm" onClick=${() => ctx.endReplay && ctx.endReplay()}>결과 바로 보기<${Icon} name="arrowRight" size=${14} /></button>
+              <p class="muted">저장된 점검 기록을 ${num(replay.speed)}배속으로 다시 보여 주고 있습니다. 모델을 다시 부르지 않습니다. 계획 변경과 반대 측 검증의 시작에서는 잠시 멈추고, 끝나면 조사 과정에 그대로 머뭅니다.</p>
+              <span class="run-replay-act">
+                <button type="button" class="btn btn-sm" aria-pressed=${replay.paused ? 'true' : 'false'}
+                  onClick=${() => (replay.paused ? ctx.resumeReplay && ctx.resumeReplay() : ctx.pauseReplay && ctx.pauseReplay())}>
+                  <${Icon} name=${replay.paused ? 'play' : 'pause'} size=${14} />${replay.paused ? '이어 보기' : '일시 정지'}</button>
+                <button type="button" class="btn btn-sm" onClick=${() => ctx.endReplay && ctx.endReplay()}>결과 바로 보기<${Icon} name="arrowRight" size=${14} /></button>
+              </span>
             </div>`
           : html`<p class="muted">${m.mode === 'account' ? '에이전트가 올린 계좌 보유내역을 조사하고 있습니다.' : '에이전트가 공시를 조사하고 있습니다.'} 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p>`}</section>`
         : html`<${Verdict} m=${m} ctx=${ctx} />`}
-      <nav class="tabs" role="tablist" aria-label="점검 결과">
-        ${TAB_DEFS.map(t => html`<button type="button" role="tab" aria-selected=${tab === t.key} class=${cx('tab', tab === t.key && 'is-active')}
-          ref=${tab === t.key ? showTab : undefined} onClick=${() => ctx.setTab(t.key)}>
+      <nav class="tabs" role="tablist" aria-label="점검 결과" onKeyDown=${onTabKey}>
+        ${TAB_DEFS.map(t => html`<button type="button" role="tab" id=${'tab-' + t.key} aria-selected=${tab === t.key ? 'true' : 'false'} aria-controls="tab-panel"
+          tabindex=${tab === t.key ? 0 : -1} class=${cx('tab', tab === t.key && 'is-active')}
+          ref=${tab === t.key ? activeTab : undefined} onClick=${() => ctx.setTab(t.key)}>
           <${Icon} name=${t.icon} />${t.label}${t.count(m) != null && html`<span class="tab-count num">${t.count(m)}</span>`}</button>`)}
       </nav>
-      <div class="tab-body" role="tabpanel">${body}</div>
+      <div class="tab-body" role="tabpanel" id="tab-panel" aria-labelledby=${'tab-' + tab}>
+        ${demo && !m.running && (tab === 'brief' || tab === 'assumptions') && html`<p class="demo-note" role="note"><${Icon} name="info" size=${14} /><span>${m.mode === 'account' ? DEMO_ACCOUNT_NOTE : DEMO_THESIS_NOTE}</span></p>`}
+        ${body}</div>
     </div>`;
 }

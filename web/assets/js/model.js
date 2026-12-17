@@ -1,6 +1,6 @@
 // 실행 문서(/api/runs/{id}) → 화면이 쓰는 모델. 화면 코드는 원본 문서 대신 이 모델을 읽는다.
 // 필드가 없는 예전 실행도 깨지지 않게 모든 접근에 기본값을 둔다.
-import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf, AGENT_ORDER, ACCOUNT_SCOPE, accountText } from './labels.js';
+import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf, AGENT_ORDER, ACCOUNT_SCOPE, accountText, REDTEAM, REASONING_FLAGS } from './labels.js';
 import { isNum, num, quarter, issuerName } from './format.js';
 import { reviewLogOf, cleanReviewer } from './confirm.js';
 
@@ -242,6 +242,31 @@ function accountOf(file, focus) {
   };
 }
 
+/** 반대 측 검증이 바꾼 것을 센다(실행 화면 머리의 한 줄). 남은 신호는 브리프에 적힌 최종 결과(redteam)를, 없으면 반대 측 판정을 쓴다
+ *  (신호 카드와 같은 기준). 버린 신호의 재검토(점검 항목 ⑨)는 따로 센다: '유지'는 버린 판단이 맞다는 뜻이다.
+ *  반환: { parts: [{ key, label, count }](0인 것은 뺀다), text("하향 1건 · 추론 오류 지적 1건 · 버린 신호 확인 2건"),
+ *          target(가서 볼 신호 번호: 영향을 낮춘 첫 신호, 없으면 추론 오류를 짚은 첫 신호, 그다음 재검토한 버린 신호 | null) } */
+export function redteamSummary({ topSignals, discarded }) {
+  const top = list(topSignals), out = list(discarded);
+  const outcome = s => (REDTEAM[s.redteam] ? s.redteam : s.verdict?.verdict);
+  const flagsOf = s => [...new Set(list(s.verdict?.reasoning_flags))].filter(f => REASONING_FLAGS[f]);
+  const second = s => list(s.verdict?.checks_performed).includes('⑨');
+  const lowered = top.filter(s => outcome(s) === 'DOWNGRADE');
+  const dismissed = out.filter(s => s.verdict?.verdict === 'DISMISS');
+  const flagged = [...top, ...out].filter(s => flagsOf(s).length);
+  const confirmed = out.filter(s => second(s) && s.verdict?.verdict !== 'REINSTATE');
+  const revived = [...top, ...out].filter(s => s.verdict?.verdict === 'REINSTATE');
+  const parts = [
+    { key: 'lowered', label: REDTEAM.DOWNGRADE.short, count: lowered.length },
+    { key: 'dismissed', label: REDTEAM.DISMISS.short, count: dismissed.length },
+    { key: 'flags', label: '추론 오류 지적', count: flagged.reduce((n, s) => n + flagsOf(s).length, 0) },
+    { key: 'confirmed', label: '버린 신호 확인', count: confirmed.length },
+    { key: 'revived', label: '버린 신호 되살림', count: revived.length },
+  ].filter(x => x.count > 0);
+  const first = lowered[0] || flagged[0] || revived[0] || dismissed[0] || confirmed[0] || null;
+  return { parts, text: parts.map(x => `${x.label} ${num(x.count)}건`).join(' · '), target: first ? first.id : null };
+}
+
 export function buildModel(doc) {
   const activity = buildActivity(doc?.events);
   const r = hydrate(doc, activity);
@@ -326,6 +351,7 @@ export function buildModel(doc) {
     headline: brief?.overall?.headline || null, summary: brief?.overall?.summary || '',
     assumptions, assumptionById, counts,
     topSignals, discarded,
+    redteamSummary: redteamSummary({ topSignals, discarded }),   // 반대 측 검증이 바꾼 것(하향·기각·추론 오류 지적·버린 신호 재검토)
     ddq: list(brief?.ddq_questions),
     evidence, evidenceList,
     trend: trends[0] ? withMaxWeight(rowsOf(trends[0]), compares) : null, trendEvidenceId: trends[0]?.id || null,

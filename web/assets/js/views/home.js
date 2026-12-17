@@ -10,8 +10,8 @@ import { inline, plain } from '../rich.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, REDTEAM_CHECKS, AGENTS, PHASES, STAGES, TOOLS, agentName, magnitudeWord } from '../labels.js';
 import { REMAINING_SIGNALS, directionSplitText } from '../labels.js';
 import { num, quarter, duration, dateOnly, metricValue, usdCents, isNum } from '../format.js';
-import { DEMO_THESIS } from '../wording.js';
-import { runPath } from '../routes.js';
+import { DEMO_THESIS, DEMO_THESIS_PILL } from '../wording.js';
+import { runPath, portfolioPath } from '../routes.js';
 import { READONLY } from '../mode.js';
 import { showcaseHint } from '../runload.js';
 import { byReference } from './shell.js';
@@ -20,7 +20,7 @@ import { hasSources } from './lineage.js';
 import { activityTargets } from './activity.js';
 import { canTryNumbers } from './grounding.js';
 
-const DEMO_REPLAY_SPEED = 20;                 // '조사 과정 다시 보기' 링크의 배속
+const DEMO_REPLAY_SPEED = 6;                  // '조사 과정 다시 보기' 링크의 배속(2~3분 기록을 30초 안팎에. 계획 변경·반대 측 검증 시작에서는 잠깐 멈춘다)
 const models = new Map();   // 실행 번호 → 화면 모델. 소개 화면으로 돌아올 때 다시 받지 않는다.
 
 /** 소개 화면에 쓸 실행: 끝난 SEC 실데이터 실행 가운데 시연용으로 지정된 것, 없으면 가장 최근 점검.
@@ -113,10 +113,18 @@ const bigUnits = text => String(text).split(/(\d[\d,.]*)/).filter(Boolean).map(p
 
 /* ───────────── 첫 화면 ───────────── */
 
+/** 첫 화면 카드에 보일 신호 두 건: 영향이 큰 순서의 앞 두 건. 반대 측 검증에서 영향을 낮춘 신호가 그 밖에 있으면 둘째 자리에 그 신호를
+ *  보인다(카드만 보고 반대 측이 모든 판정을 그대로 둔 것으로 읽히지 않게). 순서는 브리프의 순서 그대로다. */
+export function previewSignals(m) {
+  const all = m?.topSignals || [];
+  const lowered = all.find(s => (REDTEAM[s.redteam] ? s.redteam : s.verdict?.verdict) === 'DOWNGRADE');
+  return lowered && all.indexOf(lowered) > 1 ? [all[0], lowered] : all.slice(0, 2);
+}
+
 function Preview({ m, href, onOpen, rc }) {
   const rec = RECOMMENDATION[m.recommendation];
   const segs = ASSUMPTION_STATUS_ORDER.map(k => ({ label: ASSUMPTION_STATUS[k].label, tone: ASSUMPTION_STATUS[k].tone, value: m.counts[k] }));
-  const top = m.topSignals.slice(0, 2);
+  const top = previewSignals(m);
   const g = m.grounding;
   const span = periods(m);
   return html`
@@ -207,7 +215,8 @@ function tracedEvidence(m) {
   return cited.sort((a, b) => n(a) - n(b)).find(id => m.evidence[id].type === 'position') || cited[0] || null;
 }
 
-/** 처음 온 사람이 볼 네 곳: [{ key, title, line, links: [{ label, href }] }]. 주소는 시연용 실행의 그 자리를 바로 연다(routes.js 의 ?ev·?at·?numbers).
+/** 처음 온 사람이 볼 곳(한 점검 안의 네 곳과 운용사 현황): [{ key, title, line, links: [{ label, href }] }]. 주소는 시연용 실행의 그 자리를 바로 연다(routes.js 의 ?ev·?at·?numbers).
+ *  다섯째는 운용사 현황(#/portfolio?history=)을 시연용 운용사의 점검 이력을 펼쳐 연다. 운용사 현황이 없는 화면(읽기 전용 데모, 서버에 닿지 않을 때)에서는 뺀다.
  *  m(시연용 실행의 화면 모델)이 아직 없으면 주소 없이 글만 준다. 그 실행에 가리킬 자리가 없으면(근거 계보, 반대 측 단계, 계획 변경,
  *  바꿔 볼 숫자) 그 탭의 주소로 바꾸거나 그 링크를 뺀다: 열리지 않는 링크는 만들지 않는다. */
 export function firstVisitSteps(m, id, runs) {
@@ -227,6 +236,8 @@ export function firstVisitSteps(m, id, runs) {
     tryable ? { key: 'try', title: '직접 바꿔 보기', line: '브리프의 숫자를 바꾸면 대조에서 반려되는지', links: [{ label: '숫자 바꿔 보기', href: to('brief', { numbers: 'try' }) }] }
       : !m || m.grounding ? { key: 'numbers', title: '숫자 대조', line: '브리프의 숫자마다 어느 근거의 값과 맞췄는지', links: [{ label: '숫자 대조 내역 열기', href: to('brief', { numbers: '1' }) }] }
       : null,
+    !READONLY && !runs?.offline ? { key: 'portfolio', title: '여러 운용사를 한 표로 보기', line: m ? `운용사별 최근 권고와 ${m.manager}의 점검 이력` : '운용사별 최근 권고와 한 운용사의 점검 이력',
+      links: [{ label: '운용사 현황 열기', href: m && id ? portfolioPath(id) : null }] } : null,
   ];
   return steps.filter(Boolean);
 }
@@ -260,13 +271,14 @@ function Hero({ show, ctx }) {
   const { state, id, m } = show;
   const open = inApp(() => ctx.openRun(id));
   const rc = { assumptionById: m?.assumptionById, onEvidence: () => ctx.openRun(id, 'evidence') };
+  const account = ctx.accountExample || null;     // 계좌 파일 점검 예시(서버가 알려 준 실행). 없으면 그 줄을 그리지 않는다
   return html`
     <section class="lp-hero">
       <div class="lp-wrap lp-hero-grid">
         <div class="lp-hero-copy">
           <p class="lp-kicker"><span class="lp-kicker-dot"></span>위탁운용사 정기 점검 에이전트</p>
           <h1 class="lp-h1">선정 이유가 이번 분기에도<br />유효한지 점검합니다</h1>
-          <p class="lp-lead">DiliGent는 분기마다 담당자가 쓴 선정 논리를 다시 읽고, SEC 공시를 스스로 조사합니다. 별도의 반대 측 에이전트가 판정을 하나씩 반박하고, 남은 결론은 숫자마다 근거를 붙여 보여 줍니다.</p>
+          <p class="lp-lead">DiliGent는 분기마다 담당자가 쓴 선정 논리를 다시 읽고, SEC 공시를 조사합니다. 별도의 반대 측 에이전트가 판정을 하나씩 반박하고, 남은 결론은 숫자마다 근거를 붙여 보여 줍니다.</p>
           ${state === 'none' && READONLY ? html`
             <p class="lp-replay lp-replay-note">저장된 점검 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.</p>`
           : state === 'none' ? html`
@@ -286,6 +298,7 @@ function Hero({ show, ctx }) {
               <span class="lp-replay-sub">${m && isNum(m.stats.durationSec) ? `실제 기록 ${duration(m.stats.durationSec)} · ` : ''}${DEMO_REPLAY_SPEED}배속</span>
             </a>`}
           <p class="lp-fund"><span class="lp-fund-tag">펀드·ETF</span><span>미국 등록 펀드·ETF도 점검합니다. 투자설명서에 적힌 약속을 N-PORT 보유내역과 월간 수익률로 대조합니다.${!READONLY && html` <a href="#/new/fund" onClick=${inApp(() => ctx.go('#/new/fund'))}>펀드 점검 시작<${Icon} name="arrowRight" size=${12} /></a>`}</span></p>
+          ${account && html`<p class="lp-fund"><span class="lp-fund-tag">위탁 계좌</span><span>위탁 계좌의 보유내역 파일을 올리면 그 계좌 한 개의 수치로 가이드라인을 점검합니다. <a href=${savedHref(account.run_id)} onClick=${inApp(() => ctx.openRun(account.run_id))}>${account.sample ? '시연용 예시 파일로 점검한 결과 보기' : '계좌 파일로 점검한 결과 보기'}<${Icon} name="arrowRight" size=${12} /></a></span></p>`}
         </div>
         <div class="lp-hero-stage">
           ${state === 'ready' ? html`<${Preview} m=${m} href=${savedHref(id)} onOpen=${open} rc=${rc} />`
@@ -303,7 +316,7 @@ function Proof({ show, ctx }) {
   if (state === 'none') {
     const rules = [
       { icon: 'chart', t: '숫자는 코드가 계산', d: '비중, 회전율, 주가 효과와 매매 효과를 공시 원문에서 계산합니다.' },
-      { icon: 'swords', t: '모든 판정에 반대 측 검증', d: '별도 맥락의 에이전트가 다른 설명을 찾아 반박합니다.' },
+      { icon: 'swords', t: '모든 판정에 반대 측 검증', d: '조사 에이전트의 대화를 보지 않은 별도 에이전트가 다른 설명을 찾아 반박합니다.' },
       { icon: 'layers', t: '근거 번호로만 인용', d: '브리프의 숫자는 근거 자료와 대조되고, 어긋나면 반려됩니다.' },
       { icon: 'user', t: '최종 판단은 담당자', d: '신호마다 승인하거나 기각하고 메모를 남깁니다.' },
     ];
@@ -335,7 +348,7 @@ function Proof({ show, ctx }) {
         <p class="lp-proof-cap">
           <span class="lp-proof-tag">실제 점검 한 건에서 측정</span>
           <span>${m.manager}${span ? ` · ${span} 비교` : ''}${m.createdAt ? ` · ${dateOnly(m.createdAt)} 실행` : ''}</span>
-          <a class="lp-proof-link" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>이 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>
+          <a class="lp-proof-link" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>이 점검 열기<${Icon} name="arrowRight" size=${13} /></a>
         </p>
         <dl class="lp-proof-grid" style=${`--cols:${items.length}`}>${items.map(it => html`
           <div class="lp-proof-item"><dd class="lp-proof-v">${it.v}</dd><dt class="lp-proof-l">${it.l}</dt></div>`)}</dl>
@@ -394,7 +407,7 @@ function How({ show }) {
       <div class="lp-wrap">
         <p class="lp-eyebrow">작동 방식</p>
         <h2 class="lp-h2">다섯 단계마다 코드가 제출물을 검사합니다.</h2>
-        <p class="lp-sub">각 단계의 제출물은 코드가 검사하고, 통과해야 다음 단계가 열립니다. 어떤 공시를 열어 볼지, 어디를 더 파고들지는 단계 안에서 에이전트가 스스로 정합니다.</p>
+        <p class="lp-sub">각 단계의 제출물은 코드가 검사하고, 통과해야 다음 단계가 열립니다. 어떤 공시를 열어 볼지, 어디를 더 파고들지는 단계 안에서 에이전트 판단에 맡깁니다.</p>
         <ol class="lp-flow card">
           ${STAGES.map(st => html`
             <li class="lp-step">
@@ -415,11 +428,11 @@ function How({ show }) {
         </ol>
         <div class="lp-split">
           <div class="lp-split-col">
-            <h3 class="lp-split-t"><span class="lp-split-icon"><${Icon} name="shieldCheck" /></span>코드가 지키는 것</h3>
+            <h3 class="lp-split-t"><span class="lp-split-icon"><${Icon} name="shieldCheck" /></span>코드로 고정한 것</h3>
             <ul class="lp-list">${CODE_KEEPS.map(t => html`<li>${t}</li>`)}</ul>
           </div>
           <div class="lp-split-col">
-            <h3 class="lp-split-t"><span class="lp-split-icon"><${Icon} name="sparkle" /></span>에이전트가 스스로 정하는 것</h3>
+            <h3 class="lp-split-t"><span class="lp-split-icon"><${Icon} name="sparkle" /></span>에이전트 판단에 맡긴 것</h3>
             <ul class="lp-list">${AGENT_DECIDES.map(t => html`<li>${t}</li>`)}</ul>
           </div>
           ${traces.length > 0 && html`<div class="lp-trace">
@@ -434,15 +447,15 @@ function How({ show }) {
     </section>`;
 }
 
-/* ───────────── 무엇이 다른가 ───────────── */
+/* ───────────── 점검 기준과 검증(세 가지 원칙과 그 사례) ───────────── */
 
 const PILLARS = [
   { key: 'thesis', title: '선정 논리를 점검할 가정으로 나눕니다',
-    body: '회전율 25%는 장기 보유를 보고 고른 운용사에게는 경고이고, 다른 운용사에게는 평소 모습입니다. DiliGent는 담당자가 쓴 선정 이유를 점검할 수 있는 가정으로 나누고, 공시의 변화가 그 가정을 건드릴 때 신호로 올립니다.' },
+    body: '회전율 25%가 점검할 변화인지는 운용사를 선정한 이유에 따라 달라집니다. 장기 보유를 이유로 선정한 운용사라면 선정 논리와 어긋나는 신호입니다. DiliGent는 담당자가 쓴 선정 이유를 점검할 수 있는 가정으로 나누고, 공시의 변화가 그 가정에 닿을 때 신호로 올립니다.' },
   { key: 'redteam', title: '반대 측 에이전트가 판정마다 다른 설명을 찾습니다',
     body: '반대 측 에이전트는 조사 에이전트의 대화를 넘겨받지 않습니다. 판정과 인용된 근거만 받아 공시를 직접 다시 조회하고, 주가 효과인지, 13F의 한계인지, 한 분기만의 일인지 따집니다. 낮추거나 버린 신호도 이유와 함께 남깁니다.' },
   { key: 'numbers', title: '브리프의 숫자를 모두 근거 값과 맞춰 봅니다',
-    body: '에이전트는 숫자를 만들지 않습니다. 코드가 공시 원문에서 계산해 근거 번호로 저장한 값만 인용하고, 문장 속 숫자가 근거에 없으면 브리프가 반려됩니다. 공시로 알 수 없는 것은 추측하지 않고 운용사 면담에서 물을 추가 질의로 바꿉니다.' },
+    body: '브리프의 숫자는 공시 원문에서 코드로 계산해 저장한 값만 씁니다. 문장 속 숫자가 근거에 없으면 브리프가 반려됩니다. 공시로 알 수 없는 것은 운용사 면담에서 물을 추가 질의로 넘깁니다.' },
 ];
 
 function pickAssumptions(m) {
@@ -464,7 +477,7 @@ function ExThesis({ m, hypothetical }) {
   return html`
     <div class="lp-ex">
       ${m.thesis && html`<figure class="lp-ex-card lp-quote">
-        <figcaption><span>담당자가 쓴 선정 논리</span>${hypothetical && html`<span class="lp-quote-tag">시연용 가상 논리</span>`}</figcaption>
+        <figcaption><span>담당자가 쓴 선정 논리</span>${hypothetical && html`<span class="lp-quote-tag">${DEMO_THESIS_PILL}</span>`}</figcaption>
         <blockquote>${plain(m.thesis).trim()}</blockquote>
       </figure>`}
       <p class="lp-ex-arrow"><${Icon} name="arrowRight" size=${14} />가정 ${num(m.assumptions.length)}개로 분해
@@ -550,7 +563,7 @@ function Different({ show, ctx }) {
   return html`
     <section class="lp-sec lp-diff">
       <div class="lp-wrap">
-        <p class="lp-eyebrow">무엇이 다른가</p>
+        <p class="lp-eyebrow">점검 기준과 검증</p>
         <h2 class="lp-h2">점검 기준은 담당자가 운용사를 고른 이유입니다.</h2>
         ${m && html`<p class="lp-sub">아래 사례는 모두 ${m.manager} 점검 한 건에서 가져왔습니다. 근거 번호를 누르면 그 점검의 근거 자료가 열립니다.</p>`}
         <div class=${cx('lp-pillars', state === 'none' && 'is-plain')}>

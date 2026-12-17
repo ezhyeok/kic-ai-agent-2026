@@ -32,6 +32,10 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .run-item-meta { display: flex; gap: 5px; font-size: var(--fs-12); color: var(--text-3); padding-left: 14px; white-space: nowrap; overflow: hidden; }
 .run-item-tk { font-family: var(--font-mono); font-size: var(--fs-11); font-weight: 600; letter-spacing: .02em; color: var(--text-2); }
+/* 맨 위에 고정한 계좌 파일 점검 예시(views/shell.js): 다른 점검과 같은 한 줄에 '시연용 예시 파일' 표시를 한 줄 더 단다 */
+.run-item-flag { display: flex; padding: 3px 0 1px 14px; }
+.run-item-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px; background: var(--warn-bg); color: var(--warn-fg); font-size: var(--fs-11); font-weight: 600; white-space: nowrap; }
+.run-pinned { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--n-100); }
 /* 운용사별 묶음: 최신 점검 + 접어 둔 이전 점검 */
 .run-group + .run-group { margin-top: 2px; }
 .run-older { margin: -2px 0 4px; }
@@ -56,6 +60,11 @@
 .sidebar-foot { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-12); color: var(--text-2); padding: 12px 8px 4px; border-top: 1px solid var(--border); line-height: 1.45; }
 .sidebar-foot .faint { color: var(--text-3); }
 .main { min-width: 0; }
+.main:focus { outline: none; }      /* '본문으로 건너뛰기'가 초점을 옮기는 자리: 본문 전체에 테두리를 두르지 않는다 */
+/* 본문으로 건너뛰기: 탭 키로 처음 닿을 때만 왼쪽 위에 나타난다 */
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 70; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: var(--r-md);
+  background: var(--ink); color: var(--text-on-dark); font-size: var(--fs-13); font-weight: 600; box-shadow: var(--shadow-lg); transform: translateY(-64px); transition: transform .15s var(--ease); }
+.skip-link:focus { transform: none; text-decoration: none; outline: 2px solid var(--brand-solid); outline-offset: 2px; }
 .page { max-width: var(--content-max); margin: 0 auto; padding: var(--s-10) var(--s-10) var(--s-16); }
 
 /* 근거 서랍 */
@@ -143,10 +152,12 @@ html.is-readonly .act [id^="act-phase-"], html.is-readonly .act [id^="act-plan-"
   .sidebar-label, .sidebar-more { display: none; }
   /* 좁은 화면: 운용사마다 한 칸(최신 점검, 지금 연 점검이 앞선 점검이면 그 점검)을 가로로 늘어놓는다 */
   .run-group { display: contents; }
+  .run-pinned { margin: 0; padding: 0; border: 0; }
   .run-older { display: none; }
   .run-mobile-only { display: flex; }
   .run-group.has-active-older > .run-latest { display: none; }
-  .run-item { min-width: 190px; max-width: 232px; margin: 0; }
+  .run-item { min-width: 224px; max-width: 248px; margin: 0; }     /* 권고·종류·날짜 한 줄이 잘리지 않는 너비 */
+  .run-item-hm { display: none; }                                   /* 좁은 화면: 날짜만 적는다(시각은 실행 화면 머리에 있다) */
   .page { padding: var(--s-6) var(--s-4) var(--s-12); }
 }
 

@@ -105,8 +105,14 @@ export async function listRuns() {
    - 소개 화면의 '조사 과정 다시 보기'는 앱 안에서 startReplay(실행 번호, 배속)를 부른다(주소에 ?replay 가 붙지 않는다).
    - 주소로 열 때(새 탭으로 연 링크): ?replay=배속#/runs/<실행 번호>. 그 주소가 가리키는 실행 하나만 다시 보여 준다.
    - 다시 보기가 끝나거나 다른 화면으로 옮기면 끝낸다(endReplay): 주소에서 ?replay 를 지우고(#… 화면 주소와 다른 쿼리는 그대로),
-     그 뒤로는 어느 실행이든 저장된 결과를 바로 연다. 끝낸 실행을 다시 열어도 다시 보기를 되풀이하지 않는다. */
+     그 뒤로는 어느 실행이든 저장된 결과를 바로 연다. 끝낸 실행을 다시 열어도 다시 보기를 되풀이하지 않는다.
+   - 조사 계획을 바꾼 기록과 반대 측 검증 단계의 시작에서는 그 기록을 보여 준 뒤 잠깐 멈춘다(REPLAY_HOLD_MS). 보는 사람이
+     멈췄다가 이어 볼 수 있다(pauseReplay · resumeReplay). */
 const REPLAY_MAX = 1000;
+const REPLAY_HOLD_MS = 1500;
+
+/** 다시 보기에서 잠깐 멈출 기록인지: 'plan'(조사 계획을 바꿈) | 'redteam'(반대 측 검증 시작) | null */
+export const replayHold = e => (e?.kind === 'plan' && e.change ? 'plan' : e?.kind === 'phase' && e.name === 'redteam' ? 'redteam' : null);
 
 /** 주소 → 다시 보기 계획 { speed, target }. ?replay 가 없으면 null. 배속이 이상하거나 실행 화면 주소가 아니면 speed 0 · target null. */
 export function replayPlan(href) {
@@ -129,7 +135,10 @@ export function withoutReplay(href) {
 }
 
 // 다시 보기 상태. state: 'off'(다시 보기 없음) | 'pending'(아직 열지 않음) | 'playing' | 'done'(끝남: 저장본을 바로 연다)
-const replay = { speed: 0, target: null, state: 'off', doc: null, startedAt: 0, total: null, createdAt: null };
+// paused: 보는 사람이 멈춤, hold: 지금 잠깐 멈춘 자리('plan' | 'redteam' | null), clock: 기록의 시각(초)을 화면 시계로 옮기는 구간,
+// pause · resume: 흘려 보내는 중일 때만 있는 동작(followRun 이 넣는다)
+const replay = { speed: 0, target: null, state: 'off', doc: null, startedAt: 0, total: null, createdAt: null,
+  paused: false, pausedAt: 0, hold: null, clock: null, pause: null, resume: null };
 
 function clearReplayParam() {
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
@@ -143,20 +152,44 @@ export function startReplay(id, speed) {
   const s = Number(speed);
   if (!id || !Number.isFinite(s) || s <= 0) return;
   const keep = replay.target === id ? replay.doc : null;     // 같은 실행을 다시 보면 받아 둔 문서를 쓴다
-  Object.assign(replay, { speed: Math.min(s, REPLAY_MAX), target: id, state: 'pending', doc: keep, startedAt: 0, total: null });
+  Object.assign(replay, { speed: Math.min(s, REPLAY_MAX), target: id, state: 'pending', doc: keep, startedAt: 0, total: null,
+    paused: false, pausedAt: 0, hold: null, clock: null, pause: null, resume: null });
 }
 
 /** 다시 보기를 끝낸다(끝까지 흘렸거나, 다른 실행·화면으로 옮겼거나, '결과 바로 보기'). 주소의 ?replay 도 지운다. */
 export function endReplay() {
   if (replay.state === 'pending' || replay.state === 'playing') replay.state = 'done';
+  Object.assign(replay, { paused: false, hold: null, clock: null, pause: null, resume: null });
   clearReplayParam();
 }
 
-/** 이 실행을 지금 다시 보기로 흘리고 있으면 { speed, startedAt(다시 보기를 시작한 ms), total(원래 걸린 초 | null), createdAt(원래 실행 시각) },
- *  아니면 null */
+/** 다시 보기가 지금 보여 주는 기록의 시각(초). 멈춘 동안과 잠깐 멈춘 자리에서는 흐르지 않는다. */
+function replayPosition() {
+  const c = replay.clock;
+  if (!c) return 0;
+  const now = replay.paused ? replay.pausedAt : Date.now();
+  const k = c.ms > 0 ? Math.min(1, Math.max(0, (now - c.start) / c.ms)) : now >= c.start ? 1 : 0;
+  return c.from + (c.to - c.from) * k;
+}
+
+/** 이 실행을 지금 다시 보기로 흘리고 있으면 { speed, startedAt(다시 보기를 시작한 ms), total(원래 걸린 초 | null), createdAt(원래 실행 시각),
+ *  paused(보는 사람이 멈춤), hold(잠깐 멈춘 자리: 'plan' | 'redteam' | null), pos(지금 보여 주는 기록의 시각, 초) }, 아니면 null */
 export function replayInfo(id) {
   return id && replay.target === id && replay.state === 'playing'
-    ? { speed: replay.speed, startedAt: replay.startedAt, total: replay.total, createdAt: replay.createdAt } : null;
+    ? { speed: replay.speed, startedAt: replay.startedAt, total: replay.total, createdAt: replay.createdAt,
+        paused: replay.paused, hold: replay.paused ? null : replay.hold, pos: replayPosition() } : null;
+}
+
+/** 다시 보기를 멈춘다 · 이어 본다(흘려 보내는 중일 때만). 바뀌었으면 true */
+export function pauseReplay() {
+  if (replay.state !== 'playing' || replay.paused || !replay.pause) return false;
+  replay.pause();
+  return true;
+}
+export function resumeReplay() {
+  if (replay.state !== 'playing' || !replay.paused || !replay.resume) return false;
+  replay.resume();
+  return true;
 }
 
 /** 이 실행의 다시 보기가 방금 끝났는지(끝난 뒤 안내 문구를 고를 때) */
@@ -299,14 +332,48 @@ export const fetchExport = (id, kind) => fetch(`/api/runs/${encodeURIComponent(i
  *  EventSource 는 머리글을 달 수 없어 접근 코드는 쿠키(dg_access, access.js)로 간다. */
 export function followRun(id, { onEvent, onEnd, onError }) {
   if (replay.target === id && replay.state === 'playing' && replay.doc) {
+    // 기록을 시각 순서대로 하나씩 흘린다(다음 기록까지의 간격 ÷ 배속). 타이머는 하나만 둔다: 멈추면 남은 시간을 기억했다가 이어 간다.
     const events = Array.isArray(replay.doc.events) ? replay.doc.events : [];
     const speed = replay.speed;
-    const last = Number(events.at(-1)?.t) || 0;
+    const sec = e => Number(e?.t) || 0;
+    const last = sec(events.at(-1));
+    let i = 0, timer = null, stopped = false, left = 0, dueAt = 0;
+    const arm = ms => { left = ms; dueAt = Date.now() + ms; timer = setTimeout(fire, ms); };
+    const span = (from, to, wait) => {                      // 기록의 시각 from → to 를 wait(ms) 뒤부터 흘린다
+      const ms = Math.max(0, ((to - from) * 1000) / speed);
+      replay.clock = { from, to, start: Date.now() + wait, ms };
+      arm(wait + ms);
+    };
+    function fire() {
+      timer = null;
+      if (stopped) return;
+      replay.hold = null;
+      if (i >= events.length) { stopped = true; endReplay(); onEnd && onEnd(); return; }
+      const e = events[i];
+      i += 1;
+      onEvent(e);
+      const hold = replayHold(e);                          // 이 기록을 보여 준 뒤 잠깐 멈춘다
+      replay.hold = hold;
+      if (i < events.length) span(sec(e), Math.max(sec(e), sec(events[i])), hold ? REPLAY_HOLD_MS : 0);
+      else { replay.clock = { from: sec(e), to: sec(e), start: Date.now(), ms: 0 }; arm(600); }
+    }
     replay.startedAt = Date.now();
     replay.total = last > 0 ? last : null;
-    const timers = events.map(e => setTimeout(() => onEvent(e), ((Number(e?.t) || 0) * 1000) / speed));
-    timers.push(setTimeout(() => { endReplay(); onEnd && onEnd(); }, (last * 1000) / speed + 600));
-    return () => timers.forEach(clearTimeout);
+    Object.assign(replay, { paused: false, pausedAt: 0, hold: null });
+    replay.pause = () => {
+      if (stopped || replay.paused) return;
+      replay.paused = true;
+      replay.pausedAt = Date.now();
+      if (timer) { clearTimeout(timer); timer = null; left = Math.max(0, dueAt - replay.pausedAt); }
+    };
+    replay.resume = () => {
+      if (stopped || !replay.paused) return;
+      if (replay.clock) replay.clock.start += Date.now() - replay.pausedAt;
+      replay.paused = false;
+      arm(left);
+    };
+    if (events.length) span(0, sec(events[0]), 0); else arm(600);
+    return () => { stopped = true; if (timer) clearTimeout(timer); timer = null; replay.pause = null; replay.resume = null; };
   }
   const es = new EventSource(`/api/runs/${encodeURIComponent(id)}/events`);
   es.onmessage = m => { try { onEvent(JSON.parse(m.data)); } catch { /* 깨진 한 줄은 건너뜀 */ } };

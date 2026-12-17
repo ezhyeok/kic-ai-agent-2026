@@ -132,7 +132,7 @@ export function Questions({ m, ctx }) {
   const onCopy = async () => {
     const ok = await copyText(letter());
     if (ok) { setCopied(true); setTimeout(() => setCopied(false), 2000); ctx.notify(`추가 질의 ${items.length}건을 복사했습니다`, 'good'); }
-    else ctx.notify('복사하지 못했습니다. 글 파일로 받아 주세요.', 'bad');
+    else ctx.notify('복사하지 못했습니다. 글 파일로 받아 주십시오.', 'bad');
   };
   const onDownload = () => {
     const name = String(m.manager || '운용사').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-');

@@ -8,7 +8,7 @@
 // 저장된 실행은 바뀌지 않는다. 서버가 없는 화면(읽기 전용 데모, 서버에 닿지 않아 사본으로 연 화면)에서는 이 구획을 그리지 않는다.
 import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Chip, AssumptionTag } from '../ui.js';
-import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionKind, evidenceTypeDef } from '../labels.js';
+import { GROUNDING_RULES, GROUNDING_MISS, EVIDENCE_FIELDS, EVIDENCE_TYPES, METRICS, MANDATE_RULES, ASSUMPTION_STATUS, optionName, evidenceTypeDef } from '../labels.js';
 import { num, pct, pp, usdExact, periodLabel, issuerName, issuerFull, josa, isNum, DASH } from '../format.js';
 import { evidenceTitle } from './evidence.js';
 import { SourceTree, hasSources } from './lineage.js';
@@ -136,7 +136,7 @@ function rowWords(listKey, idx, arr, e, m) {
     if (r.date || r.requested_date) { const w = periodLabel(r.date || r.requested_date); return `${/말$/.test(w) ? w : w + '말'} 시점`; }
     if (r.quarter_end) return periodLabel(r.quarter_end);
     if (r.period_end) return periodLabel(r.period_end);
-    if (r.issuer) return `${issuerName(r.issuer)}${r.put_call ? ` ${optionKind(r.put_call)}` : ''}`;
+    if (r.issuer) return r.put_call ? optionName(issuerName(r.issuer), r.put_call) : issuerName(r.issuer);
     if (r.sector) return r.sector;
     if (r.series_name) return issuerFull(r.series_name);
     if (r.name) return issuerFull(r.name);
@@ -443,7 +443,10 @@ function FieldGroup({ field, items, m, ctx, onGo }) {
 const TRY_MAX = 600;        // 서버가 받는 문장 길이(diligent/server.py TRY_TEXT_MAX)
 const TRY_VALUE_MAX = 24;   // 고친 값의 길이
 const TRY_CHOICES = 5;      // 고를 수 있는 숫자 수
-const TRY_EXAMPLE_STEPS = [3, 7, 13];   // 예시 값 후보: 적힌 숫자에 더할 수. 앞의 것이 근거와 맞으면 다음 것을 쓴다
+// 예시 값 후보: 적힌 숫자에 더할 수("22.0%" → 27.3%, 31.7%, …). 이 실행의 근거 자료 어디에도 없는 값을 먼저 고른다: 다른 근거에 우연히
+// 있는 값(예: Form ADV 의 구간 숫자 25)을 예시로 내면 반려 사유가 '인용하지 않은 근거에만 있는 값'처럼 엉뚱하게 읽힌다.
+const TRY_EXAMPLE_STEPS = [5.3, 9.7, 16.9, 23.1, 31.7, 44.9];
+const TRY_EXAMPLE_TRIES = 4;            // 서버에 대조해 볼 후보 수
 
 /** 바꿔 볼 숫자 후보: 근거의 값과 바로 맞춘(값 그대로·반올림) 숫자 가운데, 그 문장의 숫자가 모두 근거와 맞았던 것.
  *  [{ item(저장된 대조 내역), info(문장이 있는 자리), field, start, end }]. 같은 숫자는 한 번만, 소수점이 있는 비율을 앞에 둔다. */
@@ -476,6 +479,38 @@ export function exampleValue(text, step = 3) {
   return t.slice(0, x.index) + shown + t.slice(x.index + x[0].length);
 }
 
+/** 이 실행의 근거 자료에 든 숫자 전부(값, 그리고 글 속의 숫자). 예시 값이 근거 어디에도 없는지 볼 때 쓴다. */
+export function evidenceNumbers(m) {
+  const out = [];
+  const walk = (v, depth) => {
+    if (typeof v === 'number') { if (Number.isFinite(v)) out.push(v); return; }
+    if (typeof v === 'string') { for (const t of v.match(/\d[\d,]*(?:\.\d+)?/g) || []) { const n = Number(t.replace(/,/g, '')); if (Number.isFinite(n)) out.push(n); } return; }
+    if (!v || typeof v !== 'object' || depth > 8) return;
+    for (const x of Array.isArray(v) ? v : Object.values(v)) walk(x, depth + 1);
+  };
+  for (const e of list(m?.evidenceList)) walk(e?.data, 0);
+  return out;
+}
+
+// 근거의 값은 비율(0.273)·달러 원 단위로 저장되고 문장에는 %·억·조·만 단위로 적힌다: 같은 값으로 볼 배율을 넓게 잡는다
+const TRY_SCALES = [1, 100, 0.01, 1e-3, 1e-4, 1e-6, 1e-8, 1e-9, 1e-12];
+
+/** 적힌 값("27.3%")이 근거의 숫자 가운데 있는지: 적힌 자릿수로 반올림해 같으면 있는 것으로 본다(단위 환산 포함, 넉넉하게 본다) */
+export function inEvidence(text, numbers) {
+  const x = /\d[\d,]*(?:\.\d+)?/.exec(String(text ?? ''));
+  if (!x) return false;
+  const digits = (x[0].split('.')[1] || '').length;
+  const v = Number(x[0].replace(/,/g, '')), tol = 0.5 * 10 ** -digits;
+  return list(numbers).some(n => TRY_SCALES.some(k => Math.abs(Math.abs(n) * k - v) < tol));
+}
+
+/** 예시로 내놓을 값의 후보(순서대로): 근거 자료 어디에도 없는 값이 앞에 온다. 모두 근거에 있으면 만든 순서 그대로 */
+export function exampleCandidates(text, numbers) {
+  const all = [...new Set(TRY_EXAMPLE_STEPS.map(step => exampleValue(text, step)).filter(v => v && v !== text && v.length <= TRY_VALUE_MAX))];
+  const absent = all.filter(v => !inEvidence(v, numbers));
+  return [...absent, ...all.filter(v => !absent.includes(v))];
+}
+
 /** 서버가 이 화면에서 대조해 줄 수 없다는 실패(연결 실패, 없는 경로, 서버 오류 …). 이때는 구획을 감춘다. 나머지는 사유를 보여 준다. */
 const tryUnavailable = e => typeof e?.status !== 'number' || ![400, 413, 422, 429].includes(e.status);
 
@@ -492,6 +527,7 @@ function TrySource({ item, m, ctx, label }) {
 
 function TryPanel({ m, ctx }) {
   const choices = useMemo(() => tryChoices(m), [m.grounding, m.brief]);
+  const numbers = useMemo(() => evidenceNumbers(m), [m.evidenceList]);
   const [pick, setPick] = useState(0);
   const [value, setValue] = useState('');
   const [state, setState] = useState({ phase: 'idle' });      // idle | busy | done | hint | error | gone
@@ -516,7 +552,8 @@ function TryPanel({ m, ctx }) {
     });
   };
   // 서랍을 열거나 다른 숫자를 고르면 브리프에 적힌 값 그대로 한 번 대조한다(서버가 닿는지도 이때 안다).
-  // 예시로 내놓을 값도 이때 대조해 둔다: 근거와 맞지 않는 것이 확인된 첫 후보만 내놓고, 누르면 그 결과를 바로 보여 준다
+  // 예시로 내놓을 값도 이때 대조해 둔다: 서버가 '근거 자료에서 찾지 못했다'고 반려한 첫 후보를 내놓고, 누르면 그 결과를 바로 보여 준다.
+  // 그런 후보가 없으면 다른 사유로 반려된 첫 후보를 쓴다
   useEffect(() => {
     if (!usable) return undefined;
     let current = true;
@@ -525,13 +562,16 @@ function TryPanel({ m, ctx }) {
     setExample(null);
     check(c, c.item.text);
     (async () => {
-      for (const step of TRY_EXAMPLE_STEPS) {
-        const v = exampleValue(c.item.text, step);
-        if (!v || v.length > TRY_VALUE_MAX) continue;
+      let other = null;
+      for (const v of exampleCandidates(c.item.text, numbers).slice(0, TRY_EXAMPLE_TRIES)) {
         const res = await tryGrounding(m.id, c.field, withValue(c, v)).catch(() => null);
         if (!current || !res) return;
-        if (!res.pass) { setExample({ value: v, res }); return; }
+        if (res.pass) continue;
+        const why = (list(res.unmatched).find(u => u.span?.[0] === c.start) || list(res.unmatched)[0])?.reason;
+        if (!why || why === 'absent') { setExample({ value: v, res }); return; }
+        other = other || { value: v, res };
       }
+      if (current && other) setExample(other);
     })();
     return () => { current = false; turn.current += 1; };
   }, [m.id, usable, c?.field, c?.start]);
@@ -605,7 +645,7 @@ function TryPanel({ m, ctx }) {
               <dd><${EvChip} id=${hint.eids[0]} m=${m} ctx=${ctx} />${hintWhere ? html`<span class="grd-where">${hintWhere}</span>`
                 : html`<span class="grd-src-plain">${evidenceTypeDef(hintEv.type, m.mode)?.label || '근거 자료'} · 이 문장이 인용하지 않은 근거</span>`}</dd></div>`}
           </dl>
-          <p class="grd-try-note">점검 중에 브리프에 이런 숫자가 있으면 검증기가 제출을 돌려보내 고치게 합니다.</p>`}
+          <p class="grd-try-note">점검 중에 브리프에 이런 숫자가 있으면 제출이 반려되고, 고친 브리프가 다시 제출됩니다.</p>`}
       </div>
     </section>`;
 }
@@ -669,7 +709,7 @@ export function GroundingPanel({ m, ctx, onClose, focus }) {
     <div class="drawer-backdrop grd-backdrop" onClick=${() => close.current()}>
       <aside class="drawer grd" ref=${panel} role="dialog" aria-modal="true" aria-labelledby="grd-title" tabindex="-1" onClick=${ev => ev.stopPropagation()}>
         <header class="drawer-head grd-head">
-          <div class="grd-head-id"><span class="grd-head-icon"><${Icon} name="scanCheck" size=${15} /></span><span class="grd-head-type">검증기(코드)</span></div>
+          <div class="grd-head-id"><span class="grd-head-icon"><${Icon} name="scanCheck" size=${15} /></span><span class="grd-head-type">코드 검사</span></div>
           <button type="button" class="btn btn-ghost btn-sm grd-close" onClick=${() => close.current()} aria-label="숫자 대조 내역 닫기" title="닫기 (Esc)"><${Icon} name="x" /></button>
         </header>
         <div class="drawer-body grd-body">

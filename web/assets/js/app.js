@@ -1,6 +1,6 @@
 // 앱 뼈대: 주소(해시) 라우팅, 실행 목록·실행 문서 불러오기, 실시간 구독, 근거 서랍, 담당자 검토 상태.
 // 각 화면은 views/ 아래 모듈이 그리고, 여기서는 ctx 로 필요한 동작만 넘겨준다.
-import { html, render, useState, useEffect, useRef, useMemo, useCallback } from './lib.js';
+import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from './lib.js';
 import * as api from './api.js';
 import { pendingParts, mergePart } from './runload.js';
 import { readDraft, writeDraft, clearDraft, withDraft, hasChanges } from './drafts.js';
@@ -44,6 +44,24 @@ function revealAnchor(id, tries = 30) {
   setTimeout(() => el.classList.remove('is-flash'), 1900);
 }
 
+/* 화면을 옮길 때의 스크롤. 링크를 누르거나 코드가 주소를 바꿔 새 기록 칸이 생기면(소개 → 새 점검, 실행 → 소개, 다른 실행) 새 화면을
+   맨 위에서 보여 준다. 브라우저의 뒤로·앞으로는 건드리지 않는다(브라우저가 그 칸의 스크롤 자리를 되돌린다).
+   둘을 가르는 법: 이 앱이 한 번 본 기록 칸에는 history.state 에 표시(dgNav)를 남긴다. 주소가 바뀌었는데 표시가 없으면 새 칸이다. */
+function entrySeen() {
+  try { return Boolean(history.state && history.state.dgNav); } catch { return true; }
+}
+function markEntry() {
+  try { if (!entrySeen()) history.replaceState({ ...(history.state || {}), dgNav: Date.now() }, ''); } catch { /* 표시하지 못하면 스크롤을 건드리지 않는다 */ }
+}
+
+/** 계좌 파일 점검 예시(저장소의 시연용 가상 계좌 점검): 실행 문서 → 점검 기록 목록에 고정해 보일 한 줄. 끝난 점검이 아니면 null */
+function exampleRow(doc) {
+  const m = doc ? buildModel(doc) : null;
+  if (!m || !m.id || m.mode !== 'account' || m.status !== 'completed') return null;
+  return { run_id: m.id, created_at: m.createdAt, status: m.status, mode: 'account', manager: m.account?.label || m.manager || '',
+    recommendation: m.recommendation, headline: m.headline, sample: Boolean(m.account?.sample), example: true };
+}
+
 /* 재사용한 점검: 같은 입력·같은 공시로 이미 끝난 점검을 서버가 돌려준 경우 { 실행 번호: { reason, basis, payload } }.
    실행 화면의 안내와 '다시 점검'(같은 입력으로 새로 실행)에 쓴다. 이 탭 안에서만 기억한다(새로 고쳐도 남게 sessionStorage). */
 const REUSED_KEY = 'diligent.reused';
@@ -77,6 +95,10 @@ function App() {
   const [booted, setBooted] = useState(() => READONLY || Boolean(accessToken()));
   const [epoch, setEpoch] = useState(0);           // 접근 안내에서 코드를 넣어 들어오면 늘려, 지금 화면의 자료를 다시 불러온다
   const [replayCut, setReplayCut] = useState(0);   // '결과 바로 보기'로 다시 보기를 끝내면 늘려, 저장된 결과를 다시 연다
+  const [replayTick, setReplayTick] = useState(0); // 다시 보기를 멈추거나 이어 볼 때 늘려, 화면이 지금 상태를 다시 읽게 한다
+  const [replayDone, setReplayDone] = useState(null);   // 다시 보기가 끝까지 흐른 실행 번호(조사 과정에 머물며 '브리프 보기'를 내놓는다)
+  // 계좌 파일 점검 예시: 서버가 알려 준 실행 번호(GET /api/holdings/format 의 example_run_id)의 점검을 목록 한 줄로. 열 수 없으면 null
+  const [accountExample, setAccountExample] = useState(null);
   const stopFollow = useRef(null);
   const docRef = useRef(null);
   docRef.current = doc;
@@ -97,11 +119,28 @@ function App() {
     if (reviewRun.current === id) setReview(withDraft(r.review, READONLY ? null : readDraft(id)));
   };
 
+  const routeRef = useRef(route);
+  const toTop = useRef(false);       // 새 화면을 그린 뒤 맨 위로 올릴지
   useEffect(() => {
-    const on = () => setRoute(parseHash());
+    markEntry();                     // 처음 연 칸
+    const on = () => {
+      const next = parseHash(), prev = routeRef.current;
+      const fresh = !entrySeen();    // 링크·코드로 새로 생긴 칸(뒤로·앞으로 간 칸에는 표시가 있다)
+      markEntry();
+      if (fresh && (next.name !== prev.name || (next.id || null) !== (prev.id || null))) toTop.current = true;
+      routeRef.current = next;
+      setRoute(next);
+    };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // 새 화면을 그린 직후(칠하기 전)에 올린다. 주소가 가리키는 자리(?at=)는 그 뒤에 revealAnchor 가 찾아간다.
+  useLayoutEffect(() => {
+    routeRef.current = route;
+    if (!toTop.current) return;
+    toTop.current = false;
+    window.scrollTo(0, 0);
+  }, [route]);
   useEffect(() => (READONLY ? undefined : onAccessDenied(setGate)), []);
 
   const retryRuns = useRef(null);   // 서버 대신 시연용 목록을 썼을 때 다시 물을 예약
@@ -125,6 +164,15 @@ function App() {
   // 코드 없이 연 주소는 실행 목록 한 번으로 접근 코드가 필요한지 먼저 안다. 그 전에는(그리고 접근 안내를 띄운 동안에는) 다른 API 를
   // 부르지 않는다: 접근 안내 화면에서 거절된 요청(401)이 여러 개 쌓이지 않게.
   useEffect(() => { if (booted && !gate) refreshLimits(); }, [epoch, booted, gate]);
+  // 계좌 파일 점검 예시. 번호를 받지 못하거나 그 점검을 열 수 없으면 아무것도 보이지 않는다.
+  useEffect(() => {
+    if (READONLY || !booted || gate) return undefined;
+    let alive = true;
+    api.holdingsFormat().then(g => (g?.example_run_id ? api.getSavedRun(String(g.example_run_id)) : null))
+      .then(d => { if (alive) setAccountExample(exampleRow(d)); })
+      .catch(() => { if (alive) setAccountExample(null); });
+    return () => { alive = false; };
+  }, [epoch, booted, gate]);
 
   /** 접근 안내에서 코드를 넣었을 때: 저장하고 실행 목록을 다시 받아 본다. 들어가면 null, 아니면 'wrong'(코드가 틀림) 또는 보여 줄 문장. */
   const unlock = useCallback(async code => {
@@ -167,6 +215,7 @@ function App() {
     setAnchor(null);
     setNumbers(runId && history.state?.dgNumbers ? { focus: history.state.dgNumbers === 'try' ? 'try' : null, seq: Date.now() } : null);
     synced.current = null;
+    setReplayDone(null);
     if (mine.current?.id !== runId) mine.current = null;
     if (!runId) { api.endReplay(); setDoc(null); setLoadError(null); return; }   // 다른 화면으로 옮기면 다시 보기는 끝난다
     let alive = true;
@@ -181,10 +230,14 @@ function App() {
         setDoc(withMine(d));
         if (!READONLY) api.myReview(runId).then(r => { if (alive) adoptMine(runId, r); }).catch(() => { /* 실행 문서의 검토를 그대로 쓴다 */ });
         const now = parseHash();
-        if (ended && d.result.status === 'completed' && d.result.brief && now.name === 'run' && now.id === runId && now.tab !== 'brief') {
+        if (ended && api.replayEnded(runId)) {
+          // 다시 보기가 끝까지 흘렀다: 보던 화면(조사 과정)에 머문다. 브리프는 끝 줄의 '브리프 보기'로 연다(views/activity.js)
+          setReplayDone(runId);
+          notify('다시 보기가 끝났습니다', 'good');
+        } else if (ended && d.result.status === 'completed' && d.result.brief && now.name === 'run' && now.id === runId && now.tab !== 'brief') {
           location.hash = runPath(runId);
           requestAnimationFrame(() => window.scrollTo({ top: 0 }));   // 조사 과정에서 내려가 있던 자리 대신 권고부터 보이게
-          notify(api.replayEnded(runId) ? '다시 보기가 끝나 브리프를 열었습니다' : '점검이 끝나 브리프를 열었습니다', 'good');
+          notify('점검이 끝나 브리프를 열었습니다', 'good');
         }
         return;
       }
@@ -321,8 +374,15 @@ function App() {
       // 가리키는 자리 없이 탭만 바꿀 때는 새 탭의 처음을 보인다(앞 탭에서 내려가 있던 만큼 새 탭도 내려가 있지 않게)
       if (!anchorId) requestAnimationFrame(() => requestAnimationFrame(toTabStart));
     },
-    /** 다시 보기 중인 실행이면 { speed, startedAt, total }(api.replayInfo). 화면이 그릴 때마다 지금 상태를 읽는다. */
+    /** 다시 보기 중인 실행이면 { speed, total, paused, hold, pos, … }(api.replayInfo). 화면이 그릴 때마다 지금 상태를 읽는다. */
     replayOf: id => api.replayInfo(id),
+    /** 다시 보기를 멈춘다 · 이어 본다 */
+    pauseReplay: () => { if (api.pauseReplay()) setReplayTick(n => n + 1); },
+    resumeReplay: () => { if (api.resumeReplay()) setReplayTick(n => n + 1); },
+    /** 이 실행의 다시 보기가 방금 끝까지 흘렀는지(조사 과정의 끝 줄이 '브리프 보기' 단추를 내놓는다) */
+    replayDone: Boolean(runId) && replayDone === runId,
+    /** 계좌 파일 점검 예시의 목록 한 줄({ run_id, manager, recommendation, sample, … }). 없으면 null */
+    accountExample,
     /** 다시 보기를 끝내고 저장된 결과(브리프)를 바로 연다 */
     endReplay: () => {
       api.endReplay();
@@ -426,7 +486,7 @@ function App() {
       location.hash = runPath(r.run_id, 'activity');
       return r;
     }),
-  }), [route, runs, review, reviewer, runId, anchor, numbers, limits, reused]);
+  }), [route, runs, review, reviewer, runId, anchor, numbers, limits, reused, replayTick, replayDone, accountExample]);
 
   if (gate && !READONLY) return html`<${AccessGate} reason=${gate} onSubmit=${unlock} />`;
   if (!booted) return html`<div class="boot" aria-busy="true"><${Logo} /></div>`;

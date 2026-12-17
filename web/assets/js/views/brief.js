@@ -1,11 +1,11 @@
 // 브리프 탭: 반대 측 검증을 거쳐 남은 신호(담당자가 승인·기각), 버린 신호와 이유, 추가 질의로 가는 길.
 // 신호 카드와 버린 신호에는 id="sig-<신호 번호>"가 붙는다(근거 서랍의 '인용한 곳'에서 ctx.setTab('brief', 'sig-S2')로 건너온다).
 // 권고 카드는 run.js 가 탭 위에 이미 그린다. 여기서는 신호 하나하나의 논거를 5초에 훑고 30초에 읽을 수 있게 그린다.
-import { html, cx, useState } from '../lib.js';
+import { html, cx, useState, useEffect } from '../lib.js';
 import { Chip, EvidenceRefs, AssumptionTag, Icon, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { BulletBar, BarSeries, Sparkline, SplitBar, ChartKey } from '../charts.js';
-import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionKind, magnitudeWord, confidenceWord, redteamCheck } from '../labels.js';
+import { AGENTS, DIRECTION, REDTEAM, REDTEAM_CHECKS, CHECK_STATUS, METRICS, MANDATE_RULES, SIGNAL_METRIC, optionName, magnitudeWord, confidenceWord, redteamCheck } from '../labels.js';
 import { REMAINING_SIGNALS, directionSplit, signalKindLabel } from '../labels.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, DISCARD_VERDICT, REASONING_FLAGS } from '../labels.js';
 import { num, pct, usd, usdExact, quarter, quarterShort, quarterRange, periodLabel, periodShort, periodRange, dateTime, metricValue, measureTexts, passes, issuerName, issuerFull, josa, isNum, runIdTime } from '../format.js';
@@ -94,8 +94,8 @@ function makeFigure(metric, a, facts, m) {
     const share = isNum(facts.option_value_share) ? facts.option_value_share : c.option_value_share;
     const pos = Array.isArray(c.option_positions_new) ? c.option_positions_new.filter(Boolean) : [];
     if (pos[0]?.issuer) notes.push({
-      label: '보유 옵션', title: pos.map(o => `${issuerFull(o.issuer)} ${optionKind(o.put_call)}`).join('\n'),
-      value: `${issuerName(pos[0].issuer)} ${optionKind(pos[0].put_call)}${pos.length > 1 ? ` 외 ${pos.length - 1}건` : ''}`,
+      label: '보유 옵션', title: pos.map(o => optionName(issuerFull(o.issuer), o.put_call)).join('\n'),
+      value: `${optionName(issuerName(pos[0].issuer), pos[0].put_call)}${pos.length > 1 ? ` 외 ${pos.length - 1}건` : ''}`,
     });
     if (isNum(share)) notes.push({ label: '기초자산 기준 비중', value: pct(share) });
   }
@@ -258,13 +258,13 @@ function ReviewAsk({ q, evId, seen, nudge, onOpen, onDismiss, richCtx }) {
         <p class="bf-ask-q">${inline(plain(q), richCtx)}</p>
       </div>
       ${evId && html`<div class="bf-ask-side">
-        <button type="button" class="btn btn-sm bf-ask-btn" onClick=${onOpen} title=${`질문의 답이 있는 근거 ${evId}를 엽니다`}>
+        <button type="button" class="btn btn-sm bf-ask-btn" onClick=${onOpen} title=${`질문의 답이 있는 근거 ${evId}${josa(evId, '를')} 엽니다`}>
           <${Icon} name="doc" size=${14} />근거 <span class="mono">${evId}</span> 열기</button>
         ${seen && html`<span class="bf-ask-seen" title="이 브라우저에서 이 근거를 열어 봤습니다"><${Icon} name="check" size=${13} />열어 봄</span>`}
       </div>`}
       ${nudge && html`<div class="bf-ask-nudge" role="status">
         <${Icon} name="info" size=${14} />
-        <span>근거 ${evId}를 열어 보지 않고 승인했습니다. 승인은 그대로 두니, 질문의 답을 한 번 확인해 보시기 바랍니다.</span>
+        <span>근거 ${evId}${josa(evId, '를')} 열어 보지 않고 승인했습니다. 승인은 그대로 두니, 질문의 답을 한 번 확인해 보시기 바랍니다.</span>
         <span class="bf-ask-nudge-act">
           <button type="button" class="btn btn-sm" onClick=${onOpen}>근거 열기</button>
           <button type="button" class="btn btn-ghost btn-sm bf-ask-x" onClick=${onDismiss} aria-label="안내 닫기" title="닫기"><${Icon} name="x" size=${14} /></button>
@@ -296,11 +296,17 @@ function FullReasoning({ s, ctx, richCtx }) {
     </details>`;
 }
 
+/** 기각했는데 사유(메모)를 적지 않은 신호 번호들. 저장하기 전에 사유를 받는다. */
+export const rejectsWithoutReason = (signals, review) => (signals || [])
+  .filter(s => review?.[s.id]?.decision === 'reject' && !String(review[s.id].memo || '').trim()).map(s => s.id);
+
 /** 담당자 검토: 승인·기각(다시 누르면 취소)과 메모. onApprove 는 승인으로 바꿀 때 한 번 불린다.
+ *  needReason: 저장하려 했을 때 기각 사유가 비어 있던 신호(그 칸 아래에 안내를 적는다. 사유를 적거나 기각을 거두면 사라진다).
  *  읽기 전용 데모에서는 저장할 수 없으므로 그리지 않는다(목록 아래 ReviewOff 가 까닭을 적는다). */
-function ReviewControls({ s, ctx, onApprove }) {
+function ReviewControls({ s, ctx, onApprove, needReason }) {
   if (READONLY) return null;
   const r = ctx.review?.[s.id] || {};
+  const missing = Boolean(needReason) && r.decision === 'reject' && !String(r.memo || '').trim();
   const pick = d => {
     if (d === 'approve' && r.decision !== 'approve' && onApprove) onApprove();
     ctx.setDecision(s.id, { decision: r.decision === d ? null : d });
@@ -313,9 +319,11 @@ function ReviewControls({ s, ctx, onApprove }) {
         <button type="button" class=${cx('btn btn-sm bf-toggle-btn', r.decision === 'reject' && 'is-on tone-bad')}
           aria-pressed=${r.decision === 'reject'} onClick=${() => pick('reject')}><${Icon} name="x" size=${14} />기각</button>
       </div>
-      <input class="input bf-memo" type="text" aria-label="검토 메모" value=${r.memo || ''}
-        placeholder=${r.decision === 'reject' ? '기각 사유를 남겨 주세요' : '메모 (선택)'}
+      <input class="input bf-memo" type="text" aria-label=${r.decision === 'reject' ? '기각 사유' : '검토 메모'} value=${r.memo || ''}
+        placeholder=${r.decision === 'reject' ? '기각 사유를 적어 주십시오' : '메모 (선택)'}
+        aria-invalid=${missing ? 'true' : undefined} aria-describedby=${missing ? `bf-memo-need-${s.id}` : undefined}
         onInput=${e => ctx.setDecision(s.id, { memo: e.target.value })} />
+      ${missing && html`<p class="bf-memo-need" id=${`bf-memo-need-${s.id}`} role="alert"><${Icon} name="alert" size=${13} />기각 사유를 적어야 저장할 수 있습니다.</p>`}
     </div>`;
 }
 
@@ -358,7 +366,7 @@ const OwnBadge = () => html`<span class="bf-own" tabindex="0"
   title="코드의 후보 신호 선별에 잡히지 않아 조사 에이전트가 근거를 붙여 직접 등록한 신호입니다. 제목과 사실의 숫자는 인용한 근거와 코드로 대조했습니다.">
   <${Icon} name="sparkle" size=${12} />에이전트가 직접 찾은 신호</span>`;
 
-function SignalCard({ s, rank, m, ctx }) {
+function SignalCard({ s, rank, m, ctx, needReason }) {
   const dir = DIRECTION[s.direction];
   const proposed = isProposed(s, m);
   const asms = (s.assumptionIds || []).map(id => m.assumptionById[id]).filter(Boolean);
@@ -411,14 +419,15 @@ function SignalCard({ s, rank, m, ctx }) {
           ${figs.map((f, i) => html`<${Figure} f=${f} compact=${i > 0} key=${f.key} />`)}
           ${firmWide && html`<p class="bf-figs-note">${m.mode === 'fund' ? 'N-PORT는 이 펀드 한 개의 분기말 보유내역입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'
             : m.mode === 'account' ? '올린 계좌 보유내역 파일로 계산한 이 계좌 한 개의 수치입니다. 13F(운용사 전체) 수치가 아닙니다.'
-            : '13F는 운용사 전체 계좌를 합친 수치입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'}</p>`}
+            : '13F는 운용사 전체 계좌를 합친 수치입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'}
+            ${m.mode === 'manager' && ctx.accountExample && html` <a class="bf-figs-link" href=${runPath(ctx.accountExample.run_id)}>계좌 파일로 점검한 예시 보기<${Icon} name="arrowRight" size=${12} /></a>`}</p>`}
         </aside>`}
       </div>
 
       <footer class=${cx('bf-foot', ask && 'has-ask')}>
         ${ask && html`<${ReviewAsk} q=${ask} evId=${askEv} seen=${seen} nudge=${nudge} onOpen=${() => openEv(askEv)} onDismiss=${() => setNudge(false)} richCtx=${richCtx} />`}
         <${EvidenceRefs} ids=${s.evidenceIds} ctx=${cardCtx} label="근거 자료" />
-        <${ReviewControls} s=${s} ctx=${ctx} onApprove=${onApprove} />
+        <${ReviewControls} s=${s} ctx=${ctx} onApprove=${onApprove} needReason=${needReason} />
         <${ReviewHistory} entries=${m.reviewLog?.bySignal?.[s.id]} />
       </footer>
     </li>`;
@@ -461,7 +470,7 @@ function Discarded({ m, ctx }) {
 }
 
 /** 검토 현황과 저장 */
-function ReviewBar({ m, ctx }) {
+function ReviewBar({ m, ctx, onNeedReason }) {
   const [saving, setSaving] = useState(false);
   const picks = m.topSignals.map(s => ctx.review?.[s.id]?.decision);
   const approved = picks.filter(d => d === 'approve').length, rejected = picks.filter(d => d === 'reject').length;
@@ -473,10 +482,16 @@ function ReviewBar({ m, ctx }) {
     return (now.decision || null) !== (was.decision || null) || String(now.memo || '').trim() !== String(was.memo || '').trim();
   });
   const [name, setName] = useState(ctx.reviewer || '');
-  const save = async () => { setSaving(true); try { await ctx.saveReview(name); } finally { setSaving(false); } };
+  const save = async () => {
+    // 기각에는 사유를 받는다: 비어 있으면 저장하지 않고 그 칸으로 간다
+    const need = rejectsWithoutReason(m.topSignals, ctx.review);
+    if (need.length) { onNeedReason(need); return; }
+    setSaving(true);
+    try { await ctx.saveReview(name); } finally { setSaving(false); }
+  };
   const log = m.reviewLog;
   return html`
-    <section class="bf-savebar card" aria-label="담당자 검토 현황">
+    <section class="bf-savebar card" id="bf-review" aria-label="담당자 검토 현황">
       <div class="bf-savebar-text">
         <div class="bf-savebar-title"><${Icon} name="user" size=${15} />담당자 검토
           <span class="bf-pips" aria-hidden="true">${picks.map(d => html`<i class=${cx(d === 'approve' && 'is-approve', d === 'reject' && 'is-reject')}></i>`)}</span>
@@ -543,7 +558,7 @@ function SinceLast({ m, ctx }) {
       <header class="bf-since-hd">
         <span class="bf-since-title"><${Icon} name="history" size=${15} />지난 점검 대비</span>
         ${when && html`<span class="bf-since-when num">${when}</span>`}
-        ${open === true ? html`<a class="bf-since-open" href=${runPath(pr.runId)}>지난 점검 열기<${Icon} name="arrowUpRight" size=${13} /></a>`
+        ${open === true ? html`<a class="bf-since-open" href=${runPath(pr.runId)} title="지난 점검을 이 화면에서 엽니다">지난 점검${day ? `(${day.slice(5)})` : ''} 열기<${Icon} name="arrowRight" size=${13} /></a>`
           : open === false && html`<span class="bf-since-archived" title=${ARCHIVED_RUN_TIP}>${ARCHIVED_RUN}</span>`}
       </header>
       ${skip ? html`<ul class="bf-since-list"><li class="bf-since-row is-none">
@@ -616,9 +631,19 @@ function NoBrief({ m, ctx }) {
 }
 
 export function Brief({ m, ctx }) {
+  // 저장하려 했을 때 기각 사유가 비어 있던 신호: 그 칸에 안내를 적고 첫 칸으로 초점을 옮긴다
+  const [needReason, setNeedReason] = useState(null);       // null | { ids, seq }
+  useEffect(() => {
+    if (!needReason) return;
+    const el = document.querySelector(`#sig-${needReason.ids[0]} .bf-memo`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.focus({ preventScroll: true });
+  }, [needReason]);
   if (m.running) return html`<${Waiting} m=${m} ctx=${ctx} />`;
   if (!m.brief) return html`<${NoBrief} m=${m} ctx=${ctx} />`;
   const total = m.topSignals.length;
+  const askReason = ids => { setNeedReason({ ids, seq: Date.now() }); ctx.notify('기각한 신호의 사유를 적어 주십시오', 'bad'); };
   return html`
     <div class="bf">
       <${SinceLast} m=${m} ctx=${ctx} />
@@ -631,9 +656,9 @@ export function Brief({ m, ctx }) {
 
       ${total > 0 ? html`
         <ol class="bf-list">
-          ${m.topSignals.map((s, i) => html`<${SignalCard} s=${s} rank=${i + 1} m=${m} ctx=${ctx} key=${s.id} />`)}
+          ${m.topSignals.map((s, i) => html`<${SignalCard} s=${s} rank=${i + 1} m=${m} ctx=${ctx} key=${s.id} needReason=${Boolean(needReason?.ids.includes(s.id))} />`)}
         </ol>
-        ${READONLY ? html`<${ReviewOff} />` : html`<${ReviewBar} m=${m} ctx=${ctx} />`}`
+        ${READONLY ? html`<${ReviewOff} />` : html`<${ReviewBar} m=${m} ctx=${ctx} onNeedReason=${askReason} />`}`
       : html`
         <section class="bf-state card">
           <span class="bf-state-mark tone-good"><${Icon} name="shieldCheck" size=${20} /></span>

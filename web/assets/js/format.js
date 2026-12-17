@@ -84,15 +84,19 @@ export function duration(sec) {
   return r ? `${m}분 ${r}초` : `${m}분`;
 }
 
-/** 받침에 맞는 조사: josa('약화', '를') → '를', josa('훼손', '를') → '을'. 한글로 끝나지 않으면 받은 조사를 그대로 돌려준다. */
+/** 받침에 맞는 조사: josa('약화', '를') → '를', josa('훼손', '를') → '을'. 숫자로 끝나는 말(근거 번호 E11, 가정 번호 A2)은 그 숫자를
+ *  읽는 소리로 고른다: josa('E11', '를') → '을'(십일), josa('E2', '를') → '를'(이). 그 밖의 글자로 끝나면 받은 조사를 그대로 돌려준다. */
 const JOSA = [['이', '가'], ['을', '를'], ['은', '는'], ['과', '와'], ['으로', '로'], ['이라', '라'], ['이다', '다']];
+// 끝자리 숫자를 읽는 소리의 받침(종성 번호. 0 = 받침 없음, 8 = ㄹ): 영·일·이·삼·사·오·육·칠·팔·구. 끝자리 0 은 십·백·천으로 읽어도 받침이 있다
+const DIGIT_JONG = [21, 8, 0, 16, 0, 0, 1, 8, 8, 0];
 export function josa(word, j) {
   if (!j) return '';
   const pair = JOSA.find(p => p.includes(j));
   const w = String(word ?? '').replace(/['"’”)\]」』\s]+$/, '');
   const c = w.charCodeAt(w.length - 1);
-  if (!pair || !(c >= 0xac00 && c <= 0xd7a3)) return j;
-  const jong = (c - 0xac00) % 28;
+  const digit = c >= 0x30 && c <= 0x39;
+  if (!pair || !(digit || (c >= 0xac00 && c <= 0xd7a3))) return j;
+  const jong = digit ? DIGIT_JONG[c - 0x30] : (c - 0xac00) % 28;
   if (pair[0] === '으로') return jong === 0 || jong === 8 ? '로' : '으로';
   return jong ? pair[0] : pair[1];
 }

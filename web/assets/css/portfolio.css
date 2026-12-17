@@ -94,6 +94,7 @@
   font-size: var(--fs-12); font-weight: 600; color: var(--text-3); white-space: nowrap;
 }
 .pf-group + .pf-group { border-top: 1px solid var(--n-100); }
+.pf-group { scroll-margin-top: 132px; }      /* 주소로 가리킨 줄(?history=)을 올릴 때 표 머리와 그 위 도구 띠가 함께 보이게 */
 .pf-row { min-height: 68px; padding-top: 13px; padding-bottom: 13px; cursor: pointer; transition: background .12s var(--ease); }
 .pf-row:hover { background: var(--n-25); }
 .pf-row.is-selected { background: color-mix(in srgb, var(--brand-soft) 58%, var(--surface)); }

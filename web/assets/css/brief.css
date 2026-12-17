@@ -69,6 +69,7 @@
 .bf-figs-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; font-size: var(--fs-11); font-weight: 600; color: var(--text-3); }
 .bf-figs-cap > span:first-child { display: inline-flex; align-items: center; gap: 5px; }
 .bf-figs-note { padding: 2px 2px 0; font-size: var(--fs-11); line-height: 1.55; color: var(--text-3); }
+.bf-figs-link { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; white-space: nowrap; }
 .bf-fig { --chart-bg: var(--surface-sunken); display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-sunken); }
 .bf-fig-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
 .bf-fig-label { font-size: var(--fs-12); font-weight: 600; color: var(--text-2); }
@@ -103,6 +104,12 @@
 .bf-toggle-btn .icon { width: 14px; height: 14px; }
 .bf-toggle-btn.is-on, .bf-toggle-btn.is-on:hover { background: var(--tone-bg); border-color: var(--tone-border); color: var(--tone-fg); }
 .bf-memo { width: 260px; height: 32px; padding: 0 10px; border-radius: var(--r-sm); font-size: var(--fs-13); }
+/* 기각 사유를 적지 않고 저장하려 했을 때: 칸을 붉게 두르고 바로 아래에 한 줄로 알린다 */
+.bf-review:has(.bf-memo-need) { flex-wrap: wrap; justify-content: flex-end; }
+.bf-memo[aria-invalid="true"] { border-color: var(--bad-solid); }
+.bf-memo[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--bad-bg); }
+.bf-memo-need { flex: 1 1 100%; display: flex; align-items: center; justify-content: flex-end; gap: 5px; font-size: var(--fs-12); font-weight: 600; color: var(--bad-fg); }
+.bf-memo-need .icon { flex: none; }
 .bf-sig.is-rejected .bf-headline, .bf-sig.is-rejected .bf-rank { color: var(--text-3); }
 
 /* 검토 현황 */
@@ -192,6 +199,7 @@
   .bf-toggle { flex: 1 1 100%; }
   .bf-toggle-btn { flex: 1; height: 36px; }
   .bf-memo { flex: 1 1 100%; width: 100%; height: 36px; }
+  .bf-memo-need { justify-content: flex-start; }
   .bf-savebar { flex-direction: column; align-items: stretch; padding: var(--s-4); }
   .bf-discard-item { grid-template-columns: minmax(0, 1fr); padding-left: var(--s-5); }
   .bf-discard-chips { justify-content: flex-start; }

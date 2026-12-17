@@ -38,7 +38,7 @@ needs_node = pytest.mark.skipif(not NODE, reason="node 가 없음")
 
 
 def _src(run_id: str) -> Path:
-    for d in (ROOT / "runs", ROOT / "demo_runs"):
+    for d in (ROOT / "runs", ROOT / "demo_runs", ROOT / "runs" / "archive"):  # 가상 데이터 실행은 목록에서 빼 archive 에 둔다
         if (d / f"{run_id}.json").exists():
             return d / f"{run_id}.json"
     pytest.skip(f"{run_id} 실행이 없음")

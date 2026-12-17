@@ -494,7 +494,7 @@ function Row({ row, f, job, selected, onSelect, open, onHistory, ctx }) {
     ctx.openRun(row.latest.run_id);
   };
   return html`
-    <div class=${cx('pf-group', open && 'is-open')} role="rowgroup">
+    <div class=${cx('pf-group', open && 'is-open')} role="rowgroup" id=${'pf-row-' + row.key}>
       <div class=${cx('pf-tr pf-row', selected && 'is-selected', busy && 'is-busy')} role="row" onClick=${openRun}>
         <div class="pf-c pf-c-cb" role="cell">
           <${Check} checked=${selected} disabled=${busy} onChange=${() => onSelect(row.key)} label=${`${rowName(row)} 고르기`}
@@ -726,6 +726,27 @@ export function Portfolio({ ctx }) {
   const [openKey, setOpenKey] = useState(null);
   const [dismissed, setDismissed] = useState(readDismissed);
   const setFilter = patch => setFilterState(f => ({ ...f, ...patch }));
+  // 주소가 가리킨 운용사(#/portfolio?history=<실행 번호>, 소개 화면의 '처음이라면' 링크): 그 실행이 속한 줄의 점검 이력을 펼치고
+  // 그 줄을 화면에 올려 잠깐 짚어 준다. 표를 받은 뒤 한 번만 한다(그 뒤에는 보는 사람이 접고 펼친다).
+  const wantHistory = ctx.route?.history || null;
+  const shownHistory = useRef(null);
+  useEffect(() => {
+    if (!wantHistory || !data || shownHistory.current === wantHistory) return;
+    shownHistory.current = wantHistory;
+    const row = (data.managers || []).find(r => r.latest?.run_id === wantHistory || (r.history || []).some(h => h.run_id === wantHistory));
+    if (!row) return;
+    if (row.synthetic) setWithSynth(true);
+    setFilterState({ rec: 'all', only: null });
+    setQ('');
+    setOpenKey(row.key);
+    setTimeout(() => {                                   // 펼친 줄이 그려진 뒤(표를 다시 받아 그려도 그대로 간다)
+      const el = document.getElementById('pf-row-' + row.key);
+      if (!el) return;
+      el.scrollIntoView({ block: 'start', behavior: 'auto' });
+      el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+      setTimeout(() => el.classList.remove('is-flash'), 1900);
+    }, 80);
+  }, [wantHistory, data]);
 
   const load = useCallback(() => api.getPortfolio()
     .then(d => { memo.data = d; setData(d); setError(null); })

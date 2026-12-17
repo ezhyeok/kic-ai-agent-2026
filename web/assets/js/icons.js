@@ -37,6 +37,7 @@ const P = {
   split: 'M4 12h6l4-6h6M10 12l4 6h6',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   play: 'M7 4l13 8-13 8z',
+  pause: 'M8 5v14M16 5v14',
   external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   thumbUp: 'M7 21V10l5-7 1 1c.6.6.8 1.4.6 2.2L13 9h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7zM3 10h4v11H3z',
   thumbDown: 'M17 3v11l-5 7-1-1c-.6-.6-.8-1.4-.6-2.2L11 15H5a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.2 4H17zM21 14h-4V3h4z',

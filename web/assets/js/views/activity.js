@@ -1,4 +1,4 @@
-// 조사 과정: 세 에이전트(가정 분해, 조사, 반대 측)와 검증기가 한 일을 시간 순서대로 보여 준다.
+// 조사 과정: 세 에이전트(가정 분해, 조사, 반대 측)가 한 일과 코드 검사(제출물 검사)의 결과를 시간 순서대로 보여 준다.
 // 도구 이름·입력·결과 원자료는 화면에 내보내지 않는다. 도구마다 "무엇을 봤고 무엇이 나왔는지"를 말로 요약한다.
 import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Empty, Segmented } from '../ui.js';
@@ -504,7 +504,7 @@ function prepare(activity, { serial = false } = {}) {
       desc: loaded ? '담당자가 확정한 가정으로 시작' : PHASES[p.name]?.desc || '',
       agent: loaded ? null : items.find(x => AGENTS[x.agent] && x.agent !== 'harness')?.agent || PHASE_AGENT[p.name] || null,
       lookups: tools.filter(x => !x.submit).length,
-      returned: tools.filter(x => x.submit && x.status === 'rejected'),     // 검증기가 돌려보낸 제출(아래에서 고쳐 통과했는지 붙인다)
+      returned: tools.filter(x => x.submit && x.status === 'rejected'),     // 코드 검사에서 반려된 제출(아래에서 고쳐 통과했는지 붙인다)
     });
   });
   // 돌려보낸 제출마다: 바로 다음 제출(next)과, 뒤에 고쳐 낸 제출 가운데 통과한 것이 있는지(fixed)
@@ -575,7 +575,7 @@ function LookupItem({ it, m, ctx, richCtx, live }) {
       ${failed && html`<span class=${cx('chip chip-outline', missing ? 'tone-neutral' : 'tone-warn')}
         title="에이전트가 이 결과를 읽고 다음 조회를 정합니다">${missing ? '결과 없음' : '조회 안 됨'}</span>`}
       ${clickable && html`<${EvidenceMark} id=${it.evidenceId} />`}
-      ${d.href && html`<a class="act-open" href=${d.href}>${d.hrefLabel || '열기'}<${Icon} name="arrowUpRight" size=${13} /></a>`}
+      ${d.href && html`<a class="act-open" href=${d.href}>${d.hrefLabel || '열기'}<${Icon} name="arrowRight" size=${13} /></a>`}
       ${d.note && html`<span class="act-note" title=${d.noteTitle || undefined}>${d.note}</span>`}
       ${go && html`<span class="act-open">${d.goLabel || '보기'}<${Icon} name="arrowRight" size=${13} /></span>`}
     </span>`}`;
@@ -683,7 +683,7 @@ function LoadedItem({ it, m, ctx }) {
             <span class="act-facts">담당자가 확정한 가정으로 점검합니다. 선정 논리를 다시 나누는 단계는 건너뜁니다.</span>
           </span>
           ${it.fromRun && canOpenRun(it.fromRun, ctx.runs) && html`<span class="act-card-side">
-            <a class="act-open" href=${runPath(it.fromRun)} title="가정을 확정한 점검 열기">${runLabel(it.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>
+            <a class="act-open" href=${runPath(it.fromRun)} title="가정을 확정한 점검을 이 화면에서 엽니다">${runLabel(it.fromRun, ctx.runs)}의 가정<${Icon} name="arrowRight" size=${13} /></a>
           </span>`}
         </div>
       </div>
@@ -716,21 +716,21 @@ function GroundingRows({ rows, m, signals, richCtx }) {
 
 /** 돌려보낸 제출 뒤의 흐름: 에이전트가 사유를 읽고 고쳐 다시 냈는지, 그 제출이 통과했는지 */
 function returnedOutcome(it, live) {
-  if (it.next?.status === 'ok') return { key: 'fixed', icon: 'check', text: '에이전트가 스스로 고쳐 다시 제출했고, 통과했습니다.' };
+  if (it.next?.status === 'ok') return { key: 'fixed', icon: 'check', text: '반려 사유를 반영해 고친 제출이 다시 들어왔고, 통과했습니다.' };
   if (it.next?.status === 'rejected') {
     return it.fixed ? { key: 'fixed', icon: 'refresh', text: '고쳐 다시 냈지만 한 번 더 돌려보냈고, 그다음 제출에서 통과했습니다.' }
       : { key: 'again', icon: 'refresh', text: '고쳐 다시 냈지만 한 번 더 돌려보냈습니다.' };
   }
   if (live) {
-    return it.next ? { key: 'fixing', icon: 'refresh', text: '고쳐 다시 제출했습니다. 검증기가 확인하는 중입니다.' }
+    return it.next ? { key: 'fixing', icon: 'refresh', text: '고쳐 다시 제출했습니다. 제출을 검사하는 중입니다.' }
       : { key: 'fixing', icon: 'refresh', text: '에이전트가 사유를 읽고 고치는 중입니다.' };
   }
-  return { key: 'open', icon: 'minus', text: it.next ? '다시 제출했지만 검증기의 응답이 기록되지 않았습니다.' : '다시 제출한 기록이 없습니다.' };
+  return { key: 'open', icon: 'minus', text: it.next ? '다시 제출했지만 제출 검사 결과가 기록되지 않았습니다.' : '다시 제출한 기록이 없습니다.' };
 }
 const RETURNED_CHIP = { fixed: ['good', '고쳐서 통과'], again: ['neutral', '다시 돌려보냄'], fixing: ['info', '고치는 중'], open: ['warn', '통과 전에 멈춤'] };
 
-/** 검증기가 돌려보낸 제출: 고장이 아니라 점검의 한 단계다. 어느 점검에서 왜 돌려보냈는지 한 줄, 에이전트가 스스로 고쳐 다시 낸 결과,
- *  검증기의 사유 전문은 '자세히'에 둔다. 가정 번호는 이름표로 바꾸지 않는다(돌려보낼 때의 이름이 고친 뒤와 다를 수 있다). */
+/** 코드 검사에서 반려된 제출: 고장이 아니라 점검의 한 단계다. 어느 점검에서 왜 돌려보냈는지 한 줄, 에이전트가 고쳐 다시 낸 결과,
+ *  반려 사유 전문은 '자세히'에 둔다. 가정 번호는 이름표로 바꾸지 않는다(돌려보낼 때의 이름이 고친 뒤와 다를 수 있다). */
 function ReturnedItem({ it, m, richCtx, live, signals }) {
   const d = describeSubmit(it);
   const r = useMemo(() => returnedSubmit(it.error), [it.error]);
@@ -742,7 +742,7 @@ function ReturnedItem({ it, m, richCtx, live, signals }) {
   return html`
     <li class=${cx('act-row act-tool act-mile act-ret', 'is-' + out.key, 'tone-' + (out.key === 'open' ? 'warn' : 'neutral'))}>
       <span class="act-time" title=${clockTitle(it.t)}>${clock(it.t)}</span>
-      <span class="act-node act-node-icon" title="검증기가 돌려보낸 제출"><${Icon} name="refresh" /></span>
+      <span class="act-node act-node-icon" title="코드 검사에서 반려된 제출"><${Icon} name="refresh" /></span>
       <div class="act-body">
         <div class="act-card">
           <div class="act-card-main">
@@ -756,7 +756,7 @@ function ReturnedItem({ it, m, richCtx, live, signals }) {
             ${more && open && html`<div class="act-ret-more">
               ${r.rows ? html`<${GroundingRows} rows=${r.rows} m=${m} signals=${signals} richCtx=${richCtx} />
                   <p class="act-ret-note">브리프 문장의 숫자를 근거 자료의 값과 하나씩 대조했습니다. 숫자 대조에서는 두 번까지 돌려보내고${r.round ? `(이번이 ${r.round.split('/')[0]}번째)` : ''}, 세 번째 제출은 맞지 않는 숫자를 ‘근거 미확인 수치’로 표시한 채 받습니다.</p>`
-                : html`<p class="act-ret-detail"><span class="act-ret-k">검증기가 보낸 사유</span>${inline(r.detail, textCtx)}</p>`}
+                : html`<p class="act-ret-detail"><span class="act-ret-k">반려 사유</span>${inline(r.detail, textCtx)}</p>`}
             </div>`}
           </div>
           <span class="act-card-side">
@@ -773,7 +773,7 @@ function SubmitItem({ it, m, ctx, richCtx, live, signals }) {
   const d = describeSubmit(it);
   const running = it.status === 'running';
   if (it.status === 'rejected') return html`<${ReturnedItem} it=${it} m=${m} richCtx=${richCtx} live=${live} signals=${signals} />`;
-  const silent = it.status === 'unanswered' || (running && !live);        // 검증기의 응답이 기록되지 않은 제출
+  const silent = it.status === 'unanswered' || (running && !live);        // 제출 검사 결과가 기록되지 않은 제출
   const retried = it.attempt > 1;
   const title = retried && it.status === 'ok' ? d.title.replace(/제출$/, '다시 제출') : d.title;
   return html`
@@ -785,8 +785,8 @@ function SubmitItem({ it, m, ctx, richCtx, live, signals }) {
         <div class="act-card">
           <div class="act-card-main">
             <span class="act-card-title"><b>${running || silent ? d.label : title}</b></span>
-            ${silent ? html`<span class="act-facts">검증기의 응답이 기록되지 않았습니다.${it.next ? ' 에이전트가 다시 제출했습니다.' : ''}</span>`
-              : running ? html`<span class="act-pending">검증기가 확인하는 중<${Dots} /></span>`
+            ${silent ? html`<span class="act-facts">제출 검사 결과가 기록되지 않았습니다.${it.next ? ' 에이전트가 다시 제출했습니다.' : ''}</span>`
+              : running ? html`<span class="act-pending">제출을 검사하는 중<${Dots} /></span>`
               : html`<${Facts} facts=${d.facts} />`}
           </div>
           <span class="act-card-side">
@@ -799,7 +799,7 @@ function SubmitItem({ it, m, ctx, richCtx, live, signals }) {
     </li>`;
 }
 
-/** 검증기의 재요청, 실행 오류 */
+/** 제출 재요청, 실행 오류 */
 function NoticeItem({ it, richCtx }) {
   const error = it.kind === 'error';
   return html`
@@ -809,7 +809,7 @@ function NoticeItem({ it, richCtx }) {
       <div class="act-body">
         <div class="act-card">
           <span class="act-card-main">
-            <span class="act-card-title"><b>${error ? '실행이 중단됐습니다' : '검증기가 제출을 다시 요청했습니다'}</b>
+            <span class="act-card-title"><b>${error ? '실행이 중단됐습니다' : '제출을 다시 요청했습니다'}</b>
               ${!error && AGENTS[it.agent] && it.agent !== 'harness' && html`<span class="act-card-detail">${agentName(it.agent)}에게</span>`}</span>
             <span class="act-error">${inline(error ? failureText(it.text).text : nudgeText(it.text), richCtx)}</span>
           </span>
@@ -889,7 +889,7 @@ export function activityTargets(m) {
 }
 
 /** 조사 과정 맨 위 한 줄: 이 점검에서 있었던 일을 실행 기록에서 센 수로만 적고, 그 자리로 가는 단추를 붙인다. 0인 것은 적지 않는다.
- *  도구 호출 수, 계획 변경 수(변경마다 그 자리로), 반대 측 검증에서 영향을 낮추거나 기각한 신호 수(판정 제출 자리로). */
+ *  공시·자료를 조회한 횟수와 결과를 제출한 횟수, 계획 변경 수(변경마다 그 자리로), 반대 측 검증에서 영향을 낮추거나 기각한 신호 수(판정 제출 자리로). */
 function decided(phases, plans) {
   const tools = phases.flatMap(p => p.items).filter(x => x.kind === 'tool');
   const judged = tools.filter(x => x.tool === 'submit_verdicts' && x.status === 'ok').at(-1);
@@ -914,8 +914,8 @@ function Decided({ phases, plans, onJump }) {
   if (!tools.length && !changes.length && !down && !out) return null;
   return html`
     <ul class="act-decided" aria-label="이 점검에서 있었던 일">
-      ${tools.length > 0 && html`<li>도구 호출 <b class="num">${num(tools.length)}회</b>
-        ${submits > 0 && tools.length > submits && html`<small>조회 ${num(tools.length - submits)}회 · 제출 ${num(submits)}회</small>`}</li>`}
+      ${tools.length > submits && html`<li>공시·자료 조회 <b class="num">${num(tools.length - submits)}회</b></li>`}
+      ${submits > 0 && html`<li>결과 제출 <b class="num">${num(submits)}회</b></li>`}
       ${changes.length > 0 && html`<li>계획 변경 <b class="num">${num(changes.length)}회</b>
         <span class="act-decided-go">${changes.map(x => html`<button type="button" class="act-plans-at" key=${x.key} title="조사 과정에서 이 계획 변경 보기"
           onClick=${() => onJump(x)}>${clock(x.t)}<${Icon} name="chevronDown" size=${12} /></button>`)}</span></li>`}
@@ -933,27 +933,43 @@ function Summary({ m, phases, live, ctx }) {
   const tools = phases.flatMap(p => p.items).filter(x => x.kind === 'tool');
   const returned = tools.filter(x => x.status === 'rejected' && x.submit);
   const rejLookup = tools.filter(x => x.status === 'rejected' && !x.submit).length;
-  // 돌려보낸 제출은 에이전트가 고쳐 다시 내는 평범한 단계다: 모두 고쳐 통과했으면 그렇게 적는다
+  // 반려된 제출은 고쳐 다시 내는 평범한 단계다: 모두 고쳐 통과했으면 그렇게 적는다. 결과를 얻지 못한 조회는 따로 적는다
   const fixedAll = returned.length > 0 && returned.every(x => x.fixed);
-  const rejNote = s.rejections
-    ? [returned.length && `제출 ${num(returned.length)}건${fixedAll ? ' 모두 고쳐 통과' : ''}`, rejLookup && `조회 ${num(rejLookup)}건`].filter(Boolean).join(' · ')
-    : (!m.running && tools.some(x => x.submit) ? '모든 제출이 한 번에 통과' : '');
+  const rejNote = [fixedAll && '모두 고쳐 다시 제출해 통과', rejLookup && `결과를 얻지 못한 조회 ${num(rejLookup)}건`].filter(Boolean).join(' · ');
   const llm = m.llm || {};
-  // 금액을 알면 정가 환산 비용, 모르면(구독으로 돈 실행: Codex 등) 토큰 수. 0달러나 빈 칸으로 보이지 않게 한다.
-  const usage = isNum(s.costUsd) ? html`<div><dt>모델 비용</dt><dd>약 ${usdCents(s.costUsd)}<small>정가 환산</small></dd></div>`
-    : s.tokens ? html`<div><dt>모델 사용량(토큰)</dt><dd><span><span class="nowrap">입력 ${tokenCount(s.tokens.input)}</span> · <span class="nowrap">출력 ${tokenCount(s.tokens.output)}</span></span><small>${s.subscription ? (local ? '구독 사용(비용 없음)' : '') : '금액 기록 없음'}${m.apiEstimate ? html`${s.subscription && !local ? null : html`<br />`}<span>API 정가 환산 약 <span class="nowrap">${usdCents(m.apiEstimate.usd)}(추정)</span></span>` : null}</small></dd></div>`
-    : s.subscription && local ? html`<div><dt>모델 사용량</dt><dd>구독 사용(비용 없음)</dd></div>` : null;
-  // 구독 요금제 한도: 실행 앞뒤 사용률 차이(계정 전체 값, 정수 %라 1%p 미만은 0으로 나온다)
-  const plan = local && m.planUsage?.windows?.length ? html`<div><dt>요금제 한도 사용</dt><dd><span>${m.planUsage.windows.map((w, i) => html`${i ? ' · ' : ''}<span class="nowrap">${w.label} +${num(w.delta)}%p</span>`)}</span><small>실행 앞뒤 차이(계정 전체)</small></dd></div>` : null;
+  // 금액을 아는 실행은 정가 환산 비용을 여기에 적는다. 토큰 수·요금제 한도·기록 무결성은 맨 아래 '기술 정보'에 접어 둔다(TechInfo)
+  const cost = isNum(s.costUsd) ? html`<div><dt>모델 비용</dt><dd>약 ${usdCents(s.costUsd)}<small>정가 환산</small></dd></div>` : null;
   return html`
     <dl class="act-summary">
       <div><dt>${live ? '지금까지 걸린 시간' : '걸린 시간'}</dt><dd>${live ? html`<${LiveDuration} since=${m.createdAt} floor=${s.durationSec} />` : duration(s.durationSec)}</dd></div>
-      <div><dt>에이전트가 스스로 고른 조회</dt><dd>${num(s.lookups)}회${byAgent && html`<small>${byAgent}</small>`}</dd></div>
-      <div><dt>검증기가 돌려보낸 요청</dt><dd>${num(s.rejections)}건${rejNote && html`<small>${rejNote}</small>`}</dd></div>
+      <div><dt>에이전트가 고른 조회</dt><dd>${num(s.lookups)}회${byAgent && html`<small>${byAgent}</small>`}</dd></div>
+      <div><dt>코드 검사에서 반려된 제출</dt><dd>${num(returned.length)}건${rejNote && html`<small>${rejNote}</small>`}</dd></div>
       ${llm.name && html`<div><dt>모델</dt><dd>${llm.name}${llm.others?.length ? html`<small>${llm.others.map(o => `${AGENTS[o.agent]?.label || o.agent} ${o.name}`).join(' · ')}</small>` : null}</dd></div>`}
-      ${usage}
-      ${plan}
+      ${cost}
     </dl>`;
+}
+
+/** 기술 정보(맨 아래에 접어 둔다): 모델 사용량(토큰 수), 요금제 한도 사용(운영자 화면에서만), 기록 무결성(해시).
+ *  점검 결과를 읽는 데는 필요하지 않은 값이라 펼쳐야 보인다. 적을 것이 없으면 그리지 않는다. */
+function TechInfo({ m, live, ctx }) {
+  const local = !!ctx?.local;   // 구독·요금제 한도 같은 운영 정보는 로컬 주소(운영자)에서만 보인다
+  const s = m.stats;
+  // 금액을 모르는 실행(구독으로 돈 실행: Codex 등)은 토큰 수를 적는다. 0달러나 빈 칸으로 보이지 않게 한다.
+  const usage = isNum(s.costUsd) ? null
+    : s.tokens ? html`<div><dt>모델 사용량(토큰)</dt><dd><span><span class="nowrap">입력 ${tokenCount(s.tokens.input)}</span> · <span class="nowrap">출력 ${tokenCount(s.tokens.output)}</span></span><small>${s.subscription ? (local ? '구독 사용(비용 없음)' : '') : '금액 기록 없음'}${m.apiEstimate ? html`${s.subscription && !local ? null : ' · '}<span>API 정가 환산 약 <span class="nowrap">${usdCents(m.apiEstimate.usd)}(추정)</span></span>` : null}</small></dd></div>`
+    : s.subscription && local ? html`<div><dt>모델 사용량</dt><dd>구독 사용(비용 없음)</dd></div>` : null;
+  // 구독 요금제 한도: 실행 앞뒤 사용률 차이(계정 전체 값, 정수 %라 1%p 미만은 0으로 나온다)
+  const plan = local && m.planUsage?.windows?.length ? html`<div><dt>요금제 한도 사용</dt><dd><span>${m.planUsage.windows.map((w, i) => html`${i ? ' · ' : ''}<span class="nowrap">${w.label} +${num(w.delta)}%p</span>`)}</span><small>실행 앞뒤 차이(계정 전체)</small></dd></div>` : null;
+  const ig = !live && m.integrity?.head ? m.integrity : null;
+  if (!usage && !plan && !ig) return null;
+  return html`
+    <details class="act-tech">
+      <summary><${Icon} name="chevronRight" size=${13} />기술 정보</summary>
+      <div class="act-tech-body">
+        ${(usage || plan) && html`<dl class="act-tech-list">${usage}${plan}</dl>`}
+        ${ig && html`<${Integrity} ig=${ig} ctx=${ctx} />`}
+      </div>
+    </details>`;
 }
 
 /** 참고 자료를 주제별로 묶는다: [{ title, agents[] }] */
@@ -1021,7 +1037,7 @@ function PlanSummary({ m, ctx, plans, onJump, richCtx }) {
           ${src && html`<div>
             <dt><${Icon} name="user" size=${13} /><span>가정</span></dt>
             <dd>담당자가 확정한 가정${n ? ` ${num(n)}개` : ''}로 시작했습니다.
-              ${src.fromRun && canOpenRun(src.fromRun, ctx.runs) && html`<a class="act-open" href=${runPath(src.fromRun)}>${runLabel(src.fromRun, ctx.runs)}의 가정<${Icon} name="arrowUpRight" size=${13} /></a>`}</dd>
+              ${src.fromRun && canOpenRun(src.fromRun, ctx.runs) && html`<a class="act-open" href=${runPath(src.fromRun)}>${runLabel(src.fromRun, ctx.runs)}의 가정<${Icon} name="arrowRight" size=${13} /></a>`}</dd>
           </div>`}
           ${books.length > 0 && html`<div>
             <dt><${Icon} name="book" size=${13} /><span>참고 자료 <span class="num">${num(books.length)}</span>건</span></dt>
@@ -1079,14 +1095,19 @@ function useFollow(active, signature) {
   useEffect(() => {
     if (!active) return undefined;
     let lastY = window.scrollY;
+    // 위로 올린 것이 사용자인지 본다: 위쪽 내용의 높이가 줄어(줄 바꿈이 달라지는 등) 브라우저가 자리를 맞추며 올린 것은 멈출 까닭이 아니다
+    let touched = 0;
+    const onInput = () => { touched = Date.now(); };
     const onScroll = () => {
       const y = window.scrollY, el = tailRef.current;
       if (el && el.getBoundingClientRect().top < window.innerHeight - 8) set(true);
-      else if (y < lastY - 2) set(false);
+      else if (y < lastY - 2 && Date.now() - touched < 1500) set(false);
       lastY = y;
     };
+    const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
+    inputs.forEach(n => window.addEventListener(n, onInput, { passive: true }));
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); inputs.forEach(n => window.removeEventListener(n, onInput)); };
   }, [active]);
   useEffect(() => { if (active && follow.current) toTail(); }, [active, signature]);
   return { tailRef, following, jump: () => { set(true); toTail(); } };
@@ -1126,7 +1147,7 @@ const AGENT_OPTIONS = [{ key: 'all', label: '전체' }, ...AGENT_ORDER.map(a => 
 function PhaseReturned({ list, live }) {
   if (!list?.length) return null;
   const open = list.filter(x => !x.fixed).length;
-  const tip = '검증기가 형식·근거·숫자를 점검해 돌려보낸 제출입니다. 에이전트가 사유를 읽고 고쳐 다시 냅니다.';
+  const tip = '코드 검사(형식·근거·숫자)에서 반려된 제출입니다. 반려 사유를 반영해 고친 제출이 다시 들어옵니다.';
   if (!open) return html`<span class="act-phase-ret" title=${tip}>다시 제출 ${num(list.length)}회</span>`;
   return live ? html`<span class="act-phase-ret tone-info" title=${tip}>돌려보냄 ${num(list.length)}건 · 고치는 중</span>`
     : html`<span class="act-phase-ret tone-warn" title=${tip}>돌려보냄 ${num(list.length)}건</span>`;
@@ -1148,6 +1169,11 @@ export function Activity({ m, ctx }) {
   const signature = `${phases.length}:${total}:${settled}`;
   const changedAt = useMemo(() => Date.now(), [signature]);    // 새 기록이 마지막으로 들어온 때(이 브라우저 시계)
   const { tailRef, following, jump } = useFollow(live, signature);
+  // 다시 보기가 끝까지 흐르면 이 화면에 머문다. 머리(권고 카드)가 바뀌며 밀린 끝 줄('브리프 보기')이 다시 보이게 올린다(따라 내려가던 때만)
+  const endRef = useRef(null);
+  useEffect(() => {
+    if (ctx.replayDone && following && endRef.current) endRef.current.scrollIntoView({ block: 'center', behavior: 'auto' });
+  }, [ctx.replayDone]);
 
   if (!phases.length) {
     return live
@@ -1155,6 +1181,16 @@ export function Activity({ m, ctx }) {
           <div><b>에이전트를 준비하고 있습니다</b><p>첫 기록이 곧 여기에 나타납니다.</p></div></div></div>`
       : html`<${Empty} icon="activity" title="조사 과정 기록이 없습니다">이 실행에는 에이전트의 활동 기록이 남아 있지 않습니다.</${Empty}>`;
   }
+
+  // 가정 분해 기록이 없는 점검(담당자가 확정한 가정으로 시작해 분해를 건너뜀, 예전 실행): '가정 분해' 거르기를 내놓지 않는다.
+  // 막 시작한 점검은 첫 기록이 오기 전이라 그대로 둔다. 확정한 가정으로 시작했으면 그 자리에 어디서 가져왔는지 한 줄로 적는다
+  const decomposed = phases.some(p => p.items.some(x => x.agent === 'decomposer'));
+  const skipped = !decomposed && (!live || phases.some(p => p.loaded));
+  const agentOptions = skipped ? AGENT_OPTIONS.filter(o => o.key !== 'decomposer') : AGENT_OPTIONS;
+  const src = skipped && m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource : null;
+  const srcRun = src?.fromRun && src.fromRun !== m.id && canOpenRun(src.fromRun, ctx.runs) ? src.fromRun : null;
+  const srcDay = srcRun ? runIdTime(srcRun).slice(5, 10) : '';
+  const replay = live && ctx.replayOf ? ctx.replayOf(m.id) : null;     // 저장된 기록을 배속으로 다시 보는 중
 
   const match = it => it.kind === 'error'
     || ((agent === 'all' || it.agent === agent)
@@ -1170,7 +1206,7 @@ export function Activity({ m, ctx }) {
   const pending = live ? phases.flatMap(p => p.items).filter(x => x.kind === 'tool' && x.status === 'running').at(-1) : null;
   const nowAgent = pending?.agent || lastPhase.items.at(-1)?.agent || lastPhase.agent || 'investigator';
   const nowAgentKey = AGENTS[nowAgent] && nowAgent !== 'harness' ? nowAgent : lastPhase.agent || 'investigator';
-  // 검증기가 돌려보낸 제출을 아직 다시 내지 않았으면 그 일을 하는 중이라고 밝힌다(멈춘 것처럼 보이지 않게)
+  // 반려된 제출을 아직 다시 내지 않았으면 그 일을 하는 중이라고 밝힌다(멈춘 것처럼 보이지 않게)
   const fixing = live && !pending && lastPhase.items.some(x => x.submit && x.status === 'rejected' && !x.next && x.agent === nowAgentKey);
   const nowVerb = pending ? (toolDef(pending.tool, m.mode)?.verb || '자료를 조회하는 중') : fixing ? '돌려받은 제출을 고치는 중' : '생각하는 중';
 
@@ -1206,14 +1242,19 @@ export function Activity({ m, ctx }) {
       <${PlanSummary} m=${m} ctx=${ctx} plans=${plans.length ? plans : (m.plans || [])} onJump=${jumpToPlan} richCtx=${richCtx} />
 
       <div class="act-toolbar">
-        <${Segmented} label="에이전트로 걸러 보기" value=${agent} options=${AGENT_OPTIONS} onChange=${setAgent} />
+        <${Segmented} label="에이전트로 걸러 보기" value=${agent} options=${agentOptions} onChange=${setAgent} />
         <${Segmented} label="기록 종류로 걸러 보기" value=${kind} options=${KIND_OPTIONS} onChange=${setKind} />
         <span class="act-toolbar-end">
-          ${live && html`<span class="act-live"><span class="dot dot-live tone-info"></span>${ctx.replayOf?.(m.id) ? `다시 보기 · ${ctx.replayOf(m.id).speed}배속` : '실시간'}</span>`}
+          ${live && html`<span class=${cx('act-live', replay?.paused && 'is-paused')}><span class=${cx('dot tone-info', !replay?.paused && 'dot-live')}></span>${replay
+            ? `다시 보기 · ${replay.paused ? '멈춤' : replay.hold === 'plan' ? '계획 변경에서 잠시 멈춤' : replay.hold === 'redteam' ? '반대 측 검증 시작에서 잠시 멈춤' : `${num(replay.speed)}배속`}` : '실시간'}</span>`}
+          ${replay && html`<button type="button" class="btn btn-sm act-replay-btn" aria-pressed=${replay.paused ? 'true' : 'false'}
+            onClick=${() => (replay.paused ? ctx.resumeReplay && ctx.resumeReplay() : ctx.pauseReplay && ctx.pauseReplay())}>
+            <${Icon} name=${replay.paused ? 'play' : 'pause'} size=${13} />${replay.paused ? '이어 보기' : '일시 정지'}</button>`}
           <button type="button" class="btn btn-ghost btn-sm" onClick=${() => setClosed(allClosed ? new Set() : new Set(visible.map(p => p.key)))}>
             ${allClosed ? '모두 펼치기' : '모두 접기'}</button>
         </span>
       </div>
+      ${src && html`<p class="act-skipped"><${Icon} name="user" size=${13} /><span>${srcDay ? `가정은 지난 점검(${srcDay})에서 확정한 것을 그대로 썼습니다` : '가정은 담당자가 확정한 것을 그대로 썼습니다'}${srcRun && html` · <a href=${runPath(srcRun)}>그 점검 열기<${Icon} name="arrowRight" size=${12} /></a>`}</span></p>`}
 
       ${!visible.length ? html`
         <div class="act-none"><b>조건에 맞는 기록이 없습니다</b>
@@ -1253,10 +1294,10 @@ export function Activity({ m, ctx }) {
               <span class="act-body"><b>${agentName(nowAgentKey)}</b><span>${nowVerb}</span><${Dots} /><${QuietFor} key=${changedAt} since=${changedAt} /></span>
             </div>`
           : m.status === 'completed' || (ended && m.status !== 'failed') ? html`
-            <div class="act-row act-tail tone-good">
+            <div class="act-row act-tail tone-good" ref=${endRef}>
               <span class="act-node act-end-node"><${Icon} name="check" /></span>
-              <span class="act-body"><b>점검 완료</b>${isNum(m.stats.durationSec) && html`<span>${duration(m.stats.durationSec)} 만에 브리프를 냈습니다</span>`}
-                <button type="button" class="act-link" onClick=${() => ctx.setTab('brief')}>브리프 보기<${Icon} name="arrowRight" size=${14} /></button></span>
+              <span class="act-body"><b>${ctx.replayDone ? '다시 보기 끝 · 점검 완료' : '점검 완료'}</b>${isNum(m.stats.durationSec) && html`<span>${duration(m.stats.durationSec)} 만에 브리프를 냈습니다</span>`}
+                ${!ctx.replayDone && html`<button type="button" class="act-link" onClick=${() => ctx.setTab('brief')}>브리프 보기<${Icon} name="arrowRight" size=${14} /></button>`}</span>
             </div>`
           : html`
             <div class=${cx('act-row act-tail', m.status === 'failed' ? 'tone-bad' : 'tone-warn')}>
@@ -1267,6 +1308,8 @@ export function Activity({ m, ctx }) {
 
       ${live && !following && html`<div class="act-follow"><button type="button" class="btn btn-primary btn-sm" onClick=${jump}>
         <${Icon} name="chevronDown" />최신으로 이동</button></div>`}
-      ${!live && html`<${Integrity} ig=${m.integrity} ctx=${ctx} />`}
+      ${!live && ctx.replayDone && m.brief && html`<div class="act-follow"><button type="button" class="btn btn-primary btn-sm act-tail-btn" onClick=${() => ctx.setTab('brief')}>
+        브리프 보기<${Icon} name="arrowRight" /></button></div>`}
+      <${TechInfo} m=${m} live=${live} ctx=${ctx} />
     </div>`;
 }

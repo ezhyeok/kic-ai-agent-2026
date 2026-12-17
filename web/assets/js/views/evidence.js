@@ -357,7 +357,7 @@ function HoldingsTable({ rows, unit = '종목' }) {
     <div class="evb-table table-wrap"><table class="table table-compact">
       <thead><tr><th>${unit}</th><th class="r">비중</th><th class="r">보유액<span class="evb-th-unit">달러</span></th>${hasShares && html`<th class="r evb-wide-only">주식 수</th>`}</tr></thead>
       <tbody>${rows.slice(0, limit).map((r, i) => html`<tr key=${(r.cusip || r.issuer_code || r.issuer) + i}>
-        <td><${Issuer} row=${r} />${list(r.cusips).length > 1 && html` <${Chip} tone="neutral" outline class="evb-tag" title=${`종목코드 ${list(r.cusips).join(', ')}를 합산했습니다`}>주식 종류 ${list(r.cusips).length}개 합산<//>`}</td>
+        <td><${Issuer} row=${r} />${list(r.cusips).length > 1 && html` <${Chip} tone="neutral" outline class="evb-tag" title=${`종목코드 ${list(r.cusips).join(', ')}의 보유분을 합산했습니다`}>주식 종류 ${list(r.cusips).length}개 합산<//>`}</td>
         <td class="r evb-weight"><${WeightBar} value=${r.weight} max=${max} tone="neutral" /><span>${pct(r.weight)}</span></td>
         <td class="r" title=${usdExact(r.value_usd)}>${moneyCell(r.value_usd)}</td>
         ${hasShares && html`<td class="r evb-wide-only">${num(r.shares)}</td>`}

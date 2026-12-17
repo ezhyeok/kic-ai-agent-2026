@@ -10,6 +10,7 @@
 .asm-source-title .icon { width: 14px; height: 14px; color: var(--text-3); }
 .asm-source-side .asm-source-title { margin-bottom: 0; }
 .asm-source-sub { margin-left: 2px; padding: 1px 6px; border-radius: var(--r-full); background: var(--n-100); color: var(--text-3); font-size: var(--fs-11); font-weight: 600; letter-spacing: 0; }
+.asm-source-sub.is-demo { background: var(--warn-bg); color: var(--warn-fg); }      /* 시연용 가상 선정 논리(실제 담당자가 쓴 글이 아니다) */
 .asm-thesis { max-width: 76ch; white-space: pre-wrap; font-size: var(--fs-14); line-height: 1.75; color: var(--n-700); }
 .asm-thesis.is-clamped { max-height: calc(1.75em * 7); overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black 62%, transparent); mask-image: linear-gradient(to bottom, black 62%, transparent); }
 /* 투자설명서 원문(영문): 담당자가 쓴 글보다 작게, 접힌 상태에서는 네 줄만 */

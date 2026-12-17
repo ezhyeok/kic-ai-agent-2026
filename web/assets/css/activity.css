@@ -13,6 +13,13 @@
 .act-toolbar { position: sticky; top: var(--tabs-h); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); }
 .act-toolbar-end { display: flex; align-items: center; gap: var(--s-3); margin-left: auto; }
 .act-live { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-12); font-weight: 600; color: var(--info-fg); }
+.act-live.is-paused { color: var(--text-2); }
+/* 다시 보기를 멈추거나 이어 보는 단추(붙어 있는 띠에 있어 내려가 있어도 닿는다) */
+.act-replay-btn { gap: 6px; }
+/* 가정 분해를 건너뛴 점검: '가정 분해' 거르기 대신 가정을 어디서 가져왔는지 한 줄 */
+.act-skipped { display: flex; align-items: flex-start; gap: 7px; margin: 0 0 var(--s-3); font-size: var(--fs-13); line-height: 1.6; color: var(--text-2); }
+.act-skipped > .icon { flex: none; margin-top: 4px; color: var(--text-3); }
+.act-skipped a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; }
 
 /* 타임라인 공통: 시각 | 세로선 위의 표식 | 내용 */
 .act-timeline { position: relative; padding-top: 2px; }
@@ -281,6 +288,20 @@ button.act-card:hover .act-open { color: var(--brand-hover); text-decoration: un
 .act-fu .act-fu-line .chip { height: 20px; vertical-align: 1px; }
 
 /* 기록 무결성 */
+/* 기술 정보(맨 아래에 접어 둔다): 모델 사용량(토큰 수), 요금제 한도, 기록 무결성 */
+.act-tech { margin-top: var(--s-5); padding-top: 10px; border-top: 1px solid var(--border); font-size: var(--fs-12); color: var(--text-2); }
+.act-tech > summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; padding: 2px 6px 2px 2px; border-radius: var(--r-sm); font-weight: 600; color: var(--text-3); }
+.act-tech > summary::-webkit-details-marker { display: none; }
+.act-tech > summary:hover { color: var(--text); background: var(--n-100); }
+.act-tech > summary .icon { transition: transform .15s var(--ease); }
+.act-tech[open] > summary .icon { transform: rotate(90deg); }
+.act-tech-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 2px 0; }
+.act-tech-list { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
+.act-tech-list > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.act-tech-list dt { font-weight: 700; color: var(--text-2); }
+.act-tech-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font-variant-numeric: tabular-nums; color: var(--text); }
+.act-tech-list small { font-size: var(--fs-12); color: var(--text-3); }
+.act-tech .act-integrity { margin-top: 0; padding: 0; border-top: 0; }
 .act-integrity { margin-top: var(--s-5); padding: 12px 2px 0; border-top: 1px solid var(--border); font-size: var(--fs-12); color: var(--text-2); }
 .act-integrity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
 .act-integrity-row > span + span::before { content: "·"; margin: 0 9px; color: var(--n-300); }

@@ -66,18 +66,18 @@ export const RUN_STATUS = {
   incomplete: { label: '미완료', tone: 'warn' },
 };
 
-/** 에이전트. tone 은 식별색이다(상태색·링크색과 겹치지 않는다): 가정 분해 청록, 조사 짙은 중립색, 반대 측 보라, 검증기 회색. */
+/** 에이전트. tone 은 식별색이다(상태색·링크색과 겹치지 않는다): 가정 분해 청록, 조사 짙은 중립색, 반대 측 보라, 코드 검사 회색.
+ *  harness 는 에이전트가 아니라 제출물을 검사하는 코드다. 화면에서는 '코드 검사'로 부른다. */
 export const AGENTS = {
   decomposer: { label: '가정 분해', role: '선정 논리를 점검 가능한 가정으로 나눕니다', tone: 'agent-decomposer' },
   investigator: { label: '조사', role: '공시를 조사해 신호와 가정을 연결합니다', tone: 'agent-investigator' },
   redteam: { label: '반대 측', role: '판정을 깨는 다른 설명을 찾습니다', tone: 'agent-redteam' },
-  harness: { label: '검증기', role: '제출물의 구조와 숫자를 코드로 대조합니다', tone: 'agent-harness' },
+  harness: { label: '코드 검사', role: '제출물의 구조와 숫자를 코드로 대조합니다', tone: 'agent-harness' },
 };
 export const AGENT_ORDER = ['decomposer', 'investigator', 'redteam'];
 export const agentDef = k => AGENTS[k] || AGENTS.harness;
-/** 화면에 쓰는 이름: "조사 에이전트", "검증기". long 이면 검증기가 코드임을 밝힌다("검증기(코드)"). */
-export const agentName = (k, { long = false } = {}) =>
-  (AGENTS[k] && k !== 'harness' ? `${AGENTS[k].label} 에이전트` : long ? '검증기(코드)' : '검증기');
+/** 화면에 쓰는 이름: "조사 에이전트", "코드 검사"(제출물을 검사하는 코드) */
+export const agentName = k => (AGENTS[k] && k !== 'harness' ? `${AGENTS[k].label} 에이전트` : '코드 검사');
 
 export const PHASES = {
   decompose: { n: 1, label: '가정 분해', desc: '선정 논리를 점검 가능한 가정으로' },
@@ -92,7 +92,7 @@ export const PHASES = {
 export const STAGES = [
   { key: 'decompose', agents: ['decomposer'], line: '담당자가 쓴 선정 논리를 수치로 점검할 수 있는 가정으로 나눕니다.', gate: '지표와 기준을 갖춘 가정만 통과' },
   { key: 'investigate', agents: ['investigator'], line: '공시를 직접 조회해 신호를 찾고, 그 신호가 어느 가정을 건드리는지 판정합니다.', gate: '후보 신호를 모두 판정하고, 실제 근거만 인용' },
-  { key: 'redteam', agents: ['redteam'], line: '조사 에이전트와 분리된 맥락에서, 판정마다 다른 설명이 가능한지 따집니다.', gate: '판정된 신호를 하나도 빼지 않고 검토' },
+  { key: 'redteam', agents: ['redteam'], line: '조사 에이전트의 대화를 보지 않은 상태에서, 판정마다 다른 설명이 가능한지 따집니다.', gate: '판정된 신호를 하나도 빼지 않고 검토' },
   { key: 'brief', agents: ['investigator', 'harness'], line: '반박을 반영해 브리프를 쓰고, 문장 속 숫자를 근거 데이터와 대조합니다.', gate: '근거에 없는 숫자가 있으면 반려' },
 ];
 
@@ -212,6 +212,14 @@ export const REGISTRATION = { sec: 'SEC 등록 투자자문사', era: '보고 �
 
 export const OPTION_KIND = { call: '콜옵션', put: '풋옵션' };
 export const optionKind = v => OPTION_KIND[String(v || '').toLowerCase()] || '옵션';
+/** 옵션 포지션을 부르는 말: 종목 이름 뒤에 '콜옵션'·'풋옵션'을 붙인다. 이름에 이미 Call·Put 이 적혀 있으면(계좌 파일의 종목명
+ *  "NVIDIA Corp Call 2027-01-15 200") 그 낱말을 우리말로 바꿔 적는다: 같은 말을 두 번 하지 않는다("… Call … 콜옵션"). */
+export function optionName(name, putCall) {
+  const n = String(name || '').trim();
+  const said = /\b(call|put)s?\b(?:\s+options?\b)?/i.exec(n);
+  if (said) return n.replace(said[0], OPTION_KIND[said[1].toLowerCase()]).replace(/\s{2,}/g, ' ').trim();
+  return n ? `${n} ${optionKind(putCall)}` : optionKind(putCall);
+}
 
 /** 예전 실행의 글에 남은 내부 필드 이름 → 말(rich.plain 이 쓴다). 지표·조항 이름은 METRICS·MANDATE_RULES 에서 가져온다. */
 export const FIELD_WORDS = {

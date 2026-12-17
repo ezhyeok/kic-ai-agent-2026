@@ -13,7 +13,25 @@ export const DEMO_THESIS = `Akre Capital Management는 미국 퀄리티 성장�
 (5) 규제·법률 이슈가 없는 깨끗한 이력
 (6) 창업자 시절부터 이어진 운용 철학과 핵심 운용역의 연속성`;
 
-// 검증기가 에이전트에게 보낸 재요청(명령문)을 담당자가 읽는 설명으로
+/** 실행 화면에 붙이는 표시와 한 줄 안내 */
+export const DEMO_THESIS_PILL = '시연용 가상 선정 논리';
+export const DEMO_THESIS_NOTE = '이 점검의 선정 논리와 기준값은 공개 자료로 만든 시연용 가상 문서입니다. 실제 위탁 관계나 KIC의 평가가 아닙니다.';
+export const DEMO_ACCOUNT_NOTE = '이 점검의 계좌와 선정 논리, 기준값은 시연용으로 만든 가상 자료입니다. 실제 위탁 관계나 KIC의 평가가 아닙니다.';
+
+/** 이 점검의 선정 논리가 시연용 가상 글인지. 소개 화면(시연용으로 지정된 실행이거나 예시 글 그대로)과 계좌 파일 예시(시연용 예시 파일)가
+ *  쓰는 기준에, 시연용 점검에서 확정한 가정을 그대로 가져온 점검을 더한다(같은 가상 문서의 기준값이다).
+ *  투자설명서 원문을 약속으로 쓴 펀드 점검(실제 공시 문서)과 가상 데이터 점검(따로 표시한다)은 아니다. m: 화면 모델, runs: 실행 목록 */
+export function demoThesis(m, runs) {
+  if (!m || m.synthetic || m.thesisSource?.kind === 'prospectus') return false;
+  if (m.mode === 'account') return Boolean(m.account?.sample);
+  if (String(m.thesis || '').trim() === DEMO_THESIS) return true;
+  const row = id => (Array.isArray(runs) ? runs.find(r => r?.run_id === id) : null);
+  if (row(m.id)?.demo) return true;
+  const from = m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource.fromRun : null;
+  return Boolean(from && row(from)?.demo);
+}
+
+// 코드 검사가 에이전트에게 보낸 재요청(명령문)을 담당자가 읽는 설명으로
 const NUDGES = [
   [/submit_brief|브리프/, '최종 브리프를 제출하지 않은 채 차례를 마쳐, 제출을 다시 요청했습니다.'],
   [/submit_verdicts|검증 결과/, '반대 측 판정을 제출하지 않은 채 차례를 마쳐, 제출을 다시 요청했습니다.'],
