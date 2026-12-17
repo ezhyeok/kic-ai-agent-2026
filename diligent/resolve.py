@@ -91,10 +91,12 @@ def from_search(out: dict) -> dict:
     best = min(int(c.get("match", 5)) for c in filers)
     top = [c for c in filers if int(c.get("match", 5)) == best]
     if best <= CLEAR_MATCH and len(top) == 1:
-        # 낱말 앞부분만 맞는 법인 하나('Samsung' → Samsung C&T): 같은 정도로 이름이 맞고 운용자산이 더 큰 SEC 등록 자문사가 13F 를
-        # 내지 않는 쪽에 있으면(Samsung Asset Management) 그 이름의 운용사라고 정하지 않고 담당자가 보고 고르게 한다
+        # 낱말 앞부분만 맞는 작은 법인 하나('Samsung' → Samsung C&T): 같은 정도로 이름이 맞고 운용자산이 더 큰 SEC 등록 자문사가
+        # 13F 를 내지 않는 쪽에 있으면(Samsung Asset Management) 그 이름의 운용사라고 정하지 않고 담당자가 보고 고르게 한다.
+        # 공시가 많은 큰 법인(규모 단계 1 이상: Goldman Sachs Group, Carlyle Group 같은 지주회사)은 그대로 정한다
         rival = out.get("adviser_rival") or {}
-        if best == CLEAR_MATCH and int(rival.get("match", 5)) <= best and (rival.get("aum_usd") or 0) > (top[0].get("aum_usd") or 0):
+        if (best == CLEAR_MATCH and not top[0].get("size_step") and int(rival.get("match", 5)) <= best
+                and (rival.get("aum_usd") or 0) > (top[0].get("aum_usd") or 0)):
             return _out("ambiguous", filers, "partial")
         return _out("resolved", top)
     return _out("ambiguous", filers, "ambiguous" if best <= CLEAR_MATCH else "partial")

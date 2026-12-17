@@ -171,6 +171,21 @@ _BRANDS: tuple[tuple[int, str, tuple[str, ...], tuple[str, ...]], ...] = (
     (1350694, "Bridgewater Associates, LP", (), ("브리지워터", "브릿지워터")),
     (1167557, "AQR CAPITAL MANAGEMENT LLC", ("AQR",), ()),
     (2026053, "PERSHING SQUARE INC.", (), ("퍼싱스퀘어",)),
+    (886982, "GOLDMAN SACHS GROUP INC", (), ("골드만삭스",)),
+    (895421, "MORGAN STANLEY", (), ("모건스탠리", "모간스탠리")),
+    (93751, "STATE STREET CORP", (), ("스테이트스트리트",)),
+    (1393818, "Blackstone Inc.", (), ("블랙스톤",)),
+    (1527166, "Carlyle Group Inc.", (), ("칼라일",)),
+    (1449434, "Apollo Management Holdings, L.P.", ("Apollo", "Apollo Global Management"), ("아폴로",)),
+    (1423053, "CITADEL ADVISORS LLC", (), ("시타델",)),
+    (38777, "FRANKLIN RESOURCES INC", ("Franklin Templeton", "Franklin Templeton Investments"), ("프랭클린템플턴",)),
+    (1086619, "SCHRODER INVESTMENT MANAGEMENT GROUP", ("Schroders",), ("슈로더",)),
+    (914208, "Invesco Ltd.", (), ("인베스코",)),
+    (1374170, "NORGES BANK", ("NBIM", "Norges Bank Investment Management"), ("노르웨이국부펀드", "노르웨이중앙은행")),
+    (1021944, "Temasek Holdings (Private) Ltd", (), ("테마섹",)),
+    (919079, "CALIFORNIA PUBLIC EMPLOYEES RETIREMENT SYSTEM", ("CalPERS",), ("캘퍼스",)),
+    (1283718, "CANADA PENSION PLAN INVESTMENT BOARD", ("CPPIB", "CPP Investments"), ("캐나다연금",)),
+    (1569395, "Mirae Asset Global Investments Co., Ltd.", (), ("미래에셋자산운용",)),
     # 시연용 선정 논리(examples/*_thesis_hypothetical.txt)의 운용사
     (1112520, "AKRE CAPITAL MANAGEMENT LLC", (), ("에이커", "아크레", "애커")),
     (200217, "DODGE & COX", (), ("닷지앤콕스", "닷지앤드콕스", "도지앤콕스")),
@@ -889,7 +904,7 @@ def _blank(key: str, name: str, order: int) -> dict:
             "registration": None, "has_disclosures": None, "status": "pending", "selectable": False,
             "filings_13f": None, "filings_13f_complete": None, "latest_13f_period": None, "latest_13f_filed": None,
             "value_13f_usd": None, "aum_usd": None, "aum_date": None, "aum_file_date": None, "accounts": None,
-            "employees": None, "match": MATCH_OTHER, "alias": None, "_order": order}
+            "employees": None, "match": MATCH_OTHER, "alias": None, "size_step": None, "_order": order}
 
 
 def _link_firm(c: dict, f: dict) -> None:
@@ -947,7 +962,7 @@ def search(q: str, limit: int | str = LIMIT_DEFAULT) -> dict:
 
     후보마다 group(filer: 최근 13F 제출 법인, adviser: 13F 를 내지 않는 SEC 등록 투자자문사, other: 그 밖의 법인·개인)이
     붙고 그 순서로 온다. 예전 방식으로 찾았으면 group 은 None 이다. 널리 쓰는 이름(_BRANDS)으로 맞은 후보는 alias 에 그 이름이
-    들어 있다. adviser_rival: 이름이 가장 잘 맞는 '13F 를 내지 않는 SEC 등록 자문사'({name, match, aum_usd}, 없으면 None).
+    들어 있다. 13F 제출 법인 후보에는 size_step(규모 단계 0~4)이 붙는다. adviser_rival: 이름이 가장 잘 맞는 '13F 를 내지 않는 SEC 등록 자문사'({name, match, aum_usd}, 없으면 None).
     notice: 'english'(영문 이름이 아니고 널리 쓰는 한글 이름도 아님),
     'filer_index_building'(13F 제출 법인 색인을 처음 만드는 중이라 예전 방식으로 찾음, pending 이 켜져 다시 물으면 바뀜),
     'filer_index_unavailable'(색인을 만들지 못해 예전 방식으로 찾음).
@@ -1042,7 +1057,7 @@ def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, toda
         k = f"cik:{f['cik']}"
         if k not in cands:
             c = cands[k] = _blank(k, f["name"], len(cands))
-            c.update(cik=f["cik"], group="filer")
+            c.update(cik=f["cik"], group="filer", size_step=size_step(f["rows"]))
             c["_filer"] = f
             i = local.adviser_of.get(f["cik"])
             if i is not None:

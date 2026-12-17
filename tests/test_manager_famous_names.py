@@ -56,6 +56,21 @@ FILERS = [
     (1034524, "POLEN CAPITAL MANAGEMENT LLC", "2026-08-04", 3),
     (860643, "GARDNER RUSSO & QUINN LLC", "2026-08-13", 3),
     (883965, "WEITZ INVESTMENT MANAGEMENT, INC.", "2026-08-12", 2),
+    (886982, "GOLDMAN SACHS GROUP INC", "2026-08-14", 8483),
+    (895421, "MORGAN STANLEY", "2026-08-14", 9227),
+    (93751, "STATE STREET CORP", "2026-09-22", 360),
+    (1393818, "Blackstone Inc.", "2026-08-14", 61),
+    (1527166, "Carlyle Group Inc.", "2026-08-07", 55),
+    (1449434, "Apollo Management Holdings, L.P.", "2026-08-14", 6),
+    (1423053, "CITADEL ADVISORS LLC", "2026-09-02", 42),
+    (38777, "FRANKLIN RESOURCES INC", "2026-08-13", 97),
+    (1086619, "SCHRODER INVESTMENT MANAGEMENT GROUP", "2026-08-13", 7),
+    (914208, "Invesco Ltd.", "2026-08-14", 143),
+    (1374170, "NORGES BANK", "2026-08-12", 34),
+    (1021944, "Temasek Holdings (Private) Ltd", "2026-08-07", 7),
+    (919079, "CALIFORNIA PUBLIC EMPLOYEES RETIREMENT SYSTEM", "2026-08-14", 3),
+    (1283718, "CANADA PENSION PLAN INVESTMENT BOARD", "2026-08-14", 19),
+    (1569395, "Mirae Asset Global Investments Co., Ltd.", "2026-08-12", 4),
 ]
 ADVISERS = [
     adviser(106595, "WELLINGTON MANAGEMENT COMPANY LLP", 1428e9),
@@ -80,6 +95,10 @@ ADVISERS = [
     adviser(114626, "AQR ARBITRAGE, LLC", 4.4e9),
     adviser(106093, "POLEN CAPITAL MANAGEMENT, LLC", 24.1e9),
     adviser(108468, "POLEN CAPITAL CREDIT, LLC", 6.1e9),
+    adviser(361, "GOLDMAN SACHS & CO. LLC", 133.6e9),
+    adviser(107738, "GOLDMAN SACHS ASSET MANAGEMENT, L.P.", 2648.9e9),
+    adviser(162053, "CARLYLE GLOBAL CREDIT INVESTMENT MANAGEMENT L.L.C.", 68.4e9),
+    adviser(143161, "APOLLO CAPITAL MANAGEMENT, L.P.", 718.5e9),
 ]
 SAMSUNG_NY = {"cik": 1535106, "name": "Samsung Asset Management (New York), Inc."}
 ENTITIES = {
@@ -134,6 +153,9 @@ def filers(out):
     ("KKR", 1399770), ("JP Morgan", 19617), ("J.P. Morgan", 19617), ("Black Rock", 2012383), ("NPS", 1608046), ("AQR", 1167557),
     ("Akre", 1112520), ("Dodge & Cox", 200217), ("Polen", 1034524), ("Gardner Russo", 860643), ("Weitz", 883965),
     ("Davis Advisors", 1036325),
+    # 지주회사가 13F 를 내는 큰 금융그룹: 같은 낱말로 시작하는 등록 자문사(자회사)가 있어도 그 지주회사로 정한다
+    ("Goldman Sachs", 886982), ("Carlyle", 1527166), ("Apollo", 1449434), ("Franklin Templeton", 38777), ("Schroders", 1086619),
+    ("CalPERS", 919079), ("CPPIB", 1283718), ("Norges", 1374170), ("Temasek", 1021944), ("Morgan Stanley", 895421),
 ])
 def test_a_famous_name_resolves_to_its_13f_filer(typed, cik):
     out, res = find(typed)
@@ -200,8 +222,11 @@ def test_a_single_word_that_only_starts_a_small_filers_name_is_not_decided():
     """'Samsung': 13F 제출 법인은 Samsung C&T 하나지만, 같은 낱말로 시작하고 운용자산이 훨씬 큰 등록 자문사(Samsung Asset
     Management)가 13F 를 내지 않는 쪽에 있다. 그 이름의 운용사라고 정하지 않는다."""
     out, res = find("Samsung")
-    assert filers(out) == [1928668] and out["adviser_rival"]["aum_usd"] == 300.8e9
+    assert filers(out) == [1928668] and out["adviser_rival"]["aum_usd"] == 300.8e9 and out["candidates"][0]["size_step"] == 0
     assert res["status"] == "ambiguous" and "앞부분만" in res["message"]
+    out, res = find("Goldman Sachs")  # 공시가 많은 지주회사(규모 단계 4)는 자회사 자문사가 있어도 그대로 정한다
+    assert out["adviser_rival"]["name"] == "GOLDMAN SACHS & CO. LLC" and out["candidates"][0]["size_step"] == 4
+    assert res["status"] == "resolved" and res["candidate"]["cik"] == 886982
     out, res = find("Polen")  # 제출 법인의 운용자산이 더 크면 그대로 정한다
     assert out["adviser_rival"]["name"] == "POLEN CAPITAL CREDIT, LLC" and res["status"] == "resolved"
 
@@ -247,7 +272,7 @@ def test_korean_names_of_well_known_institutions(typed, cik, level, status):
 
 
 def test_korean_names_outside_the_table_still_ask_for_the_english_name():
-    for typed in ("삼성자산운용", "미래에셋", "가나"):
+    for typed in ("삼성자산운용", "한화생명", "가나"):
         out = search.search(typed)
         assert out["notice"] == "english" and out["candidates"] == []
         assert resolve.from_search(out)["message"].startswith(resolve.ENGLISH)
