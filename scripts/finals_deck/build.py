@@ -1,19 +1,17 @@
 """결선 발표 자료 빌드: 화면 캡처 → 숫자·시연 주소 묶기 → Chromium 으로 PDF(1920×1080) → 검사 → 쪽마다 PNG.
 
   uv run --no-project --with playwright --with segno --with pypdf python scripts/finals_deck/build.py [--allow-placeholders]
-      [--drop-optional] [--no-capture] [--collect] [--out 폴더] [--port 번호]
+      [--keep-optional] [--no-capture] [--collect] [--out 폴더] [--port 번호]
 
 기본은 엄격 빌드다. 채울 자리(data/manual.json 의 placeholder)가 남았거나, 빠진 숫자·캡처, 쪽 밖으로 넘친 요소, Pretendard 가 아닌 글꼴,
 허용하지 않은 주소가 있으면 멈춘다. --allow-placeholders 는 채울 자리를 주황 점선 칸으로 그린 작업본을 만든다(다른 검사는 그대로).
 --collect 는 먼저 숫자를 다시 모은다(scripts/finals_deck/collect_facts.py, 앱 루트의 .venv 로). --no-capture 는 지난 캡처를 다시 쓴다.
 --out 은 결과 폴더, --port 는 화면 캡처용 미리보기 서버 포트를 바꾼다(기본은 capture.py 의 값).
 
-값이 아직 없는 쪽: deck.html 에서 data-needs 로 필요한 값을 밝힌 쪽(사후 적중 시험)은 그 값이 채울 자리로 남아 있으면 엄격 빌드에서 빠지고
-쪽 번호·부록 번호·평가 색인이 남은 쪽 순서로 매겨진다. 작업본은 그 쪽을 채울 자리째 남긴다. --allow-placeholders --drop-optional 은
-작업본에서도 그 쪽을 빼서 최종본과 같은 쪽 구성을 미리 본다. 뺀 쪽과 꺼 둔 캡처 자리(manual.json 의 switches)는 build_report.json 에 적는다.
-
-결과는 저장소 밖(gitignore 된 앱 루트 deploy/preview/finals/)에만 쓴다. 시연 주소(접근 코드 포함)와 QR 은 빌드 폴더의 data.js 와 PDF 에만
-들어간다. 끝에 저장소에 올리는 발표 자료 소스(docs/finals/deck, scripts/finals_deck)에서 .env 값이 나오는지 검사한다.
+값이 아직 없는 쪽: deck.html 에서 data-needs 로 필요한 값을 밝힌 쪽(사후 적중 시험)은 그 값이 채울 자리로 남아 있으면 빠지고
+쪽 번호·부록 번호·평가 색인이 남은 쪽 순서로 매겨진다(엄격 빌드와 작업본 모두). 값이 채워지면 다음 빌드에서 그 쪽이 들어온다.
+--allow-placeholders --keep-optional 은 그 쪽을 채울 자리째 남겨 미리 본다. 뺀 쪽과 꺼 둔 캡처 자리(manual.json 의 switches)는
+build_report.json 에 적는다.
 """
 from __future__ import annotations
 
@@ -62,7 +60,7 @@ def demo_block(manual: dict, app: Path) -> tuple[dict | None, list[str]]:
     if not url:
         return None, problems
     qr = segno.make(url, error="m")
-    svg = qr.svg_inline(scale=10, border=0, dark="#0a0b0d")
+    svg = qr.svg_inline(scale=10, border=0, dark="#0a0b0d", omitsize=True)  # viewBox 만 둔다: 쪽마다 CSS 로 정한 크기에 맞춰 통째로 줄어든다
     return {"url": url, "qr_svg": svg, "host": d.get("host")}, []
 
 
@@ -161,12 +159,14 @@ def pngs(pdf: Path, out: Path) -> list[Path]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--allow-placeholders", action="store_true")
-    ap.add_argument("--drop-optional", action="store_true", help="작업본에서도 값이 아직 없는 쪽(data-needs)을 뺀다")
+    ap.add_argument("--keep-optional", action="store_true", help="작업본에서 값이 아직 없는 쪽(data-needs)을 채울 자리째 남겨 미리 본다")
     ap.add_argument("--no-capture", action="store_true")
     ap.add_argument("--collect", action="store_true")
     ap.add_argument("--out")
     ap.add_argument("--port", type=int, help="화면 캡처용 미리보기 서버 포트(기본은 capture.py 의 값)")
     a = ap.parse_args()
+    if a.keep_optional and not a.allow_placeholders:
+        ap.error("--keep-optional 은 --allow-placeholders 와 함께 쓴다(엄격 빌드에는 채울 자리가 남을 수 없다)")
     app = app_root()
     out = Path(a.out).resolve() if a.out else app / "deploy" / "preview" / "finals"
     out.mkdir(parents=True, exist_ok=True)
@@ -189,7 +189,7 @@ def main() -> int:
         shutil.rmtree(keep, ignore_errors=True)
         shutil.copytree(shots, keep)
     shutil.rmtree(build, ignore_errors=True)
-    stage(build, app, demo, {"keep_optional": a.allow_placeholders and not a.drop_optional})
+    stage(build, app, demo, {"keep_optional": a.allow_placeholders and a.keep_optional})
     if a.no_capture:
         shutil.copytree(out / ".shots_keep", shots)
         shutil.rmtree(out / ".shots_keep", ignore_errors=True)

@@ -10,7 +10,6 @@
   "hit_cases_how": "사후 적중 시험 쪽에 사례로 그릴 사건 운용사(docs/eval/cases/hit_test.json 의 운용사 번호) 한두 곳. 본실행 채점이 끝나면 미리 짚은 곳 하나와 그렇지 못한 곳 하나를 고른다"
  },
  "switches": {
-  "shot.try_change": {"on": false, "label": "화면·시연 쪽의 여섯 번째 칸: 숫자를 바꿔 보는 화면(처음 온 사람용 경로)", "how": "화면이 배포되면 capture 를 채우고 on 을 true 로 바꾼 뒤 다시 빌드한다. 캡처 파일 이름은 shots/try_change.png", "capture": {"name": "try_change", "hash": "#/runs/{run}", "click": "", "selector": "", "viewport_width": 1000}},
   "shot.account_holdings": {"on": false, "label": "KIC 도입 쪽: 계좌 보유내역 파일을 넣은 화면", "how": "계좌 보유내역 입력 화면이 생기면 capture 를 채우고 on 을 true 로 바꾼 뒤 다시 빌드한다. 캡처 파일 이름은 shots/account_holdings.png", "capture": {"name": "account_holdings", "hash": "", "click": "", "selector": "", "viewport_width": 1000}}
  },
  "facts": {
