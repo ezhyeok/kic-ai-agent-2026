@@ -214,7 +214,7 @@ def shoot(base: str, out: Path) -> list[dict]:
         pg.close()
         # 아직 없는 화면: manual.json 의 switches 에서 켠 것만
         for name, sw in switches.items():
-            if not sw.get("on"):
+            if not sw.get("on") or "capture" not in sw:  # 캡처가 없는 스위치(문구만 바꾸는 것)는 건너뛴다
                 continue
             c = sw.get("capture") or {}
             if not (c.get("name") and c.get("selector")):

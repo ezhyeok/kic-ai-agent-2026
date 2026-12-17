@@ -736,6 +736,32 @@ def evals() -> None:
         if ag["cases_compared"]:
             put("hit.res_blind", ag["same_flag"], f"{ag['cases_compared']}건 중 {ag['same_flag']}건 같음",
                 f"{s3}#agreement.same_flag ÷ cases_compared (운용사 이름을 가린 점검과 약화·훼손 여부가 같은 건수)")
+            put("hit.blind_cases", ag["cases_compared"], f"{ag['cases_compared']}건", f"{s3}#agreement.cases_compared")
+            put("hit.blind_same", ag["same_verdict"], f"{ag['same_verdict']}건", f"{s3}#agreement.same_verdict (이름을 가린 점검과 해당 사유 판정이 같은 건수)")
+        if len(lead) == 1:
+            put("hit.res_lead", lead[0], f"{lead[0]:.0f}일", f"{s3}#arms.named.summary.events.lead_days (미리 짚은 1곳: 처음 짚은 기준일부터 사건 공개일까지)")
+        put("hit.res_hit", se["hit"], f"{se['hit']}곳",
+            f"{s3}#arms.named.summary.events.hit (공개 전이나 자료 반영 후 기준일 점검에서 그 사건에 해당하는 가정이 약화·훼손으로 판정된 사건 운용사 수)")
+        put("hit.ctrl_dates", ct["dates_scored"], f"{ct['dates_scored']}건", f"{s3}#arms.named.summary.controls.dates_scored")
+        put("hit.ctrl_false", ct["false_alarm_dates"], f"{ct['false_alarm_dates']}건", f"{s3}#arms.named.summary.controls.false_alarm_dates")
+        blind = score["arms"]["blind"]["summary"]
+        runs = prog["scored"] + blind["progress"]["scored"]
+        put("hit.runs", runs, f"{runs}건", f"{s3}#arms.named·blind.summary.progress.scored 의 합(실명 {prog['scored']}건 + 이름을 가린 {blind['progress']['scored']}건)")
+        match = sum(v.get("match", 0) for sm in (named["summary"], blind) for v in sm["numbers"].values())
+        mism = len(named["summary"]["number_mismatches"]) + len(blind["number_mismatches"])
+        put("hit.num_checked", match + mism, f"{match + mism}건", f"{s3}#arms.*.summary.numbers(13F 네 분기 매매 효과, 운용자산 1년 변화율, Item 11 답) 의 합")
+        put("hit.num_match", match, f"{match}건", f"{s3}#arms.*.summary.numbers[].match 의 합(에이전트가 읽은 값과 events.json 에서 다시 계산한 값이 같은 건수)")
+        fu = score.get("followup") or {}
+        if fu:
+            nf, lk = fu["aum_not_flagged"], fu["linked"]
+            src = f"{s3}#followup (채점 뒤에 살펴본 것: 실행 전에 정하지 않은 분석, docs/eval/hit_test/README.md 9.5절)"
+            put("hit.fu_aum_events", fu["aum_events"], f"{fu['aum_events']}곳", src)
+            put("hit.fu_not_flagged", len(nf), f"{len(nf)}곳", src)
+            put("hit.fu_rows", [{"name": x["manager_name"], "as_of": x["as_of"], "net": x["net_trade_4q"], "raum": x["raum_change_1y"]} for x in nf], None, src)
+            nets = [x["net_trade_4q"] for x in nf if x["net_trade_4q"] is not None]
+            if nets:
+                put("hit.fu_net_range", [max(nets), min(nets)], f"{int(abs(max(nets)) * 100 + 0.5)}~{int(abs(min(nets)) * 100 + 0.5)}%", src)
+            put("hit.fu_ctrl_signal", lk["control_dates_with_signal"], f"{lk['control_dates']}건 중 {lk['control_dates_with_signal']}건", src)
     for k, v in et.items():
         put(f"hit.type_{k}", v, f"{v}곳", f"{s2}#cases[].hit_test.event_type={k}")
 
@@ -753,8 +779,8 @@ EVAL_INDEX = [  # 쪽 이름(deck.html 의 data-title), 내용, 결과 파일, �
     (["부록 신뢰성 판단"], "Claude·GPT 교차", ["docs/eval/gpt_consistency.json", "docs/eval/README_gpt_consistency.md"], "scripts/run_cases.py"),
     (["부록 신뢰성 판단"], "권고 기준표 보정", ["(저장된 실행 기록)"], "scripts/rule_calibration.py"),
     (["신뢰성", "부록 운영"], "실행 기록 해시 체인 다시 계산", ["(demo_runs/ 시연 실행)"], "scripts/verify_runs.py"),
-    (["사후 적중 시험", "부록 적중 시험 설계"], "사후 적중 시험 설계", ["docs/eval/hit_test/events.json", "docs/eval/hit_test/README.md", "docs/eval/cases/hit_test.json"], "scripts/hit_test_scan.py"),
-    (["사후 적중 시험", "부록 적중 시험 설계"], "사후 적중 시험 실행·채점", ["docs/eval/hit_test.runs.json", "docs/eval/hit_test.json"], "scripts/hit_test.py"),
+    (["부록 적중 시험 설계"], "사후 적중 시험 설계", ["docs/eval/hit_test/events.json", "docs/eval/hit_test/README.md", "docs/eval/cases/hit_test.json"], "scripts/hit_test_scan.py"),
+    (["신뢰성", "한계와 확장", "부록 적중 시험 결과"], "사후 적중 시험 실행·채점", ["docs/eval/hit_test.runs.json", "docs/eval/hit_test.json"], "scripts/hit_test.py"),
     (["KIC 도입", "담당자의 하루", "부록 운영", "부록 선정 기준"], "일괄 재점검, 점검 1건 비용, 회전율 예시", ["(서버 실행 기록)"], "diligent/batch.py"),
 ]
 
@@ -916,6 +942,32 @@ def oss() -> None:
         put(f"oss.n_{g}", len(o[g]), f"{len(o[g])}개", f"{s}#{g}")
 
 
+def account_example() -> None:
+    """저장소에 넣어 둔 계좌 파일 점검 예시(demo_runs/account_files/, 시연용 가상 계좌)의 권고와 기준을 넘은 값."""
+    files = sorted((ROOT / "demo_runs" / "account_files").glob("*.json"))
+    if not files:
+        raise RuntimeError("demo_runs/account_files/ 에 예시가 없음")
+    src = f"demo_runs/account_files/{files[0].name}"
+    doc = json.loads(files[0].read_text(encoding="utf-8"))
+    r = doc["result"]
+    put("acct.run_id", r["run_id"], r["run_id"], f"{src}#result.run_id")
+    put("acct.name", r["input"]["manager"], r["input"]["manager"], f"{src}#result.input.manager")
+    rec = r["brief"]["overall"]["recommendation"]
+    put("acct.rec", rec, REC_KO.get(rec, rec), f"{src}#result.brief.overall.recommendation")
+    checks = {c["metric"]: c for c in r["checks"]}
+    w = checks["max_position_weight"]
+    put("acct.max_weight", w["value"], w["value_text"], f"{src}#result.checks[max_position_weight].value")
+    put("acct.limit", w["threshold"], f"{w['threshold'] * 100:.0f}%", f"{src}#result.checks[max_position_weight].threshold")
+    g = r["grounding"]
+    put("acct.grounding", g["numbers_checked"], f"{g['numbers_checked']}개", f"{src}#result.grounding.numbers_checked(불일치 {g['numbers_unmatched']}개)")
+    st = Counter(a["status"] for a in r["brief"]["assumption_status"])
+    put("acct.n_assumptions", sum(st.values()), f"{sum(st.values())}개", f"{src}#result.brief.assumption_status")
+    put("acct.n_broken", st.get("BROKEN", 0), f"{st.get('BROKEN', 0)}개", f"{src}#result.brief.assumption_status[status=BROKEN]")
+    dur = (doc.get("events") or [{}])[-1].get("t")
+    if dur:
+        put("acct.duration_s", dur, mmss(dur), f"{src}#events[-1].t")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--app-root")
@@ -942,6 +994,7 @@ def main() -> int:
     section(("design.",), design)
     section(("deploy.",), deploy)
     section(("num.", "judge.trap", "judge.ctrl", "judge.repeat", "judge.gpt", "cost.claude", "cost.gpt_6", "pit.", "hit."), evals)
+    section(("acct.",), account_example)
     section(("oss.",), oss)
     section(("sec.public",), public_gate)
     section(("appx.",), eval_index)

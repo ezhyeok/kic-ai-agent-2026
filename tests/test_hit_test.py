@@ -407,3 +407,25 @@ def test_credit_floor_runs_past_a_full_window_and_stops_at_the_floor(tmp_records
                       runner=lambda arm, case, *_: calls.append(case["id"]) or (_done(case["id"]) | {"seconds": 1.0}))
     assert code == 2 and len(calls) == 1                                       # 한 건 돌고, 잔액이 바닥값 아래로 내려가 멈춘다
     assert "--credit-floor 400" in capsys.readouterr().out
+
+
+def test_followup_counts_unflagged_aum_events_and_linked_signals_for_both_groups():
+    """채점 뒤에 살펴본 것(9.5절): 자료 반영 후에도 약화 이상이 아니었던 운용자산 사건과, 사유에 연결된 신호가 남은 실행을 사건·대조 양쪽에서 센다."""
+    def row(mgr, as_of, group, verdict=None, linked=0, **kw):
+        base = {"manager": mgr, "manager_name": mgr.upper(), "as_of": as_of, "group": group, "state": "scored",
+                "assumptions": {"(3)": [{"id": "A4", "metric": "raum_change_pct"}]}, "linked_signals": {"(3)": linked, "(5)": 0, "(6)": 0},
+                "numbers": {"trade": [{"agent": -0.1}, {"agent": -0.272}], "raum": {"agent": 0.004}}}
+        return {**base, **({"verdict": verdict} if verdict else {}), **kw}
+    arm = {"rows": [row("a", "2026-02-20", "event", "HOLDS", linked=1), row("a", "2026-05-20", "event", "HOLDS", linked=1),
+                    row("b", "2026-02-20", "event", "HOLDS"), row("b", "2026-05-20", "event", "BROKEN", linked=2),
+                    row("c", "2026-02-20", "control", linked=1), row("c", "2026-08-20", "control"), row("d", "2026-02-20", "control")],
+           "events": [{"manager": m, "manager_name": m.upper(), "item": "(3)",
+                       "dates": [{"as_of": "2026-02-20", "phase": "before_public"}, {"as_of": "2026-05-20", "phase": "after_agent_data"}]}
+                      for m in ("a", "b")]}
+    fu = ht.followup(arm)
+    assert fu["aum_events"] == 2 and [x["manager"] for x in fu["aum_not_flagged"]] == ["a"]
+    assert fu["aum_not_flagged"][0] == {"manager": "a", "manager_name": "A", "as_of": "2026-05-20", "verdict": "HOLDS",
+                                        "metrics": ["raum_change_pct"], "net_trade_4q": -0.272, "raum_change_1y": 0.004}
+    lk = fu["linked"]
+    assert (lk["event_managers"], lk["event_managers_before_public"]) == (2, 1)
+    assert (lk["control_dates"], lk["control_dates_with_signal"], lk["control_managers"], lk["control_managers_with_signal"]) == (3, 1, 2, 1)

@@ -331,9 +331,13 @@ def read_run(doc: dict | None) -> dict | None:
     for k in ITEMS:
         hits = [a for a in r.get("assumptions") or [] if k in items_of(a)]
         sts = [final.get(a["id"]) or "UNVERIFIABLE" for a in hits]
+        ids = {a["id"] for a in hits}
+        linked = [sg for sg in brief.get("top_signals") or []
+                  if ids & set(sg.get("assumption_ids") or []) and sg.get("direction") != "SUPPORTS"]
         items[k] = {"verdict": verdict(sts) if scored else "FAILED",
                     "assumptions": [{"id": a["id"], "metric": a.get("metric"), "label": a.get("label"), "status": s}
-                                    for a, s in zip(hits, sts)]}
+                                    for a, s in zip(hits, sts)],
+                    "linked_signals": len(linked)}  # 9.5절(채점 뒤에 살펴본 것)에서만 쓴다. 채점에는 쓰지 않는다
     src = r.get("assumptions_source") or {}
     return {"run_id": r.get("run_id"), "status": r.get("status"), "scored": scored, "as_of": (r.get("input") or {}).get("as_of"),
             "recommendation": (brief.get("overall") or {}).get("recommendation"),
@@ -441,6 +445,7 @@ def score_arm(arm: str, spec: dict, views: dict, docs: dict, records: dict, even
                "state": "scored" if v and v["scored"] else ("failed" if v or rec else "pending"),
                "items": {k: (v["items"][k]["verdict"] if v else ("FAILED" if rec else None)) for k in ITEMS},
                "assumptions": {k: v["items"][k]["assumptions"] for k in ITEMS} if v else None,
+               "linked_signals": {k: v["items"][k].get("linked_signals", 0) for k in ITEMS} if v else None,
                "recommendation": (v or {}).get("recommendation"), "assumptions_from": rec.get("assumptions_from"),
                "assumptions_kind": (v or {}).get("assumptions_kind"), "gaps_before": rec.get("gaps_before"),
                "aum_at_date": aum_at(uni[mgr], c["as_of"]), "numbers": numbers(docs.get(c["id"]), uni[mgr], c["as_of"]),
@@ -579,6 +584,39 @@ def find_run_doc(rec: dict | None) -> dict | None:
     return run_cases._find_run(rec["run_id"])
 
 
+def followup(arm: dict) -> dict:
+    """채점 뒤에 살펴본 것(실행 전에 정하지 않은 분석, 9.5절). 채점 결과(9.1~9.3절)는 바꾸지 않는다.
+    - aum_not_flagged: 운용자산 이탈 사건((3)) 가운데 자료 반영 후 날짜의 판정이 약화 이상이 아니었던 곳과, 그 날짜에 에이전트가 읽은
+      13F 네 분기 순매매 비율(마지막 구간)·Form ADV 운용자산 1년 변화율·그 사유를 잰 가정의 지표
+    - linked: 그 사유의 가정에 연결된(가정을 뒷받침하지 않는) 신호가 브리프에 남은 실행 수. 사건 운용사는 공개 전 날짜, 대조 운용사는
+      모든 날짜의 (3)"""
+    rows = {(r["manager"], r["as_of"]): r for r in arm["rows"] if r["state"] == "scored"}
+    aum = [e for e in arm["events"] if e["item"] == "(3)"]
+    not_flagged = []
+    for e in aum:
+        d = next((x for x in e["dates"] if x["phase"] == "after_agent_data"), None)
+        r = rows.get((e["manager"], d["as_of"])) if d else None
+        if not r or r["verdict"] in FLAG:
+            continue
+        trade = (r["numbers"].get("trade") or [])
+        not_flagged.append({"manager": e["manager"], "manager_name": e["manager_name"], "as_of": d["as_of"], "verdict": r["verdict"],
+                            "metrics": sorted({a.get("metric") for a in (r["assumptions"] or {}).get("(3)") or []} - {None}),
+                            "net_trade_4q": trade[-1].get("agent") if trade else None,
+                            "raum_change_1y": (r["numbers"].get("raum") or {}).get("agent")})
+    ev_before = []
+    for e in arm["events"]:
+        hits = [x["as_of"] for x in e["dates"] if x["phase"] == "before_public"
+                and ((rows.get((e["manager"], x["as_of"])) or {}).get("linked_signals") or {}).get(e["item"])]
+        ev_before.append({"manager": e["manager"], "item": e["item"], "first": hits[0] if hits else None})
+    c_rows = [r for r in rows.values() if r["group"] == "control"]
+    c_hit = [r for r in c_rows if (r.get("linked_signals") or {}).get("(3)")]
+    return {"aum_events": len(aum), "aum_not_flagged": not_flagged,
+            "linked": {"event_managers": len(ev_before), "event_managers_before_public": _count(ev_before, lambda x: x["first"]),
+                       "events": ev_before, "control_dates": len(c_rows), "control_dates_with_signal": len(c_hit),
+                       "control_managers": len({r["manager"] for r in c_rows}),
+                       "control_managers_with_signal": len({r["manager"] for r in c_hit})}}
+
+
 def score(spec: dict, events: dict, records: dict, docs_by_arm: dict) -> dict:
     arms = {}
     for arm in ARM_KEY:
@@ -589,7 +627,7 @@ def score(spec: dict, events: dict, records: dict, docs_by_arm: dict) -> dict:
             "rules": {"flag": list(FLAG), "event_item": EVENT_ITEM, "item_metrics": {k: list(v) for k, v in ITEM_METRICS.items()},
                       "people_words": {"label": PEOPLE.pattern, "statement": PEOPLE_IN_STATEMENT.pattern}, "case_verdict": "훼손 > 약화 > 유지 > 확인 불가(해당 가정이 없으면 분해 누락)",
                       "tolerance": TOL, "aum_levels": {"breach": -0.25, "near": -0.15}},
-            "arms": arms, "agreement": agreement(arms["named"], arms["blind"])}
+            "arms": arms, "agreement": agreement(arms["named"], arms["blind"]), "followup": followup(arms["named"])}
 
 
 def cmd_score(a) -> dict:
@@ -741,6 +779,24 @@ def render(out: dict) -> str:
     if gaps:
         L += ["- 앞 날짜보다 먼저 돈 실명 실행(지난 점검이 설계와 다름): " + "; ".join(
             f"{r['case']}(먼저 돌 때 비어 있던 날짜 {', '.join(r['gaps_before'])})" for r in gaps) + "."]
+    fu = out.get("followup")
+    if fu and n["summary"]["progress"]["scored"]:
+        L += ["", "### 9.5 채점 뒤에 살펴본 것(실행 전에 정하지 않은 분석)", "",
+              "아래는 결과를 본 뒤에 저장된 실행에서 다시 센 값이다. 9.1~9.3절의 채점 결과는 바꾸지 않는다. 실명 실행 기준이다.", ""]
+        nf, lk = fu["aum_not_flagged"], fu["linked"]
+        L += [f"- 운용자산 이탈 사건 {fu['aum_events']}곳 가운데 자료 반영 후 날짜의 판정이 약화 이상이 아니었던 곳은 {len(nf)}곳이다."]
+        if nf:
+            L += ["", "| 운용사 | 날짜 | 판정 | 그 사유를 잰 가정의 지표 | 에이전트가 읽은 13F 네 분기 순매매 비율 | Form ADV 운용자산 1년 변화 |",
+                  "|---|---|---|---|---|---|"]
+            L += [f"| {x['manager_name']} | {x['as_of']} | {STATUS_KO.get(x['verdict'], x['verdict'])} | {', '.join('`' + m + '`' for m in x['metrics']) or '-'} | "
+                  f"{_pct(x['net_trade_4q']) if x['net_trade_4q'] is not None else '-'} | "
+                  f"{_pct(x['raum_change_1y']) if x['raum_change_1y'] is not None else '-'} |" for x in nf]
+            L += ["", "  - 이 운용사들의 운용 규모 가정은 Form ADV의 규제 기준 운용자산(연 1회 갱신)으로 쟀다. 13F 네 분기 순매도는 에이전트가 읽었지만 "
+                  "가정 판정의 지표가 아니었다. 사건의 기준(2.3절)은 13F 네 분기 순매도와 Form ADV 운용자산 변화 가운데 먼저 −25% 이하가 된 쪽이다."]
+        L += [f"- 그 사유의 가정에 연결된 신호가 브리프에 남은 실행: 사건 운용사는 공개 전 날짜 기준 {lk['event_managers']}곳 중 "
+              f"{lk['event_managers_before_public']}곳, 대조 운용사는 (3) 기준 날짜 {lk['control_dates']}건 중 {lk['control_dates_with_signal']}건"
+              f"({lk['control_managers']}곳 중 {lk['control_managers_with_signal']}곳)이다. 대조 운용사에서도 같은 신호가 나오므로 "
+              "신호가 남았다는 것만으로는 사건 운용사와 대조 운용사가 구분되지 않는다."]
     return "\n".join(L) + "\n"
 
 

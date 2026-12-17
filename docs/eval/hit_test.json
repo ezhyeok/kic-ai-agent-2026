@@ -80,6 +80,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -190,6 +195,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -306,6 +316,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -429,6 +444,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -527,6 +547,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -640,6 +665,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -757,6 +787,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -849,6 +884,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -966,6 +1006,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261205-172517-417e82",
@@ -1081,6 +1126,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 1,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -1204,6 +1254,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -1314,6 +1369,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -1431,6 +1491,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-142937-5f979e",
@@ -1519,6 +1584,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
@@ -1630,6 +1700,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -1747,6 +1822,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-143615-10cbe5",
@@ -1863,6 +1943,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -1964,6 +2049,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -2081,6 +2171,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-144343-f6f37e",
@@ -2197,6 +2292,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -2307,6 +2407,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -2424,6 +2529,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145057-bfde68",
@@ -2540,6 +2650,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -2613,6 +2728,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -2703,6 +2823,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145828-8d7f31",
@@ -2782,6 +2907,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 1
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145828-8d7f31",
@@ -2860,6 +2990,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
@@ -2971,6 +3106,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -3084,6 +3224,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-150514-354db4",
@@ -3182,6 +3327,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -3274,6 +3424,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -3382,6 +3537,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-151236-3d32ba",
@@ -3479,6 +3639,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 1,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": null,
@@ -3596,6 +3761,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 1,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -3719,6 +3889,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 1,
+      "(6)": 1
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-152034-a2d545",
@@ -3823,6 +3998,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -3922,6 +4102,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -4037,6 +4222,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": {
       "run_id": "20261205-173157-577034",
@@ -4151,6 +4341,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -4253,6 +4448,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": {
       "run_id": "20261217-153253-20d1b6",
@@ -4341,6 +4541,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -4456,6 +4661,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -4537,6 +4747,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -4652,6 +4867,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-154224-cabf21",
@@ -4747,6 +4967,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
@@ -4847,6 +5072,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -4962,6 +5192,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-154752-ff530b",
@@ -5076,6 +5311,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -5175,6 +5415,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -5290,6 +5535,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": {
       "run_id": "20261217-155552-ecf215",
@@ -5385,6 +5635,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": null,
@@ -5485,6 +5740,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -5600,6 +5860,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-160549-fdb454",
@@ -5695,6 +5960,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
@@ -5795,6 +6065,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -5910,6 +6185,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": {
       "run_id": "20261217-161422-16934e",
@@ -6005,6 +6285,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
@@ -6105,6 +6390,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -6220,6 +6510,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-162321-c9a1c6",
@@ -6334,6 +6629,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -6434,6 +6734,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-163054-81aa1b",
@@ -6529,6 +6834,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -6644,6 +6954,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": null,
      "assumptions_kind": "decomposed",
@@ -6743,6 +7058,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -6857,6 +7177,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -8035,6 +8360,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": {
       "run_id": "20261217-140827-478b6f",
@@ -8156,6 +8486,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "WATCH",
      "assumptions_from": {
       "run_id": "20261217-140827-478b6f",
@@ -8276,6 +8611,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -8404,6 +8744,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-141650-0db7d9",
@@ -8513,6 +8858,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-141650-0db7d9",
@@ -8621,6 +8971,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -8743,6 +9098,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261205-172517-417e82",
@@ -8854,6 +9214,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -8976,6 +9341,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261205-172517-417e82",
@@ -9096,6 +9466,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 1,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -9224,6 +9599,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-142937-5f979e",
@@ -9344,6 +9724,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -9466,6 +9851,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-142937-5f979e",
@@ -9586,6 +9976,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -9708,6 +10103,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-143615-10cbe5",
@@ -9828,6 +10228,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -9950,6 +10355,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-144343-f6f37e",
@@ -10052,6 +10462,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -10174,6 +10589,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-144343-f6f37e",
@@ -10294,6 +10714,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -10416,6 +10841,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145057-bfde68",
@@ -10536,6 +10966,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "WATCH",
      "assumptions_from": {
@@ -10658,6 +11093,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145828-8d7f31",
@@ -10761,6 +11201,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145828-8d7f31",
@@ -10854,6 +11299,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -10976,6 +11426,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 1
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-145828-8d7f31",
@@ -11096,6 +11551,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
@@ -11218,6 +11678,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-150514-354db4",
@@ -11334,6 +11799,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -11456,6 +11926,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-151236-3d32ba",
@@ -11559,6 +12034,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 1,
+      "(5)": 0,
+      "(6)": 0
+     },
      "recommendation": "MAINTAIN",
      "assumptions_from": {
       "run_id": "20261217-151236-3d32ba",
@@ -11661,6 +12141,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 2,
+      "(5)": 0,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -11782,6 +12267,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 1,
+      "(6)": 0
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -11910,6 +12400,11 @@
        }
       ]
      },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 1,
+      "(6)": 0
+     },
      "recommendation": "REVIEW",
      "assumptions_from": {
       "run_id": "20261217-152034-a2d545",
@@ -12036,6 +12531,11 @@
         "status": "UNVERIFIABLE"
        }
       ]
+     },
+     "linked_signals": {
+      "(3)": 0,
+      "(5)": 1,
+      "(6)": 1
      },
      "recommendation": "REVIEW",
      "assumptions_from": {
@@ -12687,7 +13187,127 @@
    "runs_with_model_mentions": 0
   }
  },
- "generated_at": "2026-12-17T09:41:46+00:00",
+ "followup": {
+  "aum_events": 8,
+  "aum_not_flagged": [
+   {
+    "manager": "sands",
+    "manager_name": "Sands Capital Management",
+    "as_of": "2026-05-20",
+    "verdict": "HOLDS",
+    "metrics": [
+     "raum_change_pct"
+    ],
+    "net_trade_4q": -0.2723,
+    "raum_change_1y": 0.0039
+   },
+   {
+    "manager": "edgewood",
+    "manager_name": "Edgewood Management",
+    "as_of": "2025-11-20",
+    "verdict": "HOLDS",
+    "metrics": [
+     "raum_change_pct"
+    ],
+    "net_trade_4q": -0.2939,
+    "raum_change_1y": 0.0062
+   },
+   {
+    "manager": "diamond-hill",
+    "manager_name": "Diamond Hill Capital Management",
+    "as_of": "2026-05-20",
+    "verdict": "HOLDS",
+    "metrics": [
+     "raum_change_pct"
+    ],
+    "net_trade_4q": -0.2892,
+    "raum_change_1y": -0.021
+   },
+   {
+    "manager": "smead",
+    "manager_name": "Smead Capital Management",
+    "as_of": "2026-02-20",
+    "verdict": "HOLDS",
+    "metrics": [
+     "raum_change_pct"
+    ],
+    "net_trade_4q": -0.2793,
+    "raum_change_1y": 0.1805
+   },
+   {
+    "manager": "cooke-bieler",
+    "manager_name": "Cooke & Bieler",
+    "as_of": "2026-11-20",
+    "verdict": "HOLDS",
+    "metrics": [
+     "raum_change_pct"
+    ],
+    "net_trade_4q": -0.345,
+    "raum_change_1y": -0.071
+   }
+  ],
+  "linked": {
+   "event_managers": 10,
+   "event_managers_before_public": 7,
+   "events": [
+    {
+     "manager": "sands",
+     "item": "(3)",
+     "first": null
+    },
+    {
+     "manager": "edgewood",
+     "item": "(3)",
+     "first": "2025-05-20"
+    },
+    {
+     "manager": "brown-capital",
+     "item": "(5)",
+     "first": null
+    },
+    {
+     "manager": "diamond-hill",
+     "item": "(3)",
+     "first": "2026-02-20"
+    },
+    {
+     "manager": "fmi",
+     "item": "(3)",
+     "first": "2026-02-20"
+    },
+    {
+     "manager": "smead",
+     "item": "(3)",
+     "first": "2025-08-20"
+    },
+    {
+     "manager": "cooke-bieler",
+     "item": "(3)",
+     "first": "2026-05-20"
+    },
+    {
+     "manager": "fenimore",
+     "item": "(6)",
+     "first": null
+    },
+    {
+     "manager": "conestoga",
+     "item": "(3)",
+     "first": "2026-02-20"
+    },
+    {
+     "manager": "fundsmith",
+     "item": "(3)",
+     "first": "2025-08-20"
+    }
+   ],
+   "control_dates": 30,
+   "control_dates_with_signal": 17,
+   "control_managers": 10,
+   "control_managers_with_signal": 10
+  }
+ },
+ "generated_at": "2026-12-17T09:47:48+00:00",
  "inputs": {
   "cases": "docs/eval/cases/hit_test.json",
   "cases_sha256": "d15372cc462c8f8565fa4d0e16215e8ffd492a8a8849b5700936e119b35ea916",

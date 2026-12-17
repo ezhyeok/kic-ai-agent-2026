@@ -473,6 +473,11 @@
     used(slide, 'judge.traps');
     el.innerHTML = (val('judge.traps') || []).map((t) => `<tr><td>${esc(t.model)}</td><td>${esc(t.author)}</td><td class="r">${t.trap_trials}번 중 ${t.trap_ok}번</td><td class="r">${t.ctrl_trials}번 중 ${t.ctrl_ok}번</td></tr>`).join('');
   };
+  TB['hit-unflagged'] = (el, slide) => {
+    used(slide, 'hit.fu_rows');
+    const pc = (x) => (x == null ? '-' : `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(1)}%`);
+    el.innerHTML = (val('hit.fu_rows') || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.as_of)}</td><td class="r">${pc(r.net)}</td><td class="r">${pc(r.raum)}</td></tr>`).join('');
+  };
   TB['eval-index'] = (el, slide) => {  // 쪽 이름을 지금 쪽 번호로 바꿔 적는다. 가리키는 쪽이 모두 빠진 줄은 싣지 않는다
     used(slide, 'appx.eval_index');
     el.innerHTML = (val('appx.eval_index') || []).map((r) => {

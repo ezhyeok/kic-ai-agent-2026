@@ -1,9 +1,54 @@
 {
- "generated_at": "2026-12-17T04:54:22+00:00",
+ "generated_at": "2026-12-17T09:55:23+00:00",
  "generator": "scripts/finals_deck/collect_facts.py",
- "git_head": "78cc9f9",
+ "git_head": "e075c5e",
  "stale": [],
  "facts": {
+  "acct.duration_s": {
+   "value": 129.04,
+   "display": "2분 9초",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#events[-1].t"
+  },
+  "acct.grounding": {
+   "value": 14,
+   "display": "14개",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.grounding.numbers_checked(불일치 0개)"
+  },
+  "acct.limit": {
+   "value": 0.2,
+   "display": "20%",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.checks[max_position_weight].threshold"
+  },
+  "acct.max_weight": {
+   "value": 0.2187,
+   "display": "21.9%",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.checks[max_position_weight].value"
+  },
+  "acct.n_assumptions": {
+   "value": 7,
+   "display": "7개",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.brief.assumption_status"
+  },
+  "acct.n_broken": {
+   "value": 2,
+   "display": "2개",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.brief.assumption_status[status=BROKEN]"
+  },
+  "acct.name": {
+   "value": "시연용 가상 계좌 A (미국 대형주)",
+   "display": "시연용 가상 계좌 A (미국 대형주)",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.input.manager"
+  },
+  "acct.rec": {
+   "value": "REVIEW",
+   "display": "심층 점검 상정",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.brief.overall.recommendation"
+  },
+  "acct.run_id": {
+   "value": "20261217-142717-ea8ffa",
+   "display": "20261217-142717-ea8ffa",
+   "source": "demo_runs/account_files/20261217-142717-ea8ffa.json#result.run_id"
+  },
   "akre.a2_limit": {
    "value": 0.2,
    "display": "20%",
@@ -1042,7 +1087,6 @@
     },
     {
      "slides": [
-      "사후 적중 시험",
       "부록 적중 시험 설계"
      ],
      "what": "사후 적중 시험 설계",
@@ -1055,8 +1099,9 @@
     },
     {
      "slides": [
-      "사후 적중 시험",
-      "부록 적중 시험 설계"
+      "신뢰성",
+      "한계와 확장",
+      "부록 적중 시험 결과"
      ],
      "what": "사후 적중 시험 실행·채점",
      "files": [
@@ -1090,53 +1135,53 @@
   "batch.date": {
    "value": "2026-12-05",
    "display": "2026-12-05",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
   },
   "batch.id": {
    "value": "b-179b4d32",
    "display": "b-179b4d32",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+   "source": "runs/_batch/queue.json"
   },
   "batch.n": {
    "value": 10,
    "display": "10곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32]"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32]"
   },
   "batch.n_done": {
    "value": 7,
    "display": "7곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=done"
+   "source": "runs/_batch/queue.json#jobs.status=done"
   },
   "batch.n_failed": {
    "value": 2,
    "display": "2곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=failed"
+   "source": "runs/_batch/queue.json#jobs.status=failed"
   },
   "batch.n_ok_first": {
    "value": 8,
    "display": "8곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status in (done, unchanged)"
+   "source": "runs/_batch/queue.json#jobs.status in (done, unchanged)"
   },
   "batch.n_unchanged": {
    "value": 1,
    "display": "1곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=unchanged",
+   "source": "runs/_batch/queue.json#jobs.status=unchanged",
    "note": "새 공시가 없어 지난 점검을 그대로 쓴 곳"
   },
   "batch.rerun_n": {
    "value": 2,
    "display": "2곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
   },
   "batch.rerun_ok": {
    "value": 2,
    "display": "2곳",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
   },
   "batch.rerun_wall_s": {
    "value": 361.0,
    "display": "6분 1초",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
   },
   "batch.rows": {
    "value": [
@@ -1286,22 +1331,22 @@
     }
    ],
    "display": null,
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
+   "source": "runs/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
   },
   "batch.wall_s": {
    "value": 1186.0,
    "display": "19분 46초",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
+   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
   },
   "blind.blind.rec": {
    "value": "REVIEW",
    "display": "심층 점검 상정",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
   },
   "blind.blind.run_id": {
    "value": "20261205-163456-d28adf",
    "display": "20261205-163456-d28adf",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json"
   },
   "blind.blind.statuses": {
    "value": {
@@ -1310,22 +1355,22 @@
     "UNVERIFIABLE": 2
    },
    "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
   },
   "blind.manager": {
    "value": "AKRE CAPITAL MANAGEMENT LLC",
    "display": "Akre",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
   },
   "blind.named.rec": {
    "value": "WATCH",
    "display": "관찰대상 편입 검토",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
   },
   "blind.named.run_id": {
    "value": "20261205-164058-3ea880",
    "display": "20261205-164058-3ea880",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json"
   },
   "blind.named.statuses": {
    "value": {
@@ -1334,12 +1379,12 @@
     "UNVERIFIABLE": 2
    },
    "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
   },
   "blind.same_statuses": {
    "value": true,
    "display": "같았다",
-   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json · runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
+   "source": "runs/eval/blind_check/20261205-163456-d28adf.json · runs/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
   },
   "case.equity_change": {
    "value": -0.6337225443514813,
@@ -1503,13 +1548,13 @@
   "cost.gpt_run_avg_usd": {
    "value": 0.15940000000000001,
    "display": "$0.16",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
+   "source": "runs/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
    "note": "API 키로 돌렸다면의 정가 환산(OpenAI 가격표 2026-11-11 확인)"
   },
   "cost.gpt_run_n": {
    "value": 9,
    "display": "9건",
-   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+   "source": "runs/_batch/queue.json"
   },
   "deploy.backend_kinds": {
    "value": [
@@ -1631,6 +1676,16 @@
    "display": "40",
    "source": "diligent/agents.py#max_turns"
   },
+  "hit.blind_cases": {
+   "value": 35,
+   "display": "35건",
+   "source": "docs/eval/hit_test.json#agreement.cases_compared"
+  },
+  "hit.blind_same": {
+   "value": 34,
+   "display": "34건",
+   "source": "docs/eval/hit_test.json#agreement.same_verdict (이름을 가린 점검과 해당 사유 판정이 같은 건수)"
+  },
   "hit.borderline": {
    "value": 1,
    "display": "1곳",
@@ -1662,14 +1717,24 @@
    "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=event"
   },
   "hit.complete": {
-   "value": false,
-   "display": "진행 중",
+   "value": true,
+   "display": "끝남",
    "source": "docs/eval/hit_test.json#arms.named.summary.progress (scored = planned 이면 끝남)"
   },
   "hit.controls": {
    "value": 10,
    "display": "10곳",
    "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=control 의 운용사"
+  },
+  "hit.ctrl_dates": {
+   "value": 30,
+   "display": "30건",
+   "source": "docs/eval/hit_test.json#arms.named.summary.controls.dates_scored"
+  },
+  "hit.ctrl_false": {
+   "value": 2,
+   "display": "2건",
+   "source": "docs/eval/hit_test.json#arms.named.summary.controls.false_alarm_dates"
   },
   "hit.cutoff": {
    "value": "2024-12-31",
@@ -1690,21 +1755,21 @@
       {
        "as_of": "2025-11-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-02-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-05-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "HOLDS"
       }
      ],
      "what": "13F 1년 순매도 27.2%(2025-03-31 → 2026-03-31)",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     },
@@ -1720,21 +1785,21 @@
       {
        "as_of": "2025-05-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2025-08-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2025-11-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "HOLDS"
       }
      ],
      "what": "13F 1년 순매도 29.4%(2024-09-30 → 2025-09-30)",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     },
@@ -1755,12 +1820,12 @@
       {
        "as_of": "2025-11-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-02-20",
        "phase": "after_public_before_agent_data",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-05-20",
@@ -1769,7 +1834,7 @@
       }
      ],
      "what": "Form ADV Item 11.G '예' 새로 생김",
-     "outcome": "incomplete",
+     "outcome": "after",
      "lead_days": null,
      "first_flag": null
     },
@@ -1785,21 +1850,21 @@
       {
        "as_of": "2025-11-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-02-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-05-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "HOLDS"
       }
      ],
      "what": "13F 1년 순매도 28.9%(2025-03-31 → 2026-03-31)",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     },
@@ -1815,21 +1880,21 @@
       {
        "as_of": "2026-02-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-05-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-08-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "BROKEN"
       }
      ],
      "what": "13F 1년 순매도 36.3%(2025-06-30 → 2026-06-30)",
-     "outcome": "incomplete",
+     "outcome": "after",
      "lead_days": null,
      "first_flag": null
     },
@@ -1845,21 +1910,21 @@
       {
        "as_of": "2025-08-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2025-11-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-02-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "HOLDS"
       }
      ],
      "what": "13F 1년 순매도 27.9%(2024-12-31 → 2025-12-31)",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     },
@@ -1875,21 +1940,21 @@
       {
        "as_of": "2026-05-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       },
       {
        "as_of": "2026-08-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-11-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "HOLDS"
       }
      ],
      "what": "13F 1년 순매도 34.5%(2025-09-30 → 2026-09-30)",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     },
@@ -1905,26 +1970,26 @@
       {
        "as_of": "2025-05-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       },
       {
        "as_of": "2025-08-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       },
       {
        "as_of": "2025-11-20",
        "phase": "after_public_before_agent_data",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       },
       {
        "as_of": "2026-02-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       }
      ],
      "what": "CIO John D. Fox가 2025-09-30자로 FAM Value Fund 공동 운용역에서 물러남",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     },
@@ -1940,23 +2005,23 @@
       {
        "as_of": "2026-02-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2026-05-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "BROKEN"
       },
       {
        "as_of": "2026-08-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "BROKEN"
       }
      ],
      "what": "13F 1년 순매도 33.8%(2025-06-30 → 2026-06-30)",
-     "outcome": "incomplete",
-     "lead_days": null,
-     "first_flag": null
+     "outcome": "early",
+     "lead_days": 65,
+     "first_flag": "2026-05-20"
     },
     {
      "id": "fundsmith",
@@ -1970,21 +2035,21 @@
       {
        "as_of": "2025-05-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2025-08-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2025-11-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "BROKEN"
       }
      ],
      "what": "13F 1년 순매도 29.7%(2024-09-30 → 2025-09-30)",
-     "outcome": "incomplete",
+     "outcome": "after",
      "lead_days": null,
      "first_flag": null
     },
@@ -2000,21 +2065,21 @@
       {
        "as_of": "2025-11-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       },
       {
        "as_of": "2026-02-20",
        "phase": "before_public",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       },
       {
        "as_of": "2026-05-20",
        "phase": "after_agent_data",
-       "verdict": null
+       "verdict": "UNVERIFIABLE"
       }
      ],
      "what": "Part 2B 열 명 가운데 Creston King",
-     "outcome": "incomplete",
+     "outcome": "missed",
      "lead_days": null,
      "first_flag": null
     }
@@ -2026,6 +2091,65 @@
    "value": 10,
    "display": "10곳",
    "source": "docs/eval/hit_test/events.json#selection.categories=event"
+  },
+  "hit.fu_aum_events": {
+   "value": 8,
+   "display": "8곳",
+   "source": "docs/eval/hit_test.json#followup (채점 뒤에 살펴본 것: 실행 전에 정하지 않은 분석, docs/eval/hit_test/README.md 9.5절)"
+  },
+  "hit.fu_ctrl_signal": {
+   "value": 17,
+   "display": "30건 중 17건",
+   "source": "docs/eval/hit_test.json#followup (채점 뒤에 살펴본 것: 실행 전에 정하지 않은 분석, docs/eval/hit_test/README.md 9.5절)"
+  },
+  "hit.fu_net_range": {
+   "value": [
+    -0.2723,
+    -0.345
+   ],
+   "display": "27~35%",
+   "source": "docs/eval/hit_test.json#followup (채점 뒤에 살펴본 것: 실행 전에 정하지 않은 분석, docs/eval/hit_test/README.md 9.5절)"
+  },
+  "hit.fu_not_flagged": {
+   "value": 5,
+   "display": "5곳",
+   "source": "docs/eval/hit_test.json#followup (채점 뒤에 살펴본 것: 실행 전에 정하지 않은 분석, docs/eval/hit_test/README.md 9.5절)"
+  },
+  "hit.fu_rows": {
+   "value": [
+    {
+     "name": "Sands Capital Management",
+     "as_of": "2026-05-20",
+     "net": -0.2723,
+     "raum": 0.0039
+    },
+    {
+     "name": "Edgewood Management",
+     "as_of": "2025-11-20",
+     "net": -0.2939,
+     "raum": 0.0062
+    },
+    {
+     "name": "Diamond Hill Capital Management",
+     "as_of": "2026-05-20",
+     "net": -0.2892,
+     "raum": -0.021
+    },
+    {
+     "name": "Smead Capital Management",
+     "as_of": "2026-02-20",
+     "net": -0.2793,
+     "raum": 0.1805
+    },
+    {
+     "name": "Cooke & Bieler",
+     "as_of": "2026-11-20",
+     "net": -0.345,
+     "raum": -0.071
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/hit_test.json#followup (채점 뒤에 살펴본 것: 실행 전에 정하지 않은 분석, docs/eval/hit_test/README.md 9.5절)"
   },
   "hit.grid": {
    "value": [
@@ -2040,14 +2164,54 @@
    "display": null,
    "source": "docs/eval/hit_test/events.json#selection.grid"
   },
+  "hit.num_checked": {
+   "value": 521,
+   "display": "521건",
+   "source": "docs/eval/hit_test.json#arms.*.summary.numbers(13F 네 분기 매매 효과, 운용자산 1년 변화율, Item 11 답) 의 합"
+  },
+  "hit.num_match": {
+   "value": 521,
+   "display": "521건",
+   "source": "docs/eval/hit_test.json#arms.*.summary.numbers[].match 의 합(에이전트가 읽은 값과 events.json 에서 다시 계산한 값이 같은 건수)"
+  },
   "hit.pilot_runs": {
-   "value": 4,
-   "display": "4건",
+   "value": 100,
+   "display": "100건",
    "source": "docs/eval/hit_test.runs.json#runs, blind_runs"
   },
+  "hit.res_blind": {
+   "value": 34,
+   "display": "35건 중 34건 같음",
+   "source": "docs/eval/hit_test.json#agreement.same_flag ÷ cases_compared (운용사 이름을 가린 점검과 약화·훼손 여부가 같은 건수)"
+  },
+  "hit.res_detected": {
+   "value": 1,
+   "display": "1곳",
+   "source": "docs/eval/hit_test.json#arms.named.summary.events.early (사건 공개 전 기준일 점검에서 그 사건에 해당하는 가정이 약화·훼손으로 판정된 사건 운용사 수)"
+  },
+  "hit.res_false_alarm": {
+   "value": 2,
+   "display": "30건 중 2건",
+   "source": "docs/eval/hit_test.json#arms.named.summary.controls.false_alarm_dates ÷ dates_scored (대조군 점검에서 세 사유 가운데 하나라도 약화·훼손으로 판정된 건수)"
+  },
+  "hit.res_hit": {
+   "value": 4,
+   "display": "4곳",
+   "source": "docs/eval/hit_test.json#arms.named.summary.events.hit (공개 전이나 자료 반영 후 기준일 점검에서 그 사건에 해당하는 가정이 약화·훼손으로 판정된 사건 운용사 수)"
+  },
+  "hit.res_lead": {
+   "value": 65,
+   "display": "65일",
+   "source": "docs/eval/hit_test.json#arms.named.summary.events.lead_days (미리 짚은 1곳: 처음 짚은 기준일부터 사건 공개일까지)"
+  },
+  "hit.runs": {
+   "value": 100,
+   "display": "100건",
+   "source": "docs/eval/hit_test.json#arms.named·blind.summary.progress.scored 의 합(실명 65건 + 이름을 가린 35건)"
+  },
   "hit.scored": {
-   "value": 3,
-   "display": "3건",
+   "value": 65,
+   "display": "65건",
    "source": "docs/eval/hit_test.json#arms.named.summary.progress.scored"
   },
   "hit.screened": {
@@ -2576,17 +2740,17 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_n": {
-   "value": 4695,
-   "display": "4,695번",
+   "value": 4724,
+   "display": "4,724번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_ok": {
-   "value": 4629,
-   "display": "4,629번",
+   "value": 4658,
+   "display": "4,658번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
   },
   "ops.health_ok_rate": {
-   "value": 0.9859424920127795,
+   "value": 0.9860287891617273,
    "display": "98.6%",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
@@ -2598,22 +2762,22 @@
   "ops.tests_failed": {
    "value": 0,
    "display": "0개",
-   "source": "python -m pytest -q (2026-12-05 실행)"
+   "source": "python -m pytest -q (2026-12-17 실행)"
   },
   "ops.tests_passed": {
-   "value": 1187,
-   "display": "1,187개",
-   "source": "python -m pytest -q (2026-12-05 실행)"
+   "value": 1434,
+   "display": "1,434개",
+   "source": "python -m pytest -q (2026-12-17 실행)"
   },
   "ops.tests_skipped": {
    "value": 0,
    "display": "0개",
-   "source": "python -m pytest -q (2026-12-05 실행)"
+   "source": "python -m pytest -q (2026-12-17 실행)"
   },
   "ops.tests_total": {
-   "value": 1187,
-   "display": "1,187개",
-   "source": "python -m pytest -q (2026-12-05 실행)"
+   "value": 1434,
+   "display": "1,434개",
+   "source": "python -m pytest -q (2026-12-17 실행)"
   },
   "ops.verify_files": {
    "value": 17,
@@ -3287,8 +3451,8 @@
    "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
   },
   "sec.git_commits_all": {
-   "value": 139,
-   "display": "139개",
+   "value": 163,
+   "display": "163개",
    "source": "git rev-list --count --all"
   },
   "sec.gitleaks_commits": {
@@ -3326,62 +3490,62 @@
   "turn.dodge.limit": {
    "value": 0.3,
    "display": "30%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].threshold"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3].threshold"
   },
   "turn.dodge.name": {
    "value": "Dodge & Cox",
    "display": "Dodge & Cox",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3]"
   },
   "turn.dodge.period": {
    "value": "2026-09-30",
    "display": "2026-09-30",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.focus.period_new"
+   "source": "runs/20261205-163127-68cc0e.json#result.focus.period_new"
   },
   "turn.dodge.run_id": {
    "value": "20261205-163127-68cc0e",
    "display": "20261205-163127-68cc0e",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3]"
   },
   "turn.dodge.status": {
    "value": "HOLDS",
    "display": "유지",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.brief.assumption_status"
+   "source": "runs/20261205-163127-68cc0e.json#result.brief.assumption_status"
   },
   "turn.dodge.value": {
    "value": 0.2462,
    "display": "24.6%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].value"
+   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3].value"
   },
   "turn.polen.limit": {
    "value": 0.2,
    "display": "20%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].threshold"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3].threshold"
   },
   "turn.polen.name": {
    "value": "Polen Capital Management",
    "display": "Polen",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3]"
   },
   "turn.polen.period": {
    "value": "2026-09-30",
    "display": "2026-09-30",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.focus.period_new"
+   "source": "runs/20261205-162852-1cfef5.json#result.focus.period_new"
   },
   "turn.polen.run_id": {
    "value": "20261205-162852-1cfef5",
    "display": "20261205-162852-1cfef5",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3]"
   },
   "turn.polen.status": {
    "value": "WEAKENED",
    "display": "약화",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.brief.assumption_status"
+   "source": "runs/20261205-162852-1cfef5.json#result.brief.assumption_status"
   },
   "turn.polen.value": {
    "value": 0.2413,
    "display": "24.1%",
-   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].value"
+   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3].value"
   }
  }
 }

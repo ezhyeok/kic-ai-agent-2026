@@ -15,16 +15,13 @@
  "switches": {
   "shot.account_holdings": {
    "on": true,
-   "label": "KIC 도입 쪽: 계좌 보유내역 파일을 넣은 화면",
-   "how": "계좌 보유내역 파일로 점검한 예시(demo_runs/account_files/)의 실행 화면 머리부터 권고 카드까지를 찍는다. 캡처 파일 이름은 shots/account_holdings.png",
-   "capture": {
-    "name": "account_holdings",
-    "hash": "#/runs/20261217-142717-ea8ffa",
-    "click": "",
-    "selector": ".run-head",
-    "until": ".verdict",
-    "viewport_width": 1180
-   }
+   "label": "KIC 도입·한계 쪽: 계좌 보유내역 파일 점검이 있을 때의 문구와 예시 결과",
+   "how": "계좌 보유내역 파일 점검과 그 예시(demo_runs/account_files/)가 있으면 켠다. 캡처는 없고 예시의 숫자는 collect_facts.py 가 acct.* 로 모은다"
+  },
+  "hit.done": {
+   "on": true,
+   "label": "한계 쪽: 사후 적중 시험에서 드러난 한계 줄",
+   "how": "사후 적중 시험 본실행과 채점(scripts/hit_test.py score)이 끝났으면 켠다. 캡처는 없다"
   }
  },
  "facts": {

@@ -415,3 +415,16 @@ figure { margin: 0; }
 .appx table.t.idx td { padding: 6px 10px; }
 .appx table.t.idx th { padding-bottom: 6px; }
 table.t td.pgs { font-weight: 600; color: var(--ink); }
+
+/* 부록: 사후 적중 시험 결과 */
+.p8-two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; flex: 1; min-height: 0; }
+.p8-two .card { padding: 22px 28px; }
+.p8-two h3 { margin-bottom: 10px; }
+
+/* KIC 도입 쪽: 계좌 파일 점검 예시의 결과 */
+.p9-acct { margin-top: 2px; padding: 14px 18px; border-radius: 12px; background: var(--n-25); border: 1px solid var(--n-100); display: flex; flex-direction: column; gap: 8px; }
+.p9-acct-row { display: flex; align-items: baseline; gap: 12px; font-size: 19px; color: var(--text-2); }
+.p9-acct-row b { font-size: 26px; color: var(--ink); letter-spacing: -0.01em; }
+.p9-acct-row .chip { font-size: 16px; padding: 2px 11px; align-self: center; }
+/* 한계 쪽: 줄이 넷일 때의 간격 */
+.lim-r { padding: 22px 0; }
