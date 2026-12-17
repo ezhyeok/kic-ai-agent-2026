@@ -4,7 +4,9 @@
   낱말 앞부분이 같은 곳이 하나뿐이다. 자동완성에서 고른 것처럼 그 법인의 CIK·CRD 를 manager_hint 로 넘긴다.
 - ambiguous: 이름이 맞는 최근 13F 제출 법인이 여럿이거나 글자 앞부분만 맞는다(예: 'a16z' → a16z Capital Management,
   a16z Perennial Management / 'duq' → Duquesne Family Office). 화면이 담당자에게 고르게 한다.
-- none: 이름이 맞는 최근 13F 제출 법인이 없다(영문이 아닌 이름 포함). 점검을 시작하지 않는다(화면·서버 모두).
+- none: 이름이 맞는 최근 13F 제출 법인이 없다(영문이 아닌 이름 포함). 점검을 시작하지 않는다(화면·서버 모두). 이름이 맞는 법인은
+  있는데 13F 보유내역을 내지 않는 곳이면 reason 에 까닭을 담는다: no_13f(13F 없음) / notice_only(통지만 제출) / stale(최근
+  보고가 오래됨). 그때의 message 는 다시 찾으라고 하지 않고 이 방식으로 점검할 수 없다고 알린다(등록 펀드가 있으면 펀드 점검을 알린다).
 - pending: 13F 제출 법인 색인을 아직 만드는 중이거나(예전 방식) 후보의 13F 를 아직 확인하는 중이다.
 
 화면(새 점검)은 GET /api/managers/search 응답의 resolution 으로, 서버는 실행을 시작할 때(POST /api/runs, gate) 같은 규칙으로 정한다.
@@ -21,24 +23,58 @@ from . import search
 
 CLEAR_MATCH = 1  # search.match_level: 0 정확히 같음, 1 낱말 앞부분이 같음('akre' → AKRE CAPITAL MANAGEMENT)
 CHOICES_MAX = 5
+NONE_SETTLE_S = 2.5  # 맞는 제출 법인이 없을 때 후보의 13F 확인이 끝나기를 기다리는 한도
 ENGLISH = "영문 이름으로 찾아 주십시오. SEC 공시는 영문 이름만 씁니다."  # 자동완성 목록의 문구와 같다(newrun-picker.js)
 MESSAGES = {
     "resolved": "이 이름과 맞는 최근 13F 제출 법인이 하나입니다.",
     "ambiguous": "이 이름과 맞는 13F 제출 법인이 여러 곳입니다. 점검할 법인을 골라 주십시오.",
     "partial": "이름의 앞부분만 맞는 13F 제출 법인이 있습니다. 맞는 법인인지 골라 주십시오.",
     "none": "이 이름과 맞는 최근 13F 제출 법인을 찾지 못했습니다. 운용사의 영문 법인명으로 찾아 목록에서 골라 주십시오.",
+    # 이름이 맞는 법인은 있지만 13F 보유내역이 없다: 다시 찾으라고 하지 않는다
+    "no_13f": "이 이름과 맞는 법인은 13F 보유내역 보고를 내지 않습니다. 13F 공시로 보는 이 점검은 할 수 없습니다.",
+    "notice_only": "이 이름과 맞는 법인은 13F 통지만 냅니다. 보유내역은 다른 운용사의 보고에 들어 있어 이 법인으로는 점검할 수 없습니다.",
+    "stale": "이 이름과 맞는 법인의 최근 13F 보유내역 보고는 {period}입니다. 최근 보고가 없어 지금의 운용은 이 점검으로 볼 수 없습니다.",
+    "funds": " 이 운용사의 등록 펀드·ETF는 ‘펀드·ETF’ 점검에서 이름이나 티커로 찾을 수 있습니다.",
     "english": ENGLISH + " 운용사의 영문 법인명으로 찾아 목록에서 골라 주십시오.",
     "pending": "운용사 목록을 준비하고 있습니다. 잠시 뒤 다시 시도해 주십시오.",
 }
 
 
+NO_13F = ("no_13f", "notice_only", "no_edgar")  # 13F 보유내역이 없다고 확인된 상태(고를 수 없다)
+_FUND_NAME = re.compile(r"\b(FUNDS?|ETFS?)\b")
+
+
 def _out(status: str, candidates: list[dict], message_key: str | None = None) -> dict:
     return {"status": status, "candidate": candidates[0] if status == "resolved" else None,
-            "candidates": candidates[:CHOICES_MAX], "message": MESSAGES[message_key or status]}
+            "candidates": candidates[:CHOICES_MAX], "message": MESSAGES[message_key or status], "reason": None}
+
+
+def _quarter(period: str | None) -> str:
+    """'2016-09-30' → '2016년 3분기'(화면의 분기 표기와 같다)."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})-\d{2}", str(period or ""))
+    return f"{m.group(1)}년 {(int(m.group(2)) + 2) // 3}분기" if m else "오래전"
+
+
+def _no_filer(out: dict) -> dict:
+    """이름이 맞는 최근 13F 제출 법인이 없을 때. 이름이 분명히 맞는 법인(자문사·그 밖의 법인)이 있고 13F 가 없다고 확인됐으면 그 까닭을
+    알린다. 아직 확인 중이거나 이름이 맞는 법인이 없으면 영문 법인명으로 찾으라는 기본 문구."""
+    near = [c for c in out.get("candidates") or [] if isinstance(c, dict) and int(c.get("match", 5)) <= CLEAR_MATCH
+            and c.get("status") != "pending"]
+    old = next((c for c in near if c.get("status") == "stale"), None)
+    reason = "stale" if old else "notice_only" if any(c.get("status") == "notice_only" for c in near) else \
+        "no_13f" if any(c.get("status") in NO_13F for c in near) else None
+    res = _out("none", [])
+    if reason is None:
+        return res
+    text = MESSAGES[reason].format(period=_quarter((old or {}).get("latest_13f_period")))
+    if any(c.get("funds") or _FUND_NAME.search(str(c.get("name") or "").upper()) for c in near):
+        text += MESSAGES["funds"]  # 이 이름으로 등록 펀드를 운용한다: 펀드 점검으로는 볼 수 있다
+    return {**res, "message": text, "reason": reason}
 
 
 def from_search(out: dict) -> dict:
-    """search.search 의 응답 → {status, candidate(resolved 일 때 그 후보), candidates(고를 후보, 최대 5), message}."""
+    """search.search 의 응답 → {status, candidate(resolved 일 때 그 후보), candidates(고를 후보, 최대 5), message,
+    reason(none 인데 이름이 맞는 법인이 13F 를 내지 않을 때의 까닭, 그 밖에는 None)}."""
     cands = [c for c in out.get("candidates") or [] if isinstance(c, dict) and c.get("cik")]
     notice = out.get("notice")
     if notice == "english":
@@ -47,14 +83,19 @@ def from_search(out: dict) -> dict:
         filers = [c for c in cands if c.get("status") == "ready"]
         if not filers:
             waiting = notice == "filer_index_building" or any(c.get("status") == "pending" for c in cands)
-            return _out("pending" if waiting else "none", [])
-    else:
-        filers = [c for c in cands if c.get("group") == "filer"]
+            return _out("pending", []) if waiting else _no_filer(out)
+    else:  # 최근 13F 제출 법인. 보유내역 보고를 그만두고 통지로 바꾼 곳(notice_only)은 뺀다
+        filers = [c for c in cands if c.get("group") == "filer" and c.get("status") not in NO_13F]
         if not filers:
-            return _out("none", [])
+            return _no_filer(out)
     best = min(int(c.get("match", 5)) for c in filers)
     top = [c for c in filers if int(c.get("match", 5)) == best]
     if best <= CLEAR_MATCH and len(top) == 1:
+        # 낱말 앞부분만 맞는 법인 하나('Samsung' → Samsung C&T): 같은 정도로 이름이 맞고 운용자산이 더 큰 SEC 등록 자문사가 13F 를
+        # 내지 않는 쪽에 있으면(Samsung Asset Management) 그 이름의 운용사라고 정하지 않고 담당자가 보고 고르게 한다
+        rival = out.get("adviser_rival") or {}
+        if best == CLEAR_MATCH and int(rival.get("match", 5)) <= best and (rival.get("aum_usd") or 0) > (top[0].get("aum_usd") or 0):
+            return _out("ambiguous", filers, "partial")
         return _out("resolved", top)
     return _out("ambiguous", filers, "ambiguous" if best <= CLEAR_MATCH else "partial")
 
@@ -69,15 +110,21 @@ def resolve_for_start(name: str, *, wait_s: float = 8.0) -> dict:
     """새 점검을 시작하기 전의 확인(POST /api/runs). resolve_manager 와 같되 검색 오류를 따로 돌려준다:
     {status: 'error', http_status, message}(검색어가 너무 짧거나 길면 400, SEC 검색 서버 문제·요청 과다는 502·429)."""
     text = " ".join(str(name or "").split())
-    if text and not re.search(r"[A-Za-z0-9]", text):  # SEC 자료는 영문 이름만 쓴다(검색하지 않고 바로)
+    # SEC 자료는 영문 이름만 쓴다(검색하지 않고 바로). 한글 이름은 널리 쓰는 이름 표에 있는 곳만 찾는다(search.brand_hits)
+    if text and not re.search(r"[A-Za-z0-9]", text) and not search.brand_hits(text):
         return _out("none", [], "english")
-    deadline = time.monotonic() + wait_s
+    start = time.monotonic()
+    deadline = start + wait_s
     while True:
         try:
-            res = from_search(search.search(text, search.LIMIT_MAX))
+            out = search.search(text, search.LIMIT_MAX)
         except search.SearchError as e:
             return {"status": "error", "candidate": None, "candidates": [], "message": e.message, "http_status": e.status}
-        if res["status"] != "pending" or time.monotonic() >= deadline:
+        res = from_search(out)
+        now = time.monotonic()
+        # 맞는 제출 법인이 없는데 후보의 13F 를 아직 확인하는 중이면 잠깐 더 기다린다(까닭을 '13F 없음'·'통지만 제출'로 알리려고)
+        settling = res["status"] == "none" and out.get("pending") and now < start + min(wait_s, NONE_SETTLE_S)
+        if (res["status"] != "pending" and not settling) or now >= deadline:
             return res
         time.sleep(0.5)
 
