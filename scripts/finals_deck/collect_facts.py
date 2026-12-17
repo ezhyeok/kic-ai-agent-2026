@@ -73,8 +73,8 @@ def mmss(s: float) -> str:
 
 
 def clock(s: float) -> str:
-    """실행 시작부터 흐른 시간을 호출 기록 그림과 같은 모양(분:초)으로."""
-    s = int(round(s))
+    """실행 시작부터 흐른 시간을 제품의 조사 과정 화면과 같은 모양(분:초, 초 아래는 버림)으로."""
+    s = int(s)
     return f"{s // 60}:{s % 60:02d}"
 
 
@@ -230,7 +230,7 @@ def akre() -> None:
     put("akre.plan0_t", p0["t"], clock(p0["t"]), f"{src}#events[kind=plan,agent=investigator,change=false].t")
     put("akre.plan0_text", p0["first"], p0["first"], f"{src}#events[kind=plan,agent=investigator,change=false].text 의 첫 문장")
     put("akre.plan_change_t", pc["t"], clock(pc["t"]), f"{src}#events[kind=plan,change=true].t")
-    put("akre.plan_change_s", pc["t"], mmss(pc["t"]), f"{src}#events[kind=plan,change=true].t")
+    put("akre.plan_change_s", pc["t"], f"{int(pc['t'])}초" if pc["t"] < 60 else mmss(pc["t"]), f"{src}#events[kind=plan,change=true].t (조사 과정 화면처럼 초 아래 버림)")
     put("akre.plan_change_text", pc["text"], pc["text"], f"{src}#events[kind=plan,change=true].text")
     put("akre.n_plan_changes", sum(p["change"] for p in plans), f"{sum(p['change'] for p in plans)}번", f"{src}#events[kind=plan,change=true]")
     nxt = [c for c in calls if c["t"] > pc["t"]]
