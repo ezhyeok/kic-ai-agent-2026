@@ -463,6 +463,7 @@ function serialDurations(items) {
  *  serial: 도구 호출이 하나씩 차례로 실행된 실행(Codex)이면 조회마다 실제 실행 시간을 따로 센다. */
 function prepare(activity, { serial = false } = {}) {
   const phases = [], signals = {}, submits = {}, plans = [], lastPlan = {};
+  const named = new Set();                                         // 자리 이름(act-phase-<단계>)을 이미 준 단계
   let ended = false;
   (activity || []).forEach((p, pi) => {
     if (p.name === 'done') { ended = true; return; }
@@ -472,6 +473,7 @@ function prepare(activity, { serial = false } = {}) {
         const list = (submits[`${it.agent}|${it.tool}`] ||= []);
         x.attempt = list.length + 1;
         list.push(x);
+        if (it.tool === 'submit_verdicts') x.anchor = 'act-verdicts-' + x.key;   // 맨 위 한 줄의 '판정 보기'가 가리키는 자리
       }
       if (it.kind === 'tool' && it.tool === 'screen_signals') (it.output?.signals || []).forEach(s => { signals[s.id] = s; });
       return x;
@@ -484,8 +486,10 @@ function prepare(activity, { serial = false } = {}) {
     });
     const loaded = items.some(x => x.kind === 'loaded');           // 확정된 가정을 불러온 단계(분해를 건너뜀)
     const tools = items.filter(x => x.kind === 'tool');
+    const anchor = PHASES[p.name] && !named.has(p.name) ? 'act-phase-' + p.name : null;   // 같은 단계가 또 나오면 처음 것만 가리킨다
+    named.add(p.name);
     phases.push({
-      ...p, key: String(pi), items, loaded,
+      ...p, key: String(pi), items, loaded, anchor,
       label: loaded ? '확정된 가정 불러오기' : p.label || PHASES[p.name]?.label || '준비',
       desc: loaded ? '담당자가 확정한 가정으로 시작' : PHASES[p.name]?.desc || '',
       agent: loaded ? null : items.find(x => AGENTS[x.agent] && x.agent !== 'harness')?.agent || PHASE_AGENT[p.name] || null,
@@ -743,7 +747,7 @@ function SubmitItem({ it, m, ctx, richCtx, live, signals }) {
   const retried = it.attempt > 1;
   const title = retried && it.status === 'ok' ? d.title.replace(/제출$/, '다시 제출') : d.title;
   return html`
-    <li class=${cx('act-row act-tool act-mile', 'tone-' + a.tone, silent && 'is-silent')}>
+    <li class=${cx('act-row act-tool act-mile', 'tone-' + a.tone, silent && 'is-silent')} id=${it.anchor || undefined}>
       <span class="act-time" title=${clockTitle(it.t)}>${clock(it.t)}</span>
       <span class="act-node act-node-icon" title=${agentName(it.agent)}>
         ${running && live ? html`<span class="act-spin"></span>` : html`<${Icon} name=${silent ? 'minus' : 'check'} />`}</span>
@@ -841,6 +845,55 @@ function FollowupItem({ it, m, richCtx }) {
         </div>
       </div>
     </li>`;
+}
+
+/** 조사 과정의 자리 이름(다른 화면이 주소 ?at= 으로 가리킨다): 반대 측 검증 단계, 조사 에이전트가 계획을 바꾼 첫 자리. 없으면 null.
+ *  가벼운 문서(실행 기록의 도구 입출력을 줄인 것)로 불러도 같은 이름이 나온다: 이름은 단계와 기록의 순서로만 정한다. */
+export function activityTargets(m) {
+  const { phases, plans } = prepare(m?.activity || []);
+  const changes = plans.filter(x => x.change && x.anchor);
+  return {
+    redteam: phases.find(x => x.name === 'redteam')?.anchor || null,
+    planChange: (changes.find(x => x.agent === 'investigator') || changes[0])?.anchor || null,
+  };
+}
+
+/** 조사 과정 맨 위 한 줄: 이 점검에서 있었던 일을 실행 기록에서 센 수로만 적고, 그 자리로 가는 단추를 붙인다. 0인 것은 적지 않는다.
+ *  도구 호출 수, 계획 변경 수(변경마다 그 자리로), 반대 측 검증에서 영향을 낮추거나 기각한 신호 수(판정 제출 자리로). */
+function decided(phases, plans) {
+  const tools = phases.flatMap(p => p.items).filter(x => x.kind === 'tool');
+  const judged = tools.filter(x => x.tool === 'submit_verdicts' && x.status === 'ok').at(-1);
+  // 조사 에이전트가 버린 신호의 재검토(⑨)는 뺀다: 남은 신호에 대한 판정만 센다
+  const verdicts = (judged?.input?.verdicts || []).filter(v => v && typeof v === 'object' && !(v.checks_performed || []).includes('⑨'));
+  return {
+    tools, judged, submits: tools.filter(x => x.submit).length, changes: plans.filter(x => x.change && x.anchor),
+    down: verdicts.filter(v => v.verdict === 'DOWNGRADE').length, out: verdicts.filter(v => v.verdict === 'DISMISS').length,
+  };
+}
+
+/** 그 한 줄의 수만(시험용): { tools, lookups, submits, planChanges: [자리 이름], lowered, dismissed, verdictsAt } */
+export function activityFacts(m) {
+  const { phases, plans } = prepare(m?.activity || []);
+  const d = decided(phases, plans);
+  return { tools: d.tools.length, lookups: d.tools.length - d.submits, submits: d.submits, planChanges: d.changes.map(x => x.anchor),
+    lowered: d.down, dismissed: d.out, verdictsAt: d.judged?.anchor || null };
+}
+
+function Decided({ phases, plans, onJump }) {
+  const { tools, submits, changes, judged, down, out } = decided(phases, plans);
+  if (!tools.length && !changes.length && !down && !out) return null;
+  return html`
+    <ul class="act-decided" aria-label="이 점검에서 있었던 일">
+      ${tools.length > 0 && html`<li>도구 호출 <b class="num">${num(tools.length)}회</b>
+        ${submits > 0 && tools.length > submits && html`<small>조회 ${num(tools.length - submits)}회 · 제출 ${num(submits)}회</small>`}</li>`}
+      ${changes.length > 0 && html`<li>계획 변경 <b class="num">${num(changes.length)}회</b>
+        <span class="act-decided-go">${changes.map(x => html`<button type="button" class="act-plans-at" key=${x.key} title="조사 과정에서 이 계획 변경 보기"
+          onClick=${() => onJump(x)}>${clock(x.t)}<${Icon} name="chevronDown" size=${12} /></button>`)}</span></li>`}
+      ${down + out > 0 && html`<li>반대 측 검증에서 낮추거나 기각한 신호 <b class="num">${num(down + out)}건</b>
+        <small>${[down && `${REDTEAM.DOWNGRADE.short} ${num(down)}건`, out && `${REDTEAM.DISMISS.short} ${num(out)}건`].filter(Boolean).join(' · ')}</small>
+        ${judged.anchor && html`<span class="act-decided-go"><button type="button" class="act-plans-at act-decided-link" title="조사 과정에서 반대 측 판정 제출 보기"
+          onClick=${() => onJump(judged)}>판정 보기<${Icon} name="chevronDown" size=${12} /></button></span>`}</li>`}
+    </ul>`;
 }
 
 function Summary({ m, phases, live, ctx }) {
@@ -1102,7 +1155,7 @@ export function Activity({ m, ctx }) {
         : html`<${LookupItem} key=${it.key} it=${it} m=${m} ctx=${ctx} richCtx=${richCtx} live=${live} />`)
       : html`<${NoticeItem} key=${it.key} it=${it} richCtx=${richCtx} />`);
 
-  // 맨 위 계획 요약에서 그 계획이 놓인 자리로: 필터와 접힘을 풀고 화면 가운데로 올려 잠깐 짚어 준다
+  // 맨 위 한 줄·계획 요약에서 그 계획(또는 판정 제출)이 놓인 자리로: 필터와 접힘을 풀고 화면 가운데로 올려 잠깐 짚어 준다
   const jumpToPlan = p => {
     if (!p?.anchor) return;
     setAgent('all'); setKind('all'); setClosed(new Set());
@@ -1117,6 +1170,7 @@ export function Activity({ m, ctx }) {
 
   return html`
     <div class=${cx('act', live && 'is-live')}>
+      <${Decided} phases=${phases} plans=${plans} onJump=${jumpToPlan} />
       <${Summary} m=${m} phases=${phases} live=${live} ctx=${ctx} />
       <${PlanSummary} m=${m} ctx=${ctx} plans=${plans.length ? plans : (m.plans || [])} onJump=${jumpToPlan} richCtx=${richCtx} />
 
@@ -1141,7 +1195,7 @@ export function Activity({ m, ctx }) {
             const span = isNum(p.t0) && isNum(p.t1) && p.t1 > p.t0 ? duration(p.t1 - p.t0) : null;
             return html`
               <section class=${cx('act-phase', current && 'is-current')} key=${p.key}>
-                <button type="button" class="act-row act-phase-hd" aria-expanded=${open} onClick=${() => toggle(setClosed, p.key)}>
+                <button type="button" class="act-row act-phase-hd" id=${p.anchor || undefined} aria-expanded=${open} onClick=${() => toggle(setClosed, p.key)}>
                   <span class="act-phase-n">${p.n ?? (p.icon ? html`<${Icon} name=${p.icon} size=${13} />` : '·')}</span>
                   <span class="act-phase-main">
                     <span class="act-phase-label">${p.label}</span>

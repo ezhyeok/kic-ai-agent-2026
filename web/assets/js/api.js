@@ -1,6 +1,7 @@
 // 서버 API. 화면은 이 모듈만 통해 서버와 이야기한다.
 import { READONLY } from './mode.js';
 import { accessToken, withAccess, isCodeRequired, accessDenied } from './access.js';
+import { withVisitor } from './visitor.js';
 import { fetchSnapshot, fetchPart, loadAllParts, fetchRunList, runsListUrl } from './runload.js';
 import { parseHash } from './routes.js';
 
@@ -245,14 +246,26 @@ export const saveReview = live((id, decisions, reviewer = '') => {
     if (d.decision === 'approve' || d.decision === 'reject') entry.decision = d.decision;
     clean[signalId] = entry;
   }
-  return fetch(`/api/runs/${encodeURIComponent(id)}/review`, {
+  return fetch(`/api/runs/${encodeURIComponent(id)}/review`, withVisitor({
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ decisions: clean, ...(reviewer ? { reviewer } : {}) }),
-  }).then(json);
+  })).then(json);
 });
 
+/** 이 브라우저에 보일 검토. 응답: { scope: 'shared' | 'visitor', mine, review?, review_log? }.
+ *  공개 주소(scope 'visitor')에서는 검토가 방문자별로 따로 저장된다(visitor.js). mine 이 참이면 이 방문자가 저장해 둔 검토와 검토 기록이
+ *  함께 온다: 실행 문서의 것 대신 쓴다. 로컬 주소(scope 'shared')는 실행 문서의 검토가 곧 모두의 검토다. */
+export const myReview = live(id => fetch(`/api/runs/${encodeURIComponent(id)}/review`, withVisitor()).then(json));
+
+/** 브리프의 문장 하나를 고쳐 숫자 대조를 다시 해 본다(views/grounding.js 의 '숫자를 바꿔 직접 확인'). 서버가 저장된 실행의 근거로 점검 때와
+ *  같은 검사를 돌리고 그 문장의 결과만 준다: { pass, numbers_checked, matches[], unmatched[](reason), cited[], unchanged }.
+ *  저장된 실행은 바뀌지 않는다. 읽기 전용 데모에는 없는 경로다(그 화면은 이 구획을 그리지 않는다). */
+export const tryGrounding = live((id, field, text) => fetch(`/api/runs/${encodeURIComponent(id)}/grounding/try`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ field, text }),
+}).then(json));
+
 /** 내려받기 파일(점검 메모 Word·표 Excel)의 응답 그대로(views/download.js 가 저장한다). 읽기 전용 데모도 같은 경로에 사본이 있다. */
-export const fetchExport = (id, kind) => fetch(`/api/runs/${encodeURIComponent(id)}/export.${kind}`);
+export const fetchExport = (id, kind) => fetch(`/api/runs/${encodeURIComponent(id)}/export.${kind}`, withVisitor());   // 공개 주소: 내 검토만 실린다
 
 /** 실행 기록 실시간 구독. 연결이 끊기면 브라우저가 마지막 번호 다음부터 다시 받는다. 반환값을 호출하면 구독을 끝낸다.
  *  EventSource 는 머리글을 달 수 없어 접근 코드는 쿠키(dg_access, access.js)로 간다. */

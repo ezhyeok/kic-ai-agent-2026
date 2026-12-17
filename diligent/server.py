@@ -26,12 +26,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.requests import cookie_parser
 
-from . import accesslog, custody, nport, resolve, reuse, review_log, runstore
+from . import accesslog, custody, nport, resolve, reuse, review_log, runstore, visitor_reviews
+from . import grounding as _grounding
 from .backends import make_backend
 from .custody_review import build as build_account
 from . import search as manager_search
 from .fund_source import FundSource
-from .public_limits import LimitError, PublicLimits
+from .public_limits import LimitError, PublicLimits, Throttle
 from .run import (Recorder, build_fund_investigation, execute, fund_input, load_confirmed, parse_confirmed,
                   staff_confirmation)
 from .sec_client import SecAccessError
@@ -723,26 +724,153 @@ def _stored_assumptions(run_id: str | None) -> list | None:
 _REVIEW_LOCK = threading.Lock()  # 검토 저장은 실행 파일을 읽고 고쳐 쓴다: 동시에 온 저장이 서로의 기록을 지우지 않게 한 번에 하나씩
 
 
+def _review_scope(request: Request) -> tuple[bool, str | None]:
+    """(공개용 포트로 온 요청인지, 방문자 번호의 해시). 공개용 포트의 검토는 방문자별로 따로 둔다(diligent/visitor_reviews.py)."""
+    if not _from_public_port(request):
+        return False, None
+    return True, visitor_reviews.visitor_key(request.headers.get(visitor_reviews.VISITOR_HEADER))
+
+
 @app.post("/api/runs/{run_id}/review")
-def save_review(run_id: str, review: Review):
+def save_review(run_id: str, review: Review, request: Request):
     """담당자 검토 저장: 신호별 지금 상태(review)를 고치고, 바뀐 것마다 검토 기록(review_log, 해시 체인)에 한 줄씩 덧붙인다.
-    앞의 기록은 고치지 않는다(diligent/review_log.py). 파일은 같은 폴더의 임시 파일에 쓴 뒤 바꿔 끼운다."""
+    앞의 기록은 고치지 않는다(diligent/review_log.py). 파일은 같은 폴더의 임시 파일에 쓴 뒤 바꿔 끼운다.
+    공개용 포트로 온 저장은 실행 파일을 고치지 않고 방문자별 파일에 쓴다: 한 사람의 결정과 이름이 다른 사람에게 보이지 않는다."""
     if run_id in ACTIVE:
         raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 검토를 저장할 수 있습니다.")
     p = _path(run_id)
+    public, visitor = _review_scope(request)
+    if public and not visitor:
+        raise HTTPException(400, "이 브라우저를 구분하는 값을 받지 못했습니다. 화면을 새로 고친 뒤 다시 저장해 주십시오.")
     with _REVIEW_LOCK:
         doc = json.loads(p.read_text(encoding="utf-8"))
+        if public:
+            visitor_reviews.overlay(doc, visitor_reviews.load(RUNS, run_id, visitor))
+        at = _now()
         try:
-            added = review_log.record(doc, review.decisions, reviewer=review.reviewer, at=_now())
+            added = review_log.record(doc, review.decisions, reviewer=review.reviewer, at=at)
         except review_log.ReviewInputError as e:
             raise HTTPException(400, str(e)) from None
-        if added:
+        if added and public:
+            try:
+                visitor_reviews.save(RUNS, run_id, visitor, doc, at)
+            except visitor_reviews.VisitorLimit as e:
+                raise HTTPException(429, str(e)) from None
+        elif added:
             tmp = p.with_name(f".{p.name}.tmp")
             tmp.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
             os.replace(tmp, p)
     review_log.served(doc)
     return {"saved": len(review.decisions), "added": len(added), "review": doc.get("review") or {},
-            "review_log": doc.get("review_log")}
+            "review_log": doc.get("review_log"), "scope": "visitor" if public else "shared"}
+
+
+@app.get("/api/runs/{run_id}/review")
+def get_review(run_id: str, request: Request):
+    """이 요청자에게 보일 검토. scope: 'shared'(로컬 포트: 실행 문서의 검토가 곧 모두의 검토다) | 'visitor'(공개용 포트: 방문자별).
+    mine 이 참이면 이 방문자가 저장해 둔 검토와 검토 기록을 함께 준다(화면이 실행 문서의 것 대신 쓴다). 없으면 실행 문서의 것을 그대로 쓴다."""
+    public, visitor = _review_scope(request)
+    scope = "visitor" if public else "shared"
+    if run_id in ACTIVE:
+        return {"scope": scope, "mine": False}
+    p = _path(run_id)  # 없는 실행은 404
+    saved = visitor_reviews.load(RUNS, run_id, visitor) if public and visitor else None
+    if not saved:
+        return {"scope": scope, "mine": False}
+    doc = visitor_reviews.overlay(json.loads(p.read_text(encoding="utf-8")), saved)
+    review_log.served(doc)
+    return {"scope": scope, "mine": True, "review": doc.get("review") or {}, "review_log": doc.get("review_log")}
+
+
+TRY_TEXT_MAX = 600      # 다시 대조해 볼 문장의 글자 수 한도
+TRY_BODY_LIMIT = 8192   # 본문 한도(바이트): 한글 600자(1,800바이트)와 필드 이름을 담고 남는다
+TRY_FIELD_MAX = 80
+TRY_THROTTLE = Throttle(limit=30, window_s=60.0)  # 공개 주소에서 접속 위치별 1분 30회(로컬 주소는 세지 않는다)
+_TRY_LOCK = threading.Lock()  # 대조는 한 번에 하나씩 계산한다(0.1~0.3초. 한꺼번에 몰려도 진행 중인 점검과 CPU 를 한 개만 나눠 쓴다)
+_TRY_MATCH_KEYS = ("text", "value", "unit", "span", "evidence_id", "path", "rule")
+_TRY_MISS_KEYS = ("text", "value", "unit", "span", "reason", "hint", "period", "expected")
+
+
+async def _body_within(request: Request, limit: int) -> bytes | None:
+    """요청 본문을 limit 바이트까지만 읽는다. 넘으면 None(나머지는 읽지 않는다)."""
+    try:
+        if int(request.headers.get("content-length") or 0) > limit:
+            return None
+    except ValueError:
+        return None
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > limit:
+            return None
+    return bytes(buf)
+
+
+def _try_input(body: bytes | None) -> tuple[str, str]:
+    """본문 → (필드 이름, 고친 문장). 문장 하나가 아니면 4xx 와 화면에 그대로 보일 사유."""
+    if body is None:
+        raise HTTPException(413, "보낸 내용이 너무 깁니다. 문장 하나만 보내 주십시오.")
+    try:
+        data = json.loads(body)
+    except ValueError:  # 잘못된 JSON, 잘못된 UTF-8
+        raise HTTPException(400, "요청을 읽지 못했습니다. 문장 하나를 다시 보내 주십시오.") from None
+    if not isinstance(data, dict) or set(data) != {"field", "text"}:
+        raise HTTPException(422, "대조할 문장 하나만 보낼 수 있습니다.")
+    field, text = data["field"], data["text"]
+    if not isinstance(field, str) or not isinstance(text, str) or not 0 < len(field) <= TRY_FIELD_MAX:
+        raise HTTPException(422, "대조할 문장 하나만 보낼 수 있습니다.")
+    if not text.strip():
+        raise HTTPException(422, "대조할 문장을 입력해 주십시오.")
+    if len(text) > TRY_TEXT_MAX:
+        raise HTTPException(422, f"문장은 {TRY_TEXT_MAX}자까지 대조할 수 있습니다.")
+    if any(ord(c) < 32 and c not in "\n\r\t" for c in text):
+        raise HTTPException(422, "대조할 수 없는 글자가 들어 있습니다.")
+    return field, text
+
+
+def _try_grounding(run_id: str, field: str, text: str) -> dict:
+    """저장된 실행의 브리프에서 field 문장만 text 로 바꿔 수치 대조를 다시 한다. 파일은 읽기만 한다."""
+    p = _find(run_id) if _RUN_ID.fullmatch(run_id) else None
+    if p is None:
+        raise HTTPException(404, "이 점검을 찾을 수 없습니다.")
+    try:
+        result = runstore.loads(p.read_bytes()).get("result") or {}
+    except (OSError, ValueError, AttributeError):
+        raise HTTPException(404, "이 점검을 찾을 수 없습니다.") from None
+    brief, evidence = result.get("brief"), result.get("evidence")
+    if not isinstance(brief, dict) or not isinstance(evidence, list) or not evidence:
+        raise HTTPException(409, "이 점검에는 대조할 브리프와 근거 자료가 저장돼 있지 않습니다.")
+    original = _grounding.field_text(brief, field)
+    if original is None:
+        raise HTTPException(422, "이 브리프에 없는 문장입니다.")
+    edited = _grounding.with_field_text(brief, field, text)
+    assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
+    mandate = (result.get("input") or {}).get("mandate") or {}
+    # 제출 때와 같은 검사, 같은 인자: tools.Investigation._ground_brief 가 부르는 함수에 저장된 근거·가정·가이드라인을 넘긴다
+    with _TRY_LOCK:
+        g = _grounding.check_brief_scoped(edited, evidence, assumptions, mandate)
+    rows = {kind: [{k: u[k] for k in keys if k in u} for u in g.get(kind) or [] if u.get("field") == field]
+            for kind, keys in (("matches", _TRY_MATCH_KEYS), ("unmatched", _TRY_MISS_KEYS))}
+    return {"field": field, "pass": not rows["unmatched"], "numbers_checked": len(rows["matches"]) + len(rows["unmatched"]),
+            "matches": rows["matches"], "unmatched": rows["unmatched"],
+            "cited": _grounding.cited_scope(edited, evidence, assumptions).get(field, []),
+            "unchanged": text == original}
+
+
+@app.post("/api/runs/{run_id}/grounding/try")
+async def grounding_try(run_id: str, request: Request):
+    """브리프의 문장 하나를 고쳐 수치 대조를 다시 해 본다(화면의 '숫자를 바꿔 직접 확인').
+
+    본문은 {"field": 브리프 필드 이름, "text": 고친 문장} 뿐이다(문장 600자, 본문 8KB 까지. 그 밖의 모양은 4xx).
+    저장된 실행의 브리프에서 그 문장만 바꾼 사본을, 제출 때와 같은 검사(grounding.check_brief_scoped)에 저장된 근거·가정·
+    가이드라인과 함께 넘긴다. 모델도 네트워크도 부르지 않고, 파일에 쓰지 않으며, 저장된 실행은 바뀌지 않는다.
+    응답: 그 문장의 숫자만. pass, numbers_checked, matches[], unmatched[](reason 포함), cited(문장이 인용한 근거), unchanged."""
+    if _from_public_port(request) and not TRY_THROTTLE.allow(request.headers):
+        raise HTTPException(429, "대조 요청이 많습니다. 잠시 뒤에 다시 눌러 주십시오.")
+    field, text = _try_input(await _body_within(request, TRY_BODY_LIMIT))
+    if run_id in ACTIVE:
+        raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 대조해 볼 수 있습니다.")
+    return await asyncio.to_thread(_try_grounding, run_id, field, text)
 
 
 # 새 점검 화면: 운용사 찾기(자동완성), 최근 점검한 운용사, 선정 논리 작성 도우미의 '현재 특징'(diligent/search.py)
@@ -962,7 +1090,7 @@ app.router.on_startup.append(_resume_batch_queue)
 
 
 # ---------------------------------------------------------------- 내려받기: 점검 메모(Word)와 표(Excel)
-def _export(run_id: str, kind: str):
+def _export(run_id: str, kind: str, request: Request):
     """저장된 실행을 문서로 내보낸다(diligent/report.py). 진행 중이면 409, 없는 실행은 404.
     파일 이름은 한국어(RFC 5987 filename*)와 ASCII 대체 이름을 함께 준다. 캐시 금지는 OriginGate 가 붙인다."""
     from fastapi.responses import Response
@@ -972,15 +1100,18 @@ def _export(run_id: str, kind: str):
     if run_id in ACTIVE:
         raise HTTPException(409, "점검이 진행 중입니다. 끝난 뒤 내려받을 수 있습니다.")
     doc = json.loads(_path(run_id).read_text(encoding="utf-8"))
+    public, visitor = _review_scope(request)
+    if public and visitor:  # 공개 주소: 이 방문자가 저장한 검토를 문서에 싣는다(다른 방문자의 검토는 싣지 않는다)
+        visitor_reviews.overlay(doc, visitor_reviews.load(RUNS, run_id, visitor))
     body, name, fallback, media = report.export(doc, kind)
     return Response(body, media_type=media, headers={"Content-Disposition": report.content_disposition(name, fallback)})
 
 
 @app.get("/api/runs/{run_id}/export.docx")
-def export_docx(run_id: str):
-    return _export(run_id, "docx")
+def export_docx(run_id: str, request: Request):
+    return _export(run_id, "docx", request)
 
 
 @app.get("/api/runs/{run_id}/export.xlsx")
-def export_xlsx(run_id: str):
-    return _export(run_id, "xlsx")
+def export_xlsx(run_id: str, request: Request):
+    return _export(run_id, "xlsx", request)

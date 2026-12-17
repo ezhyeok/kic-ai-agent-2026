@@ -173,6 +173,7 @@ button.act-card:hover .act-ev { background: var(--info-bg); box-shadow: inset 0 
   .act-summary > div:nth-child(odd) { border-left: 0; }
   .act-summary > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .act-toolbar { position: static; gap: 6px 8px; padding: 4px 0; background: none; backdrop-filter: none; }
+  .act [id^="act-phase-"], .act [id^="act-plan-"], .act [id^="act-verdicts-"] { scroll-margin-top: calc(var(--tabs-h) + var(--s-4)); }
   .act-toolbar .seg { overflow-x: auto; scrollbar-width: none; }
   .act-toolbar .seg-btn { padding: 0 9px; }
   .act-phase-hd { align-items: start; }
@@ -191,6 +192,19 @@ button.act-card:hover .act-ev { background: var(--info-bg); box-shadow: inset 0 
 }
 
 /* ───────── 판단 흐름: 계획 요약, 계획 항목, 확정된 가정, 참고 자료·직접 찾은 신호, 기록 무결성 ───────── */
+
+/* 맨 위 한 줄: 이 점검에서 있었던 일의 수와 그 자리로 가는 단추 */
+.act-decided { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 0 0 0 -14px; padding: 3px 0; overflow: hidden; font-size: var(--fs-13); line-height: 1.5; color: var(--text-2); }
+/* 항목 사이의 세로줄: 줄이 바뀌어 맨 앞에 온 항목의 줄은 목록 왼쪽 밖으로 나가 잘린다 */
+.act-decided > li { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: 24px; margin-left: -1px; padding: 0 16px; border-left: 1px solid var(--border-strong); }
+.act-decided b { font-weight: 700; color: var(--text); }
+.act-decided small { font-size: var(--fs-12); color: var(--text-3); }
+.act-decided-go { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.act-decided .act-plans-at { color: var(--brand); box-shadow: inset 0 0 0 1px var(--border-strong); background: var(--surface); }
+.act-decided .act-plans-at:hover { background: var(--info-bg); color: var(--brand-hover); box-shadow: inset 0 0 0 1px var(--info-border); }
+.act-decided .act-decided-link { font: 600 var(--fs-12)/1 var(--font); }
+/* 주소(?at=)나 맨 위 한 줄로 가리킨 단계 머리·판정 제출: 붙어 있는 탭 띠와 걸러 보기 띠에 가리지 않게 띄운다 */
+.act [id^="act-phase-"], .act [id^="act-plan-"], .act [id^="act-verdicts-"] { scroll-margin-top: calc(var(--tabs-h) + 60px); }
 
 /* 맨 위 계획 요약 */
 .act-plans { overflow: hidden; }

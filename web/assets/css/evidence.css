@@ -78,6 +78,7 @@
 .evd-id:hover { background: var(--surface); box-shadow: inset 0 0 0 1px var(--info-border); }
 .evd-type { font-size: var(--fs-13); font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .evd-close { width: 30px; padding: 0; flex: none; }
+@media (max-width: 640px) { .evd-close { width: 44px; height: 44px; margin-right: -8px; } }   /* 손가락으로 누르는 크기 */
 .evd-back { gap: 4px; padding: 0 8px 0 6px; margin-left: -6px; font-family: var(--font-mono); }
 .evd-body { display: flex; flex-direction: column; gap: var(--s-6); padding-top: var(--s-6); overscroll-behavior: contain; animation: evd-in .18s var(--ease); }
 .evd-body > * { flex: none; }

@@ -462,3 +462,93 @@ console.log(JSON.stringify({{ log: {{ count: m.reviewLog.count, verified: m.revi
         {"id": "A4", "label": "운용자산 감소 15% 이내", "before": "−10.0% 이상", "after": "−15.0% 이상"}]
     assert out["lines"]["excluded"] == [{"id": "A10", "label": "핵심 운용역 유지"}]
     assert out["staff"] == {"reviewer": "김담당", "known": True} and out["origin"] == "담당자 확정" and out["none"] is None
+
+
+# ---------------------------------------------------------------- 공개 주소: 방문자별 검토
+
+VISITOR_A = {"x-dg-visitor": "a" * 22, "x-origin-secret": "s3cret"}
+VISITOR_B = {"x-dg-visitor": "b" * 22, "x-origin-secret": "s3cret"}
+
+
+@pytest.fixture
+def public_client(client, monkeypatch):
+    """TestClient 의 요청은 80 번 포트로 들어온 것으로 보인다: 80 을 공개용 포트로 둔다."""
+    monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")
+    monkeypatch.setenv("DILIGENT_ORIGIN_SECRET", "s3cret")
+    monkeypatch.delenv("DILIGENT_ACCESS_TOKEN", raising=False)
+    return client
+
+
+def test_public_reviews_are_kept_per_visitor_and_leave_the_run_file_alone(public_client, tmp_path):
+    before = (tmp_path / "r1.json").read_bytes()
+    body = {"decisions": {"S6": {"decision": "approve", "memo": "근거 확인"}}, "reviewer": "심사위원 가"}
+    r = public_client.post("/api/runs/r1/review", json=body, headers=VISITOR_A)
+    assert r.status_code == 200 and r.json()["scope"] == "visitor" and r.json()["review_log"]["verified"] is True
+    assert (tmp_path / "r1.json").read_bytes() == before                      # 실행 파일은 그대로다
+    assert "review" not in public_client.get("/api/runs/r1", headers=VISITOR_B).json() or not public_client.get(
+        "/api/runs/r1", headers=VISITOR_B).json().get("review")                # 실행 문서에는 누구의 검토도 실리지 않는다
+    mine = public_client.get("/api/runs/r1/review", headers=VISITOR_A).json()
+    assert mine["scope"] == "visitor" and mine["mine"] is True and mine["review"]["S6"]["reviewer"] == "심사위원 가"
+    assert mine["review_log"]["verified"] is True and mine["review_log"]["count"] == 1
+    other = public_client.get("/api/runs/r1/review", headers=VISITOR_B).json()
+    assert other == {"scope": "visitor", "mine": False}                        # 다른 방문자에게는 보이지 않는다
+    # 다른 방문자가 같은 신호를 반대로 정해도 서로 섞이지 않고, 각자의 기록이 따로 이어진다
+    public_client.post("/api/runs/r1/review", json={"decisions": {"S6": {"decision": "reject", "memo": ""}}, "reviewer": "심사위원 나"},
+                       headers=VISITOR_B)
+    public_client.post("/api/runs/r1/review", json={"decisions": {"S6": {"decision": "approve", "memo": "다시 확인"}}}, headers=VISITOR_A)
+    a = public_client.get("/api/runs/r1/review", headers=VISITOR_A).json()
+    b = public_client.get("/api/runs/r1/review", headers=VISITOR_B).json()
+    assert [e["memo"] for e in a["review_log"]["entries"]] == ["근거 확인", "다시 확인"] and a["review_log"]["verified"] is True
+    assert b["review"]["S6"]["decision"] == "reject" and b["review_log"]["count"] == 1 and b["review_log"]["verified"] is True
+    files = sorted((tmp_path / "_visitor_reviews" / "r1").glob("*.json"))
+    assert len(files) == 2 and all("a" * 22 not in f.name and "b" * 22 not in f.name for f in files)   # 방문자 번호는 해시로만 남는다
+    assert "verified" not in json.loads(files[0].read_text(encoding="utf-8"))["review_log"]
+
+
+def test_public_review_needs_a_visitor_value_and_local_port_is_unchanged(public_client, tmp_path, monkeypatch):
+    body = {"decisions": {"S6": {"decision": "approve", "memo": ""}}}
+    for headers in ({"x-origin-secret": "s3cret"}, {"x-origin-secret": "s3cret", "x-dg-visitor": "short"},
+                    {"x-origin-secret": "s3cret", "x-dg-visitor": "../../etc/passwd-0000"}):
+        r = public_client.post("/api/runs/r1/review", json=body, headers=headers)
+        assert r.status_code == 400 and "새로 고친" in r.json()["detail"]
+    assert not (tmp_path / "_visitor_reviews").exists()
+    assert public_client.get("/api/runs/none/review", headers=VISITOR_A).status_code == 404
+    monkeypatch.delenv("DILIGENT_PUBLIC_PORT")                                 # 로컬 포트: 전과 같이 실행 파일에 쓴다
+    r = public_client.post("/api/runs/r1/review", json=body, headers=VISITOR_A)
+    assert r.status_code == 200 and r.json()["scope"] == "shared"
+    assert json.loads((tmp_path / "r1.json").read_text(encoding="utf-8"))["review"]["S6"]["decision"] == "approve"
+    assert public_client.get("/api/runs/r1/review").json() == {"scope": "shared", "mine": False}
+    assert not (tmp_path / "_visitor_reviews").exists()
+
+
+def test_public_exports_carry_only_this_visitors_review(public_client, monkeypatch):
+    from diligent import report
+
+    seen = []
+
+    def fake_export(doc, kind):
+        seen.append({k: (v.get("decision"), v.get("reviewer")) for k, v in (doc.get("review") or {}).items()})
+        return b"x", "점검.docx", "review.docx", "application/octet-stream"
+
+    monkeypatch.setattr(report, "export", fake_export)
+    public_client.post("/api/runs/r1/review", json={"decisions": {"S6": {"decision": "reject", "memo": ""}}, "reviewer": "가"}, headers=VISITOR_A)
+    assert public_client.get("/api/runs/r1/export.docx", headers=VISITOR_A).status_code == 200
+    assert public_client.get("/api/runs/r1/export.docx", headers=VISITOR_B).status_code == 200
+    assert seen == [{"S6": ("reject", "가")}, {}]
+
+
+def test_visitor_review_limits(tmp_path):
+    from diligent import visitor_reviews as vr
+
+    assert vr.visitor_key("a" * 22) and vr.visitor_key("a" * 15) is None and vr.visitor_key("한글" * 10) is None and vr.visitor_key(None) is None
+    doc = {"review": {"S1": {"decision": "approve", "memo": "", "at": "t", "reviewer": None}}, "review_log": {"entries": [], "verified": True}}
+    for i in range(vr.MAX_VISITORS_PER_RUN):
+        vr.save(tmp_path, "r1", f"{i:032x}", doc, "t")
+    with pytest.raises(vr.VisitorLimit):
+        vr.save(tmp_path, "r1", "f" * 32, doc, "t")
+    vr.save(tmp_path, "r1", f"{0:032x}", doc, "t2")                           # 이미 있는 방문자는 계속 저장할 수 있다
+    assert vr.load(tmp_path, "r1", f"{0:032x}")["saved_at"] == "t2" and vr.load(tmp_path, "r1", "e" * 32) is None
+    assert vr.load(tmp_path, "../x", "f" * 32) is None and vr.load(tmp_path, "r1", "../../x") is None
+    big = {"review": {}, "review_log": {"entries": [{"memo": "가" * vr.MAX_BYTES}]}}
+    with pytest.raises(vr.VisitorLimit):
+        vr.save(tmp_path, "r2", "f" * 32, big, "t")
