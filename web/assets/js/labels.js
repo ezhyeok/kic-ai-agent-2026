@@ -46,7 +46,7 @@ export function directionSplit(signals) {
 export const directionSplitText = signals => directionSplit(signals).map(p => `${p.label} ${p.count}`).join(' · ');
 
 export const REDTEAM = {
-  UPHOLD: { label: '반박 실패 · 신호 유지', short: '유지', tone: 'bad', blurb: '반대 측이 다른 설명을 찾지 못했습니다.' },
+  UPHOLD: { label: '반박되지 않음 · 신호 유지', short: '유지', tone: 'bad', blurb: '반대 측이 다른 설명을 찾지 못했습니다.' },
   DOWNGRADE: { label: '영향 하향', short: '하향', tone: 'warn', blurb: '반대 측 반박으로 영향 크기를 낮췄습니다.' },
   DISMISS: { label: '오탐 · 기각', short: '기각', tone: 'neutral', blurb: '반대 측 반박으로 신호를 버렸습니다.' },
   NEEDS_MORE: { label: '추가 조사 요청', short: '추가 조사', tone: 'info', blurb: '판단에 필요한 자료가 더 필요합니다.' },

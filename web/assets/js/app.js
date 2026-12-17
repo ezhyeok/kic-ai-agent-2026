@@ -111,7 +111,8 @@ function App() {
     if (rows?.offline) retryRuns.current = setTimeout(() => refreshRuns(), 30000);   // 서버가 돌아오면 전체 목록으로 바꾼다
   }).catch(e => {
     if (e?.status !== 401) beacon('error', { where: 'runs', message: e?.message || '', status: e?.status ?? -1 });   // 접근 코드 안내(401)는 오류가 아니다
-    setRuns([]);
+    setRuns(Object.assign([], { failed: e?.status !== 401 }));   // 목록을 받지 못했다(소개 화면이 '아직 없습니다'로 말하지 않게)
+    if (e?.status !== 401) { clearTimeout(retryRuns.current); retryRuns.current = setTimeout(() => refreshRuns(), 15000); }
   }).finally(() => setBooted(true)), []);
   useEffect(() => {
     // 터널을 거치는 서버 목록은 1~수 초 걸린다. 그동안 시연용 목록(정적 파일)으로 왼쪽 목록을 먼저 그리고, 서버 목록이 오면 바꾼다.

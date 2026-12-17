@@ -273,7 +273,9 @@ function Hero({ show, ctx }) {
             <div class="lp-cta">
               <a class="btn btn-lg lp-btn-solid" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>
             </div>
-            <p class="lp-replay lp-replay-note">저장된 실데이터 점검이 아직 없습니다. 첫 점검을 시작하면 결과가 이 화면에 나타납니다.</p>` : html`
+            <p class="lp-replay lp-replay-note">${ctx.runs?.failed
+              ? '점검 기록을 불러오지 못했습니다. 서버가 잠시 응답하지 않았을 수 있습니다. 조금 뒤 자동으로 다시 불러옵니다.'
+              : '저장된 점검이 아직 없습니다. 첫 점검을 시작하면 결과가 이 화면에 나타납니다.'}</p>` : html`
             <div class="lp-cta">
               <a class=${cx('btn btn-lg lp-btn-solid', !id && 'is-pending')} href=${id ? savedHref(id) : undefined} onClick=${id ? open : undefined} aria-disabled=${id ? undefined : 'true'}>시연 결과 보기<${Icon} name="arrowRight" /></a>
               ${!READONLY && html`<a class="btn btn-lg lp-btn-line" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작</a>`}
