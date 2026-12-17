@@ -44,8 +44,11 @@ export function freshFor(res, q) {
   return Boolean(res) && normQuery(res.query) === normQuery(q);
 }
 
-/** 지금 고를 수 있는 후보인지: 13F 보유내역이 있고(selectable), 지금 검색어로 받은 응답의 후보다(stale 이 아니다). */
-export const pickable = (c, stale = false) => Boolean(c?.selectable) && !stale;
+/** 지금 고를 수 있는 후보인지: 13F 보유내역이 있고(selectable), 지금 검색어로 받은 응답의 후보다(stale 이 아니다).
+ *  byCrd(계좌 파일 점검): 보유내역은 올린 파일에서 읽으므로 13F 가 없어도 되고, 등록 자료를 읽을 CRD 번호가 있으면 고를 수 있다. */
+export const pickable = (c, stale = false, byCrd = false) => Boolean(byCrd ? c?.crd : c?.selectable) && !stale;
+/** 계좌 파일 점검에서 후보 아래에 적는 한 줄(고를 수 없는 까닭) */
+const NO_CRD_LINE = 'SEC 등록 투자자문사 번호(CRD)가 없어 운용사 단위 자료를 읽을 수 없습니다';
 
 /** 후보 묶음: 13F 제출 법인 → SEC 등록 자문사 → 그 밖(서버의 group). 예전 방식 응답이면 고를 수 있는지·확인 중인지로 묶는다. */
 export function candidateGroups(cs) {
@@ -132,13 +135,14 @@ const optId = (base, c) => `${base}-opt-${String(c.key).replace(/[^\w-]/g, '-')}
 
 const aumTitle = c => `규제 기준 운용자산(Form ADV Item 5.F) ${usdExact(c.aum_usd)}${c.aum_date ? ` · ${c.aum_date} 제출분` : ''}`;
 
-function Option({ c, id, q, active, stale, onHover, onChoose }) {
+function Option({ c, id, q, active, stale, byCrd, onHover, onChoose }) {
   const st = MANAGER_STATUS[c.status] || MANAGER_STATUS.pending;
   const rec = c.recommendation && RECOMMENDATION[c.recommendation];   // 최근 점검한 운용사(권고가 있다)
-  const why = rec || c.status === 'pending' ? '' : statusLine(c);   // 확인 중은 묶음 이름과 돌아가는 표시로 충분하다
+  // 확인 중은 묶음 이름과 돌아가는 표시로 충분하다. 계좌 파일 점검에서는 13F 가 있는지가 아니라 CRD 가 있는지만 적는다
+  const why = byCrd ? (c.crd ? '' : NO_CRD_LINE) : rec || c.status === 'pending' ? '' : statusLine(c);
   const meta = rec ? [c.cik && `CIK ${c.cik}`, c.crd && `CRD ${c.crd}`, c.aum_usd && `운용자산 ${usd(c.aum_usd)}`].filter(Boolean) : metaParts(c);
   if (c.alias) meta.push(`다른 이름 ${issuerFull(c.alias)}`);
-  const ok = pickable(c, stale);
+  const ok = pickable(c, stale, byCrd);
   return html`
     <div role="option" id=${id} aria-selected=${active ? 'true' : 'false'} aria-disabled=${ok ? undefined : 'true'}
       class=${cx('mgr-opt', active && 'is-active', !ok && 'is-disabled', stale && 'is-stale')}
@@ -147,7 +151,7 @@ function Option({ c, id, q, active, stale, onHover, onChoose }) {
       <span class="mgr-opt-main">
         <span class="mgr-opt-name">${highlight(managerName(c), q)}</span>
         ${meta.length > 0 && html`<span class="mgr-opt-meta">${meta.map(m => html`<span>${m}</span>`)}</span>`}
-        ${why && html`<span class=${cx('mgr-opt-why', 'tone-' + st.tone)}>${why}</span>`}
+        ${why && html`<span class=${cx('mgr-opt-why', 'tone-' + (byCrd ? 'neutral' : st.tone))}>${why}</span>`}
       </span>
       <span class="mgr-opt-side">
         ${rec ? html`
@@ -162,9 +166,9 @@ function Option({ c, id, q, active, stale, onHover, onChoose }) {
 }
 
 /** 고른 법인을 한 줄로 확인: "SEC EDGAR·IAPD에서 확인 · CIK … · CRD … · 13F N건, 최근 … · 운용자산 …" */
-export function SelectedLine({ c, id }) {
+export function SelectedLine({ c, id, byCrd = false }) {
   if (!c) return null;
-  const warn = c.status === 'stale' || c.status === 'unverified';
+  const warn = !byCrd && (c.status === 'stale' || c.status === 'unverified');   // 계좌 파일 점검은 13F 를 읽지 않으니 13F 가 오래됐다고 알리지 않는다
   const facts = [];
   if (c.cik) facts.push(`CIK ${c.cik}`);
   if (c.crd) facts.push(`CRD ${c.crd}`);
@@ -174,15 +178,16 @@ export function SelectedLine({ c, id }) {
   return html`
     <p class=${cx('mgr-confirm', warn && 'is-warn')} id=${id}>
       <${Icon} name=${warn ? 'alert' : 'shieldCheck'} size=${15} />
-      <span><b>${warn ? statusLine(c) : c.crd ? 'SEC EDGAR와 IAPD에서 확인한 법인' : 'SEC EDGAR에서 확인한 법인'}</b>${facts.map(f => html`<span class="mgr-confirm-fact">${f}</span>`)}</span>
+      <span><b>${warn ? statusLine(c) : c.crd ? (c.cik ? 'SEC EDGAR와 IAPD에서 확인한 법인' : 'IAPD에서 확인한 등록 투자자문사') : 'SEC EDGAR에서 확인한 법인'}</b>${facts.map(f => html`<span class="mgr-confirm-fact">${f}</span>`)}</span>
     </p>`;
 }
 
 /**
  * props: id, text(입력칸 글), selected(고른 후보 또는 null), onText(글), onSelect(후보), onResults(응답: 이름만 적고 고르지 않은 경우 검사용),
- *        onBlur(입력칸을 떠날 때: 검사 문구를 보이게), invalid, describedBy, searchable(false 면 찾지 않고 글만 받는다)
+ *        onBlur(입력칸을 떠날 때: 검사 문구를 보이게), invalid, describedBy, searchable(false 면 찾지 않고 글만 받는다),
+ *        byCrd(계좌 파일 점검: 13F 가 없어도 CRD 번호가 있는 법인을 고를 수 있다)
  */
-export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSelect, onResults, onBlur, invalid, describedBy, searchable = true }) {
+export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSelect, onResults, onBlur, invalid, describedBy, searchable = true, byCrd = false }) {
   const [open, setOpen] = useState(false);
   const [activeKey, setActiveKey] = useState(null);
   const [res, setRes] = useState(null);
@@ -253,7 +258,7 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
   useEffect(() => {
     if (stale) { if (activeKey !== null) setActiveKey(null); return; }
     if (activeIndex >= 0) return;
-    const first = flat.find(c => c.selectable) || null;
+    const first = flat.find(c => pickable(c, false, byCrd)) || null;
     setActiveKey(mode === 'search' && first ? first.key : null);
   }, [flat, stale]);
   useEffect(() => {
@@ -276,11 +281,11 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
   const popup = open && (hasList || message || showSkeleton);
 
   const live = mode === 'search'
-    ? ((loading && !res) || stale ? '찾는 중' : error ? error : res ? (res.candidates?.length ? `후보 ${res.candidates.length}곳, 고를 수 있는 운용사 ${res.candidates.filter(c => c.selectable).length}곳` : '맞는 운용사가 없습니다') : '')
+    ? ((loading && !res) || stale ? '찾는 중' : error ? error : res ? (res.candidates?.length ? `후보 ${res.candidates.length}곳, 고를 수 있는 운용사 ${res.candidates.filter(c => pickable(c, false, byCrd)).length}곳` : '맞는 운용사가 없습니다') : '')
     : mode === 'recent' && open && sugs?.length ? `최근 점검한 운용사 ${sugs.length}곳` : '';
 
   const choose = c => {
-    if (!c || !pickable(c, stale)) return;
+    if (!c || !pickable(c, stale, byCrd)) return;
     onSelect(c);
     setOpen(false);
   };
@@ -344,7 +349,7 @@ export function ManagerPicker({ id = 'nr-manager', text, selected, onText, onSel
                   <div class="mgr-group" id=${`${listId}-${g.id}`} role="presentation">
                     <span>${g.label}</span><span class="mgr-group-n num">${num(g.items.length)}</span></div>
                   ${g.items.map(c => html`<${Option} key=${c.key} c=${c} id=${optId(id, c)} q=${mode === 'search' ? q : ''}
-                      active=${!stale && c.key === activeKey} stale=${stale}
+                      active=${!stale && c.key === activeKey} stale=${stale} byCrd=${byCrd}
                       onHover=${() => !stale && activeKey !== c.key && setActiveKey(c.key)} onChoose=${() => choose(c)} />`)}
                 </div>`)}
             </div>`}

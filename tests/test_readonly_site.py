@@ -91,7 +91,9 @@ def test_vercel_rules_cover_ui_paths_without_external_backend(built):
 LIVE_ONLY = {"/api/managers/search", "/api/managers/suggestions", "/api/managers/profile", "/api/funds/search",
              "/api/portfolio", "/api/portfolio/freshness", "/api/portfolio/reviews", "/api/runs/<x>/review",
              "/api/runs/<x>/grounding/try",  # 숫자를 바꿔 직접 확인: 서버가 다시 대조한다. 읽기 전용 화면은 그 구획을 그리지 않는다
-             "/api/limits"}  # 로컬 주소인지('다시 점검'을 보여 줄지). 읽기 전용 데모에서는 보내지 않는다(live)
+             "/api/limits",  # 로컬 주소인지('다시 점검'을 보여 줄지). 읽기 전용 데모에서는 보내지 않는다(live)
+             # 위탁 계좌 보유내역 파일 올리기·형식 안내·예시 파일: 새 점검 화면에서만 쓴다(읽기 전용 화면에는 새 점검이 없다)
+             "/api/holdings", "/api/holdings/format", "/api/holdings/sample"}
 
 
 def test_every_ui_api_path_is_exported_or_hidden(built):

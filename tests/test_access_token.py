@@ -191,8 +191,8 @@ globalThis.sessionStorage = mem();
 globalThis.location = new URL(START_URL);
 const replaced = [];
 globalThis.history = { state: null, replaceState: (s, t, u) => { replaced.push(u); } };
-let cookie = '';
-globalThis.document = { get cookie() { return cookie; }, set cookie(v) { cookie = v; } };
+let cookie = '', visitorCookie = '';   // 쿠키는 이름별로 따로 남는다: 접근 코드(dg_access)와 방문자 번호(dg_visitor, visitor.js)
+globalThis.document = { get cookie() { return cookie; }, set cookie(v) { if (String(v).startsWith('dg_visitor=')) visitorCookie = v; else cookie = v; } };
 const seen = [];
 let reply = () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, init = {}) => { seen.push({ url, access: new Headers(init.headers).get('x-dg-access') }); return reply(); };
