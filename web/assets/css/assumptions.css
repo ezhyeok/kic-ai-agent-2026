@@ -317,3 +317,17 @@ button.asm-bias-quote:hover .icon { color: var(--brand); opacity: 1; }
   .cf-hd > .btn { margin-left: 44px; }
   .cf-go-act { flex-wrap: wrap; justify-content: flex-end; }
 }
+
+
+/* 함께 본 지표(연 1회 갱신되는 Form ADV 운용자산 옆의 13F 누적 순매매) */
+.asm-companion { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-md); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border); }
+.asm-companion.is-flag { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-border); }
+.asm-companion-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.asm-companion-k { font-size: var(--fs-11); font-weight: 600; color: var(--text-3); }
+.asm-companion-name { font-size: var(--fs-12); font-weight: 600; color: var(--text); }
+.asm-companion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-3); margin-top: 4px; }
+.asm-companion-row .asm-crit-own { margin-left: 0; height: auto; min-height: 20px; padding: 2px 8px; white-space: normal; }
+.asm-companion-v { font-size: var(--fs-18, 18px); font-weight: 700; color: var(--text); }
+.asm-companion.is-flag .asm-companion-v { color: var(--warn-fg); }
+.asm-companion-c { font-size: var(--fs-12); color: var(--text-2); }
+.asm-companion-note { margin-top: 6px; font-size: var(--fs-11); line-height: 1.6; color: var(--text-3); }

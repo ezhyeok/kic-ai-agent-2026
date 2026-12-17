@@ -100,3 +100,85 @@ def test_evaluate_assumptions_marks_boundary_values():
         assert "near_threshold" in c
     flagged = [c["assumption_id"] for c in out["checks"] if c["near_threshold"]]
     assert ("boundary" in out) == bool(flagged)
+
+
+# ---- 늦은 지표 보완: 운용 규모 가정(Form ADV, 연 1회 갱신)에 13F 최근 4개 분기 누적 순매매 비율을 함께 잰다 ----
+AUM = {"id": "A5", "label": "운용 규모 안정", "statement": "운용자산이 안정적으로 유지된다", "metric": "raum_change_pct",
+       "operator": ">=", "threshold": -0.2, "threshold_high": None, "importance": 4, "evidence_needed": "Form ADV",
+       "falsifier": "규제 기준 운용자산이 1년 새 20% 넘게 줄어든다.", "falsifiable_by": "public_data"}
+
+
+def _ready_aum(cls=Investigation, **kw):
+    inv = cls(source=FixtureSource(FX), manager_query="x", thesis="t", **kw)
+    inv.submit_assumptions({"assumptions": [dict(a) for a in ASSUMPTIONS] + [dict(AUM)]})
+    cmp = inv.compare_quarters(ARGS)
+    out = inv.evaluate_assumptions(ARGS)
+    inv.screen_signals(ARGS)
+    return inv, cmp["evidence_id"], out
+
+
+def test_lag_level_rules():
+    assert g.lag_level(-0.15) == "watch" and g.lag_level(-0.2499) == "watch" and g.lag_level(-0.25) == "breach"
+    assert g.lag_level(-0.1499) is None and g.lag_level(0.3) is None and g.lag_level(None) is None
+
+
+def test_aum_assumption_carries_13f_net_trade_companion():
+    inv, _, out = _ready_aum()
+    chk = next(c for c in out["checks"] if c["assumption_id"] == "A5")
+    comp = chk["companion"]
+    # 가상 데이터: 네 분기 매매 효과 합계 ÷ 네 분기 전 주식 보유액 = −17.1%(Form ADV 값은 +3.3%로 기준 충족)
+    assert chk["status"] == "PASS" and comp["value"] == pytest.approx(-0.1713) and comp["level"] == "watch"
+    assert (comp["period_start"], comp["period_end"]) == ("2025-06-30", "2026-06-30")
+    assert comp["value"] == pytest.approx(comp["trade_effect_usd"] / comp["equity_value_start_usd"], abs=1e-4)
+    assert out["lagging_metric"]["assumption_ids"] == ["A5"]
+    # 다른 지표의 가정에는 붙지 않고, 보조 지표 값은 가정 수치 점검 근거에 남는다
+    assert all("companion" not in c for c in out["checks"] if c["assumption_id"] != "A5")
+    stored = inv.store.get(out["evidence_id"]).data["checks"]
+    assert next(c for c in stored if c["assumption_id"] == "A5")["companion"]["value_text"] == "−17.1%"
+
+
+def test_aum_assumption_with_heavy_net_selling_cannot_hold(monkeypatch):
+    inv, eid, _ = _ready_aum()
+    monkeypatch.setattr(inv, "_ground_brief", lambda a: {"pass": True, "numbers_checked": 0, "numbers_unmatched": 0})
+    monkeypatch.setattr(inv, "_check_no_vanishing", lambda a, v: None)
+    st = {"A1": "HOLDS", "A2": "HOLDS", "A3": "HOLDS", "A4": "HOLDS", "A5": "HOLDS"}
+    with pytest.raises(ToolInputError, match="유지나 확인 불가로 쓸 수 없습니다"):
+        inv.submit_brief(_discard_all(inv, _brief(eid, st, "MAINTAIN")))
+    st["A5"] = "UNVERIFIABLE"  # 확인 불가로도 피할 수 없다(13F 값은 공개 자료로 잰 값이다)
+    with pytest.raises(ToolInputError, match="−17.1%"):
+        inv._check_guardrails(_brief(eid, st, "MAINTAIN"), st)
+    st["A5"] = "WEAKENED"
+    assert inv.submit_brief(_discard_all(inv, _brief(eid, st, "WATCH")))["accepted"]
+    assert inv.brief["overall"]["lagging_metric"] == ["A5"]
+
+
+def test_small_net_selling_leaves_the_verdict_to_the_agent(monkeypatch):
+    inv, eid, _ = _ready_aum()
+    monkeypatch.setattr(inv, "_ground_brief", lambda a: {"pass": True, "numbers_checked": 0, "numbers_unmatched": 0})
+    monkeypatch.setattr(inv, "_check_no_vanishing", lambda a, v: None)
+    chk = next(c for c in inv.checks if c["assumption_id"] == "A5")
+    chk["companion"] = {**chk["companion"], "value": -0.08, "level": None}
+    st = {"A1": "HOLDS", "A2": "HOLDS", "A3": "HOLDS", "A4": "HOLDS", "A5": "HOLDS"}
+    assert inv.submit_brief(_discard_all(inv, _brief(eid, st, "MAINTAIN")))["accepted"]
+    assert "lagging_metric" not in inv.brief["overall"]
+
+
+def test_companion_number_is_grounded_in_the_checks_evidence():
+    inv, cmp_eid, out = _ready_aum()
+    eid = out["evidence_id"]
+    st = {"A1": "HOLDS", "A2": "HOLDS", "A3": "HOLDS", "A4": "HOLDS", "A5": "WEAKENED"}
+    b = _discard_all(inv, _brief(cmp_eid, st, "WATCH"))
+    a5 = next(s for s in b["assumption_status"] if s["assumption_id"] == "A5")
+    a5["evidence_ids"] = [eid]
+    a5["summary"] = (f"Form ADV 규제 기준 운용자산 1년 변화율은 3.3%로 기준 안이지만, 13F 최근 4개 분기 누적 순매매 비율이 "
+                     f"−17.1%여서 약화로 본다({eid}).")
+    res = inv._ground_brief(b)
+    assert res["pass"], res.get("unmatched")
+    a5["summary"] = f"13F 최근 4개 분기 누적 순매매 비율이 −27.1%여서 약화로 본다({eid})."
+    assert not inv._ground_brief(b)["pass"]
+
+
+def test_no_companion_without_five_consecutive_quarters(monkeypatch):
+    inv = Investigation(source=FixtureSource(FX), manager_query="x", thesis="t")
+    monkeypatch.setattr(inv, "_periods", lambda cik: ["2025-12-31", "2026-03-31", "2026-06-30"])
+    assert inv._net_trade_4q(9990001, "2026-06-30") == (None, [])

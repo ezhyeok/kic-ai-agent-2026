@@ -24,7 +24,7 @@ from . import review_basis as _review_basis  # 지난 점검과 견줄 수 있�
 from . import skills as _skills
 from .analytics import (HOLDING_AGE_WINDOW, METRIC_NAMES, METRIC_SPECS, THRESHOLDS, adv_facts, adv_metric, age_view,
                         check_wording, compare, coverage_view, days_late_text, equity_book, filing_brief, filing_facts,
-                        filing_lag_days, holding_age, metric_spec, position_detail, quarters_between, screen_flags,
+                        filing_lag_days, fmt_pct, holding_age, metric_spec, position_detail, quarters_between, screen_flags,
                         trailing_turnover, trend_row, ttm_view, window_summary, window_view)
 from .evidence import EvidenceStore
 from .grounding import check_texts, count_sentences
@@ -399,6 +399,8 @@ def _previous_payload(r: dict) -> dict:
 
 @dataclass
 class Investigation:
+    LAG_COMPANION_ON = True  # 운용 규모 가정에 13F 누적 순매매를 보조 지표로 붙인다(운용사 점검만. 펀드·계좌 점검은 끈다)
+
     source: DataSource
     manager_query: str
     thesis: str
@@ -505,6 +507,31 @@ class Investigation:
         except ToolInputError:
             return None, []
         return trailing_turnover(cmps), [self._holdings_ev(cik, p)[1] for p in window]
+
+    def _net_trade_4q(self, cik: int, period: str) -> tuple[dict | None, list[str]]:
+        """period 로 끝나는 최근 4개 분기 누적 순매매 비율(Σ매매 효과 ÷ 4개 분기 전 분기말 주식 보유액)과 계산에 쓴 공시 근거 ID.
+        이어지는 다섯 분기말이 없으면 None. 운용 규모 안정 가정의 보조 지표로 쓴다(diligent/guardrails.py 3번)."""
+        ps = self._periods(cik)
+        i = ps.index(period) if period in ps else -1
+        window = ps[i - 4:i + 1] if i >= 4 else []
+        if not window or any(quarters_between(a, b) != 1 for a, b in zip(window, window[1:])):
+            return None, []
+        try:
+            w = window_summary([self._raw_compare(cik, a, b) for a, b in zip(window, window[1:])])
+        except ToolInputError:
+            return None, []
+        if not w or not w["equity_value_start_usd"]:
+            return None, []
+        ratio = round(w["trade_effect_usd"] / w["equity_value_start_usd"], 4)
+        level = _guard.lag_level(ratio)
+        return ({"metric": _guard.LAG_COMPANION, "metric_label": _guard.LAG_COMPANION_LABEL, "value": ratio,
+                 "value_text": fmt_pct(ratio), "level": level, "watch_threshold": _guard.LAG_WATCH,
+                 "criterion_text": f"{fmt_pct(_guard.LAG_WATCH)} 이하이면 유지로 쓰지 않음",
+                 "period_start": w["period_start"], "period_end": w["period_end"],
+                 "trade_effect_usd": round(w["trade_effect_usd"]),
+                 "equity_value_start_usd": round(w["equity_value_start_usd"]),
+                 "net_selling_quarters": w["net_selling_quarters"]},
+                [self._holdings_ev(cik, p)[1] for p in window])
 
     def _holding_age(self, cik: int, period: str) -> tuple[dict | None, list[str]]:
         """period 로 끝나는 최근 13개 분기말(빠짐없이 이어지는 만큼) 보유 기간과 계산에 쓴 공시 근거 ID."""
@@ -1157,12 +1184,22 @@ class Investigation:
                                 "value_text": value_text, "criterion_text": criterion or None,
                                 "near_threshold": _guard.near_threshold(op, value, lo, hi, metric_spec(metric)["unit"]),
                                 "evidence_ids": [ceid] + [e for e in dict.fromkeys(used) if e != ceid]})
+            if metric in _guard.LAG_METRICS and self.LAG_COMPANION_ON:
+                # 연 1회 갱신되는 지표: 13F 최근 4개 분기 누적 순매매 비율을 보조 지표로 함께 잰다
+                comp, comp_eids = self._net_trade_4q(cik, new)
+                if comp:
+                    self.checks[-1]["companion"] = comp
+                    self.checks[-1]["evidence_ids"] += [e for e in comp_eids if e not in self.checks[-1]["evidence_ids"]]
+                    derived += [e for e in comp_eids if e not in derived]
         eid = self.store.add("computed", "가정 수치 점검", {"period_old": old, "period_new": new, "checks": self.checks},
                              type="checks", derived_from=derived, key=f"checks:{cik}:{old}:{new}:{crd}")
         out = {"evidence_id": eid, "checks": self.checks}
         if any(c.get("near_threshold") for c in self.checks):  # 근거에는 값만, 다루는 규칙은 이번 응답에만 붙인다
             out["boundary"] = {"assumption_ids": [c["assumption_id"] for c in self.checks if c.get("near_threshold")],
                                "note": _guard.BOUNDARY_NOTE}
+        lag = [c["assumption_id"] for c in self.checks if (c.get("companion") or {}).get("level")]
+        if lag:  # 보조 지표 값은 근거에, 다루는 규칙은 이번 응답에만 붙인다
+            out["lagging_metric"] = {"assumption_ids": lag, "note": _guard.LAG_NOTE}
         wide = self._scope_gaps()
         if wide:  # 근거에는 남기지 않고 이번 응답에만 붙인다(판단은 에이전트가 한다)
             out["firm_wide_scope"] = {"assumption_ids": wide, "note": SCOPE_NOTE}
@@ -1611,6 +1648,16 @@ class Investigation:
                 "없습니다. 분기말 한 시점의 값이고(13F 지표는 분기 중 매매를 반영하지 못한 추정치) 이 정도 차이는 오차나 일시적 변동 안입니다. "
                 "기준을 넘었으면 약화로 쓰고, 가정 설명에 '기준 경계'라고 밝히고 다음 분기 값이나 위탁 계좌(수탁은행 보유내역)·펀드 자료로 "
                 "확인할 다음 조치를 적으세요.")
+        lag = {c["assumption_id"]: c["companion"] for c in self.checks if (c.get("companion") or {}).get("level")}
+        held = [aid for aid, st in status_of.items() if st in ("HOLDS", "UNVERIFIABLE") and aid in lag]
+        if held:
+            comp = lag[held[0]]
+            raise ToolInputError(
+                f"{', '.join(held)}: 이 가정의 지표(Form ADV 규제 기준 운용자산 1년 변화율)는 보통 연 1회 갱신되는 값입니다. 같은 "
+                f"운용사의 {comp['metric_label']}이 {comp['value_text']}({comp['period_start']}~{comp['period_end']})로 "
+                f"{fmt_pct(_guard.LAG_WATCH)} 이하이므로 유지나 확인 불가로 쓸 수 없습니다. 약화로 쓰고(Form ADV 값도 기준을 벗어났으면 "
+                "종전대로 훼손 여부를 판단), 가정 설명에 두 값을 함께 적으세요. 13F 순매도는 고객 자금 유출과 같은 말이 아니므로 위탁 "
+                "계좌 자금 흐름과 운용사 확인을 다음 조치로 적으세요.")
         importance = {x["id"]: int(x.get("importance") or 3) for x in self.assumptions}
         soft = set(near) | set(self._scope_gaps())
         rule = _guard.rule_recommendation(status_of, importance, soft)
@@ -1638,6 +1685,8 @@ class Investigation:
             ov.pop("rule_deviation_reason", None)
         if near:
             ov["near_threshold"] = sorted(near, key=lambda x: int(x[1:]) if x[1:].isdigit() else 0)
+        if lag:
+            ov["lagging_metric"] = sorted(lag, key=lambda x: int(x[1:]) if x[1:].isdigit() else 0)
 
     def _mark_proposed_criteria(self, a: dict) -> None:
         """기준 수치를 선정 논리·가이드라인이 아니라 가정 분해 단계가 제안한 가정(threshold_proposed): 브리프의 가정 상태 설명 앞에

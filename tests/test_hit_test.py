@@ -429,3 +429,71 @@ def test_followup_counts_unflagged_aum_events_and_linked_signals_for_both_groups
     lk = fu["linked"]
     assert (lk["event_managers"], lk["event_managers_before_public"]) == (2, 1)
     assert (lk["control_dates"], lk["control_dates_with_signal"], lk["control_managers"], lk["control_managers_with_signal"]) == (3, 1, 2, 1)
+
+
+# ---------------------------------------------------------------- 2차(고친 뒤 다시 실행, README 10절)
+def _r1_row(mgr, as_of, aum, trade, *, metric="raum_change_pct", seen=True, state="scored"):
+    return {"manager": mgr, "as_of": as_of, "state": state, "items": {"(3)": aum},
+            "assumptions": {"(3)": [{"id": "A3", "metric": metric}]},
+            "numbers": {"trade": [{"agent": -0.05}, {"agent": trade}], "latest_window_seen": seen}}
+
+
+def test_round2_reruns_only_managers_the_new_rule_touches():
+    """운용 규모 가정이 유지·확인 불가였고 그 날짜의 13F 네 분기 순매매가 −15% 이하였던 날짜가 있는 운용사만 다시 돈다."""
+    rows = [_r1_row("a", "2026-02-20", "HOLDS", -0.199), _r1_row("a", "2026-05-20", "BROKEN", -0.36),   # 한 날짜라도 닿으면 대상
+            _r1_row("b", "2026-02-20", "HOLDS", -0.149),                                                 # −15% 위
+            _r1_row("c", "2026-02-20", "WEAKENED", -0.2),                                                # 이미 약화
+            _r1_row("d", "2026-02-20", "UNVERIFIABLE", -0.172),                                          # 확인 불가도 대상
+            _r1_row("e", "2026-02-20", "HOLDS", -0.3, metric="net_flow_ratio"),                          # 다른 지표로 잰 가정
+            _r1_row("f", "2026-02-20", "HOLDS", -0.3, seen=False),                                       # 최근 구간을 읽지 않은 실행
+            _r1_row("g", "2026-02-20", "HOLDS", -0.3, state="failed")]
+    t = ht.round2_targets({"arms": {"named": {"rows": rows}}})
+    assert sorted(t) == ["a", "d"]
+    assert t["a"] == [{"as_of": "2026-02-20", "net_trade_4q": -0.199, "verdict_r1": "HOLDS"}]
+
+
+def test_round2_every_date_takes_the_first_round_assumptions(tmp_path, monkeypatch):
+    r1 = tmp_path / "r1.json"
+    r1.write_text(json.dumps({"name": "hit_test", "runs": {"fenimore-2025-05-20": _done("fenimore-2025-05-20")}, "blind_runs": {}}),
+                  encoding="utf-8")
+    monkeypatch.setattr(ht, "R1_RUNS_FILE", r1)
+    monkeypatch.setattr(ht, "ROUND", 2)
+    cases = _mgr("named", "fenimore")
+    rec = {"runs": {}, "blind_runs": {}}
+    what, src, _ = ht.decide("named", 0, cases, rec)  # 첫 날짜도 분해하지 않고 1차 첫 날짜의 가정을 받는다
+    assert what == "run" and src["run_id"] == "run-fenimore-2025-05-20"
+    assert ht.decide("named", 1, cases, rec)[0] == "blocked"  # 날짜 순서는 그대로 지킨다
+    monkeypatch.setattr(ht, "R1_RUNS_FILE", tmp_path / "none.json")
+    assert ht.decide("named", 0, cases, rec)[0] == "blocked"  # 1차 첫 날짜 실행이 없으면 돌지 않는다
+
+
+def test_round2_view_puts_both_rounds_side_by_side():
+    def docs(aum):
+        d = {cid: run_doc(cid, {"A3": aum.get(cid, "HOLDS")}) for cid in CASE if cid.startswith(("sands-", "weitz-"))}
+        return d
+    r1 = scored(docs({}))
+    flagged = {"sands-2025-11-20": "WEAKENED", "sands-2026-02-20": "WEAKENED", "sands-2026-05-20": "WEAKENED",
+               "weitz-2026-02-20": "WEAKENED"}
+    d2 = docs(flagged)
+    d2["sands-2025-11-20"]["result"]["evidence"] = [{"type": "checks", "data": {"checks": [
+        {"assumption_id": "A3", "companion": {"value": -0.1986, "level": "watch", "period_start": "2024-09-30", "period_end": "2025-09-30"}}]}}]
+    r2 = scored(d2)
+    info = {"managers": {"sands": [], "weitz": []}, "cases": [c for c in CASE if c.startswith(("sands-", "weitz-"))]}
+    v = ht.round2_view(r1, r2, d2, info)
+    ev = next(e for e in v["events"] if e["manager"] == "sands")
+    assert (ev["outcome_r1"], ev["outcome_r2"], ev["first_flag_before_public"], ev["rerun"]) == ("missed", "early", "2025-11-20", True)
+    assert ev["lead_days"] == 169
+    assert [(x["manager"], x["as_of"], x["aum_r1"], x["aum_r2"]) for x in v["control_false_alarms"]] == [("weitz", "2026-02-20", "HOLDS", "WEAKENED")]
+    cp = v["companion"]
+    assert (cp["with_companion"], cp["matches_events"], cp["at_watch_or_below"], cp["flagged_at_watch_or_below"]) == (1, 1, 1, 1)
+    text = ht.render_round2({"compare": v, "round2": {**info, "rule": "규칙", "reused_cases": 59}})
+    assert "## 10. 고친 뒤 다시 실행(2차)" in text and "| Sands Capital Management | 운용자산 이탈 | 2026-05-08 | 놓침 | 미리 짚음 | 2025-11-20 | 169일 | 예 |" in text
+
+
+def test_round2_section_does_not_touch_the_first_round_section(tmp_path):
+    p = tmp_path / "README.md"
+    p.write_text(f"머리\n\n{ht.START}\n## 9. 결과\n{ht.END}\n", encoding="utf-8")
+    ht.write_section(p, "## 10. 2차", ht.START2, ht.END2)
+    ht.write_section(p, "## 10. 2차 다시", ht.START2, ht.END2)
+    text = p.read_text(encoding="utf-8")
+    assert "## 9. 결과" in text and text.count("## 10.") == 1 and "2차 다시" in text

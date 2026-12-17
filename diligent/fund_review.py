@@ -261,6 +261,7 @@ def group_nport_filings(filings: list) -> dict[str, dict]:
 class FundInvestigation(Investigation):
     """등록 펀드 한 개의 정기 점검. source 는 FundSource 여야 한다."""
 
+    LAG_COMPANION_ON = False  # 13F 누적 순매매 보조 지표는 운용사 점검에만 쓴다(펀드는 N-PORT 순유출입을 본다)
     mode: str = "fund"
     fund_query: str = ""  # 사용자가 넣은 티커·시리즈 ID·이름
     thesis_source: dict | None = None  # 약속 문구의 출처: 투자설명서({"kind": "prospectus", ...}) 또는 {"kind": "user"}

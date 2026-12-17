@@ -449,6 +449,7 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
         ? html`<div class="asm-bullet"><${BulletBar} value=${c.value} threshold=${a.threshold} thresholdHigh=${a.threshold_high}
             operator=${a.operator} tone=${tone} format=${v => fmt(a, v)} width=${280} /></div>`
         : pending ? html`<div class="asm-bullet is-wait"><${Skeleton} h=${8} /></div>` : null)}
+      ${c?.companion && html`<${Companion} v=${c.companion} />`}
       ${pending && html`<p class="asm-pending-note">${m.mode === 'account' ? '계좌 보유내역을 조회하면 값이 채워집니다.' : '공시를 조회하면 값이 채워집니다.'}</p>`}
       ${!c && !m.running && html`<p class="asm-pending-note">이 실행에는 수치 점검 기록이 없습니다.</p>`}
       ${c && !hasValue && html`<p class="asm-pending-note">${m.mode === 'account'
@@ -461,6 +462,28 @@ function MeasureZone({ a, m, ctx, checksId, questions }) {
           : html`<span class="dot tone-good"></span>${trend.n}개 분기 모두 기준 충족`}</span>`}
         <${EvidenceRefs} ids=${refs} ctx=${ctx} label=${trend?.judged ? '' : '계산 근거'} />
       </div>`}
+    </div>`;
+}
+
+/** 보조 지표: 연 1회 갱신되는 지표(Form ADV 운용자산) 옆에 코드가 함께 잰 13F 최근 4개 분기 누적 순매매 비율 */
+function Companion({ v }) {
+  const span = v.period_start && v.period_end ? `${v.period_start} ~ ${v.period_end}` : '';
+  const rule = '−15% 이하이면 유지로 판정하지 않음';
+  return html`
+    <div class=${cx('asm-companion', v.level && 'is-flag')}>
+      <div class="asm-companion-hd">
+        <span class="asm-companion-k">함께 본 지표</span>
+        <span class="asm-companion-name">${v.metric_label}</span>
+      </div>
+      <div class="asm-companion-row">
+        <span class="asm-companion-v num">${v.value_text}</span>
+        ${v.level
+          ? html`<span class="asm-crit-own asm-near" tabindex="0"
+              title="13F 기준 최근 4개 분기 누적 순매도가 주식 보유액의 15% 이상이면, Form ADV 값이 기준 안이어도 이 가정을 유지로 판정하지 않습니다.">${rule}</span>`
+          : html`<span class="asm-companion-c">${rule}</span>`}
+      </div>
+      ${span && html`<div class="asm-companion-c num">${span}</div>`}
+      <p class="asm-companion-note">Form ADV의 운용자산은 보통 1년에 한 번 갱신됩니다. 분기마다 나오는 13F의 순매매를 함께 봅니다. 13F 순매도는 고객 자금 유출과 같은 말이 아니므로 위탁 계좌 자금 흐름으로 확인합니다.</p>
     </div>`;
 }
 

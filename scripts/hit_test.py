@@ -21,6 +21,16 @@
   (runs: 실명, blind_runs: 가림). 로그는 runs/logs/hit_test/, runs/logs/hit_test_blind/.
 
 채점(README 6절 그대로): docs/eval/hit_test.json(기계용)과 README 의 '9. 결과' 절(표시 사이를 다시 쓴다).
+
+2차(고친 뒤 다시 실행, README 10절): 1차 결과에서 드러난 결함(운용 규모 가정을 연 1회 갱신되는 Form ADV 값으로만 쟀다)을 고친 뒤
+(diligent/guardrails.py 3번) 같은 케이스로 다시 본다. 1차 기록과 결과는 건드리지 않는다.
+  .venv/bin/python scripts/hit_test.py --round 2 init         # 1차 기록을 복사하고, 고친 규칙이 닿는 운용사의 실명 케이스만 비운다
+  .venv/bin/python scripts/hit_test.py --round 2 run --arm named --credit-floor <잔액>
+  .venv/bin/python scripts/hit_test.py --round 2 score        # docs/eval/hit_test.r2.json 과 README 10절
+- 다시 도는 운용사: 1차 실명 실행에서 운용 규모 가정(`raum_change_pct`)이 유지나 확인 불가였고 그 날짜의 13F 네 분기 순매매 비율이
+  −15% 이하였던 날짜가 하나라도 있는 곳. 그 운용사의 모든 날짜를 날짜 순서대로 다시 돈다(지난 점검이 이어지게). 나머지는 1차 실행을 그대로 쓴다.
+- 가정은 1차에서 그 운용사의 첫 날짜가 분해한 것을 모든 날짜가 그대로 받는다(바뀐 것은 판정 규칙뿐이다).
+- 결과: runs/eval/hit_test_r2/<운용사>/, 기록 docs/eval/hit_test.r2.runs.json. 가림 실행은 다시 돌지 않는다.
 """
 
 from __future__ import annotations
@@ -46,6 +56,13 @@ RUNS_FILE = ROOT / "docs" / "eval" / "hit_test.runs.json"
 SCORE_FILE = ROOT / "docs" / "eval" / "hit_test.json"
 README = ROOT / "docs" / "eval" / "hit_test" / "README.md"
 BLIND_OUT = "runs/eval/hit_test/blind"
+# 2차(고친 뒤 다시 실행). use_round(2) 가 RUNS_FILE·SCORE_FILE 을 2차 파일로 바꾼다
+R1_RUNS_FILE, R1_SCORE_FILE = RUNS_FILE, SCORE_FILE
+R2_RUNS_FILE = ROOT / "docs" / "eval" / "hit_test.r2.runs.json"
+R2_SCORE_FILE = ROOT / "docs" / "eval" / "hit_test.r2.json"
+R2_OUT = "runs/eval/hit_test_r2"
+R2_WATCH = -0.15  # diligent/guardrails.py LAG_WATCH 와 같은 값(설계 2.3절의 '근접')
+ROUND = 1
 ARM_KEY = {"named": "runs", "blind": "blind_runs"}
 ARM_KO = {"named": "실명", "blind": "가림"}
 GROUP_ORDER = {"event": 0, "borderline": 1, "control": 2}
@@ -56,6 +73,12 @@ STOP_CODES = {"model_quota", "model_login", "model_unavailable", "agent_environm
 # ================================================================ 케이스와 기록
 def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def use_round(n: int) -> None:
+    global ROUND, RUNS_FILE, SCORE_FILE
+    ROUND = n
+    RUNS_FILE, SCORE_FILE = (R2_RUNS_FILE, R2_SCORE_FILE) if n == 2 else (R1_RUNS_FILE, R1_SCORE_FILE)
 
 
 def manager_of(case: dict) -> str:
@@ -107,6 +130,8 @@ def _src(rec: dict | None, case: dict, arm: str) -> dict | None:
 
 def assumptions_source(arm: str, index: int, mgr_cases: list[dict], records: dict) -> dict | None:
     """이 케이스가 --assumptions-file 로 받을 실행. None 이면 선정 논리를 분해한다."""
+    if ROUND == 2 and arm == "named":  # 2차: 1차 첫 날짜가 분해한 가정을 모든 날짜가 받는다(판정 규칙만 바뀌게)
+        return _src(load_records(R1_RUNS_FILE)["runs"].get(mgr_cases[0]["id"]), mgr_cases[0], "named")
     named = _src(records["runs"].get(mgr_cases[0]["id"]), mgr_cases[0], "named")
     if arm == "named":
         return None if index == 0 else named
@@ -125,7 +150,7 @@ def decide(arm: str, index: int, mgr_cases: list[dict], records: dict, *, allow_
     if completed(recs.get(case["id"])) and case["id"] not in rerun:
         return "done", None, ""
     src = assumptions_source(arm, index, mgr_cases, records)
-    if src is None and index > 0:
+    if src is None and (index > 0 or ROUND == 2):
         return "blocked", None, f"첫 날짜({mgr_cases[0]['id']})의 가정 분해 실행이 끝나야 한다"
     gaps = [c["id"] for c in mgr_cases[:index] if not completed(recs.get(c["id"]))]
     if arm == "named" and gaps and not allow_gaps:
@@ -183,11 +208,13 @@ def run_case(arm: str, case: dict, src: dict | None, defaults: dict, gaps: list[
     c = {k: v for k, v in case.items() if k != "hit_test"}
     if arm == "blind":
         c.update(out=f"{BLIND_OUT}/{manager_of(case)}", blind=True)
+    elif ROUND == 2:
+        c.update(out=f"{R2_OUT}/{manager_of(case)}")
     if src:
         c["assumptions_file"] = src["path"]
     merged, args = run_cases._case_args(defaults, c)
     started = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    r = run_cases._run_one("hit_test" if arm == "named" else "hit_test_blind", case, args)
+    r = run_cases._run_one(("hit_test_r2" if ROUND == 2 else "hit_test") if arm == "named" else "hit_test_blind", case, args)
     path = f"{merged['out']}/{r['run_id']}.json" if r.get("run_id") else None
     doc = load_json(ROOT / path) if path and (ROOT / path).exists() else None
     res = (doc or {}).get("result") or {}
@@ -202,7 +229,7 @@ def run_case(arm: str, case: dict, src: dict | None, defaults: dict, gaps: list[
 
 def resume_hint(arm: str, a) -> str:
     floor = getattr(a, "credit_floor", None)
-    return (f".venv/bin/python scripts/hit_test.py run --arm {arm} --weekly-limit {a.weekly_limit:g} "
+    return (f".venv/bin/python scripts/hit_test.py {'--round 2 ' if ROUND == 2 else ''}run --arm {arm} --weekly-limit {a.weekly_limit:g} "
             f"--five-hour-limit {a.five_hour_limit:g}" + (f" --credit-floor {floor:g}" if floor is not None else ""))
 
 
@@ -252,6 +279,44 @@ def cmd_run(a, *, plan_reader=read_plan, runner=run_case) -> int:
                 print(f"  {mgr}: 실패해 이 운용사의 뒤 날짜는 다음 실행으로 미룬다(로그: {rec.get('log')})", flush=True)
                 break
     print("돌리지 않고 순서만 보였다(--dry-run)" if a.dry_run else ("지정한 케이스를 마쳤다" if only else "남은 케이스 없음"), flush=True)
+    return 0
+
+
+def round2_targets(score1: dict) -> dict:
+    """고친 규칙이 닿는 운용사: 1차 실명 실행에서 운용 규모 가정((3), raum_change_pct)이 유지나 확인 불가였고, 그 날짜에 에이전트가
+    읽은 13F 네 분기 순매매 비율(가장 최근 구간)이 R2_WATCH 이하였던 날짜가 하나라도 있는 곳."""
+    hit: dict[str, list[dict]] = {}
+    for r in score1["arms"]["named"]["rows"]:
+        if r["state"] != "scored":
+            continue
+        trade = r["numbers"].get("trade") or []
+        v = trade[-1].get("agent") if trade and r["numbers"].get("latest_window_seen") else None
+        metrics = {a.get("metric") for a in (r.get("assumptions") or {}).get("(3)") or []}
+        if (v is not None and v <= R2_WATCH and (r.get("items") or {}).get("(3)") in ("HOLDS", "UNVERIFIABLE")
+                and "raum_change_pct" in metrics):
+            hit.setdefault(r["manager"], []).append({"as_of": r["as_of"], "net_trade_4q": v, "verdict_r1": r["items"]["(3)"]})
+    return hit
+
+
+def cmd_init(a) -> int:
+    if ROUND != 2:
+        print("init 은 2차 전용이다(--round 2 init)")
+        return 1
+    if R2_RUNS_FILE.exists() and not a.force:
+        print(f"이미 있다: {R2_RUNS_FILE.relative_to(ROOT)} (다시 만들려면 --force)")
+        return 1
+    spec, r1 = load_json(CASES), load_records(R1_RUNS_FILE)
+    targets = round2_targets(load_json(R1_SCORE_FILE))
+    drop = [c["id"] for c in arm_cases(spec, "named") if manager_of(c) in targets]
+    doc = {"name": "hit_test_r2", "runs": {k: v for k, v in r1["runs"].items() if k not in drop}, "blind_runs": r1["blind_runs"],
+           "round2": {"rule": "1차 실명 실행에서 운용 규모 가정(raum_change_pct)이 유지나 확인 불가였고 그 날짜의 13F 네 분기 순매매 "
+                              f"비율이 {R2_WATCH:.0%} 이하였던 날짜가 있는 운용사의 모든 날짜를 다시 돈다. 나머지는 1차 실행을 그대로 쓴다.",
+                      "managers": targets, "cases": drop, "reused_cases": len(r1["runs"]) - len(drop),
+                      "created_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat()}}
+    save_records(doc, R2_RUNS_FILE)
+    print(f"2차 기록을 만들었다: 다시 돌 운용사 {len(targets)}곳 · 케이스 {len(drop)}건, 1차 실행을 그대로 쓰는 케이스 {len(r1['runs']) - len(drop)}건")
+    for m, ds in targets.items():
+        print(f"  {m:<14} " + " | ".join(f"{d['as_of']} {d['net_trade_4q']:+.1%}" for d in ds))
     return 0
 
 
@@ -630,6 +695,59 @@ def score(spec: dict, events: dict, records: dict, docs_by_arm: dict) -> dict:
             "arms": arms, "agreement": agreement(arms["named"], arms["blind"]), "followup": followup(arms["named"])}
 
 
+def companion_of(doc: dict | None) -> dict | None:
+    """실행의 가정 수치 점검 근거에서 운용 규모 가정의 보조 지표(13F 최근 4개 분기 누적 순매매 비율)와 그 가정의 최종 판정."""
+    if not doc:
+        return None
+    final = {x.get("assumption_id"): x.get("status") for x in ((doc.get("result") or {}).get("brief") or {}).get("assumption_status") or []}
+    for ev in reversed(_evidence(doc, "checks")):
+        for c in ev.get("checks") or []:
+            comp = c.get("companion")
+            if comp:
+                return {"assumption_id": c["assumption_id"], "value": comp.get("value"), "level": comp.get("level"),
+                        "window": [comp.get("period_start"), comp.get("period_end")], "status": final.get(c["assumption_id"])}
+    return None
+
+
+def round2_view(r1: dict, r2: dict, docs: dict, info: dict) -> dict:
+    """1차와 2차(고친 뒤 다시 실행)를 나란히: 요약, 사건 운용사별 결과, 대조군 오경보, 다시 돈 케이스의 보조 지표."""
+    n1, n2 = r1["arms"]["named"], r2["arms"]["named"]
+    reran_mgr, reran_case = set(info.get("managers") or {}), set(info.get("cases") or [])
+    e1 = {e["manager"]: e for e in n1["events"]}
+    events = [{"manager": e["manager"], "manager_name": e["manager_name"], "event_type": e["event_type"], "public_date": e["public_date"],
+               "rerun": e["manager"] in reran_mgr, "outcome_r1": e1[e["manager"]]["outcome"], "outcome_r2": e["outcome"],
+               "first_flag_before_public": e["first_flag_before_public"], "lead_days": e["lead_days"],
+               "after_agent_data_verdict_r1": e1[e["manager"]]["after_agent_data_verdict"],
+               "after_agent_data_verdict_r2": e["after_agent_data_verdict"]} for e in n2["events"]]
+    row1 = {r["case"]: r for r in n1["rows"]}
+    alarms = [{"manager": r["manager"], "manager_name": r["manager_name"], "as_of": r["as_of"], "rerun": r["case"] in reran_case,
+               "aum_r1": (row1[r["case"]].get("items") or {}).get("(3)"), "aum_r2": (r.get("items") or {}).get("(3)"),
+               "flagged_items": [k for k in ITEMS if (r.get("items") or {}).get(k) in FLAG],
+               "false_alarm_r1": bool(row1[r["case"]].get("false_alarm")),
+               "net_trade_4q": (r.get("aum_at_date") or {}).get("trade_effect_pct"),
+               "raum_change_1y": (r.get("aum_at_date") or {}).get("raum_change_pct")}
+              for r in n2["rows"] if r["group"] == "control" and r["state"] == "scored" and r.get("false_alarm")]
+    comp = []
+    for r in n2["rows"]:
+        if r["case"] not in reran_case or r["state"] != "scored":
+            continue
+        c = companion_of(docs.get(r["case"]))
+        ref = (r.get("aum_at_date") or {}).get("trade_effect_pct")
+        comp.append({"case": r["case"], "group": r["group"], "companion": c, "events": ref,
+                     "match": bool(c and c["value"] is not None and ref is not None and abs(c["value"] - ref) <= TOL["trade"])})
+    with_level = [x for x in comp if x["companion"] and x["companion"]["level"]]
+    return {"summary": {"r1": {"events": n1["summary"]["events"], "controls": n1["summary"]["controls"]},
+                        "r2": {"events": n2["summary"]["events"], "controls": n2["summary"]["controls"],
+                               "progress": n2["summary"]["progress"]}},
+            "events": events, "control_false_alarms": alarms,
+            "companion": {"rerun_cases": len(reran_case), "scored": len(comp),
+                          "with_companion": _count(comp, lambda x: bool(x["companion"])),
+                          "matches_events": _count(comp, lambda x: x["match"]),
+                          "at_watch_or_below": len(with_level),
+                          "flagged_at_watch_or_below": _count(with_level, lambda x: x["companion"]["status"] in FLAG),
+                          "rows": comp}}
+
+
 def cmd_score(a) -> dict:
     spec, events, records = load_json(CASES), load_json(EVENTS), load_records()
     docs = {arm: {cid: find_run_doc(rec) for cid, rec in records[key].items()} for arm, key in ARM_KEY.items()}
@@ -637,23 +755,32 @@ def cmd_score(a) -> dict:
     out["generated_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     out["inputs"] = {"cases": str(CASES.relative_to(ROOT)), "cases_sha256": _sha(CASES), "events": str(EVENTS.relative_to(ROOT)),
                      "events_sha256": _sha(EVENTS), "runs": str(RUNS_FILE.relative_to(ROOT))}
+    if ROUND == 2:  # 고친 뒤 다시 실행: 1차와 나란히 본 결과를 덧붙이고 README 10절만 쓴다(9절은 1차 결과 그대로)
+        out["name"], out["round"], out["round2"] = "hit_test_r2", 2, records.get("round2") or {}
+        out["compare"] = round2_view(load_json(R1_SCORE_FILE), out, docs["named"], out["round2"])
+        out.pop("agreement", None)  # 가림 실행은 다시 돌지 않았다(1차 기록을 그대로 실었을 뿐이다)
+        out.pop("followup", None)
     SCORE_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"저장: {SCORE_FILE.relative_to(ROOT)}")
     if not a.no_readme:
-        write_section(README, render(out))
-        print(f"고침: {README.relative_to(ROOT)} 9절")
+        if ROUND == 2:
+            write_section(README, render_round2(out), START2, END2)
+        else:
+            write_section(README, render(out))
+        print(f"고침: {README.relative_to(ROOT)} {'10절' if ROUND == 2 else '9절'}")
     return out
 
 
 # ================================================================ README 9절
 START, END = "<!-- hit_test:results:start -->", "<!-- hit_test:results:end -->"
+START2, END2 = "<!-- hit_test:round2:start -->", "<!-- hit_test:round2:end -->"
 
 
-def write_section(path: Path, body: str) -> None:
+def write_section(path: Path, body: str, start: str = START, end: str = END) -> None:
     text = path.read_text(encoding="utf-8")
-    block = f"{START}\n{body.rstrip()}\n{END}"
-    if START in text and END in text:
-        text = text[:text.index(START)] + block + text[text.index(END) + len(END):]
+    block = f"{start}\n{body.rstrip()}\n{end}"
+    if start in text and end in text:
+        text = text[:text.index(start)] + block + text[text.index(end) + len(end):]
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
     path.write_text(text, encoding="utf-8")
@@ -800,8 +927,65 @@ def render(out: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+EVENT_KO = {"aum": "운용자산 이탈", "disciplinary": "징계 공시", "key_person": "핵심 운용역 교체"}
+
+
+def render_round2(out: dict) -> str:
+    v, info = out["compare"], out["round2"]
+    s1, s2 = v["summary"]["r1"], v["summary"]["r2"]
+    e1, e2, c1, c2 = s1["events"], s2["events"], s1["controls"], s2["controls"]
+    pr, cp = s2["progress"], v["companion"]
+    L = ["## 10. 고친 뒤 다시 실행(2차)", "",
+         "이 절은 `.venv/bin/python scripts/hit_test.py --round 2 score`가 저장된 실행 파일만 읽어 다시 쓴다. 기계용 결과는 "
+         "`docs/eval/hit_test.r2.json`, 케이스와 실행 번호는 `docs/eval/hit_test.r2.runs.json`이다. 9절의 1차 결과는 실행 전에 정한 "
+         "규칙으로 잰 값이고 이 절이 바꾸지 않는다. 여기서는 9.5절에서 드러난 결함을 고친 뒤 같은 케이스로 다시 확인했다. 결과를 본 뒤에 "
+         "고친 제품을 같은 운용사에 다시 댄 것이므로 새 적중률로 읽지 않는다(10.4절).", "",
+         "### 10.1 고친 것", "",
+         "- 운용 규모 가정(지표 `raum_change_pct`, Form ADV의 규제 기준 운용자산)은 보통 연 1회 갱신되는 값으로 잰다. 이제 코드가 이 가정에 "
+         "13F 최근 4개 분기 누적 순매매 비율을 함께 재고, 그 값이 −15% 이하이면 그 가정을 유지나 확인 불가로 쓸 수 없게 한다(약화 이상). "
+         "훼손 여부는 종전대로 에이전트가 판단한다(`diligent/guardrails.py` 3번).",
+         "- −15%는 2.3절에서 후보를 훑기 전에 '근접'으로 정해 둔 값이다. 공개 전 근접 값에서 약화로 본 것을 '미리 짚음'으로 센다는 것도 "
+         "6절에 미리 적어 둔 규칙이다.", "",
+         "### 10.2 다시 돈 범위", "",
+         f"- {info.get('rule', '')}",
+         f"- 다시 돈 운용사 {len(info.get('managers') or {})}곳, 케이스 {len(info.get('cases') or [])}건. 1차 실행을 그대로 쓴 케이스 "
+         f"{info.get('reused_cases')}건. 채점한 실명 케이스 {pr['scored']}건, 실패 {pr['failed']}건, 남음 {pr['pending']}건.",
+         "- 가정은 1차에서 그 운용사의 첫 날짜가 분해한 것을 모든 날짜가 그대로 받았다. 바뀐 것은 판정 규칙뿐이다. 가림 실행은 다시 돌지 않았다.",
+         "", "### 10.3 결과", "",
+         "| 항목 | 1차(9절) | 2차 |", "|---|---|---|",
+         f"| 사건 운용사 가운데 공개 전에 짚은 곳 | {e1['complete']}곳 중 {e1['early']}곳 | {e2['complete']}곳 중 {e2['early']}곳 |",
+         f"| 공개 전이나 자료 반영 후에 짚은 곳 | {e1['complete']}곳 중 {e1['hit']}곳 | {e2['complete']}곳 중 {e2['hit']}곳 |",
+         f"| 대조군 오경보(날짜) | {c1['dates_scored']}건 중 {c1['false_alarm_dates']}건 | {c2['dates_scored']}건 중 {c2['false_alarm_dates']}건 |",
+         f"| 대조군 오경보(운용사) | {c1['managers_complete']}곳 중 {c1['false_alarm_managers']}곳 | "
+         f"{c2['managers_complete']}곳 중 {c2['false_alarm_managers']}곳 |", "",
+         "| 운용사 | 사건 | 공개일 | 1차 결과 | 2차 결과 | 2차에서 처음 짚은 날짜 | 공개까지 | 다시 실행 |", "|---|---|---|---|---|---|---|---|"]
+    L += [f"| {e['manager_name']} | {EVENT_KO.get(e['event_type'], e['event_type'])} | {e['public_date']} | {OUTCOME_KO.get(e['outcome_r1'])} | "
+          f"{OUTCOME_KO.get(e['outcome_r2'])} | {e['first_flag_before_public'] or '-'} | "
+          f"{str(e['lead_days']) + '일' if e['lead_days'] is not None else '-'} | {'예' if e['rerun'] else '1차 실행 그대로'} |" for e in v["events"]]
+    fa = v["control_false_alarms"]
+    if fa:
+        L += ["", "대조군에서 약화 이상으로 판정된 날짜는 아래와 같다.", "",
+              "| 운용사 | 날짜 | 운용 규모 가정 판정(1차 → 2차) | 그 날짜의 13F 네 분기 순매매 | Form ADV 운용자산 1년 변화 | 다시 실행 |", "|---|---|---|---|---|---|"]
+        L += [f"| {x['manager_name']} | {x['as_of']} | {STATUS_KO.get(x['aum_r1'], x['aum_r1'])} → {STATUS_KO.get(x['aum_r2'], x['aum_r2'])} | "
+              f"{_pct(x['net_trade_4q']) if x['net_trade_4q'] is not None else '-'} | "
+              f"{_pct(x['raum_change_1y']) if x['raum_change_1y'] is not None else '-'} | {'예' if x['rerun'] else '1차 실행 그대로'} |" for x in fa]
+    L += ["", f"- 다시 돈 케이스 가운데 채점한 {cp['scored']}건 중 보조 지표가 붙은 것은 {cp['with_companion']}건이고, 그 값이 사건 자료"
+          f"(`events.json`)의 같은 날짜 값과 일치한 것은 {cp['matches_events']}건이다.",
+          f"- 보조 지표가 −15% 이하였던 {cp['at_watch_or_below']}건 가운데 운용 규모 가정이 약화 이상으로 판정된 것은 "
+          f"{cp['flagged_at_watch_or_below']}건이다.",
+          "", "### 10.4 읽는 법", "",
+          "- 사건의 기준(2.3절)이 같은 13F 순매매 수치의 −25%다. 이 수치를 판정에 넣었으므로 자료 반영 후 날짜에 짚는 것은 당연한 결과다.",
+          "- 공개 전에 짚은 것은 같은 수치가 −25%에 닿기 한두 분기 전에 −15%를 넘었기 때문이다. 다른 정보로 사건을 예측한 것이 아니고, "
+          "더 낮은 수준에서 먼저 알리게 한 것이다.",
+          "- 그 대가로 대조군에서 약화로 판정되는 날짜가 늘었다. 13F 순매도는 고객 자금 유출과 같은 말이 아니므로(현금 비중 확대, 13F 대상이 "
+          "아닌 자산으로의 이동) 약화 판정은 위탁 계좌 자금 흐름과 운용사 확인으로 이어지는 표시로 쓴다.",
+          "- 고친 규칙과 이 케이스가 같은 자료에서 나왔다. 새 운용사와 새 기간으로 다시 재야 일반화할 수 있다."]
+    return "\n".join(L) + "\n"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="사후 적중 시험 실행·채점")
+    ap.add_argument("--round", type=int, choices=(1, 2), default=1, help="2: 고친 뒤 다시 실행(README 10절)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--arm", choices=list(ARM_KEY), required=True)
@@ -817,8 +1001,13 @@ def main(argv=None) -> int:
     r.add_argument("--dry-run", action="store_true", help="돌리지 않고 다음에 돌 케이스만 보인다")
     sub.add_parser("status")
     s = sub.add_parser("score")
-    s.add_argument("--no-readme", action="store_true", help="README 9절은 고치지 않는다")
+    s.add_argument("--no-readme", action="store_true", help="README 9절(2차는 10절)은 고치지 않는다")
+    i = sub.add_parser("init", help="2차 기록 만들기(--round 2)")
+    i.add_argument("--force", action="store_true")
     a = ap.parse_args(argv)
+    use_round(a.round)
+    if a.cmd == "init":
+        return cmd_init(a)
     if a.cmd == "run":
         return cmd_run(a)
     if a.cmd == "status":

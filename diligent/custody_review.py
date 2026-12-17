@@ -132,6 +132,7 @@ def _why_not_measured(metric: str, has_firm: bool) -> str | None:
 class AccountInvestigation(Investigation):
     """올린 위탁 계좌 보유내역 파일 하나의 점검. source 는 custody.CustodySource 여야 한다."""
 
+    LAG_COMPANION_ON = False  # 13F 누적 순매매 보조 지표는 운용사 점검에만 쓴다(여기서는 계좌 자료를 본다)
     data_scope: str = custody.SOURCE_KIND
 
     def __post_init__(self):
