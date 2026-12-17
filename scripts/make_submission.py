@@ -30,7 +30,7 @@ OUT = ROOT / "deploy" / "preview" / "submission"
 SITE = "https://diligent-ai.vercel.app"
 KST = timezone(timedelta(hours=9))
 # 코드에는 설정 이름(DILIGENT_ORIGIN_SECRET 등)이 당연히 들어 있으므로 이름이 아니라 값만 찾는다: .env 의 값, 터널 주소, Tailscale 호스트
-FORBIDDEN_WORDS = (b"trycloudflare.com",)
+FORBIDDEN_WORDS = (b"trycloud" + b"flare.com",)  # 낱말을 둘로 나눠 적는다: 이 파일 자신이 검사에 걸리지 않게
 TS_HOST = re.compile(rb"[a-z0-9-]+\.[a-z0-9-]+\.ts\.net")
 
 
