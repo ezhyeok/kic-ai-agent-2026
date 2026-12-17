@@ -22,7 +22,7 @@
   const REC_TONE = { MAINTAIN: 'good', WATCH: 'warn', REVIEW: 'bad' };
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const clock = (t) => { t = Math.round(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const clock = (t) => { t = Math.floor(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
   function fact(key) {
     const m = MANUAL[key], f = FACTS[key];
@@ -33,19 +33,6 @@
   function val(key) { const f = fact(key); return f ? f.value : undefined; }
   function disp(key) { const f = fact(key); return f ? (f.display ?? String(f.value)) : '?' + key; }
   function used(slide, key) { (slide.__keys = slide.__keys || new Set()).add(key); }
-  /* 그림 안에서 쓰는 값: 출처 줄에 싣고, 채울 자리면 주황 칸으로 그린다 */
-  function show(slide, key) {
-    used(slide, key);
-    const f = fact(key);
-    if (!f) { report.missing.push(key); return `<span class="miss">?${esc(key)}</span>`; }
-    if (f.placeholder) {
-      report.placeholders.push({ key, label: f.label, slide: slide.dataset.title });
-      return `<span class="ph">PLACEHOLDER · ${esc(f.label || key)}</span>`;
-    }
-    if (f.stale) report.stale.push(key);
-    return esc(f.display != null ? f.display : String(f.value));
-  }
-
   /* 스위치와 아직 값이 없는 쪽 정리(숫자를 채우기 전에) */
   function prune() {
     document.querySelectorAll('[data-if]').forEach((el) => {
@@ -215,7 +202,7 @@
     if (withPlans) ['akre.plans', 'akre.rt_uphold', 'akre.rt_downgrade'].forEach((k) => used(slide, k));
     const calls = val('akre.calls') || [], phases = val('akre.phases') || [], plans = withPlans ? (val('akre.plans') || []) : [];
     let h = '';
-    if (!withPlans) {  // 단계 막대
+    {  // 단계 막대
       const segs = phases.filter((p, i) => i + 1 < phases.length && p.name !== 'done')
         .map((p) => ({ name: p.name, title: p.title, t0: p.t, t1: phases[phases.indexOf(p) + 1].t }));
       const toneOf = (n) => n === 'redteam' ? ['--accent-bg', '--accent-fg', '--accent-border'] : n === 'brief' ? ['--n-100', '--n-700', '--n-200'] : ['--info-bg', '--info-fg', '--info-border'];
@@ -491,7 +478,7 @@
     el.innerHTML = (val('appx.eval_index') || []).map((r) => {
       const at = (r.slides || []).map((t) => PAGE[t]).filter(Boolean).map((p) => (p.appx ? `부록 ${p.appx}` : String(p.n)));
       if (!at.length) return '';
-      return `<tr><td class="pgs">${at.join(' · ')}</td><td>${esc(r.what)}</td><td class="xs">${r.files.map(esc).join(r.files.length > 3 ? ' · ' : '<br>')}</td><td class="xs">${esc(r.script)}</td></tr>`;
+      return `<tr><td class="pgs">${at.join(' · ')}</td><td>${esc(r.what)}</td><td class="xs">${r.files.map(esc).join(' · ')}</td><td class="xs">${esc(r.script)}</td></tr>`;
     }).join('');
   };
   function oss(el, slide) {
