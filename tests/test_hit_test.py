@@ -387,3 +387,23 @@ def test_script_runs_from_any_folder_and_finds_the_package(tmp_path):
     assert subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env).returncode == 0
     r = subprocess.run([sys.executable, script, "status"], cwd=tmp_path, env=env, capture_output=True, text=True)
     assert r.returncode == 0 and "실명: 65건" in r.stdout
+
+
+def test_credit_floor_runs_past_a_full_window_and_stops_at_the_floor(tmp_records, capsys):
+    """크레딧으로 도는 실행: 요금제 창이 다 찼어도 잔액이 바닥값보다 많으면 돌고, 바닥값 이하면 멈춘다."""
+    def plan(balance, has=True, unlimited=False):
+        return {**_plan(100, 0), "credits": {"has": has, "unlimited": unlimited, "balance": balance}}
+
+    assert ht.plan_block(plan(500.0), 85, 90) and "주간 창 사용률 100%" in ht.plan_block(plan(500.0), 85, 90)   # 바닥값을 주지 않으면 전과 같다
+    assert ht.plan_block(plan(500.0), 85, 90, credit_floor=400) is None
+    assert "바닥값 400 이하" in ht.plan_block(plan(400.0), 85, 90, credit_floor=400)
+    assert "크레딧이 없다" in ht.plan_block(plan(500.0, has=False), 85, 90, credit_floor=400)
+    assert "크레딧이 없다" in ht.plan_block(_plan(100), 85, 90, credit_floor=400)                              # 응답에 크레딧이 없는 계정
+    assert ht.plan_block(plan(None, unlimited=True), 85, 90, credit_floor=400) is None
+    assert "크레딧 잔액 500" in ht.plan_text(plan(500.0)) and "크레딧" not in ht.plan_text(_plan(10))
+    calls = []
+    plans = iter([plan(500.0), plan(390.0)])
+    code = ht.cmd_run(_args(only=["fenimore"], credit_floor=400.0), plan_reader=lambda: next(plans),
+                      runner=lambda arm, case, *_: calls.append(case["id"]) or (_done(case["id"]) | {"seconds": 1.0}))
+    assert code == 2 and len(calls) == 1                                       # 한 건 돌고, 잔액이 바닥값 아래로 내려가 멈춘다
+    assert "--credit-floor 400" in capsys.readouterr().out

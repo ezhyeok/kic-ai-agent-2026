@@ -585,3 +585,16 @@ def test_app_server_refuses_config_writes():
 
 def test_plan_usage_is_none_when_the_cli_is_missing():
     assert asyncio.run(codex_appserver.read_plan_usage(cli="/nonexistent/codex")) is None
+
+
+def test_rate_limits_carry_the_credit_balance_when_the_account_has_one():
+    raw = {"rateLimits": {"planType": "plus", "limitId": "codex",
+                          "primary": {"usedPercent": 0, "windowDurationMins": 300, "resetsAt": 1797502071},
+                          "secondary": {"usedPercent": 100, "windowDurationMins": 10080, "resetsAt": 1797652989},
+                          "credits": {"hasCredits": True, "unlimited": False, "balance": "28611.6597830000"}}}
+    snap = codex_appserver.normalize_rate_limits(raw)
+    assert snap["credits"] == {"has": True, "unlimited": False, "balance": 28611.659783} and snap["secondary"]["used_percent"] == 100
+    del raw["rateLimits"]["credits"]
+    assert "credits" not in codex_appserver.normalize_rate_limits(raw)            # 크레딧이 없는 응답은 전과 같다
+    raw["rateLimits"]["credits"] = {"hasCredits": False, "unlimited": False, "balance": None}
+    assert codex_appserver.normalize_rate_limits(raw)["credits"] == {"has": False, "unlimited": False, "balance": None}
