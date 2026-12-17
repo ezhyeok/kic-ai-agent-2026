@@ -6,34 +6,157 @@
   "query_key": "k"
  },
  "options": {
-  "hit_cases": ["edgewood", "fenimore"],
+  "hit_cases": [
+   "edgewood",
+   "fenimore"
+  ],
   "hit_cases_how": "사후 적중 시험 쪽에 사례로 그릴 사건 운용사(docs/eval/cases/hit_test.json 의 운용사 번호) 한두 곳. 본실행 채점이 끝나면 미리 짚은 곳 하나와 그렇지 못한 곳 하나를 고른다"
  },
  "switches": {
-  "shot.account_holdings": {"on": false, "label": "KIC 도입 쪽: 계좌 보유내역 파일을 넣은 화면", "how": "계좌 보유내역 입력 화면이 생기면 capture 를 채우고 on 을 true 로 바꾼 뒤 다시 빌드한다. 캡처 파일 이름은 shots/account_holdings.png", "capture": {"name": "account_holdings", "hash": "", "click": "", "selector": "", "viewport_width": 1000}}
+  "shot.account_holdings": {
+   "on": true,
+   "label": "KIC 도입 쪽: 계좌 보유내역 파일을 넣은 화면",
+   "how": "계좌 보유내역 파일로 점검한 예시(demo_runs/account_files/)의 실행 화면 머리부터 권고 카드까지를 찍는다. 캡처 파일 이름은 shots/account_holdings.png",
+   "capture": {
+    "name": "account_holdings",
+    "hash": "#/runs/20261217-142717-ea8ffa",
+    "click": "",
+    "selector": ".run-head",
+    "until": ".verdict",
+    "viewport_width": 1180
+   }
+  }
  },
  "facts": {
-  "kic.aum": {"value": 232000000000, "display": "2,320억 달러", "cite": "KIC 투자운용현황(kic.kr)", "source": "KIC 누리집 투자운용현황 '2025년 말 기준 총 운용자산은 2,320억 달러' · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"},
-  "kic.aum_asof": {"value": "2025-12-31", "display": "2025년 말", "cite": "KIC 투자운용현황(kic.kr)", "source": "KIC 누리집 투자운용현황 · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"},
-  "kic.trad_share": {"value": 0.781, "display": "78.1%", "cite": "KIC 투자운용현황(kic.kr)", "source": "KIC 누리집 투자운용현황 '2025년 전통자산 78.1%, 대체자산 21.9% 투자' · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"},
-  "kic.alt_share": {"value": 0.219, "display": "21.9%", "cite": "KIC 투자운용현황(kic.kr)", "source": "KIC 누리집 투자운용현황 '2025년 전통자산 78.1%, 대체자산 21.9% 투자' · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"},
-  "kic.ext_aum": {"value": 74580000000, "display": "745억 8,000만 달러", "cite": "국회 제출 자료, 서울경제 2025-10-26 보도", "source": "서울경제 2025-10-26 보도 '올해 8월 기준 KIC가 위탁운용 중인 자산 745억 8000만 달러'(의원실이 KIC에서 제출받은 자료) · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음", "note": "KIC가 직접 공표한 수치가 아니다. 총 운용자산과 기준일이 달라 비율은 계산하지 않는다"},
-  "kic.ext_managers": {"value": 204, "display": "204곳", "cite": "국회 제출 자료, 서울경제 2025-10-26 보도", "source": "서울경제 2025-10-26 보도 '해외 운용사가 197곳, 국내 운용사는 7곳'의 합(의원실이 KIC에서 제출받은 자료) · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음", "note": "KIC가 직접 공표한 수치가 아니다"},
-  "kic.ext_asof": {"value": "2025-08", "display": "2025년 8월", "cite": "국회 제출 자료, 서울경제 2025-10-26 보도", "source": "서울경제 2025-10-26 보도 '올해 8월 기준' · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음"},
-  "kic.ext_src": {"value": "국회 제출 자료, 서울경제 2025-10-26 보도", "display": "국회 제출 자료, 서울경제 2025-10-26 보도", "cite": "국회 제출 자료, 서울경제 2025-10-26 보도", "source": "서울경제 2025-10-26 14:13 입력 기사 · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음"},
-  "kic.monitor_quote": {"value": "개별 펀드 수익률이 벤치마크를 일정 수준 이상 하회하면 성과 부진 원인을 점검하고 대책을 마련하도록 상시 관리", "display": "개별 펀드 수익률이 벤치마크를 일정 수준 이상 하회하면 성과 부진 원인을 점검하고 대책을 마련하도록 상시 관리", "cite": "KIC 2023 연차보고서 리스크 관리", "source": "KIC 2023 연차보고서 리스크 관리 'KIC는 개별 펀드 수익률이 벤치마크를 일정 수준 이상 하회하면 성과 부진 원인을 점검하고 대책을 마련하도록 상시 관리하고 있습니다.' · https://www.kic.kr/annual-report/2023/kor/sub0208.html · 2026-12-07 읽음"},
-  "kic.monitor_src": {"value": "KIC 2023 연차보고서 리스크 관리", "display": "KIC 2023 연차보고서 리스크 관리", "cite": "KIC 2023 연차보고서 리스크 관리", "source": "KIC 2023 연차보고서 리스크 관리 · https://www.kic.kr/annual-report/2023/kor/sub0208.html · 2026-12-07 읽음"},
-  "fund.name": {"value": "Akre Focus ETF", "display": "Akre Focus ETF", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF(등록인 CIK 811030), 2026-07-31 종료 회계연도 · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.na_prev": {"value": 12475015793, "display": "125억 달러", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF(등록인 CIK 811030), 2026-07-31 종료 회계연도, 순자산 $12,475,015,793(2025-07-31) · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.na_prev_date": {"value": "2025-07-31", "display": "2025-07-31", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.na_last": {"value": 5239346946, "display": "52억 달러", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF(등록인 CIK 811030), 2026-07-31 종료 회계연도, 순자산 $5,239,346,946(2026-07-31) · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.fy_end": {"value": "2026-07-31", "display": "2026-07-31", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.ret": {"value": -0.2013, "display": "−20.13%", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 'The Fund's performance for the trailing 12-month period ended July 31, 2026, was -20.13% compared with its benchmark, the S&P 500 Total Return, at 19.56%.' · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.bench": {"value": 0.1956, "display": "+19.56%", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도, 같은 문장의 S&P 500 Total Return 19.56% · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "fund.etf_date": {"value": "2025-10-24", "display": "2025-10-24", "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)", "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 'Effective at the close of business on October 24, 2025, the Fund acquired all the assets and liabilities of the Akre Focus Fund.' · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"},
-  "hit.res_detected": {"placeholder": true, "label": "사건 공개 전에 짚은 사건 운용사 수", "how": "docs/eval/cases/hit_test.json 65건 본실행과 채점(scripts/hit_test.py)이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 에서 읽어 채운다(손으로 적지 않는다)"},
-  "hit.res_lead": {"placeholder": true, "label": "처음 짚은 기준일부터 사건 공개일까지 일수(중앙값)", "how": "본실행 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 lead_days 에서 채운다"},
-  "hit.res_false_alarm": {"placeholder": true, "label": "대조군 오경보 건수", "how": "본실행 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 controls 에서 채운다"},
-  "hit.res_blind": {"placeholder": true, "label": "운용사 이름을 가린 점검과 같은 판정 건수", "how": "이름 가림 실행까지 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 agreement 에서 채운다"}
+  "kic.aum": {
+   "value": 232000000000,
+   "display": "2,320억 달러",
+   "cite": "KIC 투자운용현황(kic.kr)",
+   "source": "KIC 누리집 투자운용현황 '2025년 말 기준 총 운용자산은 2,320억 달러' · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"
+  },
+  "kic.aum_asof": {
+   "value": "2025-12-31",
+   "display": "2025년 말",
+   "cite": "KIC 투자운용현황(kic.kr)",
+   "source": "KIC 누리집 투자운용현황 · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"
+  },
+  "kic.trad_share": {
+   "value": 0.781,
+   "display": "78.1%",
+   "cite": "KIC 투자운용현황(kic.kr)",
+   "source": "KIC 누리집 투자운용현황 '2025년 전통자산 78.1%, 대체자산 21.9% 투자' · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"
+  },
+  "kic.alt_share": {
+   "value": 0.219,
+   "display": "21.9%",
+   "cite": "KIC 투자운용현황(kic.kr)",
+   "source": "KIC 누리집 투자운용현황 '2025년 전통자산 78.1%, 대체자산 21.9% 투자' · https://www.kic.kr/ko/investment/portfolio/management-status · 2026-12-07 읽음"
+  },
+  "kic.ext_aum": {
+   "value": 74580000000,
+   "display": "745억 8,000만 달러",
+   "cite": "국회 제출 자료, 서울경제 2025-10-26 보도",
+   "source": "서울경제 2025-10-26 보도 '올해 8월 기준 KIC가 위탁운용 중인 자산 745억 8000만 달러'(의원실이 KIC에서 제출받은 자료) · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음",
+   "note": "KIC가 직접 공표한 수치가 아니다. 총 운용자산과 기준일이 달라 비율은 계산하지 않는다"
+  },
+  "kic.ext_managers": {
+   "value": 204,
+   "display": "204곳",
+   "cite": "국회 제출 자료, 서울경제 2025-10-26 보도",
+   "source": "서울경제 2025-10-26 보도 '해외 운용사가 197곳, 국내 운용사는 7곳'의 합(의원실이 KIC에서 제출받은 자료) · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음",
+   "note": "KIC가 직접 공표한 수치가 아니다"
+  },
+  "kic.ext_asof": {
+   "value": "2025-08",
+   "display": "2025년 8월",
+   "cite": "국회 제출 자료, 서울경제 2025-10-26 보도",
+   "source": "서울경제 2025-10-26 보도 '올해 8월 기준' · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음"
+  },
+  "kic.ext_src": {
+   "value": "국회 제출 자료, 서울경제 2025-10-26 보도",
+   "display": "국회 제출 자료, 서울경제 2025-10-26 보도",
+   "cite": "국회 제출 자료, 서울경제 2025-10-26 보도",
+   "source": "서울경제 2025-10-26 14:13 입력 기사 · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음"
+  },
+  "kic.monitor_quote": {
+   "value": "개별 펀드 수익률이 벤치마크를 일정 수준 이상 하회하면 성과 부진 원인을 점검하고 대책을 마련하도록 상시 관리",
+   "display": "개별 펀드 수익률이 벤치마크를 일정 수준 이상 하회하면 성과 부진 원인을 점검하고 대책을 마련하도록 상시 관리",
+   "cite": "KIC 2023 연차보고서 리스크 관리",
+   "source": "KIC 2023 연차보고서 리스크 관리 'KIC는 개별 펀드 수익률이 벤치마크를 일정 수준 이상 하회하면 성과 부진 원인을 점검하고 대책을 마련하도록 상시 관리하고 있습니다.' · https://www.kic.kr/annual-report/2023/kor/sub0208.html · 2026-12-07 읽음"
+  },
+  "kic.monitor_src": {
+   "value": "KIC 2023 연차보고서 리스크 관리",
+   "display": "KIC 2023 연차보고서 리스크 관리",
+   "cite": "KIC 2023 연차보고서 리스크 관리",
+   "source": "KIC 2023 연차보고서 리스크 관리 · https://www.kic.kr/annual-report/2023/kor/sub0208.html · 2026-12-07 읽음"
+  },
+  "fund.name": {
+   "value": "Akre Focus ETF",
+   "display": "Akre Focus ETF",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF(등록인 CIK 811030), 2026-07-31 종료 회계연도 · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.na_prev": {
+   "value": 12475015793,
+   "display": "125억 달러",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF(등록인 CIK 811030), 2026-07-31 종료 회계연도, 순자산 $12,475,015,793(2025-07-31) · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.na_prev_date": {
+   "value": "2025-07-31",
+   "display": "2025-07-31",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.na_last": {
+   "value": 5239346946,
+   "display": "52억 달러",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF(등록인 CIK 811030), 2026-07-31 종료 회계연도, 순자산 $5,239,346,946(2026-07-31) · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.fy_end": {
+   "value": "2026-07-31",
+   "display": "2026-07-31",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.ret": {
+   "value": -0.2013,
+   "display": "−20.13%",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 'The Fund's performance for the trailing 12-month period ended July 31, 2026, was -20.13% compared with its benchmark, the S&P 500 Total Return, at 19.56%.' · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.bench": {
+   "value": 0.1956,
+   "display": "+19.56%",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도, 같은 문장의 S&P 500 Total Return 19.56% · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "fund.etf_date": {
+   "value": "2025-10-24",
+   "display": "2025-10-24",
+   "cite": "SEC Form N-CSR, Akre Focus ETF(2026-07-31 종료 회계연도)",
+   "source": "SEC Form N-CSR, Akre Focus ETF, 2026-07-31 종료 회계연도 'Effective at the close of business on October 24, 2025, the Fund acquired all the assets and liabilities of the Akre Focus Fund.' · https://www.sec.gov/Archives/edgar/data/811030/000113322826013166/afe-efp27312_ncsr.htm · 2026-12-07 읽음"
+  },
+  "hit.res_detected": {
+   "placeholder": true,
+   "label": "사건 공개 전에 짚은 사건 운용사 수",
+   "how": "docs/eval/cases/hit_test.json 65건 본실행과 채점(scripts/hit_test.py)이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 에서 읽어 채운다(손으로 적지 않는다)"
+  },
+  "hit.res_lead": {
+   "placeholder": true,
+   "label": "처음 짚은 기준일부터 사건 공개일까지 일수(중앙값)",
+   "how": "본실행 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 lead_days 에서 채운다"
+  },
+  "hit.res_false_alarm": {
+   "placeholder": true,
+   "label": "대조군 오경보 건수",
+   "how": "본실행 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 controls 에서 채운다"
+  },
+  "hit.res_blind": {
+   "placeholder": true,
+   "label": "운용사 이름을 가린 점검과 같은 판정 건수",
+   "how": "이름 가림 실행까지 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 agreement 에서 채운다"
+  }
  }
 }

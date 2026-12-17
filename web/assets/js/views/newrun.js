@@ -435,7 +435,15 @@ export function NewRun({ ctx, initialMode = null }) {
   };
   // 먼저 볼 결과: 펀드·ETF 모드면 이 서버의 펀드 점검(실데이터) 가운데 가장 최근 것
   const fundDemo = (ctx.runs || []).find(r => r.mode === 'fund' && r.status === 'completed' && !r.synthetic && r.recommendation);
-  const demo = f.mode === 'fund' && fundDemo ? fundDemo : pickShowcase(ctx.runs);
+  // 위탁 계좌(파일) 모드면 저장소에 넣어 둔 시연용 가상 계좌의 점검 결과(서버가 번호를 알려 준다. 없으면 운용사 시연 결과)
+  const [accountDemo, setAccountDemo] = useState(null);
+  useEffect(() => {
+    if (f.mode !== 'account' || accountDemo !== null) return;
+    api.holdingsFormat().then(g => setAccountDemo(g?.example_run_id || '')).catch(() => setAccountDemo(''));
+  }, [f.mode]);
+  const demo = f.mode === 'fund' && fundDemo ? fundDemo
+    : f.mode === 'account' && accountDemo ? { run_id: accountDemo, manager: '시연용 가상 계좌' }
+    : pickShowcase(ctx.runs);
   const running = (ctx.runs || []).find(r => r.status === 'running');
   // 아무것도 건드리지 않은 처음 화면에서는 '제한 없음'을 고른 것처럼 보이지 않게 한다
   const mandateSet = touched.limit || f.limit.trim() || f.noOptions;

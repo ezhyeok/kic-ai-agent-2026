@@ -335,3 +335,20 @@ def test_local_runs_open_by_link_and_local_uploads_stay_local(api, monkeypatch):
     assert not (server.RUNS / "account_files" / f"{run_id}.owner").exists()
     monkeypatch.setenv("DILIGENT_PUBLIC_PORT", "80")  # 운영자가 로컬에서 만든 점검은 번호를 아는 방문자에게 연다
     assert api.get(f"/api/runs/{run_id}", headers=head).status_code == 200
+
+
+def test_committed_account_example_opens_by_number_and_stays_out_of_the_list(api, monkeypatch):
+    """저장소에 넣어 둔 계좌 파일 점검 예시(demo_runs/account_files/): 형식 안내가 번호를 알려 주고, 그 번호로 열리며, 목록에는 나오지 않는다."""
+    from diligent.run import verify_integrity
+
+    assert api.get("/api/holdings/format").json()["example_run_id"] is None      # 예시 폴더가 없으면 번호도 없다
+    repo = Path(server.__file__).resolve().parent.parent
+    monkeypatch.setattr(server, "DEMO_RUNS", repo / "demo_runs")
+    example = api.get("/api/holdings/format").json()["example_run_id"]
+    files = sorted((repo / "demo_runs" / "account_files").glob("*.json"))
+    assert files and example == files[0].stem
+    doc = api.get(f"/api/runs/{example}").json()
+    assert doc["result"]["status"] == "completed" and doc["result"]["input"]["holdings_file"]["kind"] == "account_file"
+    assert doc["result"]["grounding"]["pass"] is True
+    assert verify_integrity(doc["events"], doc["result"]["integrity"]) is True
+    assert example not in [r["run_id"] for r in api.get("/api/runs").json()]

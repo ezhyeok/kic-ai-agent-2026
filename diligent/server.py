@@ -252,8 +252,16 @@ def _account_runs() -> Path:
 
 
 def _run_dirs() -> tuple[Path, ...]:
-    """실행 번호로 실행 파일을 찾는 폴더(목록에 나오는 두 폴더 + 올린 파일로 한 점검의 폴더)."""
-    return (RUNS, DEMO_RUNS, _account_runs())
+    """실행 번호로 실행 파일을 찾는 폴더(목록에 나오는 두 폴더 + 올린 파일로 한 점검의 폴더 + 저장소에 넣어 둔 그 예시의 폴더)."""
+    return (RUNS, DEMO_RUNS, _account_runs(), DEMO_RUNS / ACCOUNT_RUNS_DIR)
+
+
+def _account_example() -> str | None:
+    """저장소에 넣어 둔 계좌 파일 점검 예시(demo_runs/account_files/, 시연용 가상 계좌)의 실행 번호. 없으면 None.
+    예시는 목록에 나오지 않고, 새 점검 화면의 '먼저 결과를 보고 싶다면'이 이 번호로 연다."""
+    d = DEMO_RUNS / ACCOUNT_RUNS_DIR
+    files = sorted(d.glob("*.json")) if d.is_dir() else []
+    return files[0].stem if files else None
 
 
 def _listed_active() -> dict[str, Recorder]:
@@ -582,8 +590,9 @@ async def upload_holdings(request: Request):
 
 @app.get("/api/holdings/format")
 def holdings_format():
-    """받는 파일 형식: 열과 받는 열 이름, 크기·행 수·기준일 수 상한, 내용 규칙(새 점검 화면의 형식 안내)."""
-    return custody.format_guide()
+    """받는 파일 형식: 열과 받는 열 이름, 크기·행 수·기준일 수 상한, 내용 규칙(새 점검 화면의 형식 안내).
+    example_run_id: 저장소에 넣어 둔 계좌 파일 점검 예시의 실행 번호(없으면 None)."""
+    return {**custody.format_guide(), "example_run_id": _account_example()}
 
 
 @app.get("/api/holdings/sample")
