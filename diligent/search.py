@@ -4,13 +4,17 @@
     1) 최근 13F 보유내역을 낸 법인(EDGAR 분기 공시 색인 master.idx 의 최근 끝난 두 분기에서 13F-HR·13F-HR/A 를 낸 CIK)
     2) 13F 를 내지 않는 SEC 등록 투자자문사(이 서버의 Form ADV 월간 색인)
     3) 그 밖의 법인·개인(EDGAR 이름 검색)
-  묶음 안에서는 이름이 정확히 같거나 낱말 앞부분이 같은 후보가 먼저다. 1)·2)는 메모리의 이름 색인(낱말 정렬 목록, bisect)에서
+  묶음 안에서는 이름이 정확히 같거나 낱말 앞부분이 같은 후보가 먼저다. 이름이 같은 정도로 맞는 13F 제출 법인끼리는 큰 기관이
+  먼저다(size_step: 분기 색인의 공시 수로 나눈 규모 단계 → Form ADV 자문사와 이어진 법인 → 운용자산). 공식 이름과 다르게 불리는 큰
+  기관(Fidelity → FMR LLC, KKR, 국민연금 등)은 널리 쓰는 이름 표(_BRANDS)로 찾고, 그 이름은 정확히 같은 이름으로 센다.
+  1)·2)는 메모리의 이름 색인(낱말 정렬 목록, bisect)에서
   찾으므로 짧은 검색어도 SEC 검색의 첫 쪽(10곳)에 갇히지 않는다. 첫 응답은 SEC 에 묻지 않는다: 로컬 색인과 디스크 캐시만 쓰고,
   나머지(EDGAR 이름 검색, 후보별 13F 요약)는 뒤에서 묻고 '확인 중'으로 돌려준다(다음 요청에서 채워진다). 상태는 순서에 쓰지 않아
   확인이 끝나도 후보의 자리는 그대로다. 색인은 처음 한 번 만들고(수 초) 하루에 한 번까지만 다시 확인한다.
   13F 제출 법인 색인을 만들지 못하면 예전 방식(SEC 이름 검색 + 후보별 확인, 시간 한도까지 기다림)으로 찾고 notice 에 알린다.
   후보마다 13F 제출 건수·최근 분기(EDGAR 공시 목록), 규제 기준 운용자산(Form ADV 월간 색인, 없으면 생략), 최근 13F 보고
-  총액(표지가 이미 디스크 캐시에 있을 때만)을 붙인다. 같은 검색어·같은 법인은 프로세스 안에서 기억해 다시 묻지 않는다.
+  총액(표지: 디스크 캐시에 없으면 고를 수 있는 후보만 뒤에서 한 건씩 받는다)을 붙인다. 같은 검색어·같은 법인은 프로세스 안에서
+  기억해 다시 묻지 않는다.
 - suggestions(runs, path_of): 이 서버에서 점검을 마친 운용사와 최신 권고. 네트워크를 쓰지 않는다.
 - profile(cik, crd): 공시로 계산한 지금의 특징. 숫자는 analytics 의 함수가 계산한다(에이전트의 가정 점검과 같은 정의).
   처음에는 최근 13개 분기 보유내역을 읽느라 시간이 걸리므로, 한도 안에 끝나지 않으면 '계산 중'과 진행 정도를 돌려준다.
@@ -21,6 +25,7 @@
 from __future__ import annotations
 
 import bisect
+import difflib
 import gzip
 import json
 import os
@@ -54,6 +59,7 @@ LOCAL_REFRESH_S = 24 * 3600  # 로컬 색인(13F 제출 법인, Form ADV 자문�
 LOCAL_RETRY_S = 600  # 색인을 만들지 못했으면 이만큼 뒤에 다시 시도한다
 MATCH_LOCAL = 3  # 로컬 색인에서 후보로 넣는 일치 정도 상한(3: 검색어 낱말마다 이름 낱말의 앞부분). 4(글자 중간)는 넣지 않는다
 SCAN_MAX = 4000  # 검색어 하나로 일치 정도를 따져 보는 로컬 이름 수 한도(두 글자 검색어 대비)
+RESPELL_MIN, RESPELL_CUTOFF = 5, 0.8  # 철자가 비슷한 낱말로 다시 찾기: 낱말 길이 하한, 닮은 정도(difflib ratio) 하한
 STATUS_DISK_S = 0.08  # 첫 응답에서 디스크 캐시의 13F 요약을 읽는 데 쓰는 시간 한도(넘으면 뒤에서 읽고 '확인 중')
 GROUPS = ("filer", "adviser", "other")  # 후보 묶음(순서대로): 최근 13F 제출 법인, SEC 등록 투자자문사, 그 밖의 법인·개인
 
@@ -133,6 +139,106 @@ def match_level(names: Iterable[Name], q: Name) -> int:
     return MATCH_OTHER
 
 
+# ---------------------------------------------------------------- 널리 쓰는 이름(브랜드·약칭·한글 이름)
+# 공식 이름과 다르게 불리는 큰 기관의 13F 법인: (CIK, EDGAR 이름, 영문으로 불리는 이름, 한글 이름). 이름 검색으로는 닿지 않거나
+# ('KKR' → Kohlberg Kravis Roberts & Co. L.P., 'Fidelity' → FMR LLC) 같은 낱말로 시작하는 작은 법인에 가려지는 곳만 적는다.
+# 한글 이름은 SEC 자료에 없으므로 이 표에 있는 곳만 찾는다(빈칸은 무시하고, 앞부분만 쳐도 후보로 보인다).
+# CIK 와 이름은 분기 공시 색인(2026년 2·3분기에 13F-HR 을 낸 법인 목록)과 EDGAR 공시 목록으로 확인했다(2026-12-17).
+# - Vanguard Group Inc(CIK 102909)는 2026년 1분기 보고부터 13F 통지(13F-NT)만 내고, 같은 분기부터 Vanguard Capital
+#   Management 와 Vanguard Portfolio Management 가 보유내역(13F-HR)을 낸다. Pershing Square Capital Management(CIK
+#   1336528)는 2026년 2분기 보고부터 통지만 내고, 보유내역은 Pershing Square Inc.(옛 Pershing Square Holdco, CIK 2026053)가 낸다.
+# - 색인에 없는 CIK(13F 보유내역을 내지 않는 PIMCO·GIC)는 고를 수 없는 후보로 보여 주고 까닭을 알린다. 이 표의 법인이 13F 를
+#   그만 내면 색인에서 빠져 같은 식으로 보이므로, 표가 낡아도 13F 를 내지 않는 법인을 고르게 하지는 않는다.
+_BRANDS: tuple[tuple[int, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    (315066, "FMR LLC", ("Fidelity", "Fidelity Investments", "Fidelity Management & Research"), ("피델리티",)),
+    (902219, "WELLINGTON MANAGEMENT GROUP LLP", ("Wellington", "Wellington Management", "Wellington Management Company"),
+     ("웰링턴",)),
+    (1422849, "Capital World Investors", ("Capital Group", "The Capital Group", "American Funds"), ("캐피탈그룹", "캐피털그룹")),
+    (1422848, "Capital Research Global Investors", ("Capital Group", "The Capital Group", "American Funds"),
+     ("캐피탈그룹", "캐피털그룹")),
+    (1562230, "Capital International Investors", ("Capital Group", "The Capital Group", "American Funds"),
+     ("캐피탈그룹", "캐피털그룹")),
+    (80255, "PRICE T ROWE ASSOCIATES INC /MD/", ("T. Rowe Price", "T. Rowe Price Associates", "T. Rowe Price Group"),
+     ("티로프라이스", "티로우프라이스")),
+    (1399770, "Kohlberg Kravis Roberts & Co. L.P.", ("KKR", "KKR & Co"), ("케이케이알",)),
+    (19617, "JPMORGAN CHASE & CO", ("JP Morgan", "JP Morgan Chase", "JPM", "JP Morgan Asset Management"),
+     ("JP모건", "JP모간", "제이피모건", "제이피모간")),
+    (2012383, "BlackRock, Inc.", ("Black Rock",), ("블랙록",)),
+    (2100119, "VANGUARD CAPITAL MANAGEMENT LLC", ("Vanguard Group", "The Vanguard Group"), ("뱅가드",)),
+    (2100121, "VANGUARD PORTFOLIO MANAGEMENT LLC", ("Vanguard Group", "The Vanguard Group"), ("뱅가드",)),
+    (1608046, "National Pension Service", ("NPS", "National Pension Service of Korea", "Korea National Pension Service"),
+     ("국민연금",)),
+    (1441689, "Korea Investment CORP", ("KIC", "Korea Investment Corporation"), ("한국투자공사",)),
+    (1067983, "BERKSHIRE HATHAWAY INC", (), ("버크셔해서웨이", "버크셔헤서웨이")),
+    (1350694, "Bridgewater Associates, LP", (), ("브리지워터", "브릿지워터")),
+    (1167557, "AQR CAPITAL MANAGEMENT LLC", ("AQR",), ()),
+    (2026053, "PERSHING SQUARE INC.", (), ("퍼싱스퀘어",)),
+    (886982, "GOLDMAN SACHS GROUP INC", (), ("골드만삭스",)),
+    (895421, "MORGAN STANLEY", (), ("모건스탠리", "모간스탠리")),
+    (93751, "STATE STREET CORP", (), ("스테이트스트리트",)),
+    (1393818, "Blackstone Inc.", (), ("블랙스톤",)),
+    (1527166, "Carlyle Group Inc.", (), ("칼라일",)),
+    (1449434, "Apollo Management Holdings, L.P.", ("Apollo", "Apollo Global Management"), ("아폴로",)),
+    (1423053, "CITADEL ADVISORS LLC", (), ("시타델",)),
+    (38777, "FRANKLIN RESOURCES INC", ("Franklin Templeton", "Franklin Templeton Investments"), ("프랭클린템플턴",)),
+    (1086619, "SCHRODER INVESTMENT MANAGEMENT GROUP", ("Schroders",), ("슈로더",)),
+    (914208, "Invesco Ltd.", (), ("인베스코",)),
+    (1374170, "NORGES BANK", ("NBIM", "Norges Bank Investment Management"), ("노르웨이국부펀드", "노르웨이중앙은행")),
+    (1021944, "Temasek Holdings (Private) Ltd", (), ("테마섹",)),
+    (919079, "CALIFORNIA PUBLIC EMPLOYEES RETIREMENT SYSTEM", ("CalPERS",), ("캘퍼스",)),
+    (1283718, "CANADA PENSION PLAN INVESTMENT BOARD", ("CPPIB", "CPP Investments"), ("캐나다연금",)),
+    (1569395, "Mirae Asset Global Investments Co., Ltd.", (), ("미래에셋자산운용",)),
+    # 시연용 선정 논리(examples/*_thesis_hypothetical.txt)의 운용사
+    (1112520, "AKRE CAPITAL MANAGEMENT LLC", (), ("에이커", "아크레", "애커")),
+    (200217, "DODGE & COX", (), ("닷지앤콕스", "닷지앤드콕스", "도지앤콕스")),
+    (1036325, "DAVIS SELECTED ADVISERS", ("Davis Advisors",), ("데이비스",)),
+    (1034524, "POLEN CAPITAL MANAGEMENT LLC", (), ("폴렌",)),
+    (860643, "GARDNER RUSSO & QUINN LLC", (), ("가드너루소",)),
+    (883965, "WEITZ INVESTMENT MANAGEMENT, INC.", (), ("와이츠",)),
+    # 13F 보유내역을 내지 않는 곳(색인에 없다): PIMCO 는 통지(13F-NT)만 내고, GIC 는 13F 를 내지 않는다
+    (1163368, "PACIFIC INVESTMENT MANAGEMENT CO LLC", ("PIMCO",), ("핌코",)),
+    (936828, "GIC Private Ltd", ("GIC", "Government of Singapore Investment Corporation"), ("싱가포르투자청",)),
+)
+BRAND_FUNDS = frozenset({1163368})  # 등록 펀드·ETF 를 운용해 펀드 점검으로 볼 수 있는 곳(13F 가 없을 때 그쪽을 알린다)
+_HANGUL = re.compile(r"[\u3131-\u318e\uac00-\ud7a3]")
+
+
+def _hangul_key(s: str) -> str:
+    return re.sub(r"[\s·.,&()\-]+", "", s or "").upper()
+
+
+_BRAND_NAMES = [(cik, name, [(a, Name(a)) for a in en], [(k, _hangul_key(k)) for k in ko]) for cik, name, en, ko in _BRANDS]
+
+
+def brand_hits(text: str) -> list[tuple[int, str, int, str]]:
+    """널리 쓰는 이름 표에서 맞는 법인: [(일치 정도, 맞은 이름, CIK, EDGAR 이름)], 법인마다 가장 잘 맞은 이름 하나.
+
+    한글이 든 검색어는 한글 이름과 견준다(빈칸 무시): 같으면 0, 그 이름으로 시작하면 1('국민연금공단'), 그 이름의 앞부분이면 2(치는 중).
+    영문은 match_level 그대로(MATCH_LOCAL 까지).
+    """
+    out = []
+    if _HANGUL.search(text or ""):
+        q = _hangul_key(text)
+        if len(q) < QUERY_MIN:
+            return []
+        for cik, name, _, ko in _BRAND_NAMES:
+            got = [(0 if q == key else 1 if q.startswith(key) else 2, shown) for shown, key in ko
+                   if q.startswith(key) or key.startswith(q)]
+            if got:
+                level, shown = min(got)
+                out.append((level, shown, cik, name))
+        return out
+    qn = Name(text)
+    if not qn.full:
+        return []
+    for cik, name, en, _ in _BRAND_NAMES:
+        got = [(match_level([n], qn), i) for i, (_, n) in enumerate(en)]
+        if got and min(got)[0] <= MATCH_LOCAL:
+            level, i = min(got)
+            out.append((level, en[i][0], cik, name))
+    return out
+
+
 # ---------------------------------------------------------------- 상태 판정
 def registration(scope: str | None, sec_number: str | None) -> str | None:
     """IAPD 등록 구분: sec(SEC 등록) / era(보고 면제 자문사) / state(주 등록) / inactive(등록 종료) / None(자문사 등록 없음)."""
@@ -164,12 +270,14 @@ def summarize_13f(sub: dict) -> dict:
     periods, dates, accs = (r.get(k) or [""] * len(forms) for k in ("reportDate", "filingDate", "accessionNumber"))
     hr = [i for i, f in enumerate(forms) if f == "13F-HR"]
     latest = max(hr, key=lambda i: (periods[i] or "", dates[i] or "")) if hr else None
+    notices = [periods[i] for i, f in enumerate(forms) if f.startswith("13F-NT") and periods[i]]
     return {
         "name": sub.get("name"),
         "filings_13f": len(hr),
         # 공시 목록이 여러 쪽으로 나뉘어 있으면(오래되고 공시가 많은 법인) 첫 쪽만 센 하한이다
         "complete": not filings.get("files"),
         "notices_13f": sum(1 for f in forms if f.startswith("13F-NT")),
+        "latest_notice_period": max(notices) if notices else None,
         "latest_period": periods[latest] if latest is not None else None,
         "latest_filed": dates[latest] if latest is not None else None,
         "latest_accession": accs[latest] if latest is not None else None,
@@ -177,10 +285,16 @@ def summarize_13f(sub: dict) -> dict:
 
 
 def status_of(summary: dict | None, today: date | None = None) -> str:
-    """ready(점검 가능) / stale(최근 제출 없음, 고를 수는 있음) / notice_only(통지만 제출) / no_13f(미제출)."""
+    """ready(점검 가능) / stale(최근 제출 없음, 고를 수는 있음) / notice_only(통지만 제출) / no_13f(미제출).
+
+    보유내역 보고를 내다가 통지로 바꾼 법인(마지막 통지의 분기가 마지막 보유내역 보고보다 뒤)도 notice_only 다: 그 뒤의 보유내역은 다른
+    운용사의 보고에 들어 있다(예: 2026년의 Vanguard Group Inc, Pershing Square Capital Management).
+    """
     if not summary or not summary.get("filings_13f"):
         return "notice_only" if summary and summary.get("notices_13f") else "no_13f"
     latest = summary.get("latest_period")
+    if latest and (summary.get("latest_notice_period") or "") > latest:
+        return "notice_only"
     if latest and quarters_between(latest, expected_period(today)) >= STALE_QUARTERS:
         return "stale"
     return "ready"
@@ -409,6 +523,13 @@ class SecSearchSource:
         except Exception:  # noqa: BLE001 - 캐시에 없거나(SecAccessError) 깨진 표지는 건너뛴다
             return None
 
+    def fetch_cover(self, cik: int, accession: str, filing_date: str) -> float | None:
+        """최근 13F 표지(primary_doc.xml 한 건)를 SEC 에서 받아 보고 총액(달러)을 읽는다. 보유내역 표는 받지 않는다.
+        같은 접수번호의 표지는 바뀌지 않으므로 한 번 받으면 디스크 캐시에서 읽는다(cover_total)."""
+        filing = edgar.Filing13F(cik=cik, form="13F-HR", accession=accession, filing_date=filing_date, period="")
+        self.status_client.get(edgar._filing_base(filing) + edgar.PRIMARY_DOC)
+        return edgar.cover_total_usd(self.cached, filing)
+
     def adv(self, crds: Iterable[int]) -> dict[int, dict]:
         return adv_lookup(self.client.cache_dir, crds)
 
@@ -534,6 +655,7 @@ _state: dict = {"source": None, "budget": float(os.environ.get("DILIGENT_SEARCH_
 _EDGAR = _Memo(512, 30 * 60)  # 검색어(소문자) → EDGAR 법인 목록
 _IAPD = _Memo(512, 30 * 60)  # 검색어(소문자) → IAPD 자문사 목록
 _FILINGS = _Memo(4096, 30 * 60)  # CIK(예전 방식) 또는 ("local", CIK, 분기 색인의 마지막 13F 제출일) → 13F 요약
+_COVERS = _Memo(4096, 12 * 3600, error_ttl=600.0)  # (CIK, 접수번호) → 최근 13F 표지의 보고 총액(달러). 표지는 바뀌지 않는다
 _PROFILES = _Memo(128, 12 * 3600, error_ttl=20.0)  # (CIK, CRD, 최근 분기) → 현재 특징
 _PROGRESS: dict = {}
 SEARCH_LIMIT = RateLimit(20, 2.0)
@@ -548,7 +670,7 @@ def set_source(source=None, *, budget: float | None = None, profile_wait: float 
         _state["budget"] = budget
     if profile_wait is not None:
         _state["profile_wait"] = profile_wait
-    for memo in (_EDGAR, _IAPD, _FILINGS, _PROFILES):
+    for memo in (_EDGAR, _IAPD, _FILINGS, _COVERS, _PROFILES):
         memo.clear()
     _PROGRESS.clear()
     _focus_cache.clear()
@@ -628,6 +750,29 @@ class LocalIndex:
                     break
         self._hits: OrderedDict = OrderedDict()
         self._lock = threading.Lock()
+        # 철자가 틀린 검색어를 고쳐 볼 낱말: 13F 제출 법인 이름과 널리 쓰는 이름의 낱말(첫 글자별로 나눠 둔다)
+        words = set(self.filers._words) | {w for _, _, en, _ in _BRAND_NAMES for _, n in en for w in n.core.split()}
+        self.vocab: dict[str, list[str]] = {}
+        for w in sorted(words):
+            if len(w) >= RESPELL_MIN and w.isalpha():
+                self.vocab.setdefault(w[0], []).append(w)
+
+    def respell(self, q: Name) -> str | None:
+        """맞는 이름이 하나도 없는 검색어에서, 색인에 없는 낱말을 철자가 가장 비슷한 낱말로 바꾼 검색어(바꿀 것이 없으면 None).
+        첫 글자가 같은 낱말끼리만 견준다(수백 개라 1ms 안팎). 예: 'Blakrock' → 'BLACKROCK', 'Welington Management'."""
+        out, changed = [], False
+        for w in q.core.split():
+            near = self.vocab.get(w[:1], []) if w.isalpha() else []
+            i = bisect.bisect_left(near, w)
+            if len(w) < RESPELL_MIN or (i < len(near) and near[i].startswith(w)) or self.filers.find(Name(w)):
+                out.append(w)  # 색인에 있는 낱말(또는 그 앞부분)이거나 고쳐 보기에는 너무 짧다
+                continue
+            close = difflib.get_close_matches(w, [x for x in near if abs(len(x) - len(w)) <= 2], n=1, cutoff=RESPELL_CUTOFF)
+            if not close:
+                return None
+            out.append(close[0])
+            changed = True
+        return " ".join(out) if changed else None
 
     def filer(self, cik: int) -> dict | None:
         i = self.filer_at.get(cik)
@@ -757,6 +902,9 @@ def _apply_filings(c: dict, fut: Future | None, today: date) -> None:
         # 공시 목록이 없는 CIK(404)는 13F 미제출로, 연결 실패는 '확인 못 함'(고를 수는 있음)으로 둔다
         c["status"] = "no_13f" if isinstance(err, SecAccessError) and "404" in str(err) else "unverified"
         return
+    if not summary:  # 공시 목록이 비어 있다(13F 를 낸 적이 없는 법인)
+        c["status"] = "no_13f"
+        return
     c["status"] = status_of(summary, today)
     c.update(filings_13f=summary.get("filings_13f"), filings_13f_complete=summary.get("complete", True),
              latest_13f_period=summary.get("latest_period"), latest_13f_filed=summary.get("latest_filed"))
@@ -765,12 +913,23 @@ def _apply_filings(c: dict, fut: Future | None, today: date) -> None:
         c["name"] = " ".join(summary["name"].split())  # EDGAR 의 현재 공식 이름(검색 색인보다 최신). 겹친 빈칸만 줄인다
 
 
+SIZE_STEPS = (10, 32, 100, 316)  # 분기 공시 색인의 공시 수로 나눈 규모 단계의 경계(반 자릿수 간격)
+
+
+def size_step(rows: int) -> int:
+    """13F 제출 법인의 규모 단계(0~4). 로컬 색인에는 13F 보고 총액이 없어, 최근 두 분기에 EDGAR 에 낸 공시 수로 가늠한다: 주식을 많이
+    가진 큰 기관은 대량보유 보고(13G·13D)와 정정 공시가 많고, 작은 자문사는 분기마다 13F 한두 건뿐이라 대부분 0 단계다. 같은 낱말로
+    시작하는 작은 자문사가 큰 제출 법인을 가리지 않게 하는 데만 쓰므로 단계로만 나눈다(공시 한두 건 차이로 순서를 바꾸지 않는다).
+    후보마다의 실제 13F 보고 총액은 표지에서 읽어 따로 보여 준다(value_13f_usd)."""
+    return bisect.bisect_right(SIZE_STEPS, rows or 0)
+
+
 def _blank(key: str, name: str, order: int) -> dict:
     return {"key": key, "name": name, "group": None, "cik": None, "crd": None, "sec_number": None, "iapd_name": None,
             "registration": None, "has_disclosures": None, "status": "pending", "selectable": False,
             "filings_13f": None, "filings_13f_complete": None, "latest_13f_period": None, "latest_13f_filed": None,
             "value_13f_usd": None, "aum_usd": None, "aum_date": None, "aum_file_date": None, "accounts": None,
-            "employees": None, "match": MATCH_OTHER, "alias": None, "_order": order}
+            "employees": None, "match": MATCH_OTHER, "alias": None, "size_step": None, "_order": order}
 
 
 def _link_firm(c: dict, f: dict) -> None:
@@ -787,16 +946,35 @@ def _link_adviser(c: dict, a: dict, file_date: str | None) -> None:
     c["_adv"] = a
 
 
-def _enrich(src, cands: list[dict]) -> None:
-    """규제 기준 운용자산(로컬 색인)과 최근 13F 보고 총액(캐시된 표지)을 붙인다. 네트워크를 쓰지 않는다."""
+def _cover_future(src, cik: int, accession: str, filed: str, fetch: bool) -> Future | None:
+    """최근 13F 표지의 보고 총액: 기억해 둔 것 → 디스크 캐시 → (fetch 면) 뒤에서 SEC 에 표지 한 건을 묻는다. 없으면 None."""
+    key = (cik, accession)
+    fut = _COVERS.get(key)
+    if fut is None:
+        value = src.cover_total(cik, accession, filed)
+        if value is not None:
+            fut = _COVERS.get(key, lambda: _done(value))
+        elif fetch and hasattr(src, "fetch_cover"):
+            fut = _COVERS.get(key, lambda: _bg_submit(lambda: src.fetch_cover(cik, accession, filed), wait_fg=False))
+    return fut
+
+
+def _enrich(src, cands: list[dict]) -> bool:
+    """규제 기준 운용자산(로컬 색인)과 최근 13F 보고 총액(표지)을 붙인다. 운용자산은 네트워크를 쓰지 않는다. 표지는 캐시에 없으면
+    고를 수 있는 후보에 한해 뒤에서 받고 기다리지 않는다(다음 요청에서 채워진다). 반환: 아직 받는 중인 표지가 있는지."""
     for crd, a in src.adv([c["crd"] for c in cands if c.get("crd") and c.get("aum_usd") is None]).items():
         for c in cands:
             if c.get("crd") == crd:
                 c.update(aum_usd=a.get("aum_usd"), aum_date=a.get("adv_filing_date") or a.get("file_date"),
                          aum_file_date=a.get("file_date"), accounts=a.get("accounts"), employees=a.get("employees"))
+    waiting = False
     for c in cands:
         if c.get("_accession") and c.get("latest_13f_filed") and c.get("cik"):
-            c["value_13f_usd"] = src.cover_total(c["cik"], c["_accession"], c["latest_13f_filed"])
+            fut = _cover_future(src, c["cik"], c["_accession"], c["latest_13f_filed"], c["status"] in ("ready", "stale"))
+            value, state = _value(fut) if fut is not None else (None, "none")
+            c["value_13f_usd"] = value
+            waiting = waiting or state == "pending"
+    return waiting
 
 
 def _public(c: dict) -> dict:
@@ -808,7 +986,10 @@ def search(q: str, limit: int | str = LIMIT_DEFAULT) -> dict:
     """운용사 후보. 반환: {query, candidates[], pending, sources{edgar, iapd}, notice, elapsed_ms}.
 
     후보마다 group(filer: 최근 13F 제출 법인, adviser: 13F 를 내지 않는 SEC 등록 투자자문사, other: 그 밖의 법인·개인)이
-    붙고 그 순서로 온다. 예전 방식으로 찾았으면 group 은 None 이다. notice: 'english'(영문 이름이 아님),
+    붙고 그 순서로 온다. 예전 방식으로 찾았으면 group 은 None 이다. 널리 쓰는 이름(_BRANDS)으로 맞은 후보는 alias 에 그 이름이
+    들어 있다. 13F 제출 법인 후보에는 size_step(규모 단계 0~4)이 붙는다. spelling: 맞는 이름이 없어 철자가 비슷한 이름으로
+    찾았을 때 {typed, used}. adviser_rival: 이름이 가장 잘 맞는 '13F 를 내지 않는 SEC 등록 자문사'({name, match, aum_usd}, 없으면 None).
+    notice: 'english'(영문 이름이 아니고 널리 쓰는 한글 이름도 아님),
     'filer_index_building'(13F 제출 법인 색인을 처음 만드는 중이라 예전 방식으로 찾음, pending 이 켜져 다시 물으면 바뀜),
     'filer_index_unavailable'(색인을 만들지 못해 예전 방식으로 찾음).
     """
@@ -819,7 +1000,8 @@ def search(q: str, limit: int | str = LIMIT_DEFAULT) -> dict:
     except (TypeError, ValueError):
         limit = LIMIT_DEFAULT
     base = {"query": text, "candidates": [], "pending": False, "sources": {"edgar": "ok", "iapd": "ok"}, "notice": None}
-    if not re.search(r"[A-Za-z0-9]", text):  # SEC 자료는 영문 이름만 쓴다
+    # SEC 자료는 영문 이름만 쓴다. 한글 이름은 널리 쓰는 이름 표(_BRANDS)에 있는 곳만 찾는다
+    if (_HANGUL.search(text) or not re.search(r"[A-Za-z0-9]", text)) and not brand_hits(text):
         return {**base, "notice": "english", "elapsed_ms": 0}
     src, today = _source(), date.today()
     local, why = _local_index(src)
@@ -890,17 +1072,20 @@ def _statuses(src, cands: list[dict], today: date) -> None:
         _apply_filings(c, fut, today)
 
 
-def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, today: date, base: dict) -> dict:
-    """로컬 색인으로 후보를 모아 줄 세우고 자른 뒤 13F 요약을 붙인다. SEC 에 묻는 일은 뒤에서 하고 기다리지 않는다."""
+def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, today: date, base: dict, *, respell: bool = True) -> dict:
+    """로컬 색인으로 후보를 모아 줄 세우고 자른 뒤 13F 요약을 붙인다. SEC 에 묻는 일은 뒤에서 하고 기다리지 않는다.
+    맞는 이름이 하나도 없으면 철자가 비슷한 낱말로 한 번 다시 찾는다(spelling: {typed, used}). 그 후보는 이름이 분명히 맞는 것으로
+    세지 않는다(match 2 이상): 담당자가 보고 고른다."""
     qn, key = Name(text), text.lower()
-    filer_hits, adviser_hits = local.find(qn)
+    korean = bool(_HANGUL.search(text))  # 한글 이름: 널리 쓰는 이름 표로만 찾는다(SEC 이름 색인·EDGAR 이름 검색은 영문뿐)
+    filer_hits, adviser_hits = ([], []) if korean else local.find(qn)
     cands: dict[str, dict] = {}
 
     def add_filer(f: dict) -> dict:
         k = f"cik:{f['cik']}"
         if k not in cands:
             c = cands[k] = _blank(k, f["name"], len(cands))
-            c.update(cik=f["cik"], group="filer")
+            c.update(cik=f["cik"], group="filer", size_step=size_step(f["rows"]))
             c["_filer"] = f
             i = local.adviser_of.get(f["cik"])
             if i is not None:
@@ -912,6 +1097,29 @@ def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, toda
         c["group"], c["status"] = "adviser", "no_edgar"  # 같은 이름의 최근 13F 제출 법인이 없다
         return c
 
+    def add_known(cik: int, name: str) -> dict:
+        """널리 쓰는 이름 표의 법인인데 최근 13F 제출 법인 색인에 없다(13F 보유내역을 내지 않거나 그만 낸 곳). 같은 이름의 SEC 등록
+        자문사가 있으면 그 후보에 CIK 를 붙이고, 없으면 그 밖의 법인으로 둔다. 13F 상태는 다른 후보처럼 공시 목록으로 확인한다."""
+        got = next((c for c in cands.values() if c["cik"] == cik), None)
+        if got is not None:
+            return got
+        i = local.adviser_by_name(Name(name))
+        if i is not None and i not in local.filer_of:
+            a = local.advisers.items[i]
+            c = cands.get(f"crd:{a['crd']}") or add_adviser(f"crd:{a['crd']}", a["name"])
+            if c["crd"] is None:
+                _link_adviser(c, a, local.adv_file_date)
+            c.update(cik=cik, status="pending")
+            return c
+        c = cands[f"cik:{cik}"] = _blank(f"cik:{cik}", name, len(cands))
+        c.update(cik=cik, group="other")
+        return c
+
+    for level, shown, cik, name in brand_hits(text):  # 널리 쓰는 이름(브랜드·약칭·한글)으로 맞은 법인
+        c = add_filer(local.filer(cik)) if local.filer(cik) else add_known(cik, name)
+        c["_brand"] = (level, shown)
+        if cik in BRAND_FUNDS:
+            c["funds"] = True
     for _, i in filer_hits:
         add_filer(local.filers.items[i])
     for _, i in adviser_hits:
@@ -923,9 +1131,10 @@ def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, toda
             _link_adviser(add_adviser(f"crd:{a['crd']}", a["name"]), a, local.adv_file_date)
 
     # 13F 제출 법인과 자문사로 자리가 차면 EDGAR 이름 검색(개인·일반 회사)은 묻지 않는다
-    ents, e_state = ([], "skipped") if len(cands) >= limit else _lookup_now(_EDGAR, key, lambda net: src.entities(text, network=net))
+    ents, e_state = ([], "skipped") if korean or len(cands) >= limit else _lookup_now(
+        _EDGAR, key, lambda net: src.entities(text, network=net))
     firms, i_state = [], "local"
-    if local.advisers is None:  # Form ADV 월간 색인이 없는 서버: 자문사는 IAPD 검색으로 찾는다
+    if local.advisers is None and not korean:  # Form ADV 월간 색인이 없는 서버: 자문사는 IAPD 검색으로 찾는다
         firms, i_state = _lookup_now(_IAPD, key, lambda net: src.firms(text, network=net))
     for f in firms:
         n = Name(f["name"])
@@ -944,6 +1153,10 @@ def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, toda
         if local.filer(cik) is not None:  # 이름이 아닌 것(종목 기호 등)으로 걸린 13F 제출 법인
             add_filer(local.filer(cik))["_efts"] = j
             continue
+        known = next((c for c in cands.values() if c["cik"] == cik), None)
+        if known is not None:  # 널리 쓰는 이름으로 이미 넣은 법인(자문사 후보에 CIK 를 붙인 것)
+            known.setdefault("_efts", j)
+            continue
         n = Name(name)
         twin = next((c for c in cands.values() if c["group"] == "adviser" and c["cik"] is None
                      and Name(c["iapd_name"] or c["name"]).core == n.core), None)
@@ -955,31 +1168,50 @@ def _search_local(src, local: LocalIndex, text: str, limit: int, t0: float, toda
         c.update(cik=cik, group="other")
         c["_efts"] = j
 
+    if respell and not cands and not korean and "pending" not in (e_state, i_state):
+        used = local.respell(qn)
+        if used:  # 철자가 비슷한 이름으로 다시 찾는다(한 번만)
+            out = _search_local(src, local, used, limit, t0, today, base, respell=False)
+            if out["candidates"]:
+                for c in out["candidates"]:
+                    c["match"] = max(c["match"], 2)
+                return {**out, "adviser_rival": None, "spelling": {"typed": text, "used": used}}
+
     for c in cands.values():  # 대표 이름으로 잰 일치 정도. 다른 이름(법적 이름, IAPD 의 이전 이름)으로만 맞으면 한 단계 낮춘다
         a, f = c.get("_adv") or {}, c.get("_firm") or {}
         primary = [Name(c["name"])] + [Name(x) for x in (a.get("name"), f.get("name")) if x]
-        level = match_level(primary, qn)
+        level = MATCH_OTHER if korean else match_level(primary, qn)
         aliases = [x for x in (a.get("legal_name"), *f.get("other_names", [])) if x and all(Name(x).core != p.core for p in primary)]
-        alias_level = min((match_level([Name(x)], qn) for x in aliases), default=MATCH_OTHER)
+        alias_level = MATCH_OTHER if korean else min((match_level([Name(x)], qn) for x in aliases), default=MATCH_OTHER)
         if alias_level + 1 < level:
             level = alias_level + 1
             c["alias"] = next(x for x in aliases if match_level([Name(x)], qn) == alias_level)
+        brand = c.get("_brand")  # 널리 쓰는 이름은 대표 이름처럼 센다(낮추지 않는다): 'Fidelity' 는 FMR LLC 와 정확히 같은 이름이다
+        if brand and brand[0] < level:
+            level, c["alias"] = brand
         c["match"] = level
 
     def rank(c):
         group, aum = GROUPS.index(c["group"]), (c.get("_adv") or {}).get("aum_usd") or 0
-        if c["group"] == "filer":  # 등록 자문사와 이어진 법인(Form ADV 로 운용자산·조직도 볼 수 있음) → 운용자산 → 공시가 많은 순
-            return (group, c["match"], c["crd"] is None, -aum, -c["_filer"]["rows"], c["name"].upper())
+        if c["group"] == "filer":  # 규모 단계(큰 기관이 먼저) → 등록 자문사와 이어진 법인(운용자산·조직을 볼 수 있음) → 운용자산
+            rows = c["_filer"]["rows"]
+            return (group, c["match"], -size_step(rows), c["crd"] is None, -aum, -rows, c["name"].upper())
         if c["group"] == "adviser":
             return (group, c["match"], -aum, c["name"].upper())
         return (group, c["match"], c.get("_efts", len(ents)), c["name"].upper())  # EDGAR 이름 검색이 준 순서
 
-    top = sorted(cands.values(), key=rank)[:limit]
+    ranked = sorted(cands.values(), key=rank)
+    top = ranked[:limit]
     _statuses(src, top, today)
-    _enrich(src, top)
+    waiting = _enrich(src, top)
     out = [_public(c) for c in top]
-    pending = any(c["status"] == "pending" for c in out) or "pending" in (e_state, i_state)
+    pending = any(c["status"] == "pending" for c in out) or "pending" in (e_state, i_state) or waiting
+    # 이름이 가장 잘 맞는, 13F 를 내지 않는 SEC 등록 자문사 가운데 운용자산이 가장 큰 곳(자르기 전 목록에서). 낱말 앞부분만 맞는
+    # 13F 제출 법인 하나를 그 이름의 운용사로 정해도 되는지 볼 때 쓴다(diligent/resolve.py: 'Samsung' → Samsung C&T)
+    advisers = [c for c in ranked if c["group"] == "adviser"]
+    rival = min(advisers, key=lambda c: (c["match"], -(c.get("aum_usd") or 0)), default=None)
     return {**base, "candidates": out, "pending": pending, "sources": {"edgar": e_state, "iapd": i_state},
+            "adviser_rival": rival and {"name": rival["name"], "match": rival["match"], "aum_usd": rival.get("aum_usd")},
             "elapsed_ms": int((time.monotonic() - t0) * 1000)}
 
 
@@ -987,11 +1219,12 @@ def _search_by_name(src, text: str, limit: int, t0: float, today: date, base: di
     """예전 방식(13F 제출 법인 색인이 없을 때): SEC 이름 검색 첫 쪽 + IAPD 검색을 합쳐 후보마다 13F 를 확인하고(시간 한도까지
     기다림) 상태 순서로 줄 세운다."""
     key = text.lower()
-    if not (_EDGAR.fresh_done(key) and _IAPD.fresh_done(key)) and not SEARCH_LIMIT.allow():
+    korean = bool(_HANGUL.search(text))  # 한글 이름: SEC 이름 검색에 묻지 않고 널리 쓰는 이름 표의 법인만 확인한다
+    if not korean and not (_EDGAR.fresh_done(key) and _IAPD.fresh_done(key)) and not SEARCH_LIMIT.allow():
         raise SearchError(429, "검색 요청이 많습니다. 잠시 뒤 다시 시도해 주십시오.")
     deadline = t0 + _state["budget"]
-    fe = _EDGAR.get(key, lambda: _fg_submit(lambda: src.entities(text)))
-    fi = _IAPD.get(key, lambda: _fg_submit(lambda: src.firms(text)))
+    fe = _done([]) if korean else _EDGAR.get(key, lambda: _fg_submit(lambda: src.entities(text)))
+    fi = _done([]) if korean else _IAPD.get(key, lambda: _fg_submit(lambda: src.firms(text)))
     _wait([fe, fi], deadline)
     ents, e_state = _value(fe)
     firms, i_state = _value(fi)
@@ -1019,11 +1252,15 @@ def _search_by_name(src, text: str, limit: int, t0: float, today: date, base: di
         extra += [e for e in found or [] if Name(e["name"]).core == primary[f["crd"]].core]
 
     cands: dict[str, dict] = {}
-    for i, e in enumerate([*ents, *extra]):
+    brands = {cik: (level, shown) for level, shown, cik, _ in brand_hits(text)}  # 널리 쓰는 이름(브랜드·약칭·한글)으로 맞은 법인
+    known = [{"cik": cik, "name": name} for _, _, cik, name in brand_hits(text)]
+    for i, e in enumerate([*known, *ents, *extra]):
         k = f"cik:{int(e['cik'])}"
         if k not in cands:
             c = cands[k] = _blank(k, _clean_name(e["name"]), i)
             c["cik"] = int(e["cik"])
+            if c["cik"] in BRAND_FUNDS and c["cik"] in brands:
+                c["funds"] = True
     # 13F 확인: IAPD 자문사와 이름이 같은 법인 → 법인다운 이름 → 이름이 잘 맞는 순서로 맡긴다(한도를 넘긴 것은 뒤에서 이어 간다)
     adviser_cores = {primary[f["crd"]].core for f in adviser}
     order = sorted(cands.values(), key=lambda c: (Name(c["name"]).core not in adviser_cores, not _looks_like_firm(Name(c["name"])),
@@ -1063,22 +1300,25 @@ def _search_by_name(src, text: str, limit: int, t0: float, today: date, base: di
 
     for c in cands.values():  # 대표 이름으로 잰 일치 정도. 다른 이름으로만 맞으면 한 단계 낮추고 그 이름을 알려 준다
         f = c.get("_firm")
-        level = match_level([Name(c["name"])] + ([primary[f["crd"]]] if f else []), qn)
+        level = MATCH_OTHER if korean else match_level([Name(c["name"])] + ([primary[f["crd"]]] if f else []), qn)
         aliases = [a for a in (f or {}).get("other_names", []) if Name(a).core != primary[f["crd"]].core] if f else []
         alias_level = min((match_level([Name(a)], qn) for a in aliases), default=MATCH_OTHER)
         if alias_level + 1 < level:
             level = alias_level + 1
             c["alias"] = next(a for a in aliases if match_level([Name(a)], qn) == alias_level)
+        brand = brands.get(c["cik"])
+        if brand and brand[0] < level:
+            level, c["alias"] = brand
         c["match"] = level
 
-    def rank(c):  # 13F 를 내는 법인 → 이름이 잘 맞는 것 → IAPD 와 이어진 것 → 최근 분기가 늦은 것 → 건수가 많은 것
+    def rank(c):  # 13F 를 내는 법인(오래된 13F 는 뒤) → 이름이 잘 맞는 것 → 최근 분기가 늦은 것 → 건수가 많은 것 → IAPD 와 이어진 것
         latest = int((c.get("latest_13f_period") or "0").replace("-", "") or 0)
-        return (_TIER[c["status"]], c["match"], c["crd"] is None, -latest, -(c.get("filings_13f") or 0), c["_order"])
+        return (_TIER[c["status"]], c["match"], -latest, -(c.get("filings_13f") or 0), c["crd"] is None, c["_order"])
 
     top = sorted(cands.values(), key=rank)[:limit]
-    _enrich(src, top)
+    waiting = _enrich(src, top)
     out = [_public(c) for c in top]
-    pending = any(c["status"] == "pending" for c in out) or "pending" in (e_state, i_state) or any(
+    pending = any(c["status"] == "pending" for c in out) or "pending" in (e_state, i_state) or waiting or any(
         _value(f)[1] == "pending" for f in second.values())
     return {**base, "candidates": out, "pending": pending, "sources": {"edgar": e_state, "iapd": i_state},
             "elapsed_ms": int((time.monotonic() - t0) * 1000)}

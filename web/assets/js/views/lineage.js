@@ -18,7 +18,10 @@ const periodOf = e => String(e?.data?.period || e?.data?.period_new || '');
 const FIRM_LEVEL = new Set(['manager_search', 'adviser', 'adv', 'brochure', 'fund_profile', 'fund_search']);
 function nodeTitle(ev, m) {
   if (FIRM_LEVEL.has(ev?.type)) return evidenceKind(ev);
-  if (ev?.type === 'filing' && ev.data?.period) return `${periodLabel(ev.data.period)} ${evidenceGroupKey(ev).endsWith(':nport') ? 'N-PORT' : '13F'} 보유내역`;
+  if (ev?.type === 'filing' && ev.data?.period) {
+    const key = evidenceGroupKey(ev);   // 계좌 파일 점검: 13F 가 아니라 올린 파일의 계좌 보유내역
+    return `${periodLabel(ev.data.period)} ${key.endsWith(':nport') ? 'N-PORT' : key.endsWith(':account') ? '계좌' : '13F'} 보유내역`;
+  }
   return evidenceTitle(ev, m);
 }
 
@@ -179,7 +182,7 @@ export function Lineage({ e, m, ctx, onOpen }) {
     <header class="lin-hd">
       <h3 class="lin-title" id="lin-title">근거 계보</h3>
       <span class="lin-legend" aria-hidden="true">
-        <span>브리프</span><${Icon} name="chevronRight" size=${11} /><span>근거</span><${Icon} name="chevronRight" size=${11} /><span>계산</span><${Icon} name="chevronRight" size=${11} /><span>공시 원문</span>
+        <span>브리프</span><${Icon} name="chevronRight" size=${11} /><span>근거</span><${Icon} name="chevronRight" size=${11} /><span>계산</span><${Icon} name="chevronRight" size=${11} /><span>${m?.mode === 'account' ? '올린 파일' : '공시 원문'}</span>
       </span>
     </header>
     <div class="lin-body">

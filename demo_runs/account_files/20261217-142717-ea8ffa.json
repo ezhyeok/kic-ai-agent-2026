@@ -1,0 +1,7492 @@
+{
+ "result": {
+  "run_id": "20261217-142717-ea8ffa",
+  "created_at": "2026-12-17T05:29:26+00:00",
+  "status": "completed",
+  "error": null,
+  "backend": "codex-cli (OpenAI GPT, MCP 도구)",
+  "source": {
+   "name": "위탁 계좌 자료(올린 파일)",
+   "synthetic": false,
+   "kind": "account_file"
+  },
+  "input": {
+   "manager": "시연용 가상 계좌 A (미국 대형주)",
+   "thesis": "시연용 가상 계좌 A는 미국 대형주 위탁 계좌이다. 선정 당시 운용사가 약속한 내용은 다음과 같다.\n(1) 30~40개 종목으로 분산한 포트폴리오\n(2) 단일 종목 비중 20% 이내\n(3) 분기 회전율 15% 이하의 장기 보유\n(4) 옵션을 쓰지 않는 롱온리 운용\n(5) 상위 10개 종목 비중 65% 이하\n",
+   "as_of": null,
+   "mandate": {
+    "max_position_weight": 0.2,
+    "allow_options": false
+   },
+   "mode": "manager",
+   "fund": null,
+   "thesis_source": null,
+   "manager_hint": {
+    "cik": 9567945142,
+    "name": "시연용 가상 계좌 A (미국 대형주)"
+   },
+   "holdings_file": {
+    "kind": "account_file",
+    "name": "sample_account_holdings.csv",
+    "sha256": "3abf5cac11b6a2328c1630716cc440291a3f8b404f244a64866fbd8f3cf8708a",
+    "bytes": 14872,
+    "account": "시연용 가상 계좌 A (미국 대형주)",
+    "label": "시연용 가상 계좌 A (미국 대형주)",
+    "identifier": "cusip",
+    "identifier_label": "CUSIP",
+    "sample": true,
+    "columns": [
+     {
+      "field": "date",
+      "label": "기준일",
+      "header": "As Of Date"
+     },
+     {
+      "field": "account",
+      "label": "계좌",
+      "header": "Account"
+     },
+     {
+      "field": "name",
+      "label": "종목명",
+      "header": "Security Name"
+     },
+     {
+      "field": "ticker",
+      "label": "티커",
+      "header": "Ticker"
+     },
+     {
+      "field": "cusip",
+      "label": "CUSIP",
+      "header": "CUSIP"
+     },
+     {
+      "field": "quantity",
+      "label": "수량",
+      "header": "Quantity"
+     },
+     {
+      "field": "value",
+      "label": "평가액(달러)",
+      "header": "Market Value USD"
+     },
+     {
+      "field": "type",
+      "label": "상품 유형",
+      "header": "Instrument Type"
+     },
+     {
+      "field": "put_call",
+      "label": "옵션 구분",
+      "header": "Put/Call"
+     }
+    ],
+    "ignored_columns": [],
+    "rows": 136,
+    "periods": [
+     {
+      "period": "2025-12-31",
+      "rows": 34,
+      "first_row": 2,
+      "last_row": 35,
+      "contiguous": true,
+      "equity_rows": 33,
+      "option_rows": 0,
+      "other_rows": 1,
+      "other_rows_by_type": {
+       "현금": 1
+      },
+      "other_value_usd": 3200000,
+      "derivative_rows": 0,
+      "equity_value_usd": 231687000,
+      "row_text": "2~35행"
+     },
+     {
+      "period": "2026-03-31",
+      "rows": 35,
+      "first_row": 36,
+      "last_row": 70,
+      "contiguous": true,
+      "equity_rows": 34,
+      "option_rows": 0,
+      "other_rows": 1,
+      "other_rows_by_type": {
+       "현금": 1
+      },
+      "other_value_usd": 2900000,
+      "derivative_rows": 0,
+      "equity_value_usd": 244304000,
+      "row_text": "36~70행"
+     },
+     {
+      "period": "2026-06-30",
+      "rows": 34,
+      "first_row": 71,
+      "last_row": 104,
+      "contiguous": true,
+      "equity_rows": 33,
+      "option_rows": 0,
+      "other_rows": 1,
+      "other_rows_by_type": {
+       "현금": 1
+      },
+      "other_value_usd": 4100000,
+      "derivative_rows": 0,
+      "equity_value_usd": 257505000,
+      "row_text": "71~104행"
+     },
+     {
+      "period": "2026-09-30",
+      "rows": 33,
+      "first_row": 105,
+      "last_row": 137,
+      "contiguous": true,
+      "equity_rows": 31,
+      "option_rows": 1,
+      "other_rows": 1,
+      "other_rows_by_type": {
+       "현금": 1
+      },
+      "other_value_usd": 2600000,
+      "derivative_rows": 0,
+      "equity_value_usd": 286680000,
+      "row_text": "105~137행"
+     }
+    ],
+    "notes": [
+     "주식·옵션이 아닌 행 4개(현금 4행)는 주식 지표 계산에서 뺐습니다."
+    ],
+    "file_notes": [],
+    "loaded_at": "2026-12-17T05:27:17+00:00",
+    "format": 1,
+    "account_key": 9567945142,
+    "table": {
+     "columns": [
+      "row",
+      "period",
+      "name",
+      "key",
+      "ident",
+      "quantity",
+      "value_usd",
+      "kind",
+      "put_call",
+      "type_label"
+     ],
+     "rows": [
+      [
+       2,
+       "2025-12-31",
+       "Microsoft Corp",
+       "594918104",
+       "MSFT",
+       40000.0,
+       19200000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       3,
+       "2025-12-31",
+       "Apple Inc",
+       "037833100",
+       "AAPL",
+       60000.0,
+       15000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       4,
+       "2025-12-31",
+       "NVIDIA Corp",
+       "67066G104",
+       "NVDA",
+       90000.0,
+       12150000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       5,
+       "2025-12-31",
+       "Amazon.com Inc",
+       "023135106",
+       "AMZN",
+       50000.0,
+       11000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       6,
+       "2025-12-31",
+       "Alphabet Inc Class A",
+       "02079K305",
+       "GOOGL",
+       55000.0,
+       10450000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       7,
+       "2025-12-31",
+       "Meta Platforms Inc",
+       "30303M102",
+       "META",
+       15000.0,
+       9000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       8,
+       "2025-12-31",
+       "Berkshire Hathaway Inc Class B",
+       "084670702",
+       "BRK.B",
+       20000.0,
+       9000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       9,
+       "2025-12-31",
+       "JPMorgan Chase & Co",
+       "46625H100",
+       "JPM",
+       35000.0,
+       8400000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       10,
+       "2025-12-31",
+       "Visa Inc",
+       "92826C839",
+       "V",
+       25000.0,
+       7875000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       11,
+       "2025-12-31",
+       "Mastercard Inc",
+       "57636Q104",
+       "MA",
+       14000.0,
+       7350000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       12,
+       "2025-12-31",
+       "UnitedHealth Group Inc",
+       "91324P102",
+       "UNH",
+       15000.0,
+       7575000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       13,
+       "2025-12-31",
+       "Johnson & Johnson",
+       "478160104",
+       "JNJ",
+       45000.0,
+       6525000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       14,
+       "2025-12-31",
+       "Procter & Gamble Co",
+       "742718109",
+       "PG",
+       40000.0,
+       6720000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       15,
+       "2025-12-31",
+       "Home Depot Inc",
+       "437076102",
+       "HD",
+       16000.0,
+       6240000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       16,
+       "2025-12-31",
+       "Costco Wholesale Corp",
+       "22160K105",
+       "COST",
+       7000.0,
+       6405000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       17,
+       "2025-12-31",
+       "Exxon Mobil Corp",
+       "30231G102",
+       "XOM",
+       55000.0,
+       5940000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       18,
+       "2025-12-31",
+       "Coca-Cola Co",
+       "191216100",
+       "KO",
+       90000.0,
+       5580000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       19,
+       "2025-12-31",
+       "PepsiCo Inc",
+       "713448108",
+       "PEP",
+       35000.0,
+       5320000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       20,
+       "2025-12-31",
+       "Eli Lilly and Co",
+       "532457108",
+       "LLY",
+       8000.0,
+       6160000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       21,
+       "2025-12-31",
+       "AbbVie Inc",
+       "00287Y109",
+       "ABBV",
+       30000.0,
+       5340000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       22,
+       "2025-12-31",
+       "Merck & Co Inc",
+       "58933Y105",
+       "MRK",
+       50000.0,
+       4950000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       23,
+       "2025-12-31",
+       "Thermo Fisher Scientific Inc",
+       "883556102",
+       "TMO",
+       9000.0,
+       4680000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       24,
+       "2025-12-31",
+       "Oracle Corp",
+       "68389X105",
+       "ORCL",
+       30000.0,
+       4980000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       25,
+       "2025-12-31",
+       "Cisco Systems Inc",
+       "17275R102",
+       "CSCO",
+       80000.0,
+       4720000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       26,
+       "2025-12-31",
+       "Adobe Inc",
+       "00724F101",
+       "ADBE",
+       10000.0,
+       4450000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       27,
+       "2025-12-31",
+       "Salesforce Inc",
+       "79466L302",
+       "CRM",
+       14000.0,
+       4690000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       28,
+       "2025-12-31",
+       "Texas Instruments Inc",
+       "882508104",
+       "TXN",
+       25000.0,
+       4700000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       29,
+       "2025-12-31",
+       "Honeywell International Inc",
+       "438516106",
+       "HON",
+       22000.0,
+       4972000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       30,
+       "2025-12-31",
+       "Caterpillar Inc",
+       "149123101",
+       "CAT",
+       12000.0,
+       4356000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       31,
+       "2025-12-31",
+       "Union Pacific Corp",
+       "907818108",
+       "UNP",
+       20000.0,
+       4560000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       32,
+       "2025-12-31",
+       "Linde PLC",
+       "G54950103",
+       "LIN",
+       11000.0,
+       4609000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       33,
+       "2025-12-31",
+       "McDonald's Corp",
+       "580135101",
+       "MCD",
+       15000.0,
+       4350000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       34,
+       "2025-12-31",
+       "Walt Disney Co",
+       "254687106",
+       "DIS",
+       40000.0,
+       4440000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       35,
+       "2025-12-31",
+       "USD Cash",
+       "",
+       "",
+       null,
+       3200000.0,
+       "other",
+       "",
+       "현금"
+      ],
+      [
+       36,
+       "2026-03-31",
+       "Microsoft Corp",
+       "594918104",
+       "MSFT",
+       40000.0,
+       18800000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       37,
+       "2026-03-31",
+       "Apple Inc",
+       "037833100",
+       "AAPL",
+       60000.0,
+       14100000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       38,
+       "2026-03-31",
+       "NVIDIA Corp",
+       "67066G104",
+       "NVDA",
+       140000.0,
+       21000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       39,
+       "2026-03-31",
+       "Amazon.com Inc",
+       "023135106",
+       "AMZN",
+       50000.0,
+       10250000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       40,
+       "2026-03-31",
+       "Alphabet Inc Class A",
+       "02079K305",
+       "GOOGL",
+       55000.0,
+       9625000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       41,
+       "2026-03-31",
+       "Meta Platforms Inc",
+       "30303M102",
+       "META",
+       15000.0,
+       8700000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       42,
+       "2026-03-31",
+       "Berkshire Hathaway Inc Class B",
+       "084670702",
+       "BRK.B",
+       20000.0,
+       9600000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       43,
+       "2026-03-31",
+       "JPMorgan Chase & Co",
+       "46625H100",
+       "JPM",
+       35000.0,
+       8575000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       44,
+       "2026-03-31",
+       "Visa Inc",
+       "92826C839",
+       "V",
+       25000.0,
+       8500000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       45,
+       "2026-03-31",
+       "Mastercard Inc",
+       "57636Q104",
+       "MA",
+       14000.0,
+       7700000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       46,
+       "2026-03-31",
+       "UnitedHealth Group Inc",
+       "91324P102",
+       "UNH",
+       15000.0,
+       7800000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       47,
+       "2026-03-31",
+       "Johnson & Johnson",
+       "478160104",
+       "JNJ",
+       45000.0,
+       7200000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       48,
+       "2026-03-31",
+       "Procter & Gamble Co",
+       "742718109",
+       "PG",
+       40000.0,
+       6800000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       49,
+       "2026-03-31",
+       "Home Depot Inc",
+       "437076102",
+       "HD",
+       16000.0,
+       5840000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       50,
+       "2026-03-31",
+       "Costco Wholesale Corp",
+       "22160K105",
+       "COST",
+       7000.0,
+       6615000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       51,
+       "2026-03-31",
+       "Exxon Mobil Corp",
+       "30231G102",
+       "XOM",
+       55000.0,
+       6490000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       52,
+       "2026-03-31",
+       "Coca-Cola Co",
+       "191216100",
+       "KO",
+       90000.0,
+       6390000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       53,
+       "2026-03-31",
+       "PepsiCo Inc",
+       "713448108",
+       "PEP",
+       35000.0,
+       5250000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       54,
+       "2026-03-31",
+       "Eli Lilly and Co",
+       "532457108",
+       "LLY",
+       8000.0,
+       6600000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       55,
+       "2026-03-31",
+       "AbbVie Inc",
+       "00287Y109",
+       "ABBV",
+       30000.0,
+       6150000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       56,
+       "2026-03-31",
+       "Merck & Co Inc",
+       "58933Y105",
+       "MRK",
+       50000.0,
+       4500000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       57,
+       "2026-03-31",
+       "Thermo Fisher Scientific Inc",
+       "883556102",
+       "TMO",
+       9000.0,
+       4500000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       58,
+       "2026-03-31",
+       "Oracle Corp",
+       "68389X105",
+       "ORCL",
+       30000.0,
+       4200000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       59,
+       "2026-03-31",
+       "Cisco Systems Inc",
+       "17275R102",
+       "CSCO",
+       80000.0,
+       4880000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       60,
+       "2026-03-31",
+       "Adobe Inc",
+       "00724F101",
+       "ADBE",
+       10000.0,
+       3850000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       61,
+       "2026-03-31",
+       "Salesforce Inc",
+       "79466L302",
+       "CRM",
+       14000.0,
+       3780000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       62,
+       "2026-03-31",
+       "Texas Instruments Inc",
+       "882508104",
+       "TXN",
+       25000.0,
+       4500000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       63,
+       "2026-03-31",
+       "Honeywell International Inc",
+       "438516106",
+       "HON",
+       22000.0,
+       4664000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       64,
+       "2026-03-31",
+       "Caterpillar Inc",
+       "149123101",
+       "CAT",
+       12000.0,
+       3960000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       65,
+       "2026-03-31",
+       "Union Pacific Corp",
+       "907818108",
+       "UNP",
+       20000.0,
+       4720000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       66,
+       "2026-03-31",
+       "Linde PLC",
+       "G54950103",
+       "LIN",
+       11000.0,
+       5115000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       67,
+       "2026-03-31",
+       "McDonald's Corp",
+       "580135101",
+       "MCD",
+       15000.0,
+       4680000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       68,
+       "2026-03-31",
+       "Walt Disney Co",
+       "254687106",
+       "DIS",
+       40000.0,
+       3960000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       69,
+       "2026-03-31",
+       "Broadcom Inc",
+       "11135F101",
+       "AVGO",
+       30000.0,
+       5010000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       70,
+       "2026-03-31",
+       "USD Cash",
+       "",
+       "",
+       null,
+       2900000.0,
+       "other",
+       "",
+       "현금"
+      ],
+      [
+       71,
+       "2026-06-30",
+       "Microsoft Corp",
+       "594918104",
+       "MSFT",
+       40000.0,
+       19800000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       72,
+       "2026-06-30",
+       "Apple Inc",
+       "037833100",
+       "AAPL",
+       55000.0,
+       13475000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       73,
+       "2026-06-30",
+       "NVIDIA Corp",
+       "67066G104",
+       "NVDA",
+       200000.0,
+       34000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       74,
+       "2026-06-30",
+       "Amazon.com Inc",
+       "023135106",
+       "AMZN",
+       50000.0,
+       10750000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       75,
+       "2026-06-30",
+       "Alphabet Inc Class A",
+       "02079K305",
+       "GOOGL",
+       55000.0,
+       10175000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       76,
+       "2026-06-30",
+       "Meta Platforms Inc",
+       "30303M102",
+       "META",
+       15000.0,
+       9600000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       77,
+       "2026-06-30",
+       "Berkshire Hathaway Inc Class B",
+       "084670702",
+       "BRK.B",
+       20000.0,
+       9800000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       78,
+       "2026-06-30",
+       "JPMorgan Chase & Co",
+       "46625H100",
+       "JPM",
+       35000.0,
+       9275000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       79,
+       "2026-06-30",
+       "Visa Inc",
+       "92826C839",
+       "V",
+       25000.0,
+       8750000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       80,
+       "2026-06-30",
+       "Mastercard Inc",
+       "57636Q104",
+       "MA",
+       14000.0,
+       7840000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       81,
+       "2026-06-30",
+       "UnitedHealth Group Inc",
+       "91324P102",
+       "UNH",
+       10000.0,
+       3100000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       82,
+       "2026-06-30",
+       "Johnson & Johnson",
+       "478160104",
+       "JNJ",
+       45000.0,
+       6975000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       83,
+       "2026-06-30",
+       "Procter & Gamble Co",
+       "742718109",
+       "PG",
+       40000.0,
+       6400000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       84,
+       "2026-06-30",
+       "Home Depot Inc",
+       "437076102",
+       "HD",
+       16000.0,
+       5920000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       85,
+       "2026-06-30",
+       "Costco Wholesale Corp",
+       "22160K105",
+       "COST",
+       7000.0,
+       6930000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       86,
+       "2026-06-30",
+       "Exxon Mobil Corp",
+       "30231G102",
+       "XOM",
+       55000.0,
+       6050000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       87,
+       "2026-06-30",
+       "Coca-Cola Co",
+       "191216100",
+       "KO",
+       90000.0,
+       6300000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       88,
+       "2026-06-30",
+       "Eli Lilly and Co",
+       "532457108",
+       "LLY",
+       8000.0,
+       6240000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       89,
+       "2026-06-30",
+       "AbbVie Inc",
+       "00287Y109",
+       "ABBV",
+       30000.0,
+       5700000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       90,
+       "2026-06-30",
+       "Merck & Co Inc",
+       "58933Y105",
+       "MRK",
+       50000.0,
+       4000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       91,
+       "2026-06-30",
+       "Thermo Fisher Scientific Inc",
+       "883556102",
+       "TMO",
+       9000.0,
+       3690000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       92,
+       "2026-06-30",
+       "Oracle Corp",
+       "68389X105",
+       "ORCL",
+       30000.0,
+       6450000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       93,
+       "2026-06-30",
+       "Cisco Systems Inc",
+       "17275R102",
+       "CSCO",
+       80000.0,
+       5440000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       94,
+       "2026-06-30",
+       "Adobe Inc",
+       "00724F101",
+       "ADBE",
+       10000.0,
+       3900000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       95,
+       "2026-06-30",
+       "Salesforce Inc",
+       "79466L302",
+       "CRM",
+       14000.0,
+       3780000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       96,
+       "2026-06-30",
+       "Texas Instruments Inc",
+       "882508104",
+       "TXN",
+       25000.0,
+       5125000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       97,
+       "2026-06-30",
+       "Honeywell International Inc",
+       "438516106",
+       "HON",
+       22000.0,
+       5104000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       98,
+       "2026-06-30",
+       "Caterpillar Inc",
+       "149123101",
+       "CAT",
+       12000.0,
+       4656000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       99,
+       "2026-06-30",
+       "Union Pacific Corp",
+       "907818108",
+       "UNP",
+       20000.0,
+       4600000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       100,
+       "2026-06-30",
+       "Linde PLC",
+       "G54950103",
+       "LIN",
+       11000.0,
+       5170000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       101,
+       "2026-06-30",
+       "McDonald's Corp",
+       "580135101",
+       "MCD",
+       15000.0,
+       4380000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       102,
+       "2026-06-30",
+       "Broadcom Inc",
+       "11135F101",
+       "AVGO",
+       30000.0,
+       8250000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       103,
+       "2026-06-30",
+       "Walmart Inc",
+       "931142103",
+       "WMT",
+       60000.0,
+       5880000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       104,
+       "2026-06-30",
+       "USD Cash",
+       "",
+       "",
+       null,
+       4100000.0,
+       "other",
+       "",
+       "현금"
+      ],
+      [
+       105,
+       "2026-09-30",
+       "Microsoft Corp",
+       "594918104",
+       "MSFT",
+       40000.0,
+       20400000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       106,
+       "2026-09-30",
+       "Apple Inc",
+       "037833100",
+       "AAPL",
+       55000.0,
+       14025000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       107,
+       "2026-09-30",
+       "NVIDIA Corp",
+       "67066G104",
+       "NVDA",
+       330000.0,
+       62700000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       108,
+       "2026-09-30",
+       "Amazon.com Inc",
+       "023135106",
+       "AMZN",
+       50000.0,
+       11250000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       109,
+       "2026-09-30",
+       "Alphabet Inc Class A",
+       "02079K305",
+       "GOOGL",
+       55000.0,
+       11000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       110,
+       "2026-09-30",
+       "Meta Platforms Inc",
+       "30303M102",
+       "META",
+       15000.0,
+       9900000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       111,
+       "2026-09-30",
+       "Berkshire Hathaway Inc Class B",
+       "084670702",
+       "BRK.B",
+       20000.0,
+       10000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       112,
+       "2026-09-30",
+       "JPMorgan Chase & Co",
+       "46625H100",
+       "JPM",
+       35000.0,
+       9800000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       113,
+       "2026-09-30",
+       "Visa Inc",
+       "92826C839",
+       "V",
+       25000.0,
+       8625000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       114,
+       "2026-09-30",
+       "Mastercard Inc",
+       "57636Q104",
+       "MA",
+       14000.0,
+       7980000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       115,
+       "2026-09-30",
+       "Johnson & Johnson",
+       "478160104",
+       "JNJ",
+       45000.0,
+       7425000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       116,
+       "2026-09-30",
+       "Procter & Gamble Co",
+       "742718109",
+       "PG",
+       40000.0,
+       6320000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       117,
+       "2026-09-30",
+       "Home Depot Inc",
+       "437076102",
+       "HD",
+       16000.0,
+       6400000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       118,
+       "2026-09-30",
+       "Costco Wholesale Corp",
+       "22160K105",
+       "COST",
+       7000.0,
+       6720000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       119,
+       "2026-09-30",
+       "Exxon Mobil Corp",
+       "30231G102",
+       "XOM",
+       55000.0,
+       6160000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       120,
+       "2026-09-30",
+       "Coca-Cola Co",
+       "191216100",
+       "KO",
+       90000.0,
+       6120000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       121,
+       "2026-09-30",
+       "Eli Lilly and Co",
+       "532457108",
+       "LLY",
+       8000.0,
+       6000000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       122,
+       "2026-09-30",
+       "AbbVie Inc",
+       "00287Y109",
+       "ABBV",
+       30000.0,
+       6450000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       123,
+       "2026-09-30",
+       "Merck & Co Inc",
+       "58933Y105",
+       "MRK",
+       30000.0,
+       2550000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       124,
+       "2026-09-30",
+       "Thermo Fisher Scientific Inc",
+       "883556102",
+       "TMO",
+       9000.0,
+       4230000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       125,
+       "2026-09-30",
+       "Oracle Corp",
+       "68389X105",
+       "ORCL",
+       30000.0,
+       8400000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       126,
+       "2026-09-30",
+       "Cisco Systems Inc",
+       "17275R102",
+       "CSCO",
+       80000.0,
+       5360000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       127,
+       "2026-09-30",
+       "Salesforce Inc",
+       "79466L302",
+       "CRM",
+       14000.0,
+       3430000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       128,
+       "2026-09-30",
+       "Texas Instruments Inc",
+       "882508104",
+       "TXN",
+       25000.0,
+       4625000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       129,
+       "2026-09-30",
+       "Honeywell International Inc",
+       "438516106",
+       "HON",
+       22000.0,
+       4620000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       130,
+       "2026-09-30",
+       "Caterpillar Inc",
+       "149123101",
+       "CAT",
+       12000.0,
+       5640000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       131,
+       "2026-09-30",
+       "Union Pacific Corp",
+       "907818108",
+       "UNP",
+       20000.0,
+       4700000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       132,
+       "2026-09-30",
+       "Linde PLC",
+       "G54950103",
+       "LIN",
+       11000.0,
+       5225000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       133,
+       "2026-09-30",
+       "McDonald's Corp",
+       "580135101",
+       "MCD",
+       15000.0,
+       4545000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       134,
+       "2026-09-30",
+       "Broadcom Inc",
+       "11135F101",
+       "AVGO",
+       30000.0,
+       9900000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       135,
+       "2026-09-30",
+       "Walmart Inc",
+       "931142103",
+       "WMT",
+       60000.0,
+       6180000.0,
+       "equity",
+       "",
+       "주식"
+      ],
+      [
+       136,
+       "2026-09-30",
+       "NVIDIA Corp Call 2027-01-15 200",
+       "NVDA 270115C00200000",
+       "NVDA 270115C00200000",
+       500.0,
+       1450000.0,
+       "option",
+       "Call",
+       "옵션"
+      ],
+      [
+       137,
+       "2026-09-30",
+       "USD Cash",
+       "",
+       "",
+       null,
+       2600000.0,
+       "other",
+       "",
+       "현금"
+      ]
+     ]
+    },
+    "table_sha256": "94e72917bddf08236478dacc86c9496a0e26da2e7196fcd183d356c0531600d9"
+   }
+  },
+  "assumptions_source": {
+   "kind": "decomposed"
+  },
+  "assumptions": [
+   {
+    "id": "A1",
+    "label": "종목 수 30~40개",
+    "statement": "이 계좌는 30~40개 종목을 보유한다.",
+    "evidence_needed": "올린 계좌 보유내역에서 주식 현물 보유 종목 수를 확인한다.",
+    "metric": "n_equity_positions",
+    "operator": "between",
+    "threshold": 30,
+    "threshold_high": 40,
+    "importance": 5,
+    "falsifier": "계좌 보유내역의 주식 현물 종목 수가 30개 미만이거나 40개를 넘는다.",
+    "falsifiable_by": "public_data",
+    "threshold_origin": "thesis",
+    "threshold_proposed": false
+   },
+   {
+    "id": "A2",
+    "label": "단일 종목 20% 이내",
+    "statement": "이 계좌의 단일 종목 비중은 20% 이내다.",
+    "evidence_needed": "올린 계좌 보유내역에서 단일 발행인 최대 비중을 확인한다.",
+    "metric": "max_position_weight",
+    "operator": "<=",
+    "threshold": 0.2,
+    "threshold_high": null,
+    "importance": 5,
+    "falsifier": "계좌 보유내역에서 단일 발행인 최대 비중이 20%를 넘는다.",
+    "falsifiable_by": "public_data",
+    "threshold_origin": "mandate",
+    "threshold_proposed": false
+   },
+   {
+    "id": "A3",
+    "label": "분기 회전율 15% 이하",
+    "statement": "이 계좌의 분기 회전율은 15% 이하다.",
+    "evidence_needed": "운용사에 분기별 매매 내역과 회전율 산출 자료를 추가 질의한다.",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "importance": 5,
+    "falsifier": "운용사가 제시한 분기 회전율이 15%를 넘는다.",
+    "falsifiable_by": "manager_answer"
+   },
+   {
+    "id": "A4",
+    "label": "1년 이상 보유 70% 이상",
+    "statement": "이 계좌에서 1년 이상 보유한 종목의 비중은 70% 이상이다 (기준 수치는 담당자 확인 필요).",
+    "evidence_needed": "올린 계좌 보유내역을 분기별로 비교해 1년 이상 보유 비중을 확인한다.",
+    "metric": "held_4q_share",
+    "operator": ">=",
+    "threshold": 0.7,
+    "threshold_high": null,
+    "importance": 3,
+    "falsifier": "계좌 보유내역에서 1년 이상 보유 비중이 70% 미만이다.",
+    "falsifiable_by": "public_data",
+    "threshold_origin": "proposed",
+    "threshold_proposed": true
+   },
+   {
+    "id": "A5",
+    "label": "옵션 미사용",
+    "statement": "이 계좌는 옵션을 사용하지 않는다.",
+    "evidence_needed": "올린 계좌 보유내역에서 옵션 포지션을 확인하고 누락 가능한 거래는 운용사에 추가 질의한다.",
+    "metric": "option_rows",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "importance": 5,
+    "falsifier": "계좌 보유내역에 옵션 포지션이 한 건이라도 나타난다.",
+    "falsifiable_by": "public_data",
+    "threshold_origin": "implied",
+    "threshold_proposed": false
+   },
+   {
+    "id": "A6",
+    "label": "롱온리 운용",
+    "statement": "이 계좌는 공매도 없이 롱온리로 운용한다.",
+    "evidence_needed": "운용사에 계좌의 공매도 사용 여부와 매매 내역을 추가 질의한다.",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "importance": 4,
+    "falsifier": "운용사가 계좌에서 공매도를 사용했다고 답한다.",
+    "falsifiable_by": "manager_answer"
+   },
+   {
+    "id": "A7",
+    "label": "상위 10종목 65% 이하",
+    "statement": "이 계좌의 상위 10개 종목 비중은 65% 이하다.",
+    "evidence_needed": "올린 계좌 보유내역에서 상위 10종목 비중을 확인한다.",
+    "metric": "top10_weight",
+    "operator": "<=",
+    "threshold": 0.65,
+    "threshold_high": null,
+    "importance": 5,
+    "falsifier": "계좌 보유내역에서 상위 10종목 비중이 65%를 넘는다.",
+    "falsifiable_by": "public_data",
+    "threshold_origin": "thesis",
+    "threshold_proposed": false
+   }
+  ],
+  "thesis_bias_flags": [],
+  "checks": [
+   {
+    "assumption_id": "A1",
+    "label": "종목 수 30~40개",
+    "metric": "n_equity_positions",
+    "operator": "between",
+    "threshold": 30,
+    "threshold_high": 40,
+    "value": 31.0,
+    "status": "PASS",
+    "metric_label": "보유 종목 수",
+    "metric_unit": "개",
+    "metric_definition": "계좌 파일에 있는 주식 현물 종목 수(종목코드 기준, 옵션·채권 제외). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+    "value_text": "31개",
+    "criterion_text": "30~40개",
+    "near_threshold": true,
+    "evidence_ids": [
+     "E6"
+    ]
+   },
+   {
+    "assumption_id": "A2",
+    "label": "단일 종목 20% 이내",
+    "metric": "max_position_weight",
+    "operator": "<=",
+    "threshold": 0.2,
+    "threshold_high": null,
+    "value": 0.2187,
+    "status": "FAIL",
+    "metric_label": "단일 발행인 최대 비중",
+    "metric_unit": "%",
+    "metric_definition": "계좌 주식 보유액 가운데 가장 큰 발행인 한 곳의 비중(0~1). 같은 발행인의 주식 종류(종목코드 앞 6자리가 같은 종목)는 합산한다. 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+    "value_text": "21.9%",
+    "criterion_text": "20.0% 이하",
+    "near_threshold": false,
+    "evidence_ids": [
+     "E6"
+    ]
+   },
+   {
+    "assumption_id": "A3",
+    "label": "분기 회전율 15% 이하",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE",
+    "metric_label": "운용사 확인 항목",
+    "metric_unit": "",
+    "metric_definition": "공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다",
+    "value_text": "측정 불가",
+    "criterion_text": null,
+    "near_threshold": false,
+    "evidence_ids": [
+     "E6"
+    ]
+   },
+   {
+    "assumption_id": "A4",
+    "label": "1년 이상 보유 70% 이상",
+    "metric": "held_4q_share",
+    "operator": ">=",
+    "threshold": 0.7,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE",
+    "metric_label": "1년 이상 보유 비중",
+    "metric_unit": "%",
+    "metric_definition": "현재 계좌 주식 보유액 가운데 4개 분기 전 분기말부터 빠짐없이 보유해 온 발행인의 비중(0~1). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+    "value_text": "측정 불가",
+    "criterion_text": "70.0% 이상",
+    "near_threshold": false,
+    "evidence_ids": [
+     "E6",
+     "E9"
+    ]
+   },
+   {
+    "assumption_id": "A5",
+    "label": "옵션 미사용",
+    "metric": "option_rows",
+    "operator": "==",
+    "threshold": 0,
+    "threshold_high": null,
+    "value": 1.0,
+    "status": "FAIL",
+    "metric_label": "옵션 포지션",
+    "metric_unit": "건",
+    "metric_definition": "계좌 파일에 있는 옵션(Put/Call) 행 수. 매도(발행) 포지션도 파일에 있으면 센다. 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+    "value_text": "1건",
+    "criterion_text": "0건",
+    "near_threshold": false,
+    "evidence_ids": [
+     "E6"
+    ]
+   },
+   {
+    "assumption_id": "A6",
+    "label": "롱온리 운용",
+    "metric": "qualitative",
+    "operator": "none",
+    "threshold": null,
+    "threshold_high": null,
+    "value": null,
+    "status": "NOT_MEASURABLE",
+    "metric_label": "운용사 확인 항목",
+    "metric_unit": "",
+    "metric_definition": "공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다",
+    "value_text": "측정 불가",
+    "criterion_text": null,
+    "near_threshold": false,
+    "evidence_ids": [
+     "E6"
+    ]
+   },
+   {
+    "assumption_id": "A7",
+    "label": "상위 10종목 65% 이하",
+    "metric": "top10_weight",
+    "operator": "<=",
+    "threshold": 0.65,
+    "threshold_high": null,
+    "value": 0.5846,
+    "status": "PASS",
+    "metric_label": "상위 10종목 비중",
+    "metric_unit": "%",
+    "metric_definition": "계좌 주식 보유액 가운데 보유액 상위 10종목이 차지하는 비중(0~1). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+    "value_text": "58.5%",
+    "criterion_text": "65.0% 이하",
+    "near_threshold": false,
+    "evidence_ids": [
+     "E6"
+    ]
+   }
+  ],
+  "focus": {
+   "cik": 9567945142,
+   "period_old": "2026-06-30",
+   "period_new": "2026-09-30",
+   "crd": null,
+   "name": "시연용 가상 계좌 A (미국 대형주)",
+   "source_kind": "account_file"
+  },
+  "plans": [
+   {
+    "agent": "investigator",
+    "change": false,
+    "text": "중요도가 높은 종목 수, 단일 종목 비중, 옵션과 상위 10종목 비중부터 계좌 보유내역으로 확인한다. 회전율과 롱온리는 운용사 답변이 필요한지 살피고, 보유 기간은 자료 범위와 제안 기준을 확인한 뒤 판단한다."
+   },
+   {
+    "agent": "redteam",
+    "change": false,
+    "text": "옵션 한 건의 영향이 크게 평가된 주장이 가장 약해 보인다. 계좌 보유내역에서 옵션의 성격과 단일 종목 비중 상승의 원인을 먼저 확인한 뒤 각 주장을 따로 검증한다."
+   }
+  ],
+  "signals": [
+   {
+    "id": "S1",
+    "code": "MANDATE_BREACH",
+    "title": "가이드라인 한도 초과(위탁 계좌 파일 기준): 단일 발행인 최대 비중 21.9% (한도 20.0%)",
+    "severity_hint": "high",
+    "facts": {
+     "rule": "max_position_weight",
+     "limit": 0.2,
+     "actual": 0.2187,
+     "issuer": "NVIDIA Corp",
+     "cusip": "67066G104",
+     "cusips": [
+      "67066G104"
+     ],
+     "merged_from": "SINGLE_NAME_HEAVY",
+     "breached_assumptions": [
+      "A2"
+     ]
+    },
+    "evidence_ids": [
+     "E6"
+    ],
+    "origin": "screen"
+   },
+   {
+    "id": "S2",
+    "code": "MANDATE_BREACH",
+    "title": "가이드라인과 다른 포지션(위탁 계좌 파일 기준): 옵션 포지션 1건 (가이드라인은 옵션 미사용)",
+    "severity_hint": "high",
+    "facts": {
+     "rule": "allow_options",
+     "limit": false,
+     "actual": 1,
+     "option_value_share": 0.005,
+     "breached_assumptions": [
+      "A5"
+     ]
+    },
+    "evidence_ids": [
+     "E6"
+    ],
+    "origin": "screen"
+   }
+  ],
+  "assessment": {
+   "investigation_summary": "담당자가 고른 계좌 번호와 검색 결과를 대조하고 최신 분기와 직전 분기의 계좌 보유내역을 비교했다(E2, E6). 단일 발행인 비중 변화의 매매 효과와 주가 효과, 옵션 포지션을 확인했다(E6, E11). 보유 기간은 자료가 부족하고 회전율과 롱온리는 운용사 답변이 필요하다(E10). 등록 운용사가 정해지지 않아 운용사 단위 자료는 보지 않았으며, 후보 신호를 판정할 근거가 모여 조사를 마쳤다(E2, E6). 계좌 파일이 수탁은행 원장과 일치하는지는 확인하지 못했다(E10).",
+   "judgments": [
+    {
+     "signal_id": "S1",
+     "assumption_ids": [
+      "A2"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.7,
+     "confidence": 0.85,
+     "evidence_ids": [
+      "E6",
+      "E11"
+     ],
+     "rationale": "단일 발행인 최대 비중은 NVIDIA Corp 기준 직전 분기 13.2%에서 21.9%로 올라 기준 20.0%를 넘었다(A2)(E6). 해당 종목의 매매 효과는 2,470만 달러, 주가 효과는 400만 달러였다(E11). 중요도가 높은 집중도 가정을 흔들지만 계좌 파일과 수탁은행 원장의 일치 여부는 확인되지 않았다(E6, E10). 수탁은행 보유내역과 운용사 확인으로 확정한다."
+    },
+    {
+     "signal_id": "S2",
+     "assumption_ids": [
+      "A5"
+     ],
+     "label": "CONTRADICTS",
+     "magnitude": 0.8,
+     "confidence": 0.85,
+     "evidence_ids": [
+      "E6"
+     ],
+     "rationale": "계좌 보유내역에 직전 분기에는 없던 NVIDIA Corp 콜옵션 포지션이 최신 분기에 1건 나타났다(E6). 옵션을 사용하지 않는다는 가정과 맞지 않는다(A5)(E6). 계좌 파일과 수탁은행 원장이 일치하는지 확인되지 않았으므로 수탁은행 보유내역과 운용사에 포지션 및 누락 가능한 거래를 확인한다(E6)."
+    }
+   ]
+  },
+  "verdicts": {
+   "verdicts": [
+    {
+     "signal_id": "S1",
+     "verdict": "UPHOLD",
+     "assumption_ids": [],
+     "checks_performed": [
+      "①",
+      "②",
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E6",
+      "E11",
+      "E12"
+     ],
+     "reasoning_flags": [],
+     "request": "",
+     "argument": "계좌의 단일 발행인 최대 비중은 13.2%에서 21.9%로 올라 한도 20.0%를 넘었다(A2) (E6, E11). NVIDIA Corp의 매매 효과는 2,470만 달러이고 주가 효과는 400만 달러여서 주가 상승만으로 설명되지 않는다(E11). 분할 보정 대상은 없었고 최대 비중은 앞선 분기부터 상승했다(E6, E12). 계좌 파일이 수탁은행 원장과 일치하는지 확인하고 운용사에 추가 질의할 필요가 있지만, 해당 가정을 흔든다는 판정은 유지한다."
+    },
+    {
+     "signal_id": "S2",
+     "verdict": "DOWNGRADE",
+     "assumption_ids": [],
+     "checks_performed": [
+      "⑤",
+      "⑥",
+      "⑦",
+      "⑧"
+     ],
+     "evidence_ids": [
+      "E6",
+      "E12"
+     ],
+     "reasoning_flags": [],
+     "request": "",
+     "argument": "계좌 보유내역에 NVIDIA Corp 콜옵션이 한 건 나타나 옵션 미사용 가정과 맞지 않는다(A5) (E6). 직전 분기에는 옵션이 없었고 이번 분기의 옵션 비중은 0.5%다(E6, E12). 한 분기 말의 작은 포지션만으로 지속적인 사용이나 큰 영향을 단정하기 어려우므로 영향 크기를 낮춘다. 파일이 수탁은행 원장과 일치하는지 확인하고 옵션의 목적과 분기 중 거래를 운용사에 추가 질의한다."
+    }
+   ]
+  },
+  "followup": null,
+  "brief": {
+   "assumption_status": [
+    {
+     "assumption_id": "A1",
+     "status": "HOLDS",
+     "summary": "계좌 보유 종목 수는 31개로 기준을 충족하지만 기준 경계에 있다(E6, E10). 다음 분기 값과 수탁은행 보유내역을 확인한다.",
+     "evidence_ids": [
+      "E6",
+      "E10"
+     ]
+    },
+    {
+     "assumption_id": "A2",
+     "status": "BROKEN",
+     "summary": "계좌의 단일 발행인 최대 비중은 21.9%로 기준 20.0%를 넘었다(E6). 수탁은행 보유내역과 운용사 설명으로 확인한다.",
+     "evidence_ids": [
+      "E6"
+     ]
+    },
+    {
+     "assumption_id": "A3",
+     "status": "UNVERIFIABLE",
+     "summary": "운용사가 산출한 분기 회전율은 계좌 보유내역만으로 확인할 수 없다(E10). 분기별 매매 내역과 회전율 산출 자료를 추가 질의한다.",
+     "evidence_ids": [
+      "E10"
+     ]
+    },
+    {
+     "assumption_id": "A4",
+     "status": "UNVERIFIABLE",
+     "summary": "1년 이상 보유 비중은 비교할 과거 보유내역이 부족해 측정하지 못했다(E10). 에이전트 제안 기준은 담당자가 확인하고 운용사에 과거 보유내역을 요청한다.",
+     "evidence_ids": [
+      "E10"
+     ]
+    },
+    {
+     "assumption_id": "A5",
+     "status": "BROKEN",
+     "summary": "계좌 보유내역에 콜옵션 포지션이 1건 나타났다(E6). 수탁은행 보유내역과 운용사 설명으로 포지션과 분기 중 거래를 확인한다.",
+     "evidence_ids": [
+      "E6"
+     ]
+    },
+    {
+     "assumption_id": "A6",
+     "status": "UNVERIFIABLE",
+     "summary": "계좌 보유내역만으로 공매도 사용 여부를 확정할 수 없다(E10). 운용사에 공매도 사용 여부와 매매 내역을 추가 질의한다.",
+     "evidence_ids": [
+      "E10"
+     ]
+    },
+    {
+     "assumption_id": "A7",
+     "status": "HOLDS",
+     "summary": "계좌의 상위 10종목 비중은 58.5%로 기준 65.0% 이하다(E6). 수탁은행 보유내역으로 계좌 수치를 확인한다.",
+     "evidence_ids": [
+      "E6"
+     ]
+    }
+   ],
+   "changes_since_last": [],
+   "top_signals": [
+    {
+     "signal_id": "S1",
+     "assumption_ids": [
+      "A2"
+     ],
+     "direction": "CONTRADICTS",
+     "redteam": "UPHOLD",
+     "headline": "NVIDIA Corp 비중이 계좌 집중도 기준을 넘었다",
+     "why_it_matters": "단일 발행인 최대 비중은 13.2%에서 21.9%로 올라 기준 20.0%를 넘었다(A2)(E6). 매매 효과는 2,470만 달러, 주가 효과는 400만 달러로 주가 상승만으로 설명되지 않는다(E11). 수탁은행 보유내역과 운용사 설명을 확인한다.",
+     "redteam_note": "반대 측은 매매와 주가 효과 및 분할 여부를 확인하고 가정을 흔든다는 판정을 유지했다(E6, E11).",
+     "review_question": "NVIDIA Corp의 비중 상승은 매매와 주가 변동 가운데 어느 쪽의 영향이 더 컸는가?",
+     "review_evidence_id": "E11",
+     "evidence_ids": [
+      "E6",
+      "E11"
+     ]
+    },
+    {
+     "signal_id": "S2",
+     "assumption_ids": [
+      "A5"
+     ],
+     "direction": "CONTRADICTS",
+     "redteam": "DOWNGRADE",
+     "headline": "계좌 보유내역에 NVIDIA Corp 콜옵션이 나타났다",
+     "why_it_matters": "직전 분기에 없던 콜옵션 포지션이 1건 나타나 옵션 미사용 가정과 맞지 않는다(A5)(E6). 계좌 파일과 수탁은행 보유내역을 대조하고 운용 목적과 분기 중 거래를 확인한다.",
+     "redteam_note": "반대 측은 한 분기 말의 작은 포지션만으로 지속 사용을 단정하기 어렵다며 영향 크기를 낮췄다(E6).",
+     "review_question": "콜옵션의 기초자산과 계좌에서 비중이 가장 큰 주식은 어떤 관계인가?",
+     "review_evidence_id": "E6",
+     "evidence_ids": [
+      "E6"
+     ]
+    }
+   ],
+   "discarded": [],
+   "ddq_questions": [
+    {
+     "assumption_id": "A2",
+     "signal_id": "S1",
+     "priority": "must",
+     "catch_all": false,
+     "question": "계좌에서 NVIDIA Corp 비중이 증가한 배경과 관련 운용 판단을 설명해 주십시오.",
+     "reason": "단일 발행인 최대 비중이 기준을 넘어 증가한 배경을 확인한다(A2)(E6)."
+    },
+    {
+     "assumption_id": "A5",
+     "signal_id": "S2",
+     "priority": "must",
+     "catch_all": false,
+     "question": "계좌에 나타난 콜옵션의 운용 목적과 분기 중 옵션 거래 내역을 설명해 주십시오.",
+     "reason": "옵션 포지션과 분기 중 거래를 확인한다(A5)(E6)."
+    },
+    {
+     "assumption_id": "A3",
+     "signal_id": "",
+     "priority": "must",
+     "catch_all": false,
+     "question": "계좌의 분기별 회전율과 산출 근거가 되는 매매 내역을 제공해 주십시오.",
+     "reason": "운용사가 산출한 분기 회전율을 확인한다(A3)(E10)."
+    },
+    {
+     "assumption_id": "A6",
+     "signal_id": "",
+     "priority": "must",
+     "catch_all": false,
+     "question": "계좌의 공매도 운용 여부와 관련 매매 내역을 설명해 주십시오.",
+     "reason": "계좌의 공매도 사용 여부를 확인한다(A6)(E10)."
+    },
+    {
+     "assumption_id": "A4",
+     "signal_id": "",
+     "priority": "should",
+     "catch_all": false,
+     "question": "계좌의 과거 분기말 보유내역과 보유 기간을 확인할 수 있는 자료를 제공해 주십시오.",
+     "reason": "자료 부족으로 측정하지 못한 보유 기간을 확인한다(A4)(E10)."
+    },
+    {
+     "assumption_id": "",
+     "signal_id": "",
+     "priority": "should",
+     "catch_all": true,
+     "question": "이번 질문에서 다루지 않았지만 당사가 알아야 할 운용 조직, 투자 절차, 위험 관리의 변화가 있으면 알려 주십시오.",
+     "reason": "이번 점검에서 다루지 못한 중요 변화를 확인한다."
+    }
+   ],
+   "overall": {
+    "recommendation": "REVIEW",
+    "headline": "집중도 기준 초과와 옵션 보유로 심층 점검 상정을 권고한다",
+    "summary": "계좌의 단일 발행인 최대 비중은 21.9%로 기준 20.0%를 넘었다(E6). 반대 측은 집중도 판정을 유지하고 옵션 신호의 영향은 낮췄다(E6, E11). 보유 종목 수와 상위 10종목 비중은 기준을 충족하며 회전율과 보유 기간, 공매도 사용은 확인하지 못했다(E6, E10). 심층 점검 상정을 권고하며 수탁은행 보유내역을 대조하고 운용사에 추가 질의한다(E6, E10).",
+    "rule_recommendation": "REVIEW",
+    "rule_basis": [
+     "A2",
+     "A5"
+    ],
+    "near_threshold": [
+     "A1"
+    ]
+   }
+  },
+  "grounding": {
+   "numbers_checked": 14,
+   "numbers_unmatched": 0,
+   "unmatched": [],
+   "pass": true,
+   "matches": [
+    {
+     "field": "종합 요약",
+     "text": "21.9%",
+     "value": 21.9,
+     "unit": "%",
+     "span": [
+      18,
+      23
+     ],
+     "evidence_id": "E6",
+     "path": "max_position.new.weight",
+     "rule": "direct"
+    },
+    {
+     "field": "종합 요약",
+     "text": "20.0%",
+     "value": 20.0,
+     "unit": "%",
+     "span": [
+      28,
+      33
+     ],
+     "evidence_id": null,
+     "path": "assumptions[A2].threshold",
+     "rule": "threshold"
+    },
+    {
+     "field": "가정 A1 상태 설명",
+     "text": "31",
+     "value": 31.0,
+     "unit": "",
+     "span": [
+      12,
+      14
+     ],
+     "evidence_id": "E6",
+     "path": "n_equity_positions.new",
+     "rule": "direct"
+    },
+    {
+     "field": "가정 A2 상태 설명",
+     "text": "21.9%",
+     "value": 21.9,
+     "unit": "%",
+     "span": [
+      18,
+      23
+     ],
+     "evidence_id": "E6",
+     "path": "max_position.new.weight",
+     "rule": "direct"
+    },
+    {
+     "field": "가정 A2 상태 설명",
+     "text": "20.0%",
+     "value": 20.0,
+     "unit": "%",
+     "span": [
+      28,
+      33
+     ],
+     "evidence_id": null,
+     "path": "assumptions[A2].threshold",
+     "rule": "threshold"
+    },
+    {
+     "field": "가정 A5 상태 설명",
+     "text": "1",
+     "value": 1.0,
+     "unit": "",
+     "span": [
+      18,
+      19
+     ],
+     "evidence_id": "E6",
+     "path": "option_rows",
+     "rule": "direct"
+    },
+    {
+     "field": "가정 A7 상태 설명",
+     "text": "58.5%",
+     "value": 58.5,
+     "unit": "%",
+     "span": [
+      16,
+      21
+     ],
+     "evidence_id": "E6",
+     "path": "top10_weight.new",
+     "rule": "direct"
+    },
+    {
+     "field": "가정 A7 상태 설명",
+     "text": "65.0%",
+     "value": 65.0,
+     "unit": "%",
+     "span": [
+      26,
+      31
+     ],
+     "evidence_id": null,
+     "path": "assumptions[A7].threshold",
+     "rule": "threshold"
+    },
+    {
+     "field": "신호 S1 중요한 이유",
+     "text": "13.2%",
+     "value": 13.2,
+     "unit": "%",
+     "span": [
+      14,
+      19
+     ],
+     "evidence_id": "E6",
+     "path": "max_position.old.weight",
+     "rule": "direct"
+    },
+    {
+     "field": "신호 S1 중요한 이유",
+     "text": "21.9%",
+     "value": 21.9,
+     "unit": "%",
+     "span": [
+      22,
+      27
+     ],
+     "evidence_id": "E6",
+     "path": "max_position.new.weight",
+     "rule": "direct"
+    },
+    {
+     "field": "신호 S1 중요한 이유",
+     "text": "20.0%",
+     "value": 20.0,
+     "unit": "%",
+     "span": [
+      35,
+      40
+     ],
+     "evidence_id": null,
+     "path": "assumptions[A2].threshold",
+     "rule": "threshold"
+    },
+    {
+     "field": "신호 S1 중요한 이유",
+     "text": "2,470만",
+     "value": 2470.0,
+     "unit": "만",
+     "span": [
+      62,
+      68
+     ],
+     "evidence_id": "E11",
+     "path": "trade_effect_usd",
+     "rule": "direct"
+    },
+    {
+     "field": "신호 S1 중요한 이유",
+     "text": "400만",
+     "value": 400.0,
+     "unit": "만",
+     "span": [
+      80,
+      84
+     ],
+     "evidence_id": "E11",
+     "path": "price_effect_usd",
+     "rule": "direct"
+    },
+    {
+     "field": "신호 S2 중요한 이유",
+     "text": "1",
+     "value": 1.0,
+     "unit": "",
+     "span": [
+      19,
+      20
+     ],
+     "evidence_id": "E6",
+     "path": "option_rows",
+     "rule": "direct"
+    }
+   ],
+   "scope": "cited-evidence"
+  },
+  "previous_review": {
+   "found": false,
+   "cik": 9567945142
+  },
+  "playbook_consultations": [
+   {
+    "role": "redteam",
+    "topic": "reasoning-failure-modes",
+    "title": "조사 판단에서 자주 나오는 추론 오류 네 가지",
+    "skill": "red-teaming-13f-signals"
+   },
+   {
+    "role": "investigator",
+    "topic": "reviewer-questions",
+    "title": "담당자 검토 질문 쓰는 법",
+    "skill": "drafting-oversight-brief"
+   },
+   {
+    "role": "investigator",
+    "topic": "follow-up-questions",
+    "title": "운용사 추가 질의 쓰는 법",
+    "skill": "drafting-oversight-brief"
+   }
+  ],
+  "skills": {
+   "decomposer": [
+    "decomposing-selection-thesis",
+    "writing-oversight-findings"
+   ],
+   "investigator": [
+    "investigating-13f-signals",
+    "drafting-oversight-brief",
+    "writing-oversight-findings"
+   ],
+   "redteam": [
+    "red-teaming-13f-signals",
+    "writing-oversight-findings"
+   ]
+  },
+  "performance": null,
+  "composition": null,
+  "evidence": [
+   {
+    "id": "E1",
+    "kind": "computed",
+    "title": "선정 논리에서 분해한 가정",
+    "data": {
+     "assumptions": [
+      {
+       "id": "A1",
+       "label": "종목 수 30~40개",
+       "statement": "이 계좌는 30~40개 종목을 보유한다.",
+       "evidence_needed": "올린 계좌 보유내역에서 주식 현물 보유 종목 수를 확인한다.",
+       "metric": "n_equity_positions",
+       "operator": "between",
+       "threshold": 30,
+       "threshold_high": 40,
+       "importance": 5,
+       "falsifier": "계좌 보유내역의 주식 현물 종목 수가 30개 미만이거나 40개를 넘는다.",
+       "falsifiable_by": "public_data",
+       "threshold_origin": "thesis",
+       "threshold_proposed": false
+      },
+      {
+       "id": "A2",
+       "label": "단일 종목 20% 이내",
+       "statement": "이 계좌의 단일 종목 비중은 20% 이내다.",
+       "evidence_needed": "올린 계좌 보유내역에서 단일 발행인 최대 비중을 확인한다.",
+       "metric": "max_position_weight",
+       "operator": "<=",
+       "threshold": 0.2,
+       "threshold_high": null,
+       "importance": 5,
+       "falsifier": "계좌 보유내역에서 단일 발행인 최대 비중이 20%를 넘는다.",
+       "falsifiable_by": "public_data",
+       "threshold_origin": "mandate",
+       "threshold_proposed": false
+      },
+      {
+       "id": "A3",
+       "label": "분기 회전율 15% 이하",
+       "statement": "이 계좌의 분기 회전율은 15% 이하다.",
+       "evidence_needed": "운용사에 분기별 매매 내역과 회전율 산출 자료를 추가 질의한다.",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "importance": 5,
+       "falsifier": "운용사가 제시한 분기 회전율이 15%를 넘는다.",
+       "falsifiable_by": "manager_answer"
+      },
+      {
+       "id": "A4",
+       "label": "1년 이상 보유 70% 이상",
+       "statement": "이 계좌에서 1년 이상 보유한 종목의 비중은 70% 이상이다 (기준 수치는 담당자 확인 필요).",
+       "evidence_needed": "올린 계좌 보유내역을 분기별로 비교해 1년 이상 보유 비중을 확인한다.",
+       "metric": "held_4q_share",
+       "operator": ">=",
+       "threshold": 0.7,
+       "threshold_high": null,
+       "importance": 3,
+       "falsifier": "계좌 보유내역에서 1년 이상 보유 비중이 70% 미만이다.",
+       "falsifiable_by": "public_data",
+       "threshold_origin": "proposed",
+       "threshold_proposed": true
+      },
+      {
+       "id": "A5",
+       "label": "옵션 미사용",
+       "statement": "이 계좌는 옵션을 사용하지 않는다.",
+       "evidence_needed": "올린 계좌 보유내역에서 옵션 포지션을 확인하고 누락 가능한 거래는 운용사에 추가 질의한다.",
+       "metric": "option_rows",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "importance": 5,
+       "falsifier": "계좌 보유내역에 옵션 포지션이 한 건이라도 나타난다.",
+       "falsifiable_by": "public_data",
+       "threshold_origin": "implied",
+       "threshold_proposed": false
+      },
+      {
+       "id": "A6",
+       "label": "롱온리 운용",
+       "statement": "이 계좌는 공매도 없이 롱온리로 운용한다.",
+       "evidence_needed": "운용사에 계좌의 공매도 사용 여부와 매매 내역을 추가 질의한다.",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "importance": 4,
+       "falsifier": "운용사가 계좌에서 공매도를 사용했다고 답한다.",
+       "falsifiable_by": "manager_answer"
+      },
+      {
+       "id": "A7",
+       "label": "상위 10종목 65% 이하",
+       "statement": "이 계좌의 상위 10개 종목 비중은 65% 이하다.",
+       "evidence_needed": "올린 계좌 보유내역에서 상위 10종목 비중을 확인한다.",
+       "metric": "top10_weight",
+       "operator": "<=",
+       "threshold": 0.65,
+       "threshold_high": null,
+       "importance": 5,
+       "falsifier": "계좌 보유내역에서 상위 10종목 비중이 65%를 넘는다.",
+       "falsifiable_by": "public_data",
+       "threshold_origin": "thesis",
+       "threshold_proposed": false
+      }
+     ],
+     "mandate": {
+      "max_position_weight": 0.2,
+      "allow_options": false
+     }
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": false,
+    "type": "assumptions",
+    "display": null
+   },
+   {
+    "id": "E2",
+    "kind": "search",
+    "title": "점검 대상 확인: 시연용 가상 계좌 A (미국 대형주)",
+    "data": {
+     "source_kind": "account_file",
+     "account": {
+      "cik": 9567945142,
+      "name": "시연용 가상 계좌 A (미국 대형주)",
+      "file_name": "sample_account_holdings.csv",
+      "periods": [
+       "2025-12-31",
+       "2026-03-31",
+       "2026-06-30",
+       "2026-09-30"
+      ],
+      "identifier": "CUSIP"
+     },
+     "edgar_entities": [],
+     "iapd_firms": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": false,
+    "type": "manager_search",
+    "display": null
+   },
+   {
+    "id": "E3",
+    "kind": "computed",
+    "title": "위탁 계좌 보유내역 기준일(올린 파일)",
+    "data": {
+     "cik": 9567945142,
+     "source": "위탁 계좌 자료(올린 파일)",
+     "source_kind": "account_file",
+     "account": "시연용 가상 계좌 A (미국 대형주)",
+     "file_name": "sample_account_holdings.csv",
+     "as_of": null,
+     "quarters": [
+      {
+       "period": "2026-09-30",
+       "file_rows": "105~137행",
+       "rows": 33,
+       "equity_rows": 31,
+       "option_rows": 1,
+       "other_rows": 1,
+       "equity_value_usd": 286680000
+      },
+      {
+       "period": "2026-06-30",
+       "file_rows": "71~104행",
+       "rows": 34,
+       "equity_rows": 33,
+       "option_rows": 0,
+       "other_rows": 1,
+       "equity_value_usd": 257505000
+      },
+      {
+       "period": "2026-03-31",
+       "file_rows": "36~70행",
+       "rows": 35,
+       "equity_rows": 34,
+       "option_rows": 0,
+       "other_rows": 1,
+       "equity_value_usd": 244304000
+      },
+      {
+       "period": "2025-12-31",
+       "file_rows": "2~35행",
+       "rows": 34,
+       "equity_rows": 33,
+       "option_rows": 0,
+       "other_rows": 1,
+       "equity_value_usd": 231687000
+      }
+     ],
+     "quarters_total": 4,
+     "earliest_period": "2025-12-31",
+     "notes": []
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [],
+    "synthetic": false,
+    "type": "quarter_list",
+    "display": null
+   },
+   {
+    "id": "E4",
+    "kind": "filing",
+    "title": "2026-06-30 기준 위탁 계좌 보유내역(올린 파일)",
+    "data": {
+     "period": "2026-06-30",
+     "rows": 33,
+     "total_reported_value_usd": 257505000,
+     "excluded_rows": 0,
+     "notes": [
+      "주식·옵션이 아닌 행 1개(현금 1행, 평가액 합계 4,100,000달러)는 주식 지표 계산에서 뺐습니다."
+     ],
+     "source": "위탁 계좌 자료(올린 파일)",
+     "source_kind": "account_file",
+     "account": "시연용 가상 계좌 A (미국 대형주)",
+     "file_name": "sample_account_holdings.csv",
+     "file_rows": "71~104행",
+     "file_first_row": 71,
+     "file_last_row": 104,
+     "file_row_count": 34,
+     "identifier": "CUSIP",
+     "equity_rows": 33,
+     "option_rows": 0,
+     "other_rows": 1,
+     "other_rows_by_type": {
+      "현금": 1
+     },
+     "other_value_usd": 4100000,
+     "derivative_rows": 0,
+     "value_basis": "파일에 적힌 평가액(달러). 옵션도 평가액이다(13F 처럼 기초자산 금액으로 적은 값이 아니다)"
+    },
+    "url": null,
+    "fetched_at": "2026-12-17T05:27:17+00:00",
+    "derived_from": [],
+    "synthetic": false,
+    "type": "filing",
+    "display": {
+     "top_holdings": [
+      {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "value_usd": 34000000,
+       "weight": 0.132,
+       "shares": 200000,
+       "ident": "NVDA",
+       "file_rows": [
+        73
+       ],
+       "file_row": 73
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "cusip": "594918104",
+       "value_usd": 19800000,
+       "weight": 0.0769,
+       "shares": 40000,
+       "ident": "MSFT",
+       "file_rows": [
+        71
+       ],
+       "file_row": 71
+      },
+      {
+       "issuer": "Apple Inc",
+       "cusip": "037833100",
+       "value_usd": 13475000,
+       "weight": 0.0523,
+       "shares": 55000,
+       "ident": "AAPL",
+       "file_rows": [
+        72
+       ],
+       "file_row": 72
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "cusip": "023135106",
+       "value_usd": 10750000,
+       "weight": 0.0417,
+       "shares": 50000,
+       "ident": "AMZN",
+       "file_rows": [
+        74
+       ],
+       "file_row": 74
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "cusip": "02079K305",
+       "value_usd": 10175000,
+       "weight": 0.0395,
+       "shares": 55000,
+       "ident": "GOOGL",
+       "file_rows": [
+        75
+       ],
+       "file_row": 75
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "cusip": "084670702",
+       "value_usd": 9800000,
+       "weight": 0.0381,
+       "shares": 20000,
+       "ident": "BRK.B",
+       "file_rows": [
+        77
+       ],
+       "file_row": 77
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "cusip": "30303M102",
+       "value_usd": 9600000,
+       "weight": 0.0373,
+       "shares": 15000,
+       "ident": "META",
+       "file_rows": [
+        76
+       ],
+       "file_row": 76
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "cusip": "46625H100",
+       "value_usd": 9275000,
+       "weight": 0.036,
+       "shares": 35000,
+       "ident": "JPM",
+       "file_rows": [
+        78
+       ],
+       "file_row": 78
+      },
+      {
+       "issuer": "Visa Inc",
+       "cusip": "92826C839",
+       "value_usd": 8750000,
+       "weight": 0.034,
+       "shares": 25000,
+       "ident": "V",
+       "file_rows": [
+        79
+       ],
+       "file_row": 79
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "cusip": "11135F101",
+       "value_usd": 8250000,
+       "weight": 0.032,
+       "shares": 30000,
+       "ident": "AVGO",
+       "file_rows": [
+        102
+       ],
+       "file_row": 102
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "cusip": "57636Q104",
+       "value_usd": 7840000,
+       "weight": 0.0304,
+       "shares": 14000,
+       "ident": "MA",
+       "file_rows": [
+        80
+       ],
+       "file_row": 80
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "cusip": "478160104",
+       "value_usd": 6975000,
+       "weight": 0.0271,
+       "shares": 45000,
+       "ident": "JNJ",
+       "file_rows": [
+        82
+       ],
+       "file_row": 82
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "cusip": "22160K105",
+       "value_usd": 6930000,
+       "weight": 0.0269,
+       "shares": 7000,
+       "ident": "COST",
+       "file_rows": [
+        85
+       ],
+       "file_row": 85
+      },
+      {
+       "issuer": "Oracle Corp",
+       "cusip": "68389X105",
+       "value_usd": 6450000,
+       "weight": 0.025,
+       "shares": 30000,
+       "ident": "ORCL",
+       "file_rows": [
+        92
+       ],
+       "file_row": 92
+      },
+      {
+       "issuer": "Procter & Gamble Co",
+       "cusip": "742718109",
+       "value_usd": 6400000,
+       "weight": 0.0249,
+       "shares": 40000,
+       "ident": "PG",
+       "file_rows": [
+        83
+       ],
+       "file_row": 83
+      }
+     ],
+     "options": [],
+     "top_issuers": [
+      {
+       "issuer": "NVIDIA Corp",
+       "issuer_code": "67066G",
+       "cusips": [
+        "67066G104"
+       ],
+       "value_usd": 34000000,
+       "weight": 0.132
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "issuer_code": "594918",
+       "cusips": [
+        "594918104"
+       ],
+       "value_usd": 19800000,
+       "weight": 0.0769
+      },
+      {
+       "issuer": "Apple Inc",
+       "issuer_code": "037833",
+       "cusips": [
+        "037833100"
+       ],
+       "value_usd": 13475000,
+       "weight": 0.0523
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "issuer_code": "023135",
+       "cusips": [
+        "023135106"
+       ],
+       "value_usd": 10750000,
+       "weight": 0.0417
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "issuer_code": "02079K",
+       "cusips": [
+        "02079K305"
+       ],
+       "value_usd": 10175000,
+       "weight": 0.0395
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "issuer_code": "084670",
+       "cusips": [
+        "084670702"
+       ],
+       "value_usd": 9800000,
+       "weight": 0.0381
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "issuer_code": "30303M",
+       "cusips": [
+        "30303M102"
+       ],
+       "value_usd": 9600000,
+       "weight": 0.0373
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "issuer_code": "46625H",
+       "cusips": [
+        "46625H100"
+       ],
+       "value_usd": 9275000,
+       "weight": 0.036
+      },
+      {
+       "issuer": "Visa Inc",
+       "issuer_code": "92826C",
+       "cusips": [
+        "92826C839"
+       ],
+       "value_usd": 8750000,
+       "weight": 0.034
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "issuer_code": "11135F",
+       "cusips": [
+        "11135F101"
+       ],
+       "value_usd": 8250000,
+       "weight": 0.032
+      }
+     ],
+     "other_rows": [
+      {
+       "name": "USD Cash",
+       "type_label": "현금",
+       "value_usd": 4100000,
+       "file_row": 104
+      }
+     ]
+    }
+   },
+   {
+    "id": "E5",
+    "kind": "filing",
+    "title": "2026-09-30 기준 위탁 계좌 보유내역(올린 파일)",
+    "data": {
+     "period": "2026-09-30",
+     "rows": 32,
+     "total_reported_value_usd": 288130000,
+     "excluded_rows": 0,
+     "notes": [
+      "주식·옵션이 아닌 행 1개(현금 1행, 평가액 합계 2,600,000달러)는 주식 지표 계산에서 뺐습니다."
+     ],
+     "source": "위탁 계좌 자료(올린 파일)",
+     "source_kind": "account_file",
+     "account": "시연용 가상 계좌 A (미국 대형주)",
+     "file_name": "sample_account_holdings.csv",
+     "file_rows": "105~137행",
+     "file_first_row": 105,
+     "file_last_row": 137,
+     "file_row_count": 33,
+     "identifier": "CUSIP",
+     "equity_rows": 31,
+     "option_rows": 1,
+     "other_rows": 1,
+     "other_rows_by_type": {
+      "현금": 1
+     },
+     "other_value_usd": 2600000,
+     "derivative_rows": 0,
+     "value_basis": "파일에 적힌 평가액(달러). 옵션도 평가액이다(13F 처럼 기초자산 금액으로 적은 값이 아니다)"
+    },
+    "url": null,
+    "fetched_at": "2026-12-17T05:27:17+00:00",
+    "derived_from": [],
+    "synthetic": false,
+    "type": "filing",
+    "display": {
+     "top_holdings": [
+      {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "value_usd": 62700000,
+       "weight": 0.2187,
+       "shares": 330000,
+       "ident": "NVDA",
+       "file_rows": [
+        107
+       ],
+       "file_row": 107
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "cusip": "594918104",
+       "value_usd": 20400000,
+       "weight": 0.0712,
+       "shares": 40000,
+       "ident": "MSFT",
+       "file_rows": [
+        105
+       ],
+       "file_row": 105
+      },
+      {
+       "issuer": "Apple Inc",
+       "cusip": "037833100",
+       "value_usd": 14025000,
+       "weight": 0.0489,
+       "shares": 55000,
+       "ident": "AAPL",
+       "file_rows": [
+        106
+       ],
+       "file_row": 106
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "cusip": "023135106",
+       "value_usd": 11250000,
+       "weight": 0.0392,
+       "shares": 50000,
+       "ident": "AMZN",
+       "file_rows": [
+        108
+       ],
+       "file_row": 108
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "cusip": "02079K305",
+       "value_usd": 11000000,
+       "weight": 0.0384,
+       "shares": 55000,
+       "ident": "GOOGL",
+       "file_rows": [
+        109
+       ],
+       "file_row": 109
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "cusip": "084670702",
+       "value_usd": 10000000,
+       "weight": 0.0349,
+       "shares": 20000,
+       "ident": "BRK.B",
+       "file_rows": [
+        111
+       ],
+       "file_row": 111
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "cusip": "30303M102",
+       "value_usd": 9900000,
+       "weight": 0.0345,
+       "shares": 15000,
+       "ident": "META",
+       "file_rows": [
+        110
+       ],
+       "file_row": 110
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "cusip": "11135F101",
+       "value_usd": 9900000,
+       "weight": 0.0345,
+       "shares": 30000,
+       "ident": "AVGO",
+       "file_rows": [
+        134
+       ],
+       "file_row": 134
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "cusip": "46625H100",
+       "value_usd": 9800000,
+       "weight": 0.0342,
+       "shares": 35000,
+       "ident": "JPM",
+       "file_rows": [
+        112
+       ],
+       "file_row": 112
+      },
+      {
+       "issuer": "Visa Inc",
+       "cusip": "92826C839",
+       "value_usd": 8625000,
+       "weight": 0.0301,
+       "shares": 25000,
+       "ident": "V",
+       "file_rows": [
+        113
+       ],
+       "file_row": 113
+      },
+      {
+       "issuer": "Oracle Corp",
+       "cusip": "68389X105",
+       "value_usd": 8400000,
+       "weight": 0.0293,
+       "shares": 30000,
+       "ident": "ORCL",
+       "file_rows": [
+        125
+       ],
+       "file_row": 125
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "cusip": "57636Q104",
+       "value_usd": 7980000,
+       "weight": 0.0278,
+       "shares": 14000,
+       "ident": "MA",
+       "file_rows": [
+        114
+       ],
+       "file_row": 114
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "cusip": "478160104",
+       "value_usd": 7425000,
+       "weight": 0.0259,
+       "shares": 45000,
+       "ident": "JNJ",
+       "file_rows": [
+        115
+       ],
+       "file_row": 115
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "cusip": "22160K105",
+       "value_usd": 6720000,
+       "weight": 0.0234,
+       "shares": 7000,
+       "ident": "COST",
+       "file_rows": [
+        118
+       ],
+       "file_row": 118
+      },
+      {
+       "issuer": "AbbVie Inc",
+       "cusip": "00287Y109",
+       "value_usd": 6450000,
+       "weight": 0.0225,
+       "shares": 30000,
+       "ident": "ABBV",
+       "file_rows": [
+        122
+       ],
+       "file_row": 122
+      }
+     ],
+     "options": [
+      {
+       "issuer": "NVIDIA Corp Call 2027-01-15 200",
+       "cusip": "NVDA 270115C00200000",
+       "put_call": "Call",
+       "underlying_value_usd": 1450000,
+       "shares_underlying": 500,
+       "ident": "NVDA 270115C00200000",
+       "file_rows": [
+        136
+       ],
+       "file_row": 136
+      }
+     ],
+     "top_issuers": [
+      {
+       "issuer": "NVIDIA Corp",
+       "issuer_code": "67066G",
+       "cusips": [
+        "67066G104"
+       ],
+       "value_usd": 62700000,
+       "weight": 0.2187
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "issuer_code": "594918",
+       "cusips": [
+        "594918104"
+       ],
+       "value_usd": 20400000,
+       "weight": 0.0712
+      },
+      {
+       "issuer": "Apple Inc",
+       "issuer_code": "037833",
+       "cusips": [
+        "037833100"
+       ],
+       "value_usd": 14025000,
+       "weight": 0.0489
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "issuer_code": "023135",
+       "cusips": [
+        "023135106"
+       ],
+       "value_usd": 11250000,
+       "weight": 0.0392
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "issuer_code": "02079K",
+       "cusips": [
+        "02079K305"
+       ],
+       "value_usd": 11000000,
+       "weight": 0.0384
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "issuer_code": "084670",
+       "cusips": [
+        "084670702"
+       ],
+       "value_usd": 10000000,
+       "weight": 0.0349
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "issuer_code": "11135F",
+       "cusips": [
+        "11135F101"
+       ],
+       "value_usd": 9900000,
+       "weight": 0.0345
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "issuer_code": "30303M",
+       "cusips": [
+        "30303M102"
+       ],
+       "value_usd": 9900000,
+       "weight": 0.0345
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "issuer_code": "46625H",
+       "cusips": [
+        "46625H100"
+       ],
+       "value_usd": 9800000,
+       "weight": 0.0342
+      },
+      {
+       "issuer": "Visa Inc",
+       "issuer_code": "92826C",
+       "cusips": [
+        "92826C839"
+       ],
+       "value_usd": 8625000,
+       "weight": 0.0301
+      }
+     ],
+     "other_rows": [
+      {
+       "name": "USD Cash",
+       "type_label": "현금",
+       "value_usd": 2600000,
+       "file_row": 137
+      }
+     ]
+    }
+   },
+   {
+    "id": "E6",
+    "kind": "computed",
+    "title": "2026-06-30 → 2026-09-30 분기 비교",
+    "data": {
+     "period_old": "2026-06-30",
+     "period_new": "2026-09-30",
+     "equity_value_usd": {
+      "old": 257505000,
+      "new": 286680000
+     },
+     "equity_value_change_pct": 0.1133,
+     "price_effect_usd": 13175000,
+     "trade_effect_usd": 16000000,
+     "net_flow_ratio": 0.0621,
+     "quarterly_turnover": 0.032,
+     "annualized_turnover": 0.1279,
+     "n_equity_positions": {
+      "old": 33,
+      "new": 31
+     },
+     "top10_weight": {
+      "old": 0.5199,
+      "new": 0.5846
+     },
+     "max_position": {
+      "old": {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "cusips": [
+        "67066G104"
+       ],
+       "weight": 0.132
+      },
+      "new": {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "cusips": [
+        "67066G104"
+       ],
+       "weight": 0.2187
+      }
+     },
+     "max_position_cusip": {
+      "old": {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "weight": 0.132
+      },
+      "new": {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "weight": 0.2187
+      }
+     },
+     "option_rows": 1,
+     "option_value_share": 0.005,
+     "new_positions_count": 0,
+     "new_positions_total_weight": 0.0,
+     "new_positions_top5": [],
+     "exited_positions_count": 2,
+     "exited_positions_top5": [
+      {
+       "issuer": "Adobe Inc",
+       "cusip": "00724F101",
+       "weight_old": 0.0151
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "cusip": "91324P102",
+       "weight_old": 0.012
+      }
+     ],
+     "largest_weight_changes_top5": [
+      {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "status": "held",
+       "weight_old": 0.132,
+       "weight_new": 0.2187,
+       "price_effect_usd": 4000000.0,
+       "trade_effect_usd": 24700000.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "Adobe Inc",
+       "cusip": "00724F101",
+       "status": "exited",
+       "weight_old": 0.0151,
+       "weight_new": 0.0,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": -3900000.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "cusip": "91324P102",
+       "status": "exited",
+       "weight_old": 0.012,
+       "weight_new": 0.0,
+       "price_effect_usd": 0.0,
+       "trade_effect_usd": -3100000.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "Merck & Co Inc",
+       "cusip": "58933Y105",
+       "status": "held",
+       "weight_old": 0.0155,
+       "weight_new": 0.0089,
+       "price_effect_usd": 250000.0,
+       "trade_effect_usd": -1700000.0,
+       "split_adjusted": false
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "cusip": "594918104",
+       "status": "held",
+       "weight_old": 0.0769,
+       "weight_new": 0.0712,
+       "price_effect_usd": 600000.0,
+       "trade_effect_usd": 0.0,
+       "split_adjusted": false
+      }
+     ],
+     "split_adjusted_positions": [],
+     "identity_residual_usd": 0.0,
+     "option_positions_old": [],
+     "option_positions_new": [
+      {
+       "issuer": "NVIDIA Corp Call 2027-01-15 200",
+       "cusip": "NVDA 270115C00200000",
+       "put_call": "Call",
+       "underlying_value_usd": 1450000,
+       "shares_underlying": 500
+      }
+     ],
+     "turnover_ttm": null,
+     "turnover_note": "quarterly_turnover 는 이 한 분기의 회전율, annualized_turnover 는 그 4배인 참고 수치(연간 회전율이 아님)다. 연간 회전율은 turnover_ttm(최근 4개 분기 매수·매도 합계 중 작은 쪽 ÷ 다섯 분기말 평균 보유액)으로 본다. 이어지는 다섯 분기말 보유내역이 없어 turnover_ttm 은 잴 수 없다.",
+     "filings": {
+      "old": {
+       "composition_label": null,
+       "days_past_deadline": null,
+       "deadline_status": null,
+       "reconciled": null,
+       "confidential_omitted": null,
+       "report_type": null,
+       "other_managers_count": null,
+       "excluded_rows": 0
+      },
+      "new": {
+       "composition_label": null,
+       "days_past_deadline": null,
+       "deadline_status": null,
+       "reconciled": null,
+       "confidential_omitted": null,
+       "report_type": null,
+       "other_managers_count": null,
+       "excluded_rows": 0
+      }
+     }
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E4",
+     "E5"
+    ],
+    "synthetic": false,
+    "type": "compare",
+    "display": {
+     "positions_total": 33,
+     "positions": [
+      {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "status": "held",
+       "weight_old": 0.132,
+       "weight_new": 0.2187,
+       "value_old_usd": 34000000,
+       "value_new_usd": 62700000,
+       "price_effect_usd": 4000000,
+       "trade_effect_usd": 24700000,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Adobe Inc",
+       "cusip": "00724F101",
+       "status": "exited",
+       "weight_old": 0.0151,
+       "weight_new": 0.0,
+       "value_old_usd": 3900000,
+       "value_new_usd": 0,
+       "price_effect_usd": 0,
+       "trade_effect_usd": -3900000,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "cusip": "91324P102",
+       "status": "exited",
+       "weight_old": 0.012,
+       "weight_new": 0.0,
+       "value_old_usd": 3100000,
+       "value_new_usd": 0,
+       "price_effect_usd": 0,
+       "trade_effect_usd": -3100000,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Merck & Co Inc",
+       "cusip": "58933Y105",
+       "status": "held",
+       "weight_old": 0.0155,
+       "weight_new": 0.0089,
+       "value_old_usd": 4000000,
+       "value_new_usd": 2550000,
+       "price_effect_usd": 250000,
+       "trade_effect_usd": -1700000,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "cusip": "594918104",
+       "status": "held",
+       "weight_old": 0.0769,
+       "weight_new": 0.0712,
+       "value_old_usd": 19800000,
+       "value_new_usd": 20400000,
+       "price_effect_usd": 600000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Oracle Corp",
+       "cusip": "68389X105",
+       "status": "held",
+       "weight_old": 0.025,
+       "weight_new": 0.0293,
+       "value_old_usd": 6450000,
+       "value_new_usd": 8400000,
+       "price_effect_usd": 1950000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Visa Inc",
+       "cusip": "92826C839",
+       "status": "held",
+       "weight_old": 0.034,
+       "weight_new": 0.0301,
+       "value_old_usd": 8750000,
+       "value_new_usd": 8625000,
+       "price_effect_usd": -125000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Texas Instruments Inc",
+       "cusip": "882508104",
+       "status": "held",
+       "weight_old": 0.0199,
+       "weight_new": 0.0161,
+       "value_old_usd": 5125000,
+       "value_new_usd": 4625000,
+       "price_effect_usd": -500000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Honeywell International Inc",
+       "cusip": "438516106",
+       "status": "held",
+       "weight_old": 0.0198,
+       "weight_new": 0.0161,
+       "value_old_usd": 5104000,
+       "value_new_usd": 4620000,
+       "price_effect_usd": -484000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "cusip": "22160K105",
+       "status": "held",
+       "weight_old": 0.0269,
+       "weight_new": 0.0234,
+       "value_old_usd": 6930000,
+       "value_new_usd": 6720000,
+       "price_effect_usd": -210000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Apple Inc",
+       "cusip": "037833100",
+       "status": "held",
+       "weight_old": 0.0523,
+       "weight_new": 0.0489,
+       "value_old_usd": 13475000,
+       "value_new_usd": 14025000,
+       "price_effect_usd": 550000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Eli Lilly and Co",
+       "cusip": "532457108",
+       "status": "held",
+       "weight_old": 0.0242,
+       "weight_new": 0.0209,
+       "value_old_usd": 6240000,
+       "value_new_usd": 6000000,
+       "price_effect_usd": -240000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "cusip": "084670702",
+       "status": "held",
+       "weight_old": 0.0381,
+       "weight_new": 0.0349,
+       "value_old_usd": 9800000,
+       "value_new_usd": 10000000,
+       "price_effect_usd": 200000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Coca-Cola Co",
+       "cusip": "191216100",
+       "status": "held",
+       "weight_old": 0.0245,
+       "weight_new": 0.0213,
+       "value_old_usd": 6300000,
+       "value_new_usd": 6120000,
+       "price_effect_usd": -180000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Procter & Gamble Co",
+       "cusip": "742718109",
+       "status": "held",
+       "weight_old": 0.0249,
+       "weight_new": 0.022,
+       "value_old_usd": 6400000,
+       "value_new_usd": 6320000,
+       "price_effect_usd": -80000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "cusip": "30303M102",
+       "status": "held",
+       "weight_old": 0.0373,
+       "weight_new": 0.0345,
+       "value_old_usd": 9600000,
+       "value_new_usd": 9900000,
+       "price_effect_usd": 300000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Salesforce Inc",
+       "cusip": "79466L302",
+       "status": "held",
+       "weight_old": 0.0147,
+       "weight_new": 0.012,
+       "value_old_usd": 3780000,
+       "value_new_usd": 3430000,
+       "price_effect_usd": -350000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "cusip": "57636Q104",
+       "status": "held",
+       "weight_old": 0.0304,
+       "weight_new": 0.0278,
+       "value_old_usd": 7840000,
+       "value_new_usd": 7980000,
+       "price_effect_usd": 140000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "cusip": "023135106",
+       "status": "held",
+       "weight_old": 0.0417,
+       "weight_new": 0.0392,
+       "value_old_usd": 10750000,
+       "value_new_usd": 11250000,
+       "price_effect_usd": 500000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "cusip": "11135F101",
+       "status": "held",
+       "weight_old": 0.032,
+       "weight_new": 0.0345,
+       "value_old_usd": 8250000,
+       "value_new_usd": 9900000,
+       "price_effect_usd": 1650000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Cisco Systems Inc",
+       "cusip": "17275R102",
+       "status": "held",
+       "weight_old": 0.0211,
+       "weight_new": 0.0187,
+       "value_old_usd": 5440000,
+       "value_new_usd": 5360000,
+       "price_effect_usd": -80000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Exxon Mobil Corp",
+       "cusip": "30231G102",
+       "status": "held",
+       "weight_old": 0.0235,
+       "weight_new": 0.0215,
+       "value_old_usd": 6050000,
+       "value_new_usd": 6160000,
+       "price_effect_usd": 110000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Linde PLC",
+       "cusip": "G54950103",
+       "status": "held",
+       "weight_old": 0.0201,
+       "weight_new": 0.0182,
+       "value_old_usd": 5170000,
+       "value_new_usd": 5225000,
+       "price_effect_usd": 55000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "cusip": "46625H100",
+       "status": "held",
+       "weight_old": 0.036,
+       "weight_new": 0.0342,
+       "value_old_usd": 9275000,
+       "value_new_usd": 9800000,
+       "price_effect_usd": 525000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Caterpillar Inc",
+       "cusip": "149123101",
+       "status": "held",
+       "weight_old": 0.0181,
+       "weight_new": 0.0197,
+       "value_old_usd": 4656000,
+       "value_new_usd": 5640000,
+       "price_effect_usd": 984000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Union Pacific Corp",
+       "cusip": "907818108",
+       "status": "held",
+       "weight_old": 0.0179,
+       "weight_new": 0.0164,
+       "value_old_usd": 4600000,
+       "value_new_usd": 4700000,
+       "price_effect_usd": 100000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Walmart Inc",
+       "cusip": "931142103",
+       "status": "held",
+       "weight_old": 0.0228,
+       "weight_new": 0.0216,
+       "value_old_usd": 5880000,
+       "value_new_usd": 6180000,
+       "price_effect_usd": 300000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "cusip": "478160104",
+       "status": "held",
+       "weight_old": 0.0271,
+       "weight_new": 0.0259,
+       "value_old_usd": 6975000,
+       "value_new_usd": 7425000,
+       "price_effect_usd": 450000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "McDonald's Corp",
+       "cusip": "580135101",
+       "status": "held",
+       "weight_old": 0.017,
+       "weight_new": 0.0159,
+       "value_old_usd": 4380000,
+       "value_new_usd": 4545000,
+       "price_effect_usd": 165000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "cusip": "02079K305",
+       "status": "held",
+       "weight_old": 0.0395,
+       "weight_new": 0.0384,
+       "value_old_usd": 10175000,
+       "value_new_usd": 11000000,
+       "price_effect_usd": 825000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Home Depot Inc",
+       "cusip": "437076102",
+       "status": "held",
+       "weight_old": 0.023,
+       "weight_new": 0.0223,
+       "value_old_usd": 5920000,
+       "value_new_usd": 6400000,
+       "price_effect_usd": 480000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "Thermo Fisher Scientific Inc",
+       "cusip": "883556102",
+       "status": "held",
+       "weight_old": 0.0143,
+       "weight_new": 0.0148,
+       "value_old_usd": 3690000,
+       "value_new_usd": 4230000,
+       "price_effect_usd": 540000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      },
+      {
+       "issuer": "AbbVie Inc",
+       "cusip": "00287Y109",
+       "status": "held",
+       "weight_old": 0.0221,
+       "weight_new": 0.0225,
+       "value_old_usd": 5700000,
+       "value_new_usd": 6450000,
+       "price_effect_usd": 750000,
+       "trade_effect_usd": 0,
+       "split_adjusted": false,
+       "identifier_change_suspect": false
+      }
+     ]
+    }
+   },
+   {
+    "id": "E7",
+    "kind": "filing",
+    "title": "2025-12-31 기준 위탁 계좌 보유내역(올린 파일)",
+    "data": {
+     "period": "2025-12-31",
+     "rows": 33,
+     "total_reported_value_usd": 231687000,
+     "excluded_rows": 0,
+     "notes": [
+      "주식·옵션이 아닌 행 1개(현금 1행, 평가액 합계 3,200,000달러)는 주식 지표 계산에서 뺐습니다."
+     ],
+     "source": "위탁 계좌 자료(올린 파일)",
+     "source_kind": "account_file",
+     "account": "시연용 가상 계좌 A (미국 대형주)",
+     "file_name": "sample_account_holdings.csv",
+     "file_rows": "2~35행",
+     "file_first_row": 2,
+     "file_last_row": 35,
+     "file_row_count": 34,
+     "identifier": "CUSIP",
+     "equity_rows": 33,
+     "option_rows": 0,
+     "other_rows": 1,
+     "other_rows_by_type": {
+      "현금": 1
+     },
+     "other_value_usd": 3200000,
+     "derivative_rows": 0,
+     "value_basis": "파일에 적힌 평가액(달러). 옵션도 평가액이다(13F 처럼 기초자산 금액으로 적은 값이 아니다)"
+    },
+    "url": null,
+    "fetched_at": "2026-12-17T05:27:17+00:00",
+    "derived_from": [],
+    "synthetic": false,
+    "type": "filing",
+    "display": {
+     "top_holdings": [
+      {
+       "issuer": "Microsoft Corp",
+       "cusip": "594918104",
+       "value_usd": 19200000,
+       "weight": 0.0829,
+       "shares": 40000,
+       "ident": "MSFT",
+       "file_rows": [
+        2
+       ],
+       "file_row": 2
+      },
+      {
+       "issuer": "Apple Inc",
+       "cusip": "037833100",
+       "value_usd": 15000000,
+       "weight": 0.0647,
+       "shares": 60000,
+       "ident": "AAPL",
+       "file_rows": [
+        3
+       ],
+       "file_row": 3
+      },
+      {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "value_usd": 12150000,
+       "weight": 0.0524,
+       "shares": 90000,
+       "ident": "NVDA",
+       "file_rows": [
+        4
+       ],
+       "file_row": 4
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "cusip": "023135106",
+       "value_usd": 11000000,
+       "weight": 0.0475,
+       "shares": 50000,
+       "ident": "AMZN",
+       "file_rows": [
+        5
+       ],
+       "file_row": 5
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "cusip": "02079K305",
+       "value_usd": 10450000,
+       "weight": 0.0451,
+       "shares": 55000,
+       "ident": "GOOGL",
+       "file_rows": [
+        6
+       ],
+       "file_row": 6
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "cusip": "30303M102",
+       "value_usd": 9000000,
+       "weight": 0.0388,
+       "shares": 15000,
+       "ident": "META",
+       "file_rows": [
+        7
+       ],
+       "file_row": 7
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "cusip": "084670702",
+       "value_usd": 9000000,
+       "weight": 0.0388,
+       "shares": 20000,
+       "ident": "BRK.B",
+       "file_rows": [
+        8
+       ],
+       "file_row": 8
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "cusip": "46625H100",
+       "value_usd": 8400000,
+       "weight": 0.0363,
+       "shares": 35000,
+       "ident": "JPM",
+       "file_rows": [
+        9
+       ],
+       "file_row": 9
+      },
+      {
+       "issuer": "Visa Inc",
+       "cusip": "92826C839",
+       "value_usd": 7875000,
+       "weight": 0.034,
+       "shares": 25000,
+       "ident": "V",
+       "file_rows": [
+        10
+       ],
+       "file_row": 10
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "cusip": "91324P102",
+       "value_usd": 7575000,
+       "weight": 0.0327,
+       "shares": 15000,
+       "ident": "UNH",
+       "file_rows": [
+        12
+       ],
+       "file_row": 12
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "cusip": "57636Q104",
+       "value_usd": 7350000,
+       "weight": 0.0317,
+       "shares": 14000,
+       "ident": "MA",
+       "file_rows": [
+        11
+       ],
+       "file_row": 11
+      },
+      {
+       "issuer": "Procter & Gamble Co",
+       "cusip": "742718109",
+       "value_usd": 6720000,
+       "weight": 0.029,
+       "shares": 40000,
+       "ident": "PG",
+       "file_rows": [
+        14
+       ],
+       "file_row": 14
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "cusip": "478160104",
+       "value_usd": 6525000,
+       "weight": 0.0282,
+       "shares": 45000,
+       "ident": "JNJ",
+       "file_rows": [
+        13
+       ],
+       "file_row": 13
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "cusip": "22160K105",
+       "value_usd": 6405000,
+       "weight": 0.0276,
+       "shares": 7000,
+       "ident": "COST",
+       "file_rows": [
+        16
+       ],
+       "file_row": 16
+      },
+      {
+       "issuer": "Home Depot Inc",
+       "cusip": "437076102",
+       "value_usd": 6240000,
+       "weight": 0.0269,
+       "shares": 16000,
+       "ident": "HD",
+       "file_rows": [
+        15
+       ],
+       "file_row": 15
+      }
+     ],
+     "options": [],
+     "top_issuers": [
+      {
+       "issuer": "Microsoft Corp",
+       "issuer_code": "594918",
+       "cusips": [
+        "594918104"
+       ],
+       "value_usd": 19200000,
+       "weight": 0.0829
+      },
+      {
+       "issuer": "Apple Inc",
+       "issuer_code": "037833",
+       "cusips": [
+        "037833100"
+       ],
+       "value_usd": 15000000,
+       "weight": 0.0647
+      },
+      {
+       "issuer": "NVIDIA Corp",
+       "issuer_code": "67066G",
+       "cusips": [
+        "67066G104"
+       ],
+       "value_usd": 12150000,
+       "weight": 0.0524
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "issuer_code": "023135",
+       "cusips": [
+        "023135106"
+       ],
+       "value_usd": 11000000,
+       "weight": 0.0475
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "issuer_code": "02079K",
+       "cusips": [
+        "02079K305"
+       ],
+       "value_usd": 10450000,
+       "weight": 0.0451
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "issuer_code": "084670",
+       "cusips": [
+        "084670702"
+       ],
+       "value_usd": 9000000,
+       "weight": 0.0388
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "issuer_code": "30303M",
+       "cusips": [
+        "30303M102"
+       ],
+       "value_usd": 9000000,
+       "weight": 0.0388
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "issuer_code": "46625H",
+       "cusips": [
+        "46625H100"
+       ],
+       "value_usd": 8400000,
+       "weight": 0.0363
+      },
+      {
+       "issuer": "Visa Inc",
+       "issuer_code": "92826C",
+       "cusips": [
+        "92826C839"
+       ],
+       "value_usd": 7875000,
+       "weight": 0.034
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "issuer_code": "91324P",
+       "cusips": [
+        "91324P102"
+       ],
+       "value_usd": 7575000,
+       "weight": 0.0327
+      }
+     ],
+     "other_rows": [
+      {
+       "name": "USD Cash",
+       "type_label": "현금",
+       "value_usd": 3200000,
+       "file_row": 35
+      }
+     ]
+    }
+   },
+   {
+    "id": "E8",
+    "kind": "filing",
+    "title": "2026-03-31 기준 위탁 계좌 보유내역(올린 파일)",
+    "data": {
+     "period": "2026-03-31",
+     "rows": 34,
+     "total_reported_value_usd": 244304000,
+     "excluded_rows": 0,
+     "notes": [
+      "주식·옵션이 아닌 행 1개(현금 1행, 평가액 합계 2,900,000달러)는 주식 지표 계산에서 뺐습니다."
+     ],
+     "source": "위탁 계좌 자료(올린 파일)",
+     "source_kind": "account_file",
+     "account": "시연용 가상 계좌 A (미국 대형주)",
+     "file_name": "sample_account_holdings.csv",
+     "file_rows": "36~70행",
+     "file_first_row": 36,
+     "file_last_row": 70,
+     "file_row_count": 35,
+     "identifier": "CUSIP",
+     "equity_rows": 34,
+     "option_rows": 0,
+     "other_rows": 1,
+     "other_rows_by_type": {
+      "현금": 1
+     },
+     "other_value_usd": 2900000,
+     "derivative_rows": 0,
+     "value_basis": "파일에 적힌 평가액(달러). 옵션도 평가액이다(13F 처럼 기초자산 금액으로 적은 값이 아니다)"
+    },
+    "url": null,
+    "fetched_at": "2026-12-17T05:27:17+00:00",
+    "derived_from": [],
+    "synthetic": false,
+    "type": "filing",
+    "display": {
+     "top_holdings": [
+      {
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "value_usd": 21000000,
+       "weight": 0.086,
+       "shares": 140000,
+       "ident": "NVDA",
+       "file_rows": [
+        38
+       ],
+       "file_row": 38
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "cusip": "594918104",
+       "value_usd": 18800000,
+       "weight": 0.077,
+       "shares": 40000,
+       "ident": "MSFT",
+       "file_rows": [
+        36
+       ],
+       "file_row": 36
+      },
+      {
+       "issuer": "Apple Inc",
+       "cusip": "037833100",
+       "value_usd": 14100000,
+       "weight": 0.0577,
+       "shares": 60000,
+       "ident": "AAPL",
+       "file_rows": [
+        37
+       ],
+       "file_row": 37
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "cusip": "023135106",
+       "value_usd": 10250000,
+       "weight": 0.042,
+       "shares": 50000,
+       "ident": "AMZN",
+       "file_rows": [
+        39
+       ],
+       "file_row": 39
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "cusip": "02079K305",
+       "value_usd": 9625000,
+       "weight": 0.0394,
+       "shares": 55000,
+       "ident": "GOOGL",
+       "file_rows": [
+        40
+       ],
+       "file_row": 40
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "cusip": "084670702",
+       "value_usd": 9600000,
+       "weight": 0.0393,
+       "shares": 20000,
+       "ident": "BRK.B",
+       "file_rows": [
+        42
+       ],
+       "file_row": 42
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "cusip": "30303M102",
+       "value_usd": 8700000,
+       "weight": 0.0356,
+       "shares": 15000,
+       "ident": "META",
+       "file_rows": [
+        41
+       ],
+       "file_row": 41
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "cusip": "46625H100",
+       "value_usd": 8575000,
+       "weight": 0.0351,
+       "shares": 35000,
+       "ident": "JPM",
+       "file_rows": [
+        43
+       ],
+       "file_row": 43
+      },
+      {
+       "issuer": "Visa Inc",
+       "cusip": "92826C839",
+       "value_usd": 8500000,
+       "weight": 0.0348,
+       "shares": 25000,
+       "ident": "V",
+       "file_rows": [
+        44
+       ],
+       "file_row": 44
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "cusip": "91324P102",
+       "value_usd": 7800000,
+       "weight": 0.0319,
+       "shares": 15000,
+       "ident": "UNH",
+       "file_rows": [
+        46
+       ],
+       "file_row": 46
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "cusip": "57636Q104",
+       "value_usd": 7700000,
+       "weight": 0.0315,
+       "shares": 14000,
+       "ident": "MA",
+       "file_rows": [
+        45
+       ],
+       "file_row": 45
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "cusip": "478160104",
+       "value_usd": 7200000,
+       "weight": 0.0295,
+       "shares": 45000,
+       "ident": "JNJ",
+       "file_rows": [
+        47
+       ],
+       "file_row": 47
+      },
+      {
+       "issuer": "Procter & Gamble Co",
+       "cusip": "742718109",
+       "value_usd": 6800000,
+       "weight": 0.0278,
+       "shares": 40000,
+       "ident": "PG",
+       "file_rows": [
+        48
+       ],
+       "file_row": 48
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "cusip": "22160K105",
+       "value_usd": 6615000,
+       "weight": 0.0271,
+       "shares": 7000,
+       "ident": "COST",
+       "file_rows": [
+        50
+       ],
+       "file_row": 50
+      },
+      {
+       "issuer": "Eli Lilly and Co",
+       "cusip": "532457108",
+       "value_usd": 6600000,
+       "weight": 0.027,
+       "shares": 8000,
+       "ident": "LLY",
+       "file_rows": [
+        54
+       ],
+       "file_row": 54
+      }
+     ],
+     "options": [],
+     "top_issuers": [
+      {
+       "issuer": "NVIDIA Corp",
+       "issuer_code": "67066G",
+       "cusips": [
+        "67066G104"
+       ],
+       "value_usd": 21000000,
+       "weight": 0.086
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "issuer_code": "594918",
+       "cusips": [
+        "594918104"
+       ],
+       "value_usd": 18800000,
+       "weight": 0.077
+      },
+      {
+       "issuer": "Apple Inc",
+       "issuer_code": "037833",
+       "cusips": [
+        "037833100"
+       ],
+       "value_usd": 14100000,
+       "weight": 0.0577
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "issuer_code": "023135",
+       "cusips": [
+        "023135106"
+       ],
+       "value_usd": 10250000,
+       "weight": 0.042
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "issuer_code": "02079K",
+       "cusips": [
+        "02079K305"
+       ],
+       "value_usd": 9625000,
+       "weight": 0.0394
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "issuer_code": "084670",
+       "cusips": [
+        "084670702"
+       ],
+       "value_usd": 9600000,
+       "weight": 0.0393
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "issuer_code": "30303M",
+       "cusips": [
+        "30303M102"
+       ],
+       "value_usd": 8700000,
+       "weight": 0.0356
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "issuer_code": "46625H",
+       "cusips": [
+        "46625H100"
+       ],
+       "value_usd": 8575000,
+       "weight": 0.0351
+      },
+      {
+       "issuer": "Visa Inc",
+       "issuer_code": "92826C",
+       "cusips": [
+        "92826C839"
+       ],
+       "value_usd": 8500000,
+       "weight": 0.0348
+      },
+      {
+       "issuer": "UnitedHealth Group Inc",
+       "issuer_code": "91324P",
+       "cusips": [
+        "91324P102"
+       ],
+       "value_usd": 7800000,
+       "weight": 0.0319
+      }
+     ],
+     "other_rows": [
+      {
+       "name": "USD Cash",
+       "type_label": "현금",
+       "value_usd": 2900000,
+       "file_row": 70
+      }
+     ]
+    }
+   },
+   {
+    "id": "E9",
+    "kind": "computed",
+    "title": "최근 4개 분기말 보유 기간",
+    "data": {
+     "period_start": "2025-12-31",
+     "period_end": "2026-09-30",
+     "quarter_ends": 4,
+     "holding_age_quarters": 2.92,
+     "held_4q_share": null,
+     "held_8q_share": null,
+     "whole_window_share": 0.9439,
+     "new_this_quarter_share": 0.0
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7",
+     "E8",
+     "E4",
+     "E5"
+    ],
+    "synthetic": false,
+    "type": "trend",
+    "display": {
+     "holding_age_positions": [
+      {
+       "issuer": "NVIDIA Corp",
+       "issuer_code": "67066G",
+       "cusip": "67066G104",
+       "weight": 0.2187,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "issuer_code": "594918",
+       "cusip": "594918104",
+       "weight": 0.0712,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Apple Inc",
+       "issuer_code": "037833",
+       "cusip": "037833100",
+       "weight": 0.0489,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "issuer_code": "023135",
+       "cusip": "023135106",
+       "weight": 0.0392,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "issuer_code": "02079K",
+       "cusip": "02079K305",
+       "weight": 0.0384,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "issuer_code": "084670",
+       "cusip": "084670702",
+       "weight": 0.0349,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "issuer_code": "11135F",
+       "cusip": "11135F101",
+       "weight": 0.0345,
+       "quarters_held": 2,
+       "held_since": "2026-03-31",
+       "whole_window": false
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "issuer_code": "30303M",
+       "cusip": "30303M102",
+       "weight": 0.0345,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "issuer_code": "46625H",
+       "cusip": "46625H100",
+       "weight": 0.0342,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Visa Inc",
+       "issuer_code": "92826C",
+       "cusip": "92826C839",
+       "weight": 0.0301,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Oracle Corp",
+       "issuer_code": "68389X",
+       "cusip": "68389X105",
+       "weight": 0.0293,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "issuer_code": "57636Q",
+       "cusip": "57636Q104",
+       "weight": 0.0278,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "issuer_code": "478160",
+       "cusip": "478160104",
+       "weight": 0.0259,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "issuer_code": "22160K",
+       "cusip": "22160K105",
+       "weight": 0.0234,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "AbbVie Inc",
+       "issuer_code": "00287Y",
+       "cusip": "00287Y109",
+       "weight": 0.0225,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Home Depot Inc",
+       "issuer_code": "437076",
+       "cusip": "437076102",
+       "weight": 0.0223,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Procter & Gamble Co",
+       "issuer_code": "742718",
+       "cusip": "742718109",
+       "weight": 0.022,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Walmart Inc",
+       "issuer_code": "931142",
+       "cusip": "931142103",
+       "weight": 0.0216,
+       "quarters_held": 1,
+       "held_since": "2026-06-30",
+       "whole_window": false
+      },
+      {
+       "issuer": "Exxon Mobil Corp",
+       "issuer_code": "30231G",
+       "cusip": "30231G102",
+       "weight": 0.0215,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Coca-Cola Co",
+       "issuer_code": "191216",
+       "cusip": "191216100",
+       "weight": 0.0213,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Eli Lilly and Co",
+       "issuer_code": "532457",
+       "cusip": "532457108",
+       "weight": 0.0209,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Caterpillar Inc",
+       "issuer_code": "149123",
+       "cusip": "149123101",
+       "weight": 0.0197,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Cisco Systems Inc",
+       "issuer_code": "17275R",
+       "cusip": "17275R102",
+       "weight": 0.0187,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Linde PLC",
+       "issuer_code": "G54950",
+       "cusip": "G54950103",
+       "weight": 0.0182,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Union Pacific Corp",
+       "issuer_code": "907818",
+       "cusip": "907818108",
+       "weight": 0.0164,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Texas Instruments Inc",
+       "issuer_code": "882508",
+       "cusip": "882508104",
+       "weight": 0.0161,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Honeywell International Inc",
+       "issuer_code": "438516",
+       "cusip": "438516106",
+       "weight": 0.0161,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "McDonald's Corp",
+       "issuer_code": "580135",
+       "cusip": "580135101",
+       "weight": 0.0159,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Thermo Fisher Scientific Inc",
+       "issuer_code": "883556",
+       "cusip": "883556102",
+       "weight": 0.0148,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Salesforce Inc",
+       "issuer_code": "79466L",
+       "cusip": "79466L302",
+       "weight": 0.012,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Merck & Co Inc",
+       "issuer_code": "58933Y",
+       "cusip": "58933Y105",
+       "weight": 0.0089,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      }
+     ]
+    }
+   },
+   {
+    "id": "E10",
+    "kind": "computed",
+    "title": "가정 수치 점검",
+    "data": {
+     "period_old": "2026-06-30",
+     "period_new": "2026-09-30",
+     "checks": [
+      {
+       "assumption_id": "A1",
+       "label": "종목 수 30~40개",
+       "metric": "n_equity_positions",
+       "operator": "between",
+       "threshold": 30,
+       "threshold_high": 40,
+       "value": 31.0,
+       "status": "PASS",
+       "metric_label": "보유 종목 수",
+       "metric_unit": "개",
+       "metric_definition": "계좌 파일에 있는 주식 현물 종목 수(종목코드 기준, 옵션·채권 제외). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+       "value_text": "31개",
+       "criterion_text": "30~40개",
+       "near_threshold": true,
+       "evidence_ids": [
+        "E6"
+       ]
+      },
+      {
+       "assumption_id": "A2",
+       "label": "단일 종목 20% 이내",
+       "metric": "max_position_weight",
+       "operator": "<=",
+       "threshold": 0.2,
+       "threshold_high": null,
+       "value": 0.2187,
+       "status": "FAIL",
+       "metric_label": "단일 발행인 최대 비중",
+       "metric_unit": "%",
+       "metric_definition": "계좌 주식 보유액 가운데 가장 큰 발행인 한 곳의 비중(0~1). 같은 발행인의 주식 종류(종목코드 앞 6자리가 같은 종목)는 합산한다. 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+       "value_text": "21.9%",
+       "criterion_text": "20.0% 이하",
+       "near_threshold": false,
+       "evidence_ids": [
+        "E6"
+       ]
+      },
+      {
+       "assumption_id": "A3",
+       "label": "분기 회전율 15% 이하",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE",
+       "metric_label": "운용사 확인 항목",
+       "metric_unit": "",
+       "metric_definition": "공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다",
+       "value_text": "측정 불가",
+       "criterion_text": null,
+       "near_threshold": false,
+       "evidence_ids": [
+        "E6"
+       ]
+      },
+      {
+       "assumption_id": "A4",
+       "label": "1년 이상 보유 70% 이상",
+       "metric": "held_4q_share",
+       "operator": ">=",
+       "threshold": 0.7,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE",
+       "metric_label": "1년 이상 보유 비중",
+       "metric_unit": "%",
+       "metric_definition": "현재 계좌 주식 보유액 가운데 4개 분기 전 분기말부터 빠짐없이 보유해 온 발행인의 비중(0~1). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+       "value_text": "측정 불가",
+       "criterion_text": "70.0% 이상",
+       "near_threshold": false,
+       "evidence_ids": [
+        "E6",
+        "E9"
+       ]
+      },
+      {
+       "assumption_id": "A5",
+       "label": "옵션 미사용",
+       "metric": "option_rows",
+       "operator": "==",
+       "threshold": 0,
+       "threshold_high": null,
+       "value": 1.0,
+       "status": "FAIL",
+       "metric_label": "옵션 포지션",
+       "metric_unit": "건",
+       "metric_definition": "계좌 파일에 있는 옵션(Put/Call) 행 수. 매도(발행) 포지션도 파일에 있으면 센다. 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+       "value_text": "1건",
+       "criterion_text": "0건",
+       "near_threshold": false,
+       "evidence_ids": [
+        "E6"
+       ]
+      },
+      {
+       "assumption_id": "A6",
+       "label": "롱온리 운용",
+       "metric": "qualitative",
+       "operator": "none",
+       "threshold": null,
+       "threshold_high": null,
+       "value": null,
+       "status": "NOT_MEASURABLE",
+       "metric_label": "운용사 확인 항목",
+       "metric_unit": "",
+       "metric_definition": "공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다",
+       "value_text": "측정 불가",
+       "criterion_text": null,
+       "near_threshold": false,
+       "evidence_ids": [
+        "E6"
+       ]
+      },
+      {
+       "assumption_id": "A7",
+       "label": "상위 10종목 65% 이하",
+       "metric": "top10_weight",
+       "operator": "<=",
+       "threshold": 0.65,
+       "threshold_high": null,
+       "value": 0.5846,
+       "status": "PASS",
+       "metric_label": "상위 10종목 비중",
+       "metric_unit": "%",
+       "metric_definition": "계좌 주식 보유액 가운데 보유액 상위 10종목이 차지하는 비중(0~1). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+       "value_text": "58.5%",
+       "criterion_text": "65.0% 이하",
+       "near_threshold": false,
+       "evidence_ids": [
+        "E6"
+       ]
+      }
+     ]
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E6",
+     "E9"
+    ],
+    "synthetic": false,
+    "type": "checks",
+    "display": null
+   },
+   {
+    "id": "E11",
+    "kind": "computed",
+    "title": "종목 상세: NVIDIA Corp",
+    "data": {
+     "period_old": "2026-06-30",
+     "period_new": "2026-09-30",
+     "cusip": "67066G104",
+     "issuer": "NVIDIA Corp",
+     "issuer_code": "67066G",
+     "status": "held",
+     "weight_old": 0.132,
+     "weight_new": 0.2187,
+     "weight_change_pp": 0.0867,
+     "value_old_usd": 34000000,
+     "value_new_usd": 62700000,
+     "shares_old": 200000,
+     "shares_new": 330000,
+     "price_effect_usd": 4000000,
+     "trade_effect_usd": 24700000,
+     "split_ratio_guess": null,
+     "split_adjusted": false,
+     "identifier_change_suspect": false
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E6"
+    ],
+    "synthetic": false,
+    "type": "position",
+    "display": null
+   },
+   {
+    "id": "E12",
+    "kind": "computed",
+    "title": "최근 4개 분기 추이",
+    "data": {
+     "rows": [
+      {
+       "period": "2026-03-31",
+       "equity_value_usd": 244304000,
+       "equity_value_change_pct": 0.0545,
+       "price_effect_usd": 107000,
+       "trade_effect_usd": 12510000,
+       "net_flow_ratio": 0.054,
+       "n_equity_positions": 34,
+       "top10_weight": 0.4787,
+       "max_position_weight": 0.086,
+       "max_position_issuer": "NVIDIA Corp",
+       "quarterly_turnover": 0.0,
+       "turnover_ttm": null,
+       "option_rows": 0,
+       "composition_label": null,
+       "days_past_deadline": null
+      },
+      {
+       "period": "2026-06-30",
+       "equity_value_usd": 257505000,
+       "equity_value_change_pct": 0.054,
+       "price_effect_usd": 9106000,
+       "trade_effect_usd": 4095000,
+       "net_flow_ratio": 0.0168,
+       "n_equity_positions": 33,
+       "top10_weight": 0.5199,
+       "max_position_weight": 0.132,
+       "max_position_issuer": "NVIDIA Corp",
+       "quarterly_turnover": 0.0478,
+       "turnover_ttm": null,
+       "option_rows": 0,
+       "composition_label": null,
+       "days_past_deadline": null
+      },
+      {
+       "period": "2026-09-30",
+       "equity_value_usd": 286680000,
+       "equity_value_change_pct": 0.1133,
+       "price_effect_usd": 13175000,
+       "trade_effect_usd": 16000000,
+       "net_flow_ratio": 0.0621,
+       "n_equity_positions": 31,
+       "top10_weight": 0.5846,
+       "max_position_weight": 0.2187,
+       "max_position_issuer": "NVIDIA Corp",
+       "quarterly_turnover": 0.032,
+       "turnover_ttm": null,
+       "option_rows": 1,
+       "composition_label": null,
+       "days_past_deadline": null
+      }
+     ],
+     "window": {
+      "period_start": "2025-12-31",
+      "period_end": "2026-09-30",
+      "quarters": 3,
+      "equity_value_start_usd": 231687000,
+      "equity_value_end_usd": 286680000,
+      "change_usd": 54993000,
+      "change_pct": 0.2374,
+      "price_effect_usd": 22388000,
+      "trade_effect_usd": 32605000,
+      "price_effect_share": 0.4071,
+      "trade_effect_share": 0.5929,
+      "net_selling_quarters": 0
+     },
+     "turnover_ttm_latest": null,
+     "holding_age": {
+      "period_start": "2025-12-31",
+      "period_end": "2026-09-30",
+      "quarter_ends": 4,
+      "holding_age_quarters": 2.92,
+      "held_4q_share": null,
+      "held_8q_share": null,
+      "whole_window_share": 0.9439,
+      "new_this_quarter_share": 0.0
+     }
+    },
+    "url": null,
+    "fetched_at": null,
+    "derived_from": [
+     "E7",
+     "E8",
+     "E4",
+     "E5"
+    ],
+    "synthetic": false,
+    "type": "trend",
+    "display": {
+     "holding_age_positions": [
+      {
+       "issuer": "NVIDIA Corp",
+       "issuer_code": "67066G",
+       "cusip": "67066G104",
+       "weight": 0.2187,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Microsoft Corp",
+       "issuer_code": "594918",
+       "cusip": "594918104",
+       "weight": 0.0712,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Apple Inc",
+       "issuer_code": "037833",
+       "cusip": "037833100",
+       "weight": 0.0489,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Amazon.com Inc",
+       "issuer_code": "023135",
+       "cusip": "023135106",
+       "weight": 0.0392,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Alphabet Inc Class A",
+       "issuer_code": "02079K",
+       "cusip": "02079K305",
+       "weight": 0.0384,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Berkshire Hathaway Inc Class B",
+       "issuer_code": "084670",
+       "cusip": "084670702",
+       "weight": 0.0349,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Broadcom Inc",
+       "issuer_code": "11135F",
+       "cusip": "11135F101",
+       "weight": 0.0345,
+       "quarters_held": 2,
+       "held_since": "2026-03-31",
+       "whole_window": false
+      },
+      {
+       "issuer": "Meta Platforms Inc",
+       "issuer_code": "30303M",
+       "cusip": "30303M102",
+       "weight": 0.0345,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "JPMorgan Chase & Co",
+       "issuer_code": "46625H",
+       "cusip": "46625H100",
+       "weight": 0.0342,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Visa Inc",
+       "issuer_code": "92826C",
+       "cusip": "92826C839",
+       "weight": 0.0301,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Oracle Corp",
+       "issuer_code": "68389X",
+       "cusip": "68389X105",
+       "weight": 0.0293,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Mastercard Inc",
+       "issuer_code": "57636Q",
+       "cusip": "57636Q104",
+       "weight": 0.0278,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Johnson & Johnson",
+       "issuer_code": "478160",
+       "cusip": "478160104",
+       "weight": 0.0259,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Costco Wholesale Corp",
+       "issuer_code": "22160K",
+       "cusip": "22160K105",
+       "weight": 0.0234,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "AbbVie Inc",
+       "issuer_code": "00287Y",
+       "cusip": "00287Y109",
+       "weight": 0.0225,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Home Depot Inc",
+       "issuer_code": "437076",
+       "cusip": "437076102",
+       "weight": 0.0223,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Procter & Gamble Co",
+       "issuer_code": "742718",
+       "cusip": "742718109",
+       "weight": 0.022,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Walmart Inc",
+       "issuer_code": "931142",
+       "cusip": "931142103",
+       "weight": 0.0216,
+       "quarters_held": 1,
+       "held_since": "2026-06-30",
+       "whole_window": false
+      },
+      {
+       "issuer": "Exxon Mobil Corp",
+       "issuer_code": "30231G",
+       "cusip": "30231G102",
+       "weight": 0.0215,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Coca-Cola Co",
+       "issuer_code": "191216",
+       "cusip": "191216100",
+       "weight": 0.0213,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Eli Lilly and Co",
+       "issuer_code": "532457",
+       "cusip": "532457108",
+       "weight": 0.0209,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Caterpillar Inc",
+       "issuer_code": "149123",
+       "cusip": "149123101",
+       "weight": 0.0197,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Cisco Systems Inc",
+       "issuer_code": "17275R",
+       "cusip": "17275R102",
+       "weight": 0.0187,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Linde PLC",
+       "issuer_code": "G54950",
+       "cusip": "G54950103",
+       "weight": 0.0182,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Union Pacific Corp",
+       "issuer_code": "907818",
+       "cusip": "907818108",
+       "weight": 0.0164,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Texas Instruments Inc",
+       "issuer_code": "882508",
+       "cusip": "882508104",
+       "weight": 0.0161,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Honeywell International Inc",
+       "issuer_code": "438516",
+       "cusip": "438516106",
+       "weight": 0.0161,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "McDonald's Corp",
+       "issuer_code": "580135",
+       "cusip": "580135101",
+       "weight": 0.0159,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Thermo Fisher Scientific Inc",
+       "issuer_code": "883556",
+       "cusip": "883556102",
+       "weight": 0.0148,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Salesforce Inc",
+       "issuer_code": "79466L",
+       "cusip": "79466L302",
+       "weight": 0.012,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      },
+      {
+       "issuer": "Merck & Co Inc",
+       "issuer_code": "58933Y",
+       "cusip": "58933Y105",
+       "weight": 0.0089,
+       "quarters_held": 3,
+       "held_since": "2025-12-31",
+       "whole_window": true
+      }
+     ],
+     "turnover_ttm": []
+    }
+   }
+  ],
+  "model": "gpt-6.1-terra",
+  "usage": {
+   "tokens": {
+    "input_tokens": 422222,
+    "cached_input_tokens": 369010,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4957,
+    "reasoning_output_tokens": 392
+   },
+   "by_agent": {
+    "decomposer": {
+     "input_tokens": 54211,
+     "cached_input_tokens": 50632,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 1135,
+     "reasoning_output_tokens": 206,
+     "requests": 1,
+     "duration_ms": 25977
+    },
+    "investigator": {
+     "input_tokens": 279795,
+     "cached_input_tokens": 242260,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 3001,
+     "reasoning_output_tokens": 91,
+     "requests": 2,
+     "duration_ms": 78888
+    },
+    "redteam": {
+     "input_tokens": 88216,
+     "cached_input_tokens": 76118,
+     "cache_write_input_tokens": 0,
+     "output_tokens": 821,
+     "reasoning_output_tokens": 95,
+     "requests": 1,
+     "duration_ms": 22819
+    }
+   },
+   "requests": 4,
+   "cost_basis": "subscription",
+   "plan": {
+    "before": {
+     "plan_type": "plus",
+     "limit_id": "codex",
+     "primary": {
+      "used_percent": 0,
+      "window_minutes": 300,
+      "resets_at": "2026-12-17T10:08:33+00:00",
+      "resets_at_unix": 1797502113
+     },
+     "secondary": {
+      "used_percent": 100,
+      "window_minutes": 10080,
+      "resets_at": "2026-12-19T04:03:09+00:00",
+      "resets_at_unix": 1797652989
+     },
+     "read_at": "2026-12-17T05:27:18+00:00",
+     "credits": {
+      "has": true,
+      "unlimited": false,
+      "balance": 28584.97698925
+     }
+    },
+    "after": {
+     "plan_type": "plus",
+     "limit_id": "codex",
+     "primary": {
+      "used_percent": 0,
+      "window_minutes": 300,
+      "resets_at": "2026-12-17T10:08:33+00:00",
+      "resets_at_unix": 1797502113
+     },
+     "secondary": {
+      "used_percent": 100,
+      "window_minutes": 10080,
+      "resets_at": "2026-12-19T04:03:09+00:00",
+      "resets_at_unix": 1797652989
+     },
+     "read_at": "2026-12-17T05:29:27+00:00",
+     "credits": {
+      "has": true,
+      "unlimited": false,
+      "balance": 28580.1019005
+     }
+    },
+    "delta": {
+     "primary": {
+      "used_percent_delta": 0,
+      "window_minutes": 300,
+      "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+     },
+     "secondary": {
+      "used_percent_delta": 0,
+      "window_minutes": 10080,
+      "note": "정수 % 단위라 1%p 미만은 0으로 나온다"
+     }
+    },
+    "note": "계정 전체 사용률이다. 같은 시간에 다른 Codex 작업이 돌았다면 그 사용량도 섞인다."
+   },
+   "api_estimate": {
+    "usd": 0.0964,
+    "usd_upper": 0.0964,
+    "usd_if_reasoning_separate": 0.0984,
+    "turns_over_272k": [],
+    "unpriced_models": null,
+    "no_long_context_price": null,
+    "assumptions": [
+     "요청 하나의 입력 크기는 보이지 않아(턴 합계만 보임) 모두 짧은 문맥 가격으로 셈했다. 턴 합계가 272K 토큰을 넘은 턴은 요청 하나가 272K 를 넘었을 수 있어 표시하고, 그 턴 전체를 긴 문맥 가격으로 센 상한(usd_upper)을 함께 적는다.",
+     "출력 토큰(output_tokens)에 추론 토큰이 들어 있다고 보았다(OpenAI API 기준). 추론 토큰을 따로 더하면 usd_if_reasoning_separate."
+    ],
+    "price_source": {
+     "url": "https://developers.openai.com/api/docs/pricing",
+     "checked_at": "2026-11-11",
+     "tier": "standard"
+    },
+    "note": "API 키로 돌렸다면의 추정(정가 환산). ChatGPT 구독 로그인 실행은 요청별 청구가 없다."
+   }
+  },
+  "backend_detail": {
+   "backend": "codex-cli",
+   "model": "gpt-6.1-terra",
+   "reasoning_effort": "medium",
+   "roles": {
+    "decomposer": {
+     "model": "gpt-6.1-terra",
+     "reasoning_effort": "medium"
+    },
+    "investigator": {
+     "model": "gpt-6.1-terra",
+     "reasoning_effort": "medium"
+    },
+    "redteam": {
+     "model": "gpt-6.1-terra",
+     "reasoning_effort": "medium"
+    }
+   },
+   "argv": [
+    "codex",
+    "exec",
+    "--json",
+    "--ephemeral",
+    "--skip-git-repo-check",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--sandbox",
+    "read-only",
+    "--cd",
+    "<빈 작업 폴더>",
+    "--color",
+    "never",
+    "--model",
+    "gpt-6.1-terra",
+    "-c",
+    "model_reasoning_effort=\"medium\"",
+    "-c",
+    "model_reasoning_summary=\"none\"",
+    "-c",
+    "web_search=\"disabled\"",
+    "-c",
+    "include_permissions_instructions=false",
+    "-c",
+    "include_apps_instructions=false",
+    "-c",
+    "include_collaboration_mode_instructions=false",
+    "-c",
+    "include_environment_context=false",
+    "-c",
+    "tool_output_token_limit=40000",
+    "-c",
+    "developer_instructions=<역할 지시문>",
+    "--disable",
+    "shell_tool",
+    "--disable",
+    "unified_exec",
+    "--disable",
+    "shell_snapshot",
+    "--disable",
+    "apps",
+    "--disable",
+    "plugins",
+    "--disable",
+    "multi_agent",
+    "--disable",
+    "browser_use",
+    "--disable",
+    "browser_use_external",
+    "--disable",
+    "computer_use",
+    "--disable",
+    "image_generation",
+    "--disable",
+    "view_image",
+    "--disable",
+    "hooks",
+    "--disable",
+    "tool_suggest",
+    "--disable",
+    "skill_search",
+    "--disable",
+    "skill_mcp_dependency_install",
+    "--disable",
+    "sleep_tool",
+    "--disable",
+    "goals",
+    "--disable",
+    "in_app_browser",
+    "--disable",
+    "workspace_dependencies",
+    "--disable",
+    "realtime_conversation",
+    "-c",
+    "mcp_servers.diligent.url=\"http://127.0.0.1:<임의 포트>/mcp\"",
+    "-"
+   ],
+   "auth": "서버에 로그인된 Codex CLI(ChatGPT 계정). 인증 파일은 CLI 가 읽는다"
+  },
+  "models": {
+   "decomposer": "gpt-6.1-terra",
+   "redteam": "gpt-6.1-terra",
+   "investigator": "gpt-6.1-terra"
+  },
+  "reuse_key": {
+   "version": 1,
+   "hash": "9c3e46e473d8090bbc5dfeab",
+   "input_hash": "bd9faf43daab8b5720491a03",
+   "target": {
+    "cik": 9567945142,
+    "crd": null,
+    "name": "시연용 가상 계좌 a 미국 대형주"
+   },
+   "backend": {
+    "decomposer": {
+     "backend": "codex-cli",
+     "model": "gpt-6.1-terra",
+     "effort": "medium"
+    },
+    "redteam": {
+     "backend": "codex-cli",
+     "model": "gpt-6.1-terra",
+     "effort": "medium"
+    },
+    "investigator": {
+     "backend": "codex-cli",
+     "model": "gpt-6.1-terra",
+     "effort": "medium"
+    }
+   }
+  },
+  "data_fingerprint": {
+   "v": 1,
+   "mode": "manager",
+   "as_of": null,
+   "target": {
+    "cik": 9567945142,
+    "crd": null,
+    "name": "시연용 가상 계좌 a 미국 대형주"
+   },
+   "filings": {
+    "form": "13F",
+    "latest_period": "2026-09-30",
+    "latest_accession": null,
+    "quarters": 4,
+    "digest": "0bbc8b3d11b49d1a"
+   },
+   "adviser": null
+  },
+  "integrity": {
+   "algorithm": "sha256-chain",
+   "genesis": "0000000000000000000000000000000000000000000000000000000000000000",
+   "events": 63,
+   "head": "1a8baef7dc16ee91592f6d95276fa576d418b2d6e169964fc084a496f7a39e22",
+   "canonical": "json: sort_keys, ensure_ascii=False, separators=(',', ':'), 직렬화할 수 없는 값은 str"
+  }
+ },
+ "events": [
+  {
+   "t": 0.9,
+   "agent": "harness",
+   "kind": "holdings_file_loaded",
+   "file_name": "sample_account_holdings.csv",
+   "account": "시연용 가상 계좌 A (미국 대형주)",
+   "file_sha256": "3abf5cac11b6a2328c1630716cc440291a3f8b404f244a64866fbd8f3cf8708a",
+   "table_sha256": "94e72917bddf08236478dacc86c9496a0e26da2e7196fcd183d356c0531600d9",
+   "rows": 136,
+   "periods": [
+    "2025-12-31",
+    "2026-03-31",
+    "2026-06-30",
+    "2026-09-30"
+   ],
+   "sample": true,
+   "text": "올린 위탁 계좌 보유내역 파일(sample_account_holdings.csv)을 읽었다: 기준일 4개, 136행."
+  },
+  {
+   "t": 0.9,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "decompose",
+   "title": "① 선정 논리 → 가정 분해"
+  },
+  {
+   "t": 25.11,
+   "agent": "decomposer",
+   "kind": "tool_call",
+   "tool": "submit_assumptions",
+   "input": {
+    "assumptions": [
+     {
+      "id": "A1",
+      "label": "종목 수 30~40개",
+      "statement": "이 계좌는 30~40개 종목을 보유한다.",
+      "evidence_needed": "올린 계좌 보유내역에서 주식 현물 보유 종목 수를 확인한다.",
+      "metric": "n_equity_positions",
+      "operator": "between",
+      "threshold": 30,
+      "threshold_high": 40,
+      "importance": 5,
+      "falsifier": "계좌 보유내역의 주식 현물 종목 수가 30개 미만이거나 40개를 넘는다.",
+      "falsifiable_by": "public_data"
+     },
+     {
+      "id": "A2",
+      "label": "단일 종목 20% 이내",
+      "statement": "이 계좌의 단일 종목 비중은 20% 이내다.",
+      "evidence_needed": "올린 계좌 보유내역에서 단일 발행인 최대 비중을 확인한다.",
+      "metric": "max_position_weight",
+      "operator": "<=",
+      "threshold": 0.2,
+      "threshold_high": null,
+      "importance": 5,
+      "falsifier": "계좌 보유내역에서 단일 발행인 최대 비중이 20%를 넘는다.",
+      "falsifiable_by": "public_data"
+     },
+     {
+      "id": "A3",
+      "label": "분기 회전율 15% 이하",
+      "statement": "이 계좌의 분기 회전율은 15% 이하다.",
+      "evidence_needed": "운용사에 분기별 매매 내역과 회전율 산출 자료를 추가 질의한다.",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "importance": 5,
+      "falsifier": "운용사가 제시한 분기 회전율이 15%를 넘는다.",
+      "falsifiable_by": "manager_answer"
+     },
+     {
+      "id": "A4",
+      "label": "1년 이상 보유 70% 이상",
+      "statement": "이 계좌에서 1년 이상 보유한 종목의 비중은 70% 이상이다 (기준 수치는 담당자 확인 필요).",
+      "evidence_needed": "올린 계좌 보유내역을 분기별로 비교해 1년 이상 보유 비중을 확인한다.",
+      "metric": "held_4q_share",
+      "operator": ">=",
+      "threshold": 0.7,
+      "threshold_high": null,
+      "importance": 3,
+      "falsifier": "계좌 보유내역에서 1년 이상 보유 비중이 70% 미만이다.",
+      "falsifiable_by": "public_data"
+     },
+     {
+      "id": "A5",
+      "label": "옵션 미사용",
+      "statement": "이 계좌는 옵션을 사용하지 않는다.",
+      "evidence_needed": "올린 계좌 보유내역에서 옵션 포지션을 확인하고 누락 가능한 거래는 운용사에 추가 질의한다.",
+      "metric": "option_rows",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "importance": 5,
+      "falsifier": "계좌 보유내역에 옵션 포지션이 한 건이라도 나타난다.",
+      "falsifiable_by": "public_data"
+     },
+     {
+      "id": "A6",
+      "label": "롱온리 운용",
+      "statement": "이 계좌는 공매도 없이 롱온리로 운용한다.",
+      "evidence_needed": "운용사에 계좌의 공매도 사용 여부와 매매 내역을 추가 질의한다.",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "importance": 4,
+      "falsifier": "운용사가 계좌에서 공매도를 사용했다고 답한다.",
+      "falsifiable_by": "manager_answer"
+     },
+     {
+      "id": "A7",
+      "label": "상위 10종목 65% 이하",
+      "statement": "이 계좌의 상위 10개 종목 비중은 65% 이하다.",
+      "evidence_needed": "올린 계좌 보유내역에서 상위 10종목 비중을 확인한다.",
+      "metric": "top10_weight",
+      "operator": "<=",
+      "threshold": 0.65,
+      "threshold_high": null,
+      "importance": 5,
+      "falsifier": "계좌 보유내역에서 상위 10종목 비중이 65%를 넘는다.",
+      "falsifiable_by": "public_data"
+     }
+    ],
+    "thesis_bias_flags": []
+   }
+  },
+  {
+   "t": 25.11,
+   "agent": "decomposer",
+   "kind": "tool_result",
+   "tool": "submit_assumptions",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "accepted": true,
+    "evidence_id": "E1",
+    "count": 7,
+    "thesis_bias_flags": 0
+   }
+  },
+  {
+   "t": 26.34,
+   "agent": "decomposer",
+   "kind": "text",
+   "text": "가정 7개를 제출했다."
+  },
+  {
+   "t": 26.91,
+   "agent": "decomposer",
+   "kind": "usage",
+   "turns": 1,
+   "duration_ms": 25977,
+   "model": "gpt-6.1-terra",
+   "models_reported": null,
+   "backend": "codex-cli",
+   "reasoning_effort": "medium",
+   "cost_usd_list_price": null,
+   "session_cost_usd_list_price": null,
+   "cost_basis": "subscription",
+   "input_tokens": 54211,
+   "output_tokens": 1135,
+   "cached_input_tokens": 50632,
+   "cache_write_input_tokens": 0,
+   "reasoning_output_tokens": 206,
+   "is_error": false,
+   "terminal_reason": "completed",
+   "thread_id": "01a28278-1a04-7ab1-9915-c70eb961f832",
+   "tool_calls": 1,
+   "tool_rejections": 0,
+   "codex_tool_items": 1,
+   "warnings": [],
+   "outside_items": []
+  },
+  {
+   "t": 27.02,
+   "agent": "decomposer",
+   "kind": "session_end",
+   "calls": 1,
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "reasoning_effort": "medium"
+  },
+  {
+   "t": 27.02,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "investigate",
+   "title": "② 조사·판정"
+  },
+  {
+   "t": 32.57,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "조사 계획: 중요도가 높은 종목 수, 단일 종목 비중, 옵션과 상위 10종목 비중부터 계좌 보유내역으로 확인한다. 회전율과 롱온리는 운용사 답변이 필요한지 살피고, 보유 기간은 자료 범위와 제안 기준을 확인한 뒤 판단한다."
+  },
+  {
+   "t": 32.57,
+   "agent": "investigator",
+   "kind": "plan",
+   "text": "중요도가 높은 종목 수, 단일 종목 비중, 옵션과 상위 10종목 비중부터 계좌 보유내역으로 확인한다. 회전율과 롱온리는 운용사 답변이 필요한지 살피고, 보유 기간은 자료 범위와 제안 기준을 확인한 뒤 판단한다.",
+   "change": false
+  },
+  {
+   "t": 35.91,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "담당자가 고른 계좌 번호가 검색 결과와 일치하는지 확인한다."
+  },
+  {
+   "t": 36.57,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "search_manager",
+   "input": {
+    "name": "시연용 가상 계좌 A (미국 대형주)"
+   }
+  },
+  {
+   "t": 36.57,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "search_manager",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E2",
+    "source_kind": "account_file",
+    "account": {
+     "cik": 9567945142,
+     "name": "시연용 가상 계좌 A (미국 대형주)",
+     "file_name": "sample_account_holdings.csv",
+     "periods": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
+     ],
+     "identifier": "CUSIP"
+    },
+    "edgar_entities": [],
+    "iapd_firms": [],
+    "hint": "보유내역은 올린 위탁 계좌 파일에서 읽는다. 보유내역 도구의 cik 자리에 account.cik 를 넣는다(SEC 의 CIK 가 아니라 이 계좌에 붙인 번호다). 13F 공시는 이 점검에서 읽지 않는다. 등록 운용사가 정해지지 않아 운용사 단위 자료(Form ADV·브로셔·IAPD)는 이 점검에 없다. 그 자료에 기대는 가정은 측정 불가이므로 '공개 자료로 확인 불가'로 보고하고 운용사 추가 질의로 넘긴다."
+   }
+  },
+  {
+   "t": 39.65,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "검색된 계좌 이름과 번호가 담당자가 고른 대상과 일치한다(E2). 비교할 최신 기준일과 이전 점검 기록을 확인한다."
+  },
+  {
+   "t": 40.72,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "list_quarters",
+   "input": {
+    "cik": 9567945142
+   }
+  },
+  {
+   "t": 40.72,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "list_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E3",
+    "source": "위탁 계좌 자료(올린 파일)",
+    "source_kind": "account_file",
+    "account": "시연용 가상 계좌 A (미국 대형주)",
+    "file_name": "sample_account_holdings.csv",
+    "as_of": null,
+    "quarters": [
+     {
+      "period": "2026-09-30",
+      "file_rows": "105~137행",
+      "rows": 33,
+      "equity_rows": 31,
+      "option_rows": 1,
+      "other_rows": 1,
+      "equity_value_usd": 286680000
+     },
+     {
+      "period": "2026-06-30",
+      "file_rows": "71~104행",
+      "rows": 34,
+      "equity_rows": 33,
+      "option_rows": 0,
+      "other_rows": 1,
+      "equity_value_usd": 257505000
+     },
+     {
+      "period": "2026-03-31",
+      "file_rows": "36~70행",
+      "rows": 35,
+      "equity_rows": 34,
+      "option_rows": 0,
+      "other_rows": 1,
+      "equity_value_usd": 244304000
+     },
+     {
+      "period": "2025-12-31",
+      "file_rows": "2~35행",
+      "rows": 34,
+      "equity_rows": 33,
+      "option_rows": 0,
+      "other_rows": 1,
+      "equity_value_usd": 231687000
+     }
+    ],
+    "quarters_total": 4,
+    "earliest_period": "2025-12-31",
+    "notes": []
+   }
+  },
+  {
+   "t": 40.72,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "previous_review",
+   "input": {
+    "cik": 9567945142
+   }
+  },
+  {
+   "t": 40.72,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "previous_review",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "found": false,
+    "note": "이 운용사의 지난 점검 기록이 없다. 첫 점검으로 진행하고, 지난 점검 대비 변화는 빈 목록으로 둔다."
+   }
+  },
+  {
+   "t": 43.85,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "최신 계좌 보유내역과 직전 분기를 비교해 가정별 수치를 점검하고 후보 신호를 선별한다."
+  },
+  {
+   "t": 45.33,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "evaluate_assumptions",
+   "input": {
+    "cik": 9567945142,
+    "period_new": "2026-09-30",
+    "period_old": "2026-06-30"
+   }
+  },
+  {
+   "t": 45.33,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "evaluate_assumptions",
+   "ok": true,
+   "ms": 3,
+   "output": {
+    "evidence_id": "E10",
+    "checks": [
+     {
+      "assumption_id": "A1",
+      "label": "종목 수 30~40개",
+      "metric": "n_equity_positions",
+      "operator": "between",
+      "threshold": 30,
+      "threshold_high": 40,
+      "value": 31.0,
+      "status": "PASS",
+      "metric_label": "보유 종목 수",
+      "metric_unit": "개",
+      "metric_definition": "계좌 파일에 있는 주식 현물 종목 수(종목코드 기준, 옵션·채권 제외). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+      "value_text": "31개",
+      "criterion_text": "30~40개",
+      "near_threshold": true,
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A2",
+      "label": "단일 종목 20% 이내",
+      "metric": "max_position_weight",
+      "operator": "<=",
+      "threshold": 0.2,
+      "threshold_high": null,
+      "value": 0.2187,
+      "status": "FAIL",
+      "metric_label": "단일 발행인 최대 비중",
+      "metric_unit": "%",
+      "metric_definition": "계좌 주식 보유액 가운데 가장 큰 발행인 한 곳의 비중(0~1). 같은 발행인의 주식 종류(종목코드 앞 6자리가 같은 종목)는 합산한다. 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+      "value_text": "21.9%",
+      "criterion_text": "20.0% 이하",
+      "near_threshold": false,
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A3",
+      "label": "분기 회전율 15% 이하",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE",
+      "metric_label": "운용사 확인 항목",
+      "metric_unit": "",
+      "metric_definition": "공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다",
+      "value_text": "측정 불가",
+      "criterion_text": null,
+      "near_threshold": false,
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A4",
+      "label": "1년 이상 보유 70% 이상",
+      "metric": "held_4q_share",
+      "operator": ">=",
+      "threshold": 0.7,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE",
+      "metric_label": "1년 이상 보유 비중",
+      "metric_unit": "%",
+      "metric_definition": "현재 계좌 주식 보유액 가운데 4개 분기 전 분기말부터 빠짐없이 보유해 온 발행인의 비중(0~1). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+      "value_text": "측정 불가",
+      "criterion_text": "70.0% 이상",
+      "near_threshold": false,
+      "evidence_ids": [
+       "E6",
+       "E9"
+      ]
+     },
+     {
+      "assumption_id": "A5",
+      "label": "옵션 미사용",
+      "metric": "option_rows",
+      "operator": "==",
+      "threshold": 0,
+      "threshold_high": null,
+      "value": 1.0,
+      "status": "FAIL",
+      "metric_label": "옵션 포지션",
+      "metric_unit": "건",
+      "metric_definition": "계좌 파일에 있는 옵션(Put/Call) 행 수. 매도(발행) 포지션도 파일에 있으면 센다. 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+      "value_text": "1건",
+      "criterion_text": "0건",
+      "near_threshold": false,
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A6",
+      "label": "롱온리 운용",
+      "metric": "qualitative",
+      "operator": "none",
+      "threshold": null,
+      "threshold_high": null,
+      "value": null,
+      "status": "NOT_MEASURABLE",
+      "metric_label": "운용사 확인 항목",
+      "metric_unit": "",
+      "metric_definition": "공개 자료로 측정할 수 없는 가정. 운용사 추가 질의로 확인한다",
+      "value_text": "측정 불가",
+      "criterion_text": null,
+      "near_threshold": false,
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A7",
+      "label": "상위 10종목 65% 이하",
+      "metric": "top10_weight",
+      "operator": "<=",
+      "threshold": 0.65,
+      "threshold_high": null,
+      "value": 0.5846,
+      "status": "PASS",
+      "metric_label": "상위 10종목 비중",
+      "metric_unit": "%",
+      "metric_definition": "계좌 주식 보유액 가운데 보유액 상위 10종목이 차지하는 비중(0~1). 위탁 계좌 파일 기준(이 계좌 한 개의 주식·옵션 행)",
+      "value_text": "58.5%",
+      "criterion_text": "65.0% 이하",
+      "near_threshold": false,
+      "evidence_ids": [
+       "E6"
+      ]
+     }
+    ],
+    "boundary": {
+     "assumption_ids": [
+      "A1"
+     ],
+     "note": "near_threshold=true 인 가정은 측정값이 기준의 ±5% 안이다. 분기말 한 시점의 값이고, 올린 파일이 수탁은행 원장과 같은지 확인하지 않았으므로 이 정도 차이는 일시적 변동으로 본다. 이런 가정은 훼손으로 쓰지 않는다(제출하면 반려된다). 기준을 넘었으면 약화, 기준 안이면 유지로 쓰고, 가정 설명에 '기준 경계'라고 밝히고 다음 분기 값이나 수탁은행 원장으로 확인할 다음 조치를 적는다."
+    },
+    "note": "보유내역 지표는 올린 위탁 계좌 파일의 값이다(이 계좌 한 개, 운용사 전체 13F 수치와 다르다). NOT_MEASURABLE 인 가정은 '유지'로 보고하지 않는다."
+   }
+  },
+  {
+   "t": 45.33,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "screen_signals",
+   "input": {
+    "cik": 9567945142,
+    "period_new": "2026-09-30",
+    "period_old": "2026-06-30"
+   }
+  },
+  {
+   "t": 45.34,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "screen_signals",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "signals": [
+     {
+      "id": "S1",
+      "code": "MANDATE_BREACH",
+      "title": "가이드라인 한도 초과(위탁 계좌 파일 기준): 단일 발행인 최대 비중 21.9% (한도 20.0%)",
+      "severity_hint": "high",
+      "facts": {
+       "rule": "max_position_weight",
+       "limit": 0.2,
+       "actual": 0.2187,
+       "issuer": "NVIDIA Corp",
+       "cusip": "67066G104",
+       "cusips": [
+        "67066G104"
+       ],
+       "merged_from": "SINGLE_NAME_HEAVY",
+       "breached_assumptions": [
+        "A2"
+       ]
+      },
+      "evidence_ids": [
+       "E6"
+      ],
+      "origin": "screen"
+     },
+     {
+      "id": "S2",
+      "code": "MANDATE_BREACH",
+      "title": "가이드라인과 다른 포지션(위탁 계좌 파일 기준): 옵션 포지션 1건 (가이드라인은 옵션 미사용)",
+      "severity_hint": "high",
+      "facts": {
+       "rule": "allow_options",
+       "limit": false,
+       "actual": 1,
+       "option_value_share": 0.005,
+       "breached_assumptions": [
+        "A5"
+       ]
+      },
+      "evidence_ids": [
+       "E6"
+      ],
+      "origin": "screen"
+     }
+    ],
+    "thresholds": {
+     "aum_drop_pct": -0.25,
+     "aum_surge_pct": 0.4,
+     "top10_up_pp": 0.08,
+     "max_position_weight": 0.1,
+     "quarterly_turnover": 0.35,
+     "position_count_shift": 0.25,
+     "large_new_position": 0.03,
+     "large_exit": 0.03,
+     "option_value_share": 0.05,
+     "filing_days_late": 0,
+     "adv_stale_days": 400
+    },
+    "note": "후보 신호입니다. 각 신호가 어떤 가정을 지지/반박/무관한지 판정하고 필요하면 추가 조사하세요. 수치는 올린 위탁 계좌 파일의 보유내역 기준입니다(이 계좌 한 개의 값이고 운용사 전체 13F 수치와 다릅니다). 가이드라인 한도는 이 계좌 보유내역에 바로 견준 값입니다. 올린 파일이 수탁은행 원장과 같은지는 이 점검이 확인하지 않으므로, 한도를 넘는 값은 수탁은행 자료와 운용사 확인으로 확정합니다."
+   }
+  },
+  {
+   "t": 47.41,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "단일 발행인 비중이 높아진 원인과 옵션 포지션의 내용을 확인한다."
+  },
+  {
+   "t": 48.93,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 9567945142,
+    "period_new": "2026-09-30",
+    "period_old": "2026-06-30"
+   }
+  },
+  {
+   "t": 48.93,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "position_detail",
+   "input": {
+    "cik": 9567945142,
+    "period_new": "2026-09-30",
+    "period_old": "2026-06-30",
+    "query": "NVIDIA"
+   }
+  },
+  {
+   "t": 48.93,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E6",
+    "period_old": "2026-06-30",
+    "period_new": "2026-09-30",
+    "equity_value_usd": {
+     "old": 257505000,
+     "new": 286680000
+    },
+    "equity_value_change_pct": 0.1133,
+    "price_effect_usd": 13175000,
+    "trade_effect_usd": 16000000,
+    "net_flow_ratio": 0.0621,
+    "quarterly_turnover": 0.032,
+    "annualized_turnover": 0.1279,
+    "n_equity_positions": {
+     "old": 33,
+     "new": 31
+    },
+    "top10_weight": {
+     "old": 0.5199,
+     "new": 0.5846
+    },
+    "max_position": {
+     "old": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "cusips": [
+       "67066G104"
+      ],
+      "weight": 0.132
+     },
+     "new": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "cusips": [
+       "67066G104"
+      ],
+      "weight": 0.2187
+     }
+    },
+    "max_position_cusip": {
+     "old": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "weight": 0.132
+     },
+     "new": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "weight": 0.2187
+     }
+    },
+    "option_rows": 1,
+    "option_value_share": 0.005,
+    "new_positions_count": 0,
+    "new_positions_total_weight": 0.0,
+    "new_positions_top5": [],
+    "exited_positions_count": 2,
+    "exited_positions_top5": [
+     {
+      "issuer": "Adobe Inc",
+      "cusip": "00724F101",
+      "weight_old": 0.0151
+     },
+     {
+      "issuer": "UnitedHealth Group Inc",
+      "cusip": "91324P102",
+      "weight_old": 0.012
+     }
+    ],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "status": "held",
+      "weight_old": 0.132,
+      "weight_new": 0.2187,
+      "price_effect_usd": 4000000.0,
+      "trade_effect_usd": 24700000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "Adobe Inc",
+      "cusip": "00724F101",
+      "status": "exited",
+      "weight_old": 0.0151,
+      "weight_new": 0.0,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": -3900000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "UnitedHealth Group Inc",
+      "cusip": "91324P102",
+      "status": "exited",
+      "weight_old": 0.012,
+      "weight_new": 0.0,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": -3100000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "Merck & Co Inc",
+      "cusip": "58933Y105",
+      "status": "held",
+      "weight_old": 0.0155,
+      "weight_new": 0.0089,
+      "price_effect_usd": 250000.0,
+      "trade_effect_usd": -1700000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "Microsoft Corp",
+      "cusip": "594918104",
+      "status": "held",
+      "weight_old": 0.0769,
+      "weight_new": 0.0712,
+      "price_effect_usd": 600000.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [],
+    "identity_residual_usd": 0.0,
+    "option_positions_old": [],
+    "option_positions_new": [
+     {
+      "issuer": "NVIDIA Corp Call 2027-01-15 200",
+      "cusip": "NVDA 270115C00200000",
+      "put_call": "Call",
+      "underlying_value_usd": 1450000,
+      "shares_underlying": 500
+     }
+    ],
+    "turnover_ttm": null,
+    "turnover_note": "quarterly_turnover 는 이 한 분기의 회전율, annualized_turnover 는 그 4배인 참고 수치(연간 회전율이 아님)다. 연간 회전율은 turnover_ttm(최근 4개 분기 매수·매도 합계 중 작은 쪽 ÷ 다섯 분기말 평균 보유액)으로 본다. 이어지는 다섯 분기말 보유내역이 없어 turnover_ttm 은 잴 수 없다.",
+    "filings": {
+     "old": {
+      "composition_label": null,
+      "days_past_deadline": null,
+      "deadline_status": null,
+      "reconciled": null,
+      "confidential_omitted": null,
+      "report_type": null,
+      "other_managers_count": null,
+      "excluded_rows": 0
+     },
+     "new": {
+      "composition_label": null,
+      "days_past_deadline": null,
+      "deadline_status": null,
+      "reconciled": null,
+      "confidential_omitted": null,
+      "report_type": null,
+      "other_managers_count": null,
+      "excluded_rows": 0
+     }
+    }
+   }
+  },
+  {
+   "t": 48.94,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "position_detail",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E11",
+    "period_old": "2026-06-30",
+    "period_new": "2026-09-30",
+    "cusip": "67066G104",
+    "issuer": "NVIDIA Corp",
+    "issuer_code": "67066G",
+    "status": "held",
+    "weight_old": 0.132,
+    "weight_new": 0.2187,
+    "weight_change_pp": 0.0867,
+    "value_old_usd": 34000000,
+    "value_new_usd": 62700000,
+    "shares_old": 200000,
+    "shares_new": 330000,
+    "price_effect_usd": 4000000,
+    "trade_effect_usd": 24700000,
+    "split_ratio_guess": null,
+    "split_adjusted": false,
+    "identifier_change_suspect": false,
+    "note": "price_effect+trade_effect=가치 변화. split_adjusted=True면 분할 기준으로 주식 수를 보정해 계산함."
+   }
+  },
+  {
+   "t": 51.09,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "계좌 보유내역의 집중도와 옵션 신호에 대한 판정을 제출한다."
+  },
+  {
+   "t": 60.08,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_assessment",
+   "input": {
+    "investigation_summary": "담당자가 고른 계좌 번호와 검색 결과를 대조하고 최신 분기와 직전 분기의 계좌 보유내역을 비교했다(E2, E6). 단일 발행인 비중 변화의 매매 효과와 주가 효과, 옵션 포지션을 확인했다(E6, E11). 보유 기간은 자료가 부족하고 회전율과 롱온리는 운용사 답변이 필요하다(E10). 등록 운용사가 정해지지 않아 운용사 단위 자료는 보지 않았으며, 후보 신호를 판정할 근거가 모여 조사를 마쳤다(E2, E6). 계좌 파일이 수탁은행 원장과 일치하는지는 확인하지 못했다(E10).",
+    "judgments": [
+     {
+      "signal_id": "S1",
+      "assumption_ids": [
+       "A2"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.7,
+      "confidence": 0.85,
+      "evidence_ids": [
+       "E6",
+       "E11"
+      ],
+      "rationale": "단일 발행인 최대 비중은 NVIDIA Corp 기준 직전 분기 13.2%에서 21.9%로 올라 기준 20.0%를 넘었다(A2)(E6). 해당 종목의 매매 효과는 2,470만 달러, 주가 효과는 400만 달러였다(E11). 중요도가 높은 집중도 가정을 흔들지만 계좌 파일과 수탁은행 원장의 일치 여부는 확인되지 않았다(E6, E10). 수탁은행 보유내역과 운용사 확인으로 확정한다."
+     },
+     {
+      "signal_id": "S2",
+      "assumption_ids": [
+       "A5"
+      ],
+      "label": "CONTRADICTS",
+      "magnitude": 0.8,
+      "confidence": 0.85,
+      "evidence_ids": [
+       "E6"
+      ],
+      "rationale": "계좌 보유내역에 직전 분기에는 없던 NVIDIA Corp 콜옵션 포지션이 최신 분기에 1건 나타났다(E6). 옵션을 사용하지 않는다는 가정과 맞지 않는다(A5)(E6). 계좌 파일과 수탁은행 원장이 일치하는지 확인되지 않았으므로 수탁은행 보유내역과 운용사에 포지션 및 누락 가능한 거래를 확인한다(E6)."
+     }
+    ]
+   }
+  },
+  {
+   "t": 60.08,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_assessment",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "accepted": true,
+    "judged": 2,
+    "discarded": 0
+   }
+  },
+  {
+   "t": 62.44,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "판정 2건을 제출했다."
+  },
+  {
+   "t": 63.04,
+   "agent": "investigator",
+   "kind": "usage",
+   "turns": 1,
+   "duration_ms": 36007,
+   "model": "gpt-6.1-terra",
+   "models_reported": null,
+   "backend": "codex-cli",
+   "reasoning_effort": "medium",
+   "cost_usd_list_price": null,
+   "session_cost_usd_list_price": null,
+   "cost_basis": "subscription",
+   "input_tokens": 166724,
+   "output_tokens": 1148,
+   "cached_input_tokens": 152752,
+   "cache_write_input_tokens": 0,
+   "reasoning_output_tokens": 37,
+   "is_error": false,
+   "terminal_reason": "completed",
+   "thread_id": "01a28278-7fed-7853-b19c-f658af0fc8e7",
+   "tool_calls": 8,
+   "tool_rejections": 0,
+   "codex_tool_items": 8,
+   "warnings": [],
+   "outside_items": []
+  },
+  {
+   "t": 63.04,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "redteam",
+   "title": "③ 반대 측 검증"
+  },
+  {
+   "t": 67.98,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "검증 계획: 옵션 한 건의 영향이 크게 평가된 주장이 가장 약해 보인다. 계좌 보유내역에서 옵션의 성격과 단일 종목 비중 상승의 원인을 먼저 확인한 뒤 각 주장을 따로 검증한다."
+  },
+  {
+   "t": 67.99,
+   "agent": "redteam",
+   "kind": "plan",
+   "text": "옵션 한 건의 영향이 크게 평가된 주장이 가장 약해 보인다. 계좌 보유내역에서 옵션의 성격과 단일 종목 비중 상승의 원인을 먼저 확인한 뒤 각 주장을 따로 검증한다.",
+   "change": false
+  },
+  {
+   "t": 70.88,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "비중 상승의 원인과 옵션 보유의 지속 여부를 확인하고, 영향 크기를 판단할 때 생길 수 있는 추론 오류를 살핀다."
+  },
+  {
+   "t": 72.82,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "compare_quarters",
+   "input": {
+    "cik": 9567945142,
+    "period_old": "2026-06-30",
+    "period_new": "2026-09-30"
+   }
+  },
+  {
+   "t": 72.82,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "compare_quarters",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "evidence_id": "E6",
+    "period_old": "2026-06-30",
+    "period_new": "2026-09-30",
+    "equity_value_usd": {
+     "old": 257505000,
+     "new": 286680000
+    },
+    "equity_value_change_pct": 0.1133,
+    "price_effect_usd": 13175000,
+    "trade_effect_usd": 16000000,
+    "net_flow_ratio": 0.0621,
+    "quarterly_turnover": 0.032,
+    "annualized_turnover": 0.1279,
+    "n_equity_positions": {
+     "old": 33,
+     "new": 31
+    },
+    "top10_weight": {
+     "old": 0.5199,
+     "new": 0.5846
+    },
+    "max_position": {
+     "old": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "cusips": [
+       "67066G104"
+      ],
+      "weight": 0.132
+     },
+     "new": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "cusips": [
+       "67066G104"
+      ],
+      "weight": 0.2187
+     }
+    },
+    "max_position_cusip": {
+     "old": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "weight": 0.132
+     },
+     "new": {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "weight": 0.2187
+     }
+    },
+    "option_rows": 1,
+    "option_value_share": 0.005,
+    "new_positions_count": 0,
+    "new_positions_total_weight": 0.0,
+    "new_positions_top5": [],
+    "exited_positions_count": 2,
+    "exited_positions_top5": [
+     {
+      "issuer": "Adobe Inc",
+      "cusip": "00724F101",
+      "weight_old": 0.0151
+     },
+     {
+      "issuer": "UnitedHealth Group Inc",
+      "cusip": "91324P102",
+      "weight_old": 0.012
+     }
+    ],
+    "largest_weight_changes_top5": [
+     {
+      "issuer": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "status": "held",
+      "weight_old": 0.132,
+      "weight_new": 0.2187,
+      "price_effect_usd": 4000000.0,
+      "trade_effect_usd": 24700000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "Adobe Inc",
+      "cusip": "00724F101",
+      "status": "exited",
+      "weight_old": 0.0151,
+      "weight_new": 0.0,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": -3900000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "UnitedHealth Group Inc",
+      "cusip": "91324P102",
+      "status": "exited",
+      "weight_old": 0.012,
+      "weight_new": 0.0,
+      "price_effect_usd": 0.0,
+      "trade_effect_usd": -3100000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "Merck & Co Inc",
+      "cusip": "58933Y105",
+      "status": "held",
+      "weight_old": 0.0155,
+      "weight_new": 0.0089,
+      "price_effect_usd": 250000.0,
+      "trade_effect_usd": -1700000.0,
+      "split_adjusted": false
+     },
+     {
+      "issuer": "Microsoft Corp",
+      "cusip": "594918104",
+      "status": "held",
+      "weight_old": 0.0769,
+      "weight_new": 0.0712,
+      "price_effect_usd": 600000.0,
+      "trade_effect_usd": 0.0,
+      "split_adjusted": false
+     }
+    ],
+    "split_adjusted_positions": [],
+    "identity_residual_usd": 0.0,
+    "option_positions_old": [],
+    "option_positions_new": [
+     {
+      "issuer": "NVIDIA Corp Call 2027-01-15 200",
+      "cusip": "NVDA 270115C00200000",
+      "put_call": "Call",
+      "underlying_value_usd": 1450000,
+      "shares_underlying": 500
+     }
+    ],
+    "turnover_ttm": null,
+    "turnover_note": "quarterly_turnover 는 이 한 분기의 회전율, annualized_turnover 는 그 4배인 참고 수치(연간 회전율이 아님)다. 연간 회전율은 turnover_ttm(최근 4개 분기 매수·매도 합계 중 작은 쪽 ÷ 다섯 분기말 평균 보유액)으로 본다. 이어지는 다섯 분기말 보유내역이 없어 turnover_ttm 은 잴 수 없다.",
+    "filings": {
+     "old": {
+      "composition_label": null,
+      "days_past_deadline": null,
+      "deadline_status": null,
+      "reconciled": null,
+      "confidential_omitted": null,
+      "report_type": null,
+      "other_managers_count": null,
+      "excluded_rows": 0
+     },
+     "new": {
+      "composition_label": null,
+      "days_past_deadline": null,
+      "deadline_status": null,
+      "reconciled": null,
+      "confidential_omitted": null,
+      "report_type": null,
+      "other_managers_count": null,
+      "excluded_rows": 0
+     }
+    }
+   }
+  },
+  {
+   "t": 72.82,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "trend",
+   "input": {
+    "cik": 9567945142,
+    "n_quarters": 4
+   }
+  },
+  {
+   "t": 72.82,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "consult_playbook",
+   "input": {
+    "topic": "reasoning-failure-modes"
+   }
+  },
+  {
+   "t": 72.83,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "trend",
+   "ok": true,
+   "ms": 1,
+   "output": {
+    "evidence_id": "E12",
+    "rows": [
+     {
+      "period": "2026-03-31",
+      "equity_value_usd": 244304000,
+      "equity_value_change_pct": 0.0545,
+      "price_effect_usd": 107000,
+      "trade_effect_usd": 12510000,
+      "net_flow_ratio": 0.054,
+      "n_equity_positions": 34,
+      "top10_weight": 0.4787,
+      "max_position_weight": 0.086,
+      "max_position_issuer": "NVIDIA Corp",
+      "quarterly_turnover": 0.0,
+      "turnover_ttm": null,
+      "option_rows": 0,
+      "composition_label": null,
+      "days_past_deadline": null
+     },
+     {
+      "period": "2026-06-30",
+      "equity_value_usd": 257505000,
+      "equity_value_change_pct": 0.054,
+      "price_effect_usd": 9106000,
+      "trade_effect_usd": 4095000,
+      "net_flow_ratio": 0.0168,
+      "n_equity_positions": 33,
+      "top10_weight": 0.5199,
+      "max_position_weight": 0.132,
+      "max_position_issuer": "NVIDIA Corp",
+      "quarterly_turnover": 0.0478,
+      "turnover_ttm": null,
+      "option_rows": 0,
+      "composition_label": null,
+      "days_past_deadline": null
+     },
+     {
+      "period": "2026-09-30",
+      "equity_value_usd": 286680000,
+      "equity_value_change_pct": 0.1133,
+      "price_effect_usd": 13175000,
+      "trade_effect_usd": 16000000,
+      "net_flow_ratio": 0.0621,
+      "n_equity_positions": 31,
+      "top10_weight": 0.5846,
+      "max_position_weight": 0.2187,
+      "max_position_issuer": "NVIDIA Corp",
+      "quarterly_turnover": 0.032,
+      "turnover_ttm": null,
+      "option_rows": 1,
+      "composition_label": null,
+      "days_past_deadline": null
+     }
+    ],
+    "window": {
+     "period_start": "2025-12-31",
+     "period_end": "2026-09-30",
+     "quarters": 3,
+     "equity_value_start_usd": 231687000,
+     "equity_value_end_usd": 286680000,
+     "change_usd": 54993000,
+     "change_pct": 0.2374,
+     "price_effect_usd": 22388000,
+     "trade_effect_usd": 32605000,
+     "price_effect_share": 0.4071,
+     "trade_effect_share": 0.5929,
+     "net_selling_quarters": 0
+    },
+    "turnover_ttm_latest": null,
+    "holding_age": {
+     "period_start": "2025-12-31",
+     "period_end": "2026-09-30",
+     "quarter_ends": 4,
+     "holding_age_quarters": 2.92,
+     "held_4q_share": null,
+     "held_8q_share": null,
+     "whole_window_share": 0.9439,
+     "new_this_quarter_share": 0.0
+    },
+    "note": "분기마다 주식 보유액 변화 = 주가 효과 + 매매 효과이고, window 는 그 구간 합계다(trade_effect_share 는 보유액 변화 가운데 순매수·순매도가 차지한 비중, 두 효과의 방향이 엇갈리면 null). max_position_weight 는 단일 발행인(주식 종류 합산) 비중, turnover_ttm 은 그 분기로 끝나는 최근 4개 분기 회전율이다. holding_age 는 마지막 분기에 보유한 발행인이 연속 보유된 분기 수를 최근 13개 분기말 안에서 센 값이다."
+   }
+  },
+  {
+   "t": 72.83,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "consult_playbook",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "topic": "reasoning-failure-modes",
+    "title": "조사 판단에서 자주 나오는 추론 오류 네 가지",
+    "text": "# 조사 판단에서 자주 나오는 추론 오류 네 가지\n\n읽을 때: 판정 묶음 전체가 한 방향으로 쏠려 있거나, 확신과 영향 크기가 근거에 비해 높아 보일 때.\n\n언어 모델이 투자 판단 글을 쓸 때 반복해 보이는 오류를, 판정 사유를 보지 않고도 주장과 근거의 모양에서 찾을 수 있게 정리했다.\n값은 reasoning_flags 필드에 넣는 값이고, 문장에서는 한국어 이름으로 부른다.\n\nNARRATIVE — 이야기 맞추기\n- 모양: 판정이 모두 같은 방향이다. 서로 다른 신호가 같은 근거 하나에 기대고 있다. 한 사실(예: 순매도)이 보유액 감소, 집중도 상승, 비중 한도 도달로 세 번 세어졌다.\n- 확인: 신호마다 그 신호만의 근거가 있는가. 한 신호를 빼도 다른 신호의 판정이 그대로 서는가.\n- 고치는 방향: 같은 사실에서 나온 신호는 하나의 원인으로 묶어 보고, 영향 크기를 겹쳐 세지 않게 낮춘다.\n\nOVERCONFIDENCE — 과한 확신\n- 모양: 근거가 한 분기 비교 하나인데 확신이 높다. 대용 지표(순매도, 분기 회전율의 연환산, 운용사 전체 비중)로 계좌나 원인에 대한 결론을 냈다.\n- 확인: 여러 분기 추이를 봐도 같은 결론인가. 지표가 재는 것과 가정이 말하는 것이 같은가.\n- 고치는 방향: 영향 하향, 또는 추가 확인 필요로 두고 무엇이 있으면 확정되는지 적는다.\n\nANCHORING — 기준점 고정\n- 모양: 영향 크기가 코드가 붙인 주의 수준과 그대로 대응한다. 분해 단계에서 제안된 기준 수치(담당자 확인 필요 표시)를 확정된 한도처럼 썼다. 가장 최근 분기만 보고 판정했다.\n- 확인: 기준 수치가 선정 논리에 적힌 값인가, 제안값인가. 기준을 조금 옮겨도 판정이 유지되는가. 과거 분기에도 같은 수준이 흔했는가.\n- 고치는 방향: 제안값에 기댄 판정은 영향을 낮추고, 기준 수치의 적정성을 담당자 확인 사항으로 남긴다.\n\nPRO_FORMA — 형식적 처리\n- 모양: 모든 판정에 같은 근거 ID 묶음이 붙어 있다. 인용된 근거에 그 판정을 뒷받침하는 수치가 없다. 13F의 한계가 이 신호에 실제로 걸리는데(운용사 전체 합산, 기초자산 기준 옵션 금액, 정정 공시) 영향 크기와 확신은 그대로다.\n- 확인: 인용된 근거를 열었을 때 판정의 핵심 수치가 거기 있는가. 한계를 반영하면 판정이 달라지는가.\n- 고치는 방향: 근거가 맞지 않으면 추가 확인 필요, 한계가 판정을 바꾸면 영향 하향 또는 기각.\n\n적용할 때\n- 네 가지 가운데 해당하는 것만 표시한다. 대부분의 판정에는 표시할 것이 없는 것이 정상이다.\n- 표시는 판정을 뒤집는 근거가 아니다. 표시한 이유가 실제로 수치나 가정과의 관련성을 바꿀 때만 영향 하향이나 기각으로 이어진다.\n- 반대 측 자신의 논거도 같은 기준으로 다시 읽는다.\n"
+   }
+  },
+  {
+   "t": 76.58,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "계좌 기준 한도와 옵션 미사용 약속을 각각 대조한 결과를 제출한다."
+  },
+  {
+   "t": 84.07,
+   "agent": "redteam",
+   "kind": "tool_call",
+   "tool": "submit_verdicts",
+   "input": {
+    "verdicts": [
+     {
+      "signal_id": "S1",
+      "verdict": "UPHOLD",
+      "assumption_ids": [],
+      "checks_performed": [
+       "①",
+       "②",
+       "⑤",
+       "⑥",
+       "⑦",
+       "⑧"
+      ],
+      "evidence_ids": [
+       "E6",
+       "E11",
+       "E12"
+      ],
+      "reasoning_flags": [],
+      "request": "",
+      "argument": "계좌의 단일 발행인 최대 비중은 13.2%에서 21.9%로 올라 한도 20.0%를 넘었다(A2) (E6, E11). NVIDIA Corp의 매매 효과는 2,470만 달러이고 주가 효과는 400만 달러여서 주가 상승만으로 설명되지 않는다(E11). 분할 보정 대상은 없었고 최대 비중은 앞선 분기부터 상승했다(E6, E12). 계좌 파일이 수탁은행 원장과 일치하는지 확인하고 운용사에 추가 질의할 필요가 있지만, 해당 가정을 흔든다는 판정은 유지한다."
+     },
+     {
+      "signal_id": "S2",
+      "verdict": "DOWNGRADE",
+      "assumption_ids": [],
+      "checks_performed": [
+       "⑤",
+       "⑥",
+       "⑦",
+       "⑧"
+      ],
+      "evidence_ids": [
+       "E6",
+       "E12"
+      ],
+      "reasoning_flags": [],
+      "request": "",
+      "argument": "계좌 보유내역에 NVIDIA Corp 콜옵션이 한 건 나타나 옵션 미사용 가정과 맞지 않는다(A5) (E6). 직전 분기에는 옵션이 없었고 이번 분기의 옵션 비중은 0.5%다(E6, E12). 한 분기 말의 작은 포지션만으로 지속적인 사용이나 큰 영향을 단정하기 어려우므로 영향 크기를 낮춘다. 파일이 수탁은행 원장과 일치하는지 확인하고 옵션의 목적과 분기 중 거래를 운용사에 추가 질의한다."
+     }
+    ]
+   }
+  },
+  {
+   "t": 84.07,
+   "agent": "redteam",
+   "kind": "tool_result",
+   "tool": "submit_verdicts",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "accepted": true,
+    "reviewed": 2,
+    "reinstated": 0
+   }
+  },
+  {
+   "t": 85.34,
+   "agent": "redteam",
+   "kind": "text",
+   "text": "검증 결과 2건을 제출했다."
+  },
+  {
+   "t": 85.87,
+   "agent": "redteam",
+   "kind": "usage",
+   "turns": 1,
+   "duration_ms": 22819,
+   "model": "gpt-6.1-terra",
+   "models_reported": null,
+   "backend": "codex-cli",
+   "reasoning_effort": "medium",
+   "cost_usd_list_price": null,
+   "session_cost_usd_list_price": null,
+   "cost_basis": "subscription",
+   "input_tokens": 88216,
+   "output_tokens": 821,
+   "cached_input_tokens": 76118,
+   "cache_write_input_tokens": 0,
+   "reasoning_output_tokens": 95,
+   "is_error": false,
+   "terminal_reason": "completed",
+   "thread_id": "01a28279-0ca1-7de1-a913-0ab29850afef",
+   "tool_calls": 4,
+   "tool_rejections": 0,
+   "codex_tool_items": 4,
+   "warnings": [],
+   "outside_items": []
+  },
+  {
+   "t": 86.03,
+   "agent": "redteam",
+   "kind": "session_end",
+   "calls": 1,
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "reasoning_effort": "medium"
+  },
+  {
+   "t": 86.03,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "brief",
+   "title": "④ 반박 반영 · 최종 브리프"
+  },
+  {
+   "t": 90.51,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "반대 측 검증 결과와 계좌 보유내역을 반영해 최종 브리프의 제출 요건을 확인한다."
+  },
+  {
+   "t": 93.47,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "담당자가 근거를 보고 판단할 질문과 운용사 추가 질의의 작성 기준을 확인한다."
+  },
+  {
+   "t": 94.53,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "consult_playbook",
+   "input": {
+    "topic": "reviewer-questions"
+   }
+  },
+  {
+   "t": 94.53,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "consult_playbook",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "topic": "reviewer-questions",
+    "title": "담당자 검토 질문 쓰는 법",
+    "text": "# 담당자 검토 질문 쓰는 법\n\n읽을 때: 핵심 신호마다 붙이는 담당자 검토 질문(review_question)을 정할 때.\n\n목적\n- 담당자가 신호를 승인하기 전에 근거를 직접 열어 보고 판단하게 만드는 질문이다. 승인 버튼을 습관처럼 누르지 않게 하는 장치다.\n- 질문은 하나만 쓴다. 답은 쓰지 않는다. 답이 들어 있는 근거 ID 하나를 함께 적는다.\n\n질문의 종류\n- 원인 설명: 이 변화는 무엇 때문에 생겼는가. 예: \"보유액이 줄어든 것은 주가 변동과 순매도 가운데 어느 쪽 때문인가?\"\n- 결과 예측: 이 추세가 이어지면 어느 가정이 먼저 깨지는가. 예: \"순매도가 한 분기 더 이어지면 어떤 가정의 상태가 달라지는가?\"\n- 허점 찾기: 그럴듯한 다른 설명은 어디가 틀렸는가. 예: \"이 비중 상승을 주가 상승만으로 설명할 수 없는 이유는 무엇인가?\"\n- 두 사실 연결: 두 신호는 어떻게 이어지는가. 예: \"새로 생긴 옵션 포지션과 같은 분기의 신규 편입 종목은 어떤 관계인가?\"\n\n쓰는 법\n- 예·아니오로 답할 수 없게 묻는다. \"무엇\", \"왜\", \"어느\", \"얼마\", \"어떻게\", \"어떤\"을 쓴다.\n- 수치를 쓰지 않는다. 수치는 근거에 있다.\n- 신호의 판정을 뒤집을 수 있는 대목을 묻는다. 신호 제목을 되묻는 질문(예: \"옵션 포지션은 무엇인가?\")은 쓰지 않는다.\n- 담당자가 근거 한 건을 열어 답할 수 있는 범위로 묻는다. 여러 근거를 합쳐야 하는 질문이면 가장 중요한 근거를 고른다.\n- 평범한 말로 묻는다. 시험 문제처럼 근거의 수치를 다시 읽어 말하게 하지 않고(\"두 분기 비중은 기준에 비추어 어떻게 달라졌는가?\"),\n  조건을 바꿔 다시 계산해야 답이 나오는 가정법 질문도 쓰지 않는다(\"…을 제외하면 판단이 어떻게 달라지는가?\").\n  답이 담당자의 판단(승인할지 기각할지)에 쓰이는 사실을 묻는다. 예: \"비중이 기준을 넘은 것은 어느 종목이 늘어서인가?\"\n- 이 운용사와 상관없이 답이 정해진 일반론을 묻지 않는다(\"…로 판정하기 어려운 이유는 무엇인가?\", \"…에 어떤 한계가 있는가?\").\n  13F의 한계는 담당자가 이미 안다. 이번 근거에서 확인할 사실을 묻는다. 예: \"브로셔에 적힌 전략 가운데 우리가 맡긴 전략은 어느 것인가?\"\n- 근거는 그 신호에 인용한 근거 가운데서 고른다. 분기 비교, 종목 상세, 여러 분기 추이처럼 답이 바로 보이는 근거가 좋다.\n"
+   }
+  },
+  {
+   "t": 94.53,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "consult_playbook",
+   "input": {
+    "topic": "follow-up-questions"
+   }
+  },
+  {
+   "t": 94.53,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "consult_playbook",
+   "ok": true,
+   "ms": 0,
+   "output": {
+    "topic": "follow-up-questions",
+    "title": "운용사 추가 질의 쓰는 법",
+    "text": "# 운용사 추가 질의 쓰는 법\n\n읽을 때: 추가 질의 목록을 만들 때, 특히 질문이 답을 유도하는지 망설여지거나 질문 수를 줄여야 할 때.\n\n원칙\n- 질문은 이번 점검에서 찾은 사실에서 나와야 한다. 일반적인 실사 설문 항목을 옮겨 적지 않는다.\n- 열린 질문을 먼저 쓴다. 운용사가 자기 말로 설명하게 하고, 확인할 수치나 자료는 그다음에 요청한다.\n- 답을 유도하지 않는다. 원인이나 결론을 질문 안에 넣지 않는다.\n  - 나쁜 예: \"순매도는 고객 환매 때문입니까?\" (원인을 미리 정했다)\n  - 좋은 예: \"2분기에 미국 상장주식 보유액이 줄어든 배경을 설명해 주십시오.\"\n  - 나쁜 예: \"옵션을 쓰지 않는다는 원칙을 바꾼 것입니까?\" (예·아니오로 끝나고 결론을 깔았다)\n  - 좋은 예: \"3월 말과 6월 말 공시에 나타난 콜옵션의 보유 목적과 운용 방식을 설명해 주십시오.\"\n- 계좌에 관한 질문과 운용사 전체에 관한 질문을 구분한다. 13F는 운용사 전체 기준이므로, 위탁 계좌에 그 포지션이 있는지는 따로 묻는다.\n\n우선순위\n- must: 이 답이 없으면 이번 분기 권고를 확정할 수 없는 질문. 공개 자료로 확인 불가인 핵심 가정, 훼손이나 약화 판정의 원인.\n- should: 답이 있으면 판단이 나아지지만 권고를 바꾸지는 않는 질문.\n\n개수\n- 전체 12개 이내. 많을수록 답의 질이 떨어진다. 같은 가정을 묻는 질문은 하나로 합친다.\n\n마무리 질문\n- 목록의 마지막에는 우리가 묻지 않았지만 알아야 할 것을 묻는 질문을 하나 둔다.\n- 예: \"이번 질문에서 다루지 않았지만 당사가 알아야 할 운용 조직, 투자 절차, 위험 관리의 변화가 있으면 알려 주십시오.\"\n"
+   }
+  },
+  {
+   "t": 97.16,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "집중도와 옵션 신호의 검증 결과, 확인할 수 없는 가정과 필요한 추가 질의를 담아 브리프를 제출한다."
+  },
+  {
+   "t": 125.02,
+   "agent": "investigator",
+   "kind": "tool_call",
+   "tool": "submit_brief",
+   "input": {
+    "assumption_status": [
+     {
+      "assumption_id": "A1",
+      "status": "HOLDS",
+      "summary": "계좌 보유 종목 수는 31개로 기준을 충족하지만 기준 경계에 있다(E6, E10). 다음 분기 값과 수탁은행 보유내역을 확인한다.",
+      "evidence_ids": [
+       "E6",
+       "E10"
+      ]
+     },
+     {
+      "assumption_id": "A2",
+      "status": "BROKEN",
+      "summary": "계좌의 단일 발행인 최대 비중은 21.9%로 기준 20.0%를 넘었다(E6). 수탁은행 보유내역과 운용사 설명으로 확인한다.",
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A3",
+      "status": "UNVERIFIABLE",
+      "summary": "운용사가 산출한 분기 회전율은 계좌 보유내역만으로 확인할 수 없다(E10). 분기별 매매 내역과 회전율 산출 자료를 추가 질의한다.",
+      "evidence_ids": [
+       "E10"
+      ]
+     },
+     {
+      "assumption_id": "A4",
+      "status": "UNVERIFIABLE",
+      "summary": "1년 이상 보유 비중은 비교할 과거 보유내역이 부족해 측정하지 못했다(E10). 에이전트 제안 기준은 담당자가 확인하고 운용사에 과거 보유내역을 요청한다.",
+      "evidence_ids": [
+       "E10"
+      ]
+     },
+     {
+      "assumption_id": "A5",
+      "status": "BROKEN",
+      "summary": "계좌 보유내역에 콜옵션 포지션이 1건 나타났다(E6). 수탁은행 보유내역과 운용사 설명으로 포지션과 분기 중 거래를 확인한다.",
+      "evidence_ids": [
+       "E6"
+      ]
+     },
+     {
+      "assumption_id": "A6",
+      "status": "UNVERIFIABLE",
+      "summary": "계좌 보유내역만으로 공매도 사용 여부를 확정할 수 없다(E10). 운용사에 공매도 사용 여부와 매매 내역을 추가 질의한다.",
+      "evidence_ids": [
+       "E10"
+      ]
+     },
+     {
+      "assumption_id": "A7",
+      "status": "HOLDS",
+      "summary": "계좌의 상위 10종목 비중은 58.5%로 기준 65.0% 이하다(E6). 수탁은행 보유내역으로 계좌 수치를 확인한다.",
+      "evidence_ids": [
+       "E6"
+      ]
+     }
+    ],
+    "changes_since_last": [],
+    "top_signals": [
+     {
+      "signal_id": "S1",
+      "assumption_ids": [
+       "A2"
+      ],
+      "direction": "CONTRADICTS",
+      "redteam": "UPHOLD",
+      "headline": "NVIDIA Corp 비중이 계좌 집중도 기준을 넘었다",
+      "why_it_matters": "단일 발행인 최대 비중은 13.2%에서 21.9%로 올라 기준 20.0%를 넘었다(A2)(E6). 매매 효과는 2,470만 달러, 주가 효과는 400만 달러로 주가 상승만으로 설명되지 않는다(E11). 수탁은행 보유내역과 운용사 설명을 확인한다.",
+      "redteam_note": "반대 측은 매매와 주가 효과 및 분할 여부를 확인하고 가정을 흔든다는 판정을 유지했다(E6, E11).",
+      "review_question": "NVIDIA Corp의 비중 상승은 매매와 주가 변동 가운데 어느 쪽의 영향이 더 컸는가?",
+      "review_evidence_id": "E11",
+      "evidence_ids": [
+       "E6",
+       "E11"
+      ]
+     },
+     {
+      "signal_id": "S2",
+      "assumption_ids": [
+       "A5"
+      ],
+      "direction": "CONTRADICTS",
+      "redteam": "DOWNGRADE",
+      "headline": "계좌 보유내역에 NVIDIA Corp 콜옵션이 나타났다",
+      "why_it_matters": "직전 분기에 없던 콜옵션 포지션이 1건 나타나 옵션 미사용 가정과 맞지 않는다(A5)(E6). 계좌 파일과 수탁은행 보유내역을 대조하고 운용 목적과 분기 중 거래를 확인한다.",
+      "redteam_note": "반대 측은 한 분기 말의 작은 포지션만으로 지속 사용을 단정하기 어렵다며 영향 크기를 낮췄다(E6).",
+      "review_question": "콜옵션의 기초자산과 계좌에서 비중이 가장 큰 주식은 어떤 관계인가?",
+      "review_evidence_id": "E6",
+      "evidence_ids": [
+       "E6"
+      ]
+     }
+    ],
+    "discarded": [],
+    "ddq_questions": [
+     {
+      "assumption_id": "A2",
+      "signal_id": "S1",
+      "priority": "must",
+      "catch_all": false,
+      "question": "계좌에서 NVIDIA Corp 비중이 증가한 배경과 관련 운용 판단을 설명해 주십시오.",
+      "reason": "단일 발행인 최대 비중이 기준을 넘어 증가한 배경을 확인한다(A2)(E6)."
+     },
+     {
+      "assumption_id": "A5",
+      "signal_id": "S2",
+      "priority": "must",
+      "catch_all": false,
+      "question": "계좌에 나타난 콜옵션의 운용 목적과 분기 중 옵션 거래 내역을 설명해 주십시오.",
+      "reason": "옵션 포지션과 분기 중 거래를 확인한다(A5)(E6)."
+     },
+     {
+      "assumption_id": "A3",
+      "signal_id": "",
+      "priority": "must",
+      "catch_all": false,
+      "question": "계좌의 분기별 회전율과 산출 근거가 되는 매매 내역을 제공해 주십시오.",
+      "reason": "운용사가 산출한 분기 회전율을 확인한다(A3)(E10)."
+     },
+     {
+      "assumption_id": "A6",
+      "signal_id": "",
+      "priority": "must",
+      "catch_all": false,
+      "question": "계좌의 공매도 운용 여부와 관련 매매 내역을 설명해 주십시오.",
+      "reason": "계좌의 공매도 사용 여부를 확인한다(A6)(E10)."
+     },
+     {
+      "assumption_id": "A4",
+      "signal_id": "",
+      "priority": "should",
+      "catch_all": false,
+      "question": "계좌의 과거 분기말 보유내역과 보유 기간을 확인할 수 있는 자료를 제공해 주십시오.",
+      "reason": "자료 부족으로 측정하지 못한 보유 기간을 확인한다(A4)(E10)."
+     },
+     {
+      "assumption_id": "",
+      "signal_id": "",
+      "priority": "should",
+      "catch_all": true,
+      "question": "이번 질문에서 다루지 않았지만 당사가 알아야 할 운용 조직, 투자 절차, 위험 관리의 변화가 있으면 알려 주십시오.",
+      "reason": "이번 점검에서 다루지 못한 중요 변화를 확인한다."
+     }
+    ],
+    "overall": {
+     "recommendation": "REVIEW",
+     "headline": "집중도 기준 초과와 옵션 보유로 심층 점검 상정을 권고한다",
+     "summary": "계좌의 단일 발행인 최대 비중은 21.9%로 기준 20.0%를 넘었다(E6). 반대 측은 집중도 판정을 유지하고 옵션 신호의 영향은 낮췄다(E6, E11). 보유 종목 수와 상위 10종목 비중은 기준을 충족하며 회전율과 보유 기간, 공매도 사용은 확인하지 못했다(E6, E10). 심층 점검 상정을 권고하며 수탁은행 보유내역을 대조하고 운용사에 추가 질의한다(E6, E10)."
+    }
+   }
+  },
+  {
+   "t": 125.06,
+   "agent": "investigator",
+   "kind": "tool_result",
+   "tool": "submit_brief",
+   "ok": true,
+   "ms": 40,
+   "output": {
+    "accepted": true,
+    "grounding": {
+     "numbers_checked": 14,
+     "numbers_unmatched": 0,
+     "pass": true
+    }
+   }
+  },
+  {
+   "t": 128.38,
+   "agent": "investigator",
+   "kind": "text",
+   "text": "최종 브리프를 제출했다."
+  },
+  {
+   "t": 128.91,
+   "agent": "investigator",
+   "kind": "usage",
+   "turns": 1,
+   "duration_ms": 42881,
+   "model": "gpt-6.1-terra",
+   "models_reported": null,
+   "backend": "codex-cli",
+   "reasoning_effort": "medium",
+   "cost_usd_list_price": null,
+   "session_cost_usd_list_price": null,
+   "cost_basis": "subscription",
+   "input_tokens": 113071,
+   "output_tokens": 1853,
+   "cached_input_tokens": 89508,
+   "cache_write_input_tokens": 0,
+   "reasoning_output_tokens": 54,
+   "is_error": false,
+   "terminal_reason": "completed",
+   "thread_id": "01a28279-6665-7dd2-bb65-0f3cca8f5f1c",
+   "tool_calls": 3,
+   "tool_rejections": 0,
+   "codex_tool_items": 3,
+   "warnings": [],
+   "outside_items": []
+  },
+  {
+   "t": 129.04,
+   "agent": "investigator",
+   "kind": "session_end",
+   "calls": 2,
+   "model": "gpt-6.1-terra",
+   "backend": "codex-cli",
+   "reasoning_effort": "medium"
+  },
+  {
+   "t": 129.04,
+   "agent": "harness",
+   "kind": "phase",
+   "name": "done",
+   "title": "완료"
+  }
+ ]
+}

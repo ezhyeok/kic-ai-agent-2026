@@ -410,6 +410,7 @@ function SignalCard({ s, rank, m, ctx }) {
             ${m.focus?.period_new && html`<span class="num">${periodLabel(m.focus.period_new)}</span>`}</div>
           ${figs.map((f, i) => html`<${Figure} f=${f} compact=${i > 0} key=${f.key} />`)}
           ${firmWide && html`<p class="bf-figs-note">${m.mode === 'fund' ? 'N-PORT는 이 펀드 한 개의 분기말 보유내역입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'
+            : m.mode === 'account' ? '올린 계좌 보유내역 파일로 계산한 이 계좌 한 개의 수치입니다. 13F(운용사 전체) 수치가 아닙니다.'
             : '13F는 운용사 전체 계좌를 합친 수치입니다. 위탁 계좌 기준은 수탁 자료로 확인합니다.'}</p>`}
         </aside>`}
       </div>
@@ -650,7 +651,7 @@ export function Brief({ m, ctx }) {
           <span class="bf-next-icon"><${Icon} name="help" size=${18} /></span>
           <span class="bf-next-text">
             <b>추가 질의 ${m.ddq.length}건${m.ddq.some(q => q?.priority === 'must') ? html`<span class="bf-next-must"> · 필수 ${m.ddq.filter(q => q?.priority === 'must').length}건</span>` : ''}</b>
-            <span>공시로 확인할 수 없는 것은 운용사 면담에서 물을 추가 질의로 정리했습니다.</span>
+            <span>${m.mode === 'account' ? '올린 계좌 자료로 확인할 수 없는 것은 운용사 면담에서 물을 추가 질의로 정리했습니다.' : '공시로 확인할 수 없는 것은 운용사 면담에서 물을 추가 질의로 정리했습니다.'}</span>
           </span>
           <span class="bf-next-go">추가 질의 보기<${Icon} name="arrowRight" /></span>
         </button>`}

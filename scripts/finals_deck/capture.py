@@ -225,7 +225,17 @@ def shoot(base: str, out: Path) -> list[dict]:
             if c.get("click"):
                 pg.locator(c["click"]).first.click()
                 pg.wait_for_timeout(1200)
-            save(c["name"], pg.locator(c["selector"]).first, f"{(c.get('hash') or '').replace('{run}', RUN)} {c['selector']} · {sw.get('label') or name}")
+            what = f"{(c.get('hash') or '').replace('{run}', RUN)} {c['selector']} · {sw.get('label') or name}"
+            if c.get("until"):  # selector 의 위부터 until 의 아래까지(같은 너비)
+                a, z = pg.locator(c["selector"]).first.bounding_box(), pg.locator(c["until"]).first.bounding_box()
+                if not a or not z:
+                    raise SystemExit(f"manual.json switches[{name}] 의 selector·until 요소를 화면에서 찾지 못했다")
+                sy = pg.evaluate("window.scrollY")
+                x0, x1 = min(a["x"], z["x"]), max(a["x"] + a["width"], z["x"] + z["width"])
+                save(c["name"], pg, what + f" ~ {c['until']}", full_page=True,
+                     clip={"x": x0 - 8, "y": a["y"] + sy - 8, "width": x1 - x0 + 16, "height": z["y"] + z["height"] - a["y"] + 16})
+            else:
+                save(c["name"], pg.locator(c["selector"]).first, what)
             pg.close()
         b.close()
     # 6 내려받은 Word 메모의 첫 쪽

@@ -220,7 +220,7 @@ function placeWords(e, path, m) {
   if (type === 'position' && d.issuer && !ctxWords) bits.push(issuerName(d.issuer));
   if (side && periodOf(side)) bits.push(periodLabel(periodOf(side)));
   else if (type === 'compare' && !ctxWords && COMPARE_POINT.has(leaf) && d.period_new) bits.push(periodLabel(d.period_new));
-  else if (type === 'filing' && d.period && !ctxWords) bits.push(`${periodLabel(d.period)} ${/^NPORT/i.test(d.form || '') ? 'N-PORT' : '13F'}`);
+  else if (type === 'filing' && d.period && !ctxWords) bits.push(`${periodLabel(d.period)} ${/^NPORT/i.test(d.form || '') ? 'N-PORT' : d.source_kind === 'account_file' ? '계좌 보유내역' : '13F'}`);
   else if (type === 'fund_profile' && keys[0] === 'latest' && d.latest?.period) bits.push(`${periodLabel(d.latest.period)} N-PORT`);
   else if (type === 'quarter_list' && ctxWords && !/13F|N-PORT/.test(ctxWords)) {
     bits[bits.length - 1] = `${bits.at(-1)} ${(Array.isArray(d.quarters) ? d.quarters : []).some(q => /^NPORT/i.test(q?.form || '')) ? 'N-PORT' : '13F'}`;

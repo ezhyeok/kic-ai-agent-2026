@@ -394,7 +394,8 @@ def match_series(series: dict[str, FundSeries], query: str, limit: int = 15) -> 
     """시리즈 ID·클래스 ID·티커는 정확히, 이름은 낱말(흔한 말 제외)이 모두 들어 있는지로 고른다.
 
     순서: 식별자 일치 → 지수 이름(INDEX_ALIASES)·N-PORT 를 내지 않는 ETF(UIT_ETFS)·함께 볼 ETF(TICKER_COMPANIONS)의 대표 ETF →
-    시리즈 이름에 모든 낱말 → 등록 법인 이름에만 있음. 같은 순위 안에서는 이름순(대표 ETF 는 정해 둔 순서).
+    시리즈 이름에 모든 낱말 → 등록 법인 이름에만 있음. 대표 ETF 는 정해 둔 순서. 이름으로 찾은 후보는 검색어에 가까운 이름이 먼저다:
+    검색어로 시작하는 이름('Vanguard 500' → Vanguard 500 Index Fund) → 검색어의 첫 낱말로 시작하는 이름 → 군말이 적은 이름 → 이름순.
     """
     q = query.strip()
     key = q.upper()
@@ -418,8 +419,14 @@ def match_series(series: dict[str, FundSeries], query: str, limit: int = 15) -> 
             t = " " + re.sub(r"[^a-z0-9&]+", " ", text.lower()) + " "
             return all(f" {re.sub(r'[^a-z0-9&]+', ' ', w).strip()} " in t for w in words)
 
+        want = [re.sub(r"[^a-z0-9&]+", " ", w).strip() for w in words]
+
+        def near(text: str) -> tuple:
+            t = re.sub(r"[^a-z0-9&]+", " ", text.lower()).split()
+            return (t[:len(want)] != want, t[:1] != want[:1], len(t) - len(want))
+
         return sorted((s for s in series.values() if words and s not in seen and has_all(text_of(s))),
-                      key=lambda s: (s.registrant_name, s.name))
+                      key=lambda s: (*near(text_of(s)), s.registrant_name, s.name))
 
     in_name: list[FundSeries] = []
     for nq in dict.fromkeys(queries):

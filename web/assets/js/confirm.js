@@ -160,6 +160,11 @@ export function confirmRequest(m, review, { reviewer = '' } = {}) {
     return { ...body, mode: 'fund', fund: f.query || f.class_id || f.series_id || m.manager || '',
              thesis: m.thesisSource?.kind === 'prospectus' ? '' : body.thesis };
   }
+  if (m.mode === 'account') {
+    // 계좌 파일 점검: 올린 파일은 이 점검에 저장된 사본을 다시 쓴다(서버 holdings_run). 운용사는 담당자가 골랐을 때만 싣는다
+    const picked = m.managerHint?.crd && m.manager && m.manager !== m.account?.label ? Number(m.managerHint.crd) : null;
+    return { ...body, source: 'sec', manager: picked ? m.manager : '', holdings_run: m.id, ...(picked ? { manager_crd: picked } : {}) };
+  }
   const hint = m.managerHint || {};
   const cik = hint.cik || (!m.synthetic && m.focus?.cik) || null;
   const crd = hint.crd || (!m.synthetic && m.focus?.crd) || null;
@@ -167,7 +172,8 @@ export function confirmRequest(m, review, { reviewer = '' } = {}) {
 }
 
 /** 다시 점검 단추의 말: 기준 시점이 있으면 같은 기준 시점으로, 없으면 최신 공시로 */
-export const confirmLabel = m => (m?.asOf ? '확정하고 같은 기준 시점으로 다시 점검' : '확정하고 최신 공시로 다시 점검');
+export const confirmLabel = m => (m?.mode === 'account' ? '확정하고 같은 파일로 다시 점검'
+  : m?.asOf ? '확정하고 같은 기준 시점으로 다시 점검' : '확정하고 최신 공시로 다시 점검');
 
 /* ───────── 검토 기록(review_log) ───────── */
 

@@ -265,6 +265,15 @@ def evidence_title(e: dict, kind: str, by_id: dict, manager: str, mode: str = "m
         n = len(_list(d.get("assumptions")))
         base = raw if raw and "가정" in raw else "선정 논리에서 나눈 가정"
         return f"{base} {n}개" if n else base
+    account = d.get("source_kind") == "account_file"  # 올린 계좌 보유내역 파일에서 온 근거: 파일 이름과 행 범위를 제목에 적는다
+    if kind == "manager_search" and account:
+        return f"점검 대상 계좌: {_dict(d.get('account')).get('name') or '이름 없는 계좌'}"
+    if kind == "quarter_list" and account:
+        return "계좌 보유내역 기준일(올린 파일" + (f" {d['file_name']}" if d.get("file_name") else "") + ")"
+    if kind == "filing" and account:
+        base = f"{L.quarter(d['period'])} 계좌 보유내역" if d.get("period") else "계좌 보유내역"
+        where = ", ".join(str(x) for x in (d.get("file_name"), d.get("file_rows")) if x)
+        return f"{base}(올린 파일 {where})" if where else f"{base}(올린 파일)"
     if kind == "manager_search":
         m = re.search(r":\s*(.+)$", e.get("title") or "")
         name = (m.group(1) if m else manager) or ""
@@ -300,8 +309,27 @@ def evidence_title(e: dict, kind: str, by_id: dict, manager: str, mode: str = "m
 
 
 def _mode(r: dict) -> str:
-    """실행 방식: 'fund'(펀드 모드: 등록 펀드·ETF 한 개, N-PORT 기준) 또는 'manager'(위탁운용사, 13F 기준)."""
-    return "fund" if (_dict(r.get("input")).get("mode") or _dict(r.get("focus")).get("mode")) == "fund" else "manager"
+    """실행 방식: 'fund'(펀드 모드: 등록 펀드·ETF 한 개, N-PORT 기준), 'account'(위탁 계좌 한 개, 담당자가 올린 계좌 보유내역 파일
+    기준. 13F 를 읽지 않았다), 그 밖에는 'manager'(위탁운용사, 13F 기준). 화면 model.js 의 mode 와 같다."""
+    if (_dict(r.get("input")).get("mode") or _dict(r.get("focus")).get("mode")) == "fund":
+        return "fund"
+    inp = _dict(r.get("input"))
+    if _dict(r.get("source")).get("kind") == "account_file" or inp.get("source_kind") == "account_file" or inp.get("holdings_file"):
+        return "account"
+    return "manager"
+
+
+def _account_view(r: dict) -> dict:
+    """계좌 파일 점검의 파일 요약: 계좌 이름, 파일 이름, 기준일·행 수, 예시 파일 여부, 담당자가 고른 등록 운용사(없으면 '')."""
+    inp = _dict(r.get("input"))
+    f = _dict(inp.get("holdings_file"))
+    label = str(f.get("label") or _dict(r.get("focus")).get("name") or "").strip()
+    periods = [p for p in _list(f.get("periods")) if isinstance(p, dict) and p.get("period")]
+    typed = str(inp.get("manager") or "").strip()
+    crd = _dict(inp.get("manager_hint")).get("crd")
+    return {"label": label or "이름 없는 계좌", "file_name": str(f.get("name") or "").strip(), "rows": f.get("rows"),
+            "periods": len(periods), "sample": bool(f.get("sample")), "sha256": str(f.get("sha256") or ""),
+            "manager": typed if crd and typed and typed != label else "", "crd": crd if crd and typed and typed != label else None}
 
 
 def _evidence_rows(r: dict, manager: str) -> list[dict]:
@@ -313,7 +341,11 @@ def _evidence_rows(r: dict, manager: str) -> list[dict]:
         kind = evidence_type(e)
         url = str(e.get("url") or "")
         derived = [x for x in _list(e.get("derived_from")) if isinstance(x, str)]
-        if url.startswith("fixture://"):
+        if _dict(e.get("data")).get("source_kind") == "account_file":  # 올린 계좌 보유내역 파일에서 읽은 근거(SEC 공시가 아니다)
+            source, link = L.ACCOUNT_SOURCE, None
+        elif mode == "account" and derived and kind in L.ACCOUNT_WORDING["EVIDENCE_TYPES"]:
+            source, link = L.ACCOUNT_WORDING["EVIDENCE_TYPES"][kind]["source"], None
+        elif url.startswith("fixture://"):
             source, link = "개발용 가상 데이터", None
         elif url.startswith(("http://", "https://")):
             source, link = (L.wording("EVIDENCE_TYPES", kind, mode) or L.EVIDENCE_TYPES[kind])["source"] or "공개 공시", url
@@ -350,6 +382,12 @@ def _metric_label(metric, check: dict) -> str:
     if check.get("metric_label"):
         return _clean(check["metric_label"])
     return _dict(METRIC_SPECS.get(metric)).get("label") or "측정 지표"
+
+
+def _account_text(text):
+    """지표 이름·설명의 13F·운용사 전체 표현 → 계좌 파일 표현(diligent/custody_review.account_text, 화면 labels.js accountText)."""
+    from .custody_review import account_text
+    return account_text(text)
 
 
 def _metric_definition(metric, check: dict) -> str:
@@ -393,8 +431,16 @@ def _excel_format(metric, precise: bool) -> str | None:
 _EXPECTED = {"PASS": "HOLDS", "FAIL": "BROKEN", "NOT_MEASURABLE": "UNVERIFIABLE"}
 
 
-def _insight(measurable: bool, check_status, final_status) -> str:
-    """수치 점검과 최종 판정이 다를 때 그 차이를 짚는 한 줄(화면 assumptions.js insight 와 같다)."""
+def _insight(measurable: bool, check_status, final_status, mode: str = "manager") -> str:
+    """수치 점검과 최종 판정이 다를 때 그 차이를 짚는 한 줄(화면 assumptions.js insight 와 같다). 계좌 파일 점검은 판정 자료가 공시가
+    아니라 올린 파일(과 고른 운용사의 등록 자료)이므로 그렇게 적는다."""
+    text = _insight_text(measurable, check_status, final_status)
+    if mode == "account":
+        text = text.replace("공시만으로는", "이번 점검의 자료만으로는").replace("공시 수치로는", "이번 점검의 자료로는")
+    return text
+
+
+def _insight_text(measurable: bool, check_status, final_status) -> str:
     c = check_status if measurable else "NOT_MEASURABLE"
     label = L.label_of(L.ASSUMPTION_STATUS, final_status)
     if not c or not label or c not in _EXPECTED or _EXPECTED[c] == final_status:
@@ -429,6 +475,7 @@ def _measure(a: dict, c: dict, value) -> tuple[str, str, bool]:
 def _assumptions(r: dict, finals: dict, refs: _Refs) -> list[dict]:
     checks = _by(r.get("checks"), "assumption_id")
     out = []
+    scoped = _account_text if _mode(r) == "account" else (lambda text: text)  # 계좌 파일 점검: 지표 이름·설명의 13F 표현을 계좌 파일 표현으로
     for a in _list(r.get("assumptions")):
         if not isinstance(a, dict) or not a.get("id"):
             continue
@@ -447,19 +494,21 @@ def _assumptions(r: dict, finals: dict, refs: _Refs) -> list[dict]:
         title = statement if label.endswith("…") and statement.startswith(label[:-1]) else label
         out.append({
             "id": aid, "label": label, "title": title, "statement": statement,
-            "metric": metric, "metric_label": _metric_label(metric, c) if measurable else "운용사 확인 항목",
-            "definition": _metric_definition(metric, c) if measurable else "",
+            "metric": metric, "metric_label": scoped(_metric_label(metric, c)) if measurable else "운용사 확인 항목",
+            "definition": scoped(_metric_definition(metric, c)) if measurable else "",
             "measurable": measurable, "criterion": criterion or DASH, "value_text": value_text, "value": value,
             "threshold": a.get("threshold") if _isnum(a.get("threshold")) and measurable else None,
             "threshold_high": a.get("threshold_high") if _isnum(a.get("threshold_high")) and measurable else None,
             "number_format": _excel_format(metric, precise) if measurable else None,
-            "check": L.label_of(L.CHECK_STATUS, check_status if measurable else "NOT_MEASURABLE") or (DASH if not c else ""),
+            # 계좌 파일 점검: 잴 수 없는 까닭은 공시가 아니라 이번 점검의 자료다(화면 labels.js checkStatus)
+            "check": (L.label_of(L.CHECK_STATUS, check_status if measurable else "NOT_MEASURABLE") or (DASH if not c else "")
+                      ).replace("공시로 측정 불가", "이번 자료로 측정 불가" if _mode(r) == "account" else "공시로 측정 불가"),
             "check_tone": L.label_of(L.CHECK_STATUS, check_status if measurable else "NOT_MEASURABLE", "tone", "neutral"),
             "status_code": final_status, "status": L.label_of(L.ASSUMPTION_STATUS, final_status),
             "tone": L.label_of(L.ASSUMPTION_STATUS, final_status, "tone", "neutral"),
             "summary": refs.prose(f.get("summary")), "evidence_ids": [x for x in _list(f.get("evidence_ids")) if isinstance(x, str)],
             "importance": a.get("importance") if _isnum(a.get("importance")) else None,
-            "insight": _insight(measurable, check_status, final_status) if f else "",
+            "insight": _insight(measurable, check_status, final_status, _mode(r)) if f else "",
             # 기준값을 누가 정했는지: 담당자가 가정 점검 화면에서 확정 / 선정 논리·가이드라인에 없어 에이전트가 제안(화면과 같은 표시)
             "criterion_origin": ("담당자 확정" if a.get("threshold_origin") == "confirmed"
                                  else "에이전트 제안" if a.get("threshold_proposed") else "") if measurable else "",
@@ -526,7 +575,7 @@ def signal_title(raw: dict | None, labels: dict[str, str], mode: str = "manager"
         return f"{kind}: {_clean(name)}"
     if code == "MANDATE_BREACH":
         return (f"{_dict(L.MANDATE_RULES.get(f.get('rule'))).get('label') or '가이드라인 조항'} · "
-                + ("펀드 기준" if mode == "fund" else "운용사 전체 기준"))
+                + ("펀드 기준" if mode == "fund" else L.ACCOUNT_SCOPE if mode == "account" else "운용사 전체 기준"))
     if code == "POSITION_COUNT_SHIFT":
         return f"{kind}: {L.num(f['n_old'])}개 → {L.num(f['n_new'])}개" if _isnum(f.get("n_old")) and _isnum(f.get("n_new")) else kind
     if code in ("AMENDED_FILING", "LATE_FILING", "AMENDMENT_APPLIED"):
@@ -737,6 +786,9 @@ def build_view(doc: dict) -> dict:
     mode = _mode(r)  # 펀드 모드: 대상은 등록 펀드·ETF 한 개, 자료는 N-PORT(focus.cik 자리의 숫자는 시리즈 번호라 CIK 로 쓰지 않는다)
     fund_mode = mode == "fund"
     fund = _dict(inp.get("fund"))
+    account = _account_view(r) if mode == "account" else None  # 계좌 파일 점검: 대상은 계좌 한 개, 자료는 담당자가 올린 파일
+    if account:
+        manager, typed, legal = account["label"], "", None
 
     base_labels = {a["id"]: _assumption_label(a) for a in _list(r.get("assumptions")) if isinstance(a, dict) and a.get("id")}
     refs = _Refs(base_labels)
@@ -767,7 +819,12 @@ def build_view(doc: dict) -> dict:
 
     created = _local(r.get("created_at") or inp.get("created_at"))
     has_adv = any(e["type"] == "adv" for e in evidence)
-    if synthetic:
+    if account:
+        facts = ", ".join(x for x in (account["file_name"], f"기준일 {account['periods']}개" if account["periods"] else "",
+                                      f"{account['rows']:,}행" if _isnum(account["rows"]) else "") if x)
+        data_source = (L.ACCOUNT_SOURCE + (f": {facts}" if facts else "") + (" · 시연용 예시 파일(가상 계좌)" if account["sample"] else "")
+                       + (" · SEC IAPD · Form ADV(공개 공시, 운용사 단위 자료)" if account["manager"] else ""))
+    elif synthetic:
         data_source = "개발용 가상 데이터(실존 운용사·종목 아님)"
     elif fund_mode:
         data_source = ("SEC EDGAR N-PORT(보유내역·월간 수익률·자금 흐름) · 투자설명서(497K) · Form N-CEN"
@@ -788,7 +845,7 @@ def build_view(doc: dict) -> dict:
                             "note": refs.prose(c.get("note"))})
     status = r.get("status") or "incomplete"
     metrics_used = {a["metric"] for a in assumptions if a["measurable"]}
-    hypothetical = synthetic or (_norm(thesis) in _sample_theses() if thesis else False)
+    hypothetical = synthetic or bool(account and account["sample"]) or (_norm(thesis) in _sample_theses() if thesis else False)
     # 펀드 모드에서 선정 논리를 비워 두면 투자설명서(497K, 없으면 485BPOS)의 투자 목표·전략 원문을 약속으로 쓴다(diligent/run.py).
     # 그 글은 담당자가 입력한 것이 아니므로 그렇게 부르지 않는다(화면 assumptions.js 와 같은 제목).
     tsrc = _dict(inp.get("thesis_source"))
@@ -809,15 +866,18 @@ def build_view(doc: dict) -> dict:
         "mandate": _mandate(inp.get("mandate")),
         "period_old": focus.get("period_old"), "period_new": focus.get("period_new"),
         "quarters": (L.period_range if fund_mode else L.quarter_range)(focus.get("period_old"), focus.get("period_new")),
-        "mode": mode, "doc_title": "펀드 정기 점검 메모" if fund_mode else "위탁운용사 정기 점검 메모",
-        "subject_label": "대상 펀드" if fund_mode else "대상 운용사",
+        "mode": mode, "doc_title": "펀드 정기 점검 메모" if fund_mode else "위탁 계좌 정기 점검 메모" if account else "위탁운용사 정기 점검 메모",
+        "subject_label": "대상 펀드" if fund_mode else "대상 계좌" if account else "대상 운용사",
+        "account": account,
         "series_id": (fund.get("series_id") or focus.get("series_id")) if fund_mode else None,
         "registrant_cik": fund.get("registrant_cik") if fund_mode else None,
         "performance": performance, "composition": composition,
         "as_of": _day(inp.get("as_of")),
-        "as_of_text": f"{inp['as_of']}까지 접수된 공시" if inp.get("as_of") else "최신 공시(실행 시점 기준)",
+        "as_of_text": ((f"{inp['as_of']}까지의 기준일" if inp.get("as_of") else "파일의 최근 기준일") if account
+                       else f"{inp['as_of']}까지 접수된 공시" if inp.get("as_of") else "최신 공시(실행 시점 기준)"),
         "created": created, "created_text": _hm(created),
-        "cik": None if fund_mode else focus.get("cik"), "crd": focus.get("crd"),
+        # 계좌 파일 점검: focus.cik 자리의 숫자는 계좌에 붙인 번호라 CIK 로 쓰지 않는다. CRD 는 담당자가 고른 운용사가 있을 때만
+        "cik": None if fund_mode or account else focus.get("cik"), "crd": account["crd"] if account else focus.get("crd"),
         "data_source": data_source, "assumption_source": asm_source, "staff": _staff_view(r),
         "review_log": _review_log_view(doc),
         "recommendation": rec.get("memo", ""), "recommendation_tone": rec.get("tone", "neutral"),
@@ -832,8 +892,9 @@ def build_view(doc: dict) -> dict:
         "next_steps": [refs.prose(s) for s in _next_steps(brief)],
         "evidence": evidence, "grounding": grounding,
         "limits": (_fund_limits(grounding, bool(inp.get("as_of")), bool(performance and performance.get("same_index"))) if fund_mode
+                   else _account_limits(grounding, account, metrics_used) if account
                    else _limits(grounding, has_adv, metrics_used, bool(inp.get("as_of")))),
-        "disclaimer": _disclaimer(synthetic, hypothetical),
+        "disclaimer": _disclaimer(synthetic, hypothetical, account),
     }
 
 
@@ -854,6 +915,32 @@ def _limits(grounding: dict | None, has_adv: bool, metrics: set, past: bool) -> 
     check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(브리프가 만들어지지 않음).")
     out.append("모든 수치는 코드가 공시 원문에서 계산해 근거 번호(E#)로 저장했고, 에이전트는 근거 번호로만 인용합니다. "
                "브리프 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
+    return out
+
+
+def _account_limits(grounding: dict | None, account: dict, metrics: set) -> list[str]:
+    """계좌 파일 점검(담당자가 올린 계좌 보유내역 파일 기준)의 방법과 한계."""
+    name = f"({account['file_name']})" if account.get("file_name") else ""
+    out = [
+        f"보유내역 수치는 담당자가 올린 계좌 보유내역 파일{name}에서 읽은 이 계좌 한 개의 값입니다. 13F(운용사 전체) 수치가 아니며, "
+        "13F 공시는 읽지 않았습니다. 파일이 수탁은행 원장과 같은지는 이 점검이 확인하지 않았으므로, 가이드라인 준수 여부는 수탁은행 "
+        "자료와 대조해 확정해야 합니다.",
+        "지표에는 파일의 주식과 옵션 행만 넣었습니다. 현금·채권 등 그 밖의 행은 지표 계산에서 빠집니다. 옵션 금액은 파일에 적힌 "
+        "평가액 기준입니다(13F의 기초자산 금액과 다릅니다).",
+        "분기말 보유내역의 변화로 본 순매도는 위탁 자금 회수에 따른 매도와 운용사의 판단에 따른 매도를 구분하지 못합니다.",
+        "13F 제출 기한, 13F 포착 비율, 보유 종목 기준 수익률, 업종 지표는 이 점검에서 재지 않았습니다.",
+    ]
+    if metrics & _HOLDINGS_METRICS:
+        out.append("회전율과 보유 기간은 분기말 보유내역의 변화로 추정한 값이라, 분기 중에 사고판 거래는 빠집니다.")
+    if account.get("manager"):
+        out.append(f"운용사 단위 자료(Form ADV·IAPD)는 담당자가 고른 {account['manager']}의 SEC 공개 자료에서 읽었습니다. IAPD는 조회한 "
+                   "날의 현재 정보만 보여 주고, Form ADV의 규제 기준 운용자산은 보통 연 1회 갱신됩니다.")
+    else:
+        out.append("등록 운용사를 고르지 않은 점검이라 운용사 단위 자료(Form ADV·IAPD)는 보지 않았습니다. 운용자산, 징계 이력, 핵심 "
+                   "인력에 관한 가정은 운용사 답변으로 확인해야 합니다.")
+    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(브리프가 만들어지지 않음).")
+    out.append("모든 수치는 코드가 올린 파일에서 계산해 근거 번호(E#)로 저장했고, 에이전트는 근거 번호로만 인용합니다. 근거마다 "
+               "파일 이름과 파일의 행을 적었습니다. 브리프 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
     return out
 
 
@@ -1153,9 +1240,12 @@ def _composition_segment(seg: dict, ev: dict) -> dict:
     }
 
 
-def _disclaimer(synthetic: bool, hypothetical: bool) -> str:
-    parts = ["이 메모는 공개 공시를 바탕으로 한 정기 점검 보조 자료이며 투자 권유나 투자 자문이 아닙니다.",
+def _disclaimer(synthetic: bool, hypothetical: bool, account: dict | None = None) -> str:
+    basis = "담당자가 올린 계좌 보유내역 파일을" if account else "공개 공시를"
+    parts = [f"이 메모는 {basis} 바탕으로 한 정기 점검 보조 자료이며 투자 권유나 투자 자문이 아닙니다.",
              "판정과 권고는 에이전트가 낸 초안이고, 최종 판단과 결정은 담당자가 합니다."]
+    if account and account.get("sample"):
+        parts.append("올린 파일은 시연용 예시 파일(가상 계좌)로, 실제 계좌와 무관합니다.")
     if hypothetical:
         parts.append("이 점검에 쓴 선정 논리는 시연을 위해 가상으로 작성한 것으로, 실제 기관의 선정 사유가 아닙니다.")
     else:
@@ -1338,7 +1428,7 @@ class _Memo:
         cp.subject = f"{v['quarters']} 정기 점검" if v["quarters"] else "정기 점검"
         cp.author = cp.last_modified_by = "DiliGent"
         cp.category, cp.language = v["doc_title"].replace(" 메모", ""), "ko-KR"
-        cp.keywords = "DiliGent, 정기 점검, " + ("N-PORT, 펀드" if v["mode"] == "fund" else "13F")
+        cp.keywords = "DiliGent, 정기 점검, " + ("N-PORT, 펀드" if v["mode"] == "fund" else "위탁 계좌 자료" if v["mode"] == "account" else "13F")
         cp.comments = f"실행 번호 {v['run_id']}"
         now = datetime.now(timezone.utc).replace(microsecond=0, tzinfo=None)
         cp.created = cp.modified = now
@@ -1627,6 +1717,8 @@ class _Memo:
             self.row(t, [lambda cell, a=a: self._run(cell.paragraphs[0], a, color=TEXT3), b,
                          lambda cell, c=c: self._run(cell.paragraphs[0], c, color=TEXT3), d])
         extra = [("위탁 가이드라인", " · ".join(v["mandate"]) or "입력 없음")]
+        if v.get("account"):  # 계좌 파일 점검: 담당자가 함께 고른 등록 운용사(없으면 그렇게 적는다)
+            extra.insert(0, ("운용사", v["account"]["manager"] or "고르지 않음(운용사 단위 자료 없이 점검)"))
         if v.get("typed_name"):
             extra.insert(0, ("입력한 이름", f"{v['typed_name']} → {v['manager']}(점검한 13F 제출 법인)"))
         if ids:
@@ -1634,6 +1726,11 @@ class _Memo:
         for a, b in extra:
             r = self.row(t, [lambda cell, a=a: self._run(cell.paragraphs[0], a, color=TEXT3), b, "", ""])
             r.cells[1].merge(r.cells[3])
+        if v.get("account"):
+            self._notice(f"{L.ACCOUNT_SOURCE}로 점검한 결과입니다. 보유내역 수치는 담당자가 올린 파일의 이 계좌 한 개 값이며, "
+                         "13F(운용사 전체) 수치가 아닙니다. 파일이 수탁은행 원장과 같은지는 이 점검이 확인하지 않았습니다."
+                         + (" 올린 파일은 시연용 예시 파일(가상 계좌)입니다." if v["account"]["sample"] else ""),
+                         "warn" if v["account"]["sample"] else "info")
         if v["synthetic"]:
             self._notice("개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.", "warn")
         if v["status"] != "completed":
@@ -1853,7 +1950,8 @@ class _Memo:
                 else f"투자설명서의 투자 목표·전략을 점검할 수 있는 가정 {n}개로 나눴습니다." if v.get("thesis_from_prospectus")
                 else f"선정 논리를 점검할 수 있는 가정 {n}개로 나눴습니다.")
         scope = "이 펀드의 N-PORT" if v.get("mode") == "fund" else "운용사 전체"
-        self.para(lead + f" 수치 점검은 코드가 공시 수치({scope})를 가정의 기준과 비교한 결과이고, 최종 판정은 에이전트가 "
+        figures = "올린 계좌 파일의 수치(이 계좌 한 개)" if v.get("mode") == "account" else f"공시 수치({scope})"
+        self.para(lead + f" 수치 점검은 코드가 {figures}를 가정의 기준과 비교한 결과이고, 최종 판정은 에이전트가 "
                   "조사와 반대 측 검증을 거쳐 내린 결론입니다.", before=8, after=5, color=TEXT2, size=9)
         if st and (st["changes"] or st["excluded"]):
             t = self.table([2.7, 13.9], rules=True, inner=True, pad=(60, 100))
@@ -1917,7 +2015,7 @@ class _Memo:
         if not v["top_signals"]:
             self.para("반대 측 검증을 거쳐 남은 신호가 없습니다. 가정별 판정은 2장에 있습니다.", color=TEXT2)
             return
-        limit = "N-PORT의 한계" if v.get("mode") == "fund" else "13F의 한계"
+        limit = "N-PORT의 한계" if v.get("mode") == "fund" else "계좌 파일의 한계" if v.get("mode") == "account" else "13F의 한계"
         split = f"({v['signal_split']})" if v.get("signal_split") else ""
         self.para(f"반대 측 에이전트가 판정마다 다른 설명(주가 효과, 분할, 정정 공시, {limit}, 일시 현상 등)을 따져 본 뒤 남은 "
                   f"신호 {len(v['top_signals'])}건입니다{split}. 어긋나는 신호뿐 아니라 뒷받침하거나 판단을 보류한 신호도 방향과 함께 "
@@ -2026,7 +2124,8 @@ class _Memo:
                       color=TEXT2)
             return
         must = sum(1 for q in qs if q["must"])
-        lead = f"공시만으로 확인할 수 없는 것을 운용사 면담에서 물을 질문 {len(qs)}개로 정리했습니다"
+        basis = "올린 계좌 자료만으로" if v.get("mode") == "account" else "공시만으로"
+        lead = f"{basis} 확인할 수 없는 것을 운용사 면담에서 물을 질문 {len(qs)}개로 정리했습니다"
         lead += f"(필수 {must}개)." if must else "."
         self.para(lead + " 답변을 받으면 해당 가정의 판정을 다시 확인합니다.", size=9, color=TEXT2, after=5)
         for q in qs:
@@ -2204,13 +2303,15 @@ def workbook_xlsx(view: dict) -> bytes:
     g, c = v["grounding"], v["counts"]
     rows = [
         ("문서", v["doc_title"].replace(" 메모", " 결과"), None),
-        ("펀드" if v["mode"] == "fund" else "운용사", v["manager"], None),
+        ("펀드" if v["mode"] == "fund" else "계좌" if v["mode"] == "account" else "운용사", v["manager"], None),
+        *([("올린 파일", v["account"]["file_name"] or "이름 없는 파일", None),
+           ("운용사", v["account"]["manager"] or "고르지 않음(운용사 단위 자료 없이 점검)", None)] if v.get("account") else []),
         *([("입력한 이름", v["typed_name"], None)] if v.get("typed_name") else []),
         *([("시리즈 ID", v["series_id"], None)] if v.get("series_id") else []),
         ("비교 공시" if v["mode"] == "fund" else "비교 분기", v["quarters"] or "확인되지 않음", None),
         ("앞 보고 기준일" if v["mode"] == "fund" else "앞 분기말", _day(v["period_old"]), "yyyy-mm-dd"),
         ("뒤 보고 기준일" if v["mode"] == "fund" else "뒤 분기말", _day(v["period_new"]), "yyyy-mm-dd"),
-        ("기준 시점", v["as_of"] or "최신 공시(실행 시점 기준)", "yyyy-mm-dd" if v["as_of"] else None),
+        ("기준 시점", v["as_of"] or ("파일의 최근 기준일" if v["mode"] == "account" else "최신 공시(실행 시점 기준)"), "yyyy-mm-dd" if v["as_of"] else None),
         ("점검 실행(한국 시각)", _xdt(v["created"]), "yyyy-mm-dd hh:mm"),
         ("실행 번호", v["run_id"], None),
         ("실행 상태", v["status_label"], None),
