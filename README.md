@@ -46,7 +46,7 @@ KIC는 위탁받은 자산의 일부를 해외 외부 운용사에 맡긴다. �
 ```bash
 uv sync
 cp .env.example .env      # 처음 한 번. SEC_USER_AGENT 등을 채운다
-uv run pytest             # 단위 테스트(모델·네트워크를 쓰지 않는다. 2026-12-17 기준 1,434개)
+uv run pytest             # 단위 테스트(모델·네트워크를 쓰지 않는다. 2026-12-17 기준 1,434개. 저장소만 받은 상태에서는 1,415개 통과, 19개는 건너뜀)
 ```
 
 ### 1) 가상 데이터로 실행(명령줄)
@@ -480,7 +480,7 @@ systemctl --user enable --now diligent
 
 | 확인할 것 | 명령 | 나오는 것 |
 |---|---|---|
-| 단위 테스트 | `uv run pytest` | 1,434개 통과(2026-12-17) |
+| 단위 테스트 | `uv run pytest` | 1,434개 통과(2026-12-17). 저장소만 받은 상태에서는 1,415개 통과·19개 건너뜀(운영 서버의 실행 기록이나 SEC 캐시가 있어야 도는 테스트) |
 | 실행 기록이 바뀌지 않았는가 | `uv run python scripts/verify_runs.py --tamper` | 시연 실행 17건 모두 해시 체인 일치. 이벤트 한 글자를 바꾼 사본은 불일치. 담당자 검토 기록이 있으면 그 체인도 확인한다 |
 | 수치 대조 주입 실험 | `uv run python scripts/eval_grounding.py --inputs-from docs/eval/grounding_injection.json --out /tmp/grounding.json` | [grounding_injection.json](docs/eval/grounding_injection.json)에 적힌 실행 15건과 시드로 다시 재어 같은 탐지율이 나온다(수 분 걸린다) |
 | 화면 | `uv run python -m diligent.serve` | http://127.0.0.1:8767 에서 저장된 시연 점검(운용사 6곳, 펀드 4개, Akre 과거 시점)을 연다 |
