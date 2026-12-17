@@ -3,7 +3,7 @@ import { html, cx, useState, useEffect } from '../lib.js';
 import { Icon, Chip, Stat, Empty, Notice, Skeleton } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import { SegmentBar } from '../charts.js';
-import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES, REMAINING_SIGNALS, directionSplit } from '../labels.js';
+import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, RUN_STATUS, PHASES, REMAINING_SIGNALS, directionSplit, ACCOUNT_SOURCE } from '../labels.js';
 import { periodLabel, dateTime, duration, num, issuerFull } from '../format.js';
 import { failureText } from '../wording.js';
 import { READONLY, canOpenRun } from '../mode.js';
@@ -60,7 +60,7 @@ function splitLead(summary) {
 }
 
 // 권고 기준표(diligent/guardrails.py)와 같은 말. 서버가 rule_recommendation 을 붙인 실행에만 보인다(예전 실행은 없다).
-const RULE_HELP = '권고 기준표: 중요도 4 이상인 가정이 훼손이면 심층 점검 상정, 그 밖에 약화나 훼손이 있으면 관찰대상 편입 검토, '
+const RULE_HELP_13F = '권고 기준표: 중요도 4 이상인 가정이 훼손이면 심층 점검 상정, 그 밖에 약화나 훼손이 있으면 관찰대상 편입 검토, '
   + '둘 다 없으면 유지. 기준 경계 값과 운용사 전체 값으로만 본 전략 약속의 훼손은 심층 점검의 근거로 세지 않습니다. '
   + '에이전트는 한 단계까지 다르게 권고할 수 있고, 그때는 이유를 남깁니다.';
 
@@ -70,6 +70,8 @@ function RuleCheck({ m }) {
   const rule = RECOMMENDATION[ov.rule_recommendation];
   if (!rule) return null;
   const same = ov.rule_recommendation === m.recommendation;
+  // 계좌 파일 점검의 수치는 이 계좌 한 개의 값이다(운용사 전체 값으로만 본 약속이라는 예외가 없다)
+  const RULE_HELP = m.mode === 'account' ? RULE_HELP_13F.replace('기준 경계 값과 운용사 전체 값으로만 본 전략 약속의 훼손은', '기준 경계 값의 훼손은') : RULE_HELP_13F;
   return same
     ? html`<p class="verdict-rule" title=${RULE_HELP}><${Icon} name="shieldCheck" size=${13} />권고 기준표와 같은 권고입니다</p>`
     : html`<p class="verdict-rule is-diff" title=${RULE_HELP}><${Icon} name="info" size=${13} />
@@ -115,6 +117,24 @@ export function legalName(m) {
   return nameKey(legal) === nameKey(m.manager) ? null : legal;
 }
 
+/** 계좌 파일 점검에서 담당자가 함께 고른 등록 운용사의 이름(고르지 않았으면 null). 입력의 manager 가 계좌 이름과 같으면 고르지 않은 것이다. */
+export function accountManager(m) {
+  const name = typeof m?.manager === 'string' ? m.manager.trim() : '';
+  return m?.mode === 'account' && m.managerHint?.crd && name && name !== m.account?.label ? name : null;
+}
+
+/** 계좌 파일 점검의 출처 안내: 수치가 어디서 왔는지와 무엇을 확인하지 않았는지. 모든 탭 위에 보인다. */
+function AccountNotice({ m }) {
+  const a = m.account || {};
+  const span = a.firstPeriod && a.lastPeriod ? `${a.firstPeriod}부터 ${a.lastPeriod}까지 기준일 ${a.periods.length}개` : '';
+  return html`<${Notice} tone=${a.sample ? 'warn' : 'info'} icon="doc">
+    <b>${ACCOUNT_SOURCE}로 점검한 결과입니다.</b> 보유 종목 수, 비중, 회전율, 옵션은 올린 파일${a.fileName ? `(${a.fileName}${span ? `, ${span}` : ''})` : ''}의
+    이 계좌 한 개 수치입니다. 13F(운용사 전체) 수치와 다르고, 13F 공시는 읽지 않았습니다. 파일이 수탁은행 원장과 같은지는 이 점검이 확인하지 않았습니다.
+    ${a.sample ? ' 이 파일은 시연용 예시 파일이며 실제 계좌가 아닙니다.' : ''}
+    ${accountManager(m) ? ` 운용사 단위 자료(Form ADV·IAPD)는 ${accountManager(m)}의 SEC 공개 자료에서 읽었습니다.` : ' 등록 운용사를 고르지 않아 운용사 단위 자료(Form ADV·IAPD)는 보지 않았습니다.'}
+  </${Notice}>`;
+}
+
 function RunHeader({ m, ctx }) {
   const st = RUN_STATUS[m.status] || RUN_STATUS.incomplete;
   const s = m.stats;
@@ -123,14 +143,21 @@ function RunHeader({ m, ctx }) {
   return html`
     <header class="run-head">
       <div class="run-head-eyebrow">
-        <span class="eyebrow">${m.mode === 'fund' ? '펀드·ETF 정기 점검' : '위탁운용사 정기 점검'}</span>
-        ${m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || (m.mode === 'fund' ? 'SEC EDGAR N-PORT·N-CEN' : 'SEC EDGAR / IAPD')} 공개 공시</${Chip}>`}
+        <span class="eyebrow">${m.mode === 'fund' ? '펀드·ETF 정기 점검' : m.mode === 'account' ? '위탁 계좌 정기 점검' : '위탁운용사 정기 점검'}</span>
+        ${m.mode === 'account' ? html`<${Chip} tone="accent" title="보유내역 수치는 담당자가 올린 계좌 보유내역 파일에서 읽었습니다. 13F(운용사 전체) 수치가 아닙니다."><${Icon} name="doc" size=${12} /> ${ACCOUNT_SOURCE}</${Chip}>
+          ${m.account?.sample && html`<${Chip} tone="warn" title="저장소에 든 시연용 예시 파일입니다. 실제 계좌가 아닙니다.">시연용 예시 파일</${Chip}>`}`
+          : m.synthetic ? html`<${Chip} tone="warn">가상 데이터</${Chip}>` : html`<${Chip} tone="neutral"><${Icon} name="database" size=${12} /> ${m.sourceName || (m.mode === 'fund' ? 'SEC EDGAR N-PORT·N-CEN' : 'SEC EDGAR / IAPD')} 공개 공시</${Chip}>`}
         ${m.blind && html`<${Chip} tone="info" title="평가용 실행: 에이전트는 운용사명·법인 번호·인물 이름을 별칭으로만 봤습니다">운용사명 가림</${Chip}>`}
         ${replay ? html`<${Chip} tone="accent" dot class="chip-live chip-replay" title="저장된 점검 기록을 배속으로 다시 보여 줍니다. 모델을 다시 부르지 않습니다.">다시 보기 · ${num(replay.speed)}배속</${Chip}>`
           : m.running ? html`<${Chip} tone="info" dot class="chip-live">실행 중</${Chip}>` : m.status !== 'completed' ? html`<${Chip} def=${st} />` : null}
         <${DownloadMenu} m=${m} ctx=${ctx} />
       </div>
-      ${legal
+      ${m.mode === 'account'
+        ? html`<h1 class="run-title">${m.account?.label || m.manager || '이름 없는 계좌'}</h1>
+          <p class="run-alias"><span class="run-alias-k">올린 파일</span><span class="run-alias-typed">${m.account?.fileName || '이름 없는 파일'}</span>
+            ${accountManager(m) ? html`<span class="run-alias-k">운용사</span><span>${accountManager(m)}</span>${m.managerHint?.crd && html`<span class="run-alias-id num">IAPD CRD ${m.managerHint.crd}</span>`}`
+              : html`<span class="run-alias-id">등록 운용사를 고르지 않은 점검</span>`}</p>`
+        : legal
         ? html`<h1 class="run-title">${legal}</h1>
           <p class="run-alias"><span class="run-alias-k">입력한 이름</span><span class="run-alias-typed">${m.manager}</span><${Icon} name="arrowRight" size=${13} /><span>${legal}</span>
             ${m.focus?.cik && html`<span class="run-alias-id num">SEC CIK ${m.focus.cik}</span>`}</p>`
@@ -138,7 +165,8 @@ function RunHeader({ m, ctx }) {
       <dl class="run-meta">
         ${m.focus?.period_new && html`<div><dt>${m.mode === 'fund' ? '비교 공시' : '비교 분기'}</dt><dd>${periodLabel(m.focus.period_old)} → ${periodLabel(m.focus.period_new)}</dd></div>`}
         ${m.mode === 'fund' && m.fund?.series_id && html`<div><dt>시리즈 ID</dt><dd class="num">${m.fund.series_id}</dd></div>`}
-        <div><dt>기준 시점</dt><dd>${m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
+        ${m.mode === 'account' && m.account?.rows != null && html`<div><dt>올린 파일</dt><dd>기준일 <span class="num">${m.account.periods.length}</span>개 · <span class="num">${num(m.account.rows)}</span>행</dd></div>`}
+        <div><dt>기준 시점</dt><dd>${m.mode === 'account' ? (m.asOf ? m.asOf + '까지의 기준일' : '파일의 최근 기준일') : m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
         ${(replay?.createdAt || m.createdAt) && html`<div><dt>실행</dt><dd class="num">${dateTime(replay?.createdAt || m.createdAt)}</dd></div>`}
         ${replay ? html`<div><dt>다시 보기</dt><dd><${ReplayClock} info=${replay} /></dd></div>`
           : m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
@@ -222,6 +250,7 @@ export function RunView({ m, tab, error, ctx }) {
     <div class="page page-run">
       <${RunHeader} m=${m} ctx=${ctx} />
       ${reusedInfo && html`<${ReusedNotice} info=${reusedInfo} m=${m} ctx=${ctx} />`}
+      ${m.mode === 'account' && html`<${AccountNotice} m=${m} />`}
       ${m.synthetic && html`<${Notice} tone="warn" icon="alert">개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.</${Notice}>`}
       ${m.blind && html`<${BlindNotice} b=${m.blind} />`}
       ${m.status === 'failed' && html`<${FailedNotice} m=${m} />`}
@@ -230,7 +259,7 @@ export function RunView({ m, tab, error, ctx }) {
               <p class="muted">저장된 점검 기록을 ${num(replay.speed)}배속으로 다시 보여 주고 있습니다. 모델을 다시 부르지 않으며, 끝나면 브리프가 열립니다.</p>
               <button type="button" class="btn btn-sm" onClick=${() => ctx.endReplay && ctx.endReplay()}>결과 바로 보기<${Icon} name="arrowRight" size=${14} /></button>
             </div>`
-          : html`<p class="muted">에이전트가 공시를 조사하고 있습니다. 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p>`}</section>`
+          : html`<p class="muted">${m.mode === 'account' ? '에이전트가 올린 계좌 보유내역을 조사하고 있습니다.' : '에이전트가 공시를 조사하고 있습니다.'} 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p>`}</section>`
         : html`<${Verdict} m=${m} ctx=${ctx} />`}
       <nav class="tabs" role="tablist" aria-label="점검 결과">
         ${TAB_DEFS.map(t => html`<button type="button" role="tab" aria-selected=${tab === t.key} class=${cx('tab', tab === t.key && 'is-active')} onClick=${() => ctx.setTab(t.key)}>

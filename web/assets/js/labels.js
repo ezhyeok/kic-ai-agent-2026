@@ -391,10 +391,44 @@ export const FUND_WORDING = {
   REDTEAM_CHECKS: { '④': 'N-PORT의 한계 때문인가' },
   SIGNAL_CODES: { MANDATE_BREACH: '가이드라인 한도 수준(펀드 기준)', LATE_FILING: 'N-PORT 지연 제출' },
 };
+/* ───────── 위탁 계좌 보유내역 파일로 한 점검(올린 파일, 서버 diligent/custody.py)에서 바꿔 읽는 말 ─────────
+   보유내역 수치가 13F(운용사 전체)가 아니라 올린 파일의 계좌 한 개 값이다. 13F·운용사 전체·SEC 공시를 가리키는 이름만 바꾼다.
+   계좌 파일 점검인지는 실행 결과의 source.kind 로 안다(model.js 의 m.mode === 'account'). */
+export const ACCOUNT_SOURCE = '위탁 계좌 자료(올린 파일)';
+export const ACCOUNT_SCOPE = '위탁 계좌 파일 기준';
+export const ACCOUNT_WORDING = {
+  TOOLS: {
+    search_manager: { label: '점검 대상 확인', verb: '점검 대상을 확인하는 중' },
+    list_quarters: { label: '계좌 보유내역 기준일 확인', verb: '올린 파일의 기준일을 확인하는 중' },
+    compare_quarters: { label: '두 기준일 비교', verb: '두 기준일의 계좌 보유내역을 비교하는 중' },
+    trend: { label: '여러 기준일 추이 조회', verb: '여러 기준일 추이를 보는 중' },
+  },
+  EVIDENCE_TYPES: {
+    manager_search: { label: '점검 대상 확인', source: ACCOUNT_SOURCE, tone: 'info' },
+    quarter_list: { label: '계좌 보유내역 기준일', source: ACCOUNT_SOURCE, tone: 'info' },
+    filing: { label: '계좌 보유내역', source: ACCOUNT_SOURCE, tone: 'info' },
+    compare: { label: '분기 비교', source: '올린 파일 · 코드 계산', tone: 'neutral' },
+    trend: { label: '분기 추이', source: '올린 파일 · 코드 계산', tone: 'neutral' },
+    position: { label: '종목 상세', source: '올린 파일 · 코드 계산', tone: 'neutral' },
+  },
+  REDTEAM_CHECKS: { '③': '파일의 행을 잘못 읽었는가', '④': '계좌 파일의 한계 때문인가' },
+  SIGNAL_CODES: { MANDATE_BREACH: `가이드라인 한도 초과(${ACCOUNT_SCOPE})` },
+};
+/** 지표 설명(METRICS 의 help)과 안내 문장의 13F·운용사 전체 표현 → 계좌 파일 표현(서버 custody_review.account_text 와 같은 뜻) */
+const ACCOUNT_TEXT = [
+  [/지금 13F 주식 보유액/g, '지금 계좌 주식 보유액'], [/13F 주식 보유액/g, '계좌 주식 보유액'],
+  [/13F에 보고된/g, '계좌 파일에 있는'], [/운용사 전체 기준, 13\(f\) 증권만/g, `${ACCOUNT_SCOPE}(이 계좌 한 개의 주식·옵션 행)`],
+  [/옵션 비중\(기초자산 기준\)/g, '옵션 비중(평가액 기준)'],
+];
+export const accountText = text => (typeof text === 'string' ? ACCOUNT_TEXT.reduce((t, [re, to]) => t.replace(re, to), text) : text);
+/** 실행 방식에 맞는 글: 계좌 파일 점검이면 13F·운용사 전체 표현을 계좌 파일 표현으로 바꾼다. */
+export const scoped = (text, mode) => (mode === 'account' ? accountText(text) : text);
+
 const WORDING_TABLES = { TOOLS, EVIDENCE_TYPES, REDTEAM_CHECKS, SIGNAL_CODES };
-/** 실행 방식에 맞는 이름: mode 가 'fund' 이면 FUND_WORDING 을 먼저 본다. 없으면 undefined. */
+const MODE_WORDING = { fund: FUND_WORDING, account: ACCOUNT_WORDING };
+/** 실행 방식에 맞는 이름: mode 가 'fund' 이면 FUND_WORDING, 'account'(올린 계좌 파일)이면 ACCOUNT_WORDING 을 먼저 본다. 없으면 undefined. */
 export const wording = (table, key, mode) =>
-  (mode === 'fund' && FUND_WORDING[table]?.[key] !== undefined ? FUND_WORDING[table][key] : WORDING_TABLES[table]?.[key]);
+  (MODE_WORDING[mode]?.[table]?.[key] !== undefined ? MODE_WORDING[mode][table][key] : WORDING_TABLES[table]?.[key]);
 export const toolDef = (name, mode) => wording('TOOLS', name, mode);
 export const evidenceTypeDef = (type, mode) => wording('EVIDENCE_TYPES', type, mode);
 export const redteamCheck = (code, mode) => wording('REDTEAM_CHECKS', code, mode);
@@ -419,6 +453,12 @@ export const FALSIFIABLE_BY = {
   public_data: { label: '공시로 판정', long: '공개 공시만으로 이 관측이 나타났는지 확인할 수 있습니다.', icon: 'database' },
   manager_answer: { label: '운용사 답변으로 판정', long: '공개 공시에는 없는 사실이라 운용사의 답변을 받아야 확인할 수 있습니다.', icon: 'user' },
 };
+/** 계좌 파일 점검에서 같은 항목을 읽는 말(판정에 쓰는 자료가 올린 파일이다) */
+const FALSIFIABLE_BY_ACCOUNT = {
+  public_data: { label: '점검 자료로 판정', long: '올린 계좌 보유내역 파일(운용사를 골랐으면 SEC 등록 자료 포함)만으로 이 관측이 나타났는지 확인할 수 있습니다.', icon: 'database' },
+  manager_answer: { label: '운용사 답변으로 판정', long: '이번 점검의 자료에는 없는 사실이라 운용사의 답변을 받아야 확인할 수 있습니다.', icon: 'user' },
+};
+export const falsifiableBy = (key, mode) => (mode === 'account' ? FALSIFIABLE_BY_ACCOUNT[key] : FALSIFIABLE_BY[key]);
 
 /** 선정 논리 편향 점검의 편향 이름(서버 tools.BIAS_LABELS 와 같다. 서버가 bias_label 을 주면 그것을 쓴다) */
 export const THESIS_BIASES = {
