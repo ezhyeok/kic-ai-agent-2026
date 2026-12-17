@@ -8,8 +8,12 @@
 </head>
 <!--
   숫자는 data-f="키" 로 data/facts.json(코드로 모은 값)·data/manual.json(손으로 채우는 값)에서 채운다. 본문에 숫자를 직접 쓰지 않는다.
-  쪽 아래 출처 줄은 그 쪽에 쓴 키의 source 와 data-src 를 모아 deck.js 가 만든다.
+  쪽 아래 출처 줄은 그 쪽에 쓴 키의 source(손으로 채운 값은 cite)와 data-src-extra 를 모아 deck.js 가 만든다.
   화면 캡처(shots/*.png)는 빌드 때 scripts/finals_deck/capture.py 가 미리보기 서버에서 새로 찍는다.
+  쪽 번호와 부록 번호는 deck.js 가 남은 쪽 순서로 매긴다. 다른 쪽을 가리킬 때는 data-ref="쪽 이름(data-title)" 을 쓴다.
+  data-needs 가 붙은 쪽은 그 값이 채워지기 전에는 엄격 빌드에서 빠진다. data-if 는 data/manual.json 의 switches 로 켜는 자리다.
+
+  본문 11쪽(목표 10분): 표지 · 문제 · 사례 · 해법 · 화면(시연) · 에이전트의 판단 · 신뢰성 · 사후 적중 시험(결과가 채워지면) · KIC 도입 · 한계와 확장 · 담당자의 하루
 -->
 <body>
 
@@ -42,34 +46,80 @@
 <!-- 2 문제 -->
 <section class="slide" data-title="문제">
   <div class="kicker"><span>문제</span></div>
-  <h1 class="title">회전율이 <span data-f="turn.polen.value"></span>와 <span data-f="turn.dodge.value"></span>로 비슷한 두 운용사의 판정이<br>선정 기준에 따라 약화와 유지로 갈린다</h1>
-  <div class="body" style="display:grid;grid-template-columns:600px 1fr;grid-template-rows:1fr auto;gap:26px 40px">
-    <div class="card sunk">
-      <h3>위탁운용 담당자가 분기마다 다시 보는 자료</h3>
-      <div class="p2-list">
-        <div class="p2-item"><div class="label">13F 보유내역 · 분기</div><div>종목 수, 단일 종목 비중, 회전율, 옵션 보유</div></div>
-        <div class="p2-item"><div class="label">Form ADV 1부 · 수시·연 1회</div><div>운용자산 변화, 별도 계좌 차입·파생상품, 징계·분쟁 문항</div></div>
-        <div class="p2-item"><div class="label">브로셔(Form ADV 2부) · 연 1회 이상</div><div>핵심 운용역, 중요 변경, 투자 전략 문구</div></div>
-        <div class="p2-item"><div class="label">위탁 가이드라인</div><div>단일 종목 한도, 옵션 사용 금지 같은 계약 조건</div></div>
+  <h1 class="title">위탁운용사 <span data-f="kic.ext_managers"></span>을 고른 사유가 이번 분기에도 유지되는지 확인하려면 운용사마다 공시를 다시 읽어야 한다</h1>
+  <div class="body p2">
+    <div class="card sunk p2-kic">
+      <h3>KIC 위탁운용 규모</h3>
+      <div class="p2-big">
+        <div><div class="label">위탁운용사</div><div class="big" data-f="kic.ext_managers"></div></div>
+        <div><div class="label">위탁운용 자산</div><div class="big" data-f="kic.ext_aum"></div></div>
+      </div>
+      <p class="note"><span data-f="kic.ext_asof"></span> 기준. KIC가 직접 공표한 값은 아니다(<span data-f="kic.ext_src"></span>).</p>
+      <div class="rule"></div>
+      <div class="p2-aum">
+        <div><div class="label">KIC 총 운용자산 · <span data-f="kic.aum_asof"></span></div><div class="mid" data-f="kic.aum"></div></div>
+        <div class="small muted">전통자산 <span data-f="kic.trad_share"></span><br>대체자산 <span data-f="kic.alt_share"></span></div>
       </div>
     </div>
-    <div class="card" style="display:flex;flex-direction:column">
-      <h3>최근 4개 분기 회전율과 운용사별 선정 기준 <span class="muted small" style="font-weight:500">· 13F <span data-f="turn.polen.period"></span> 기준</span></h3>
-      <div data-chart="turnover" style="margin-top:14px"></div>
-      <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
-        <p class="small" style="margin:0">경보선 25% 하나로 두 곳을 같이 보면 둘 다 경보가 없다. 판정은 각 운용사를 고를 때 적은 기준값에서 나온다.</p>
-        <p class="note" style="margin:0">선정 논리와 기준값은 공개 자료로 만든 시연용 가상 문서다(examples/*_thesis_hypothetical.txt). 판정은 <span data-f="batch.date"></span> GPT-6.1-Terra 점검 결과.</p>
+    <div class="card p2-check">
+      <div class="label">KIC가 공개한 사후 관리 · <span data-f="kic.monitor_src"></span></div>
+      <p class="p2-quote">“<span data-f="kic.monitor_quote"></span>”</p>
+      <div class="rule"></div>
+      <div class="label" style="color:var(--brand)">DiliGent가 더하는 점검</div>
+      <p class="p2-add">운용사를 고를 때 적은 사유를 측정할 수 있는 가정으로 나누고, 분기 공시가 나올 때마다 다시 잰다.</p>
+      <div class="p2-src">
+        <p class="label">운용사마다 분기에 다시 읽는 공시</p>
+        <div><b>13F 보유내역</b><span>분기말 뒤 <span data-f="design.f13_deadline_days"></span> 안에 제출. 종목 수, 단일 종목 비중, 회전율, 옵션 보유</span></div>
+        <div><b>Form ADV</b><span>운용자산 변화, 별도 계좌 차입, 징계·분쟁 문항</span></div>
+        <div><b>브로셔</b><span>핵심 운용역, 중요 변경, 투자 전략 문구</span></div>
       </div>
     </div>
-    <div class="card" style="grid-column:1 / span 2;background:var(--ink);border-color:var(--ink);color:#fff;padding:24px 32px;display:flex;align-items:baseline;gap:28px">
-      <div class="label" style="color:var(--n-300);flex:none">점검 질문</div>
-      <div style="font-size:28px;font-weight:600">이 운용사를 고른 이유가 이번 분기 공시에서도 유지되는지 가정마다 확인한다.</div>
+    <div class="card p2-q">
+      <div class="label">점검 질문</div>
+      <div>이 운용사를 고른 이유가 이번 분기 공시에서도 유지되는지 가정마다 확인한다.</div>
     </div>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 3 해법 한 장 -->
+<!-- 3 사례 -->
+<section class="slide" data-title="사례">
+  <div class="kicker"><span>사례</span><span class="sub">Akre Capital Management</span></div>
+  <h1 class="title">Akre의 13F 주식 보유액은 <span data-f="case.span"></span> 사이 <span data-f="case.equity_first"></span>에서 <span data-f="case.equity_last"></span>로 줄었고, 과거 시점 점검의 권고는 <span data-f="pit.review_first_asof"></span>부터 심층 점검 상정이다</h1>
+  <div class="body p3">
+    <div class="card p3-main">
+      <div data-chart="case"></div>
+      <p class="note">과거 시점 점검은 <span data-f="pit.run_date"></span>에 실행했고, 기준일마다 그날까지 SEC에 접수된 공시만 썼다. 옵션이 처음 나온 13F(<span data-f="case.option_first_period"></span> 분기말)는 <span data-f="case.option_first_accepted"></span>에 접수돼 <span data-f="pit.option_first_asof"></span> 점검부터 반영됐다. 나머지 가정 <span data-f="pit.n_clean_rows"></span>는 약화·훼손이 없었다(<span data-ref="부록 과거 시점"></span>).</p>
+    </div>
+    <div class="col p3-side">
+      <div class="card">
+        <div class="label">펀드가 나중에 보고한 결과</div>
+        <div class="xs muted" style="margin-top:2px"><span data-f="fund.name"></span> 연차보고서 · <span data-f="fund.fy_end"></span> 종료 회계연도</div>
+        <div class="p3-kv">
+          <div class="xs muted">펀드 순자산</div>
+          <div class="p3-v"><span data-f="fund.na_prev"></span><span class="arr">→</span><b data-f="fund.na_last"></b></div>
+          <div class="xs muted"><span data-f="fund.na_prev_date"></span> → <span data-f="fund.fy_end"></span></div>
+        </div>
+        <div class="p3-kv">
+          <div class="xs muted">1년 수익률</div>
+          <div class="p3-v"><b data-f="fund.ret"></b></div>
+          <div class="xs muted">같은 기간 S&amp;P 500 총수익 지수 <span data-f="fund.bench"></span></div>
+        </div>
+        <p class="xs muted" style="margin:14px 0 0">이 펀드는 <span data-f="fund.etf_date"></span>에 ETF로 전환됐다. 펀드 한 개의 수치이고, 왼쪽 13F는 운용사 전체가 보고한 미국 주식 보유액이다.</p>
+      </div>
+      <div class="card sunk p3-hon">
+        <div class="label">읽을 때 주의</div>
+        <ul class="dots xs">
+          <li>선정 논리와 기준값은 공개 자료로 만든 시연용 가상 문서다</li>
+          <li>점검은 가정의 변화를 날짜순으로 보여 준다. 수익률을 예측한 것이 아니다</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 4 해법 한 장 -->
 <section class="slide" data-title="해법">
   <div class="kicker"><span>해법</span><span class="sub">Akre Capital Management · 13F <span data-f="akre.period_old"></span> → <span data-f="akre.period_new"></span></span></div>
   <h1 class="title">Akre 3분기 점검은 가정 <span data-f="akre.n_assumptions"></span> 중 <span data-f="akre.n_broken"></span>가 훼손으로 판정돼 심층 점검 상정을 권고한다</h1>
@@ -102,70 +152,206 @@
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 4 화면 -->
+<!-- 5 화면·시연: 시연이 막히면 이 쪽으로 같은 순서를 설명한다 -->
 <section class="slide" data-title="화면">
-  <div class="kicker"><span>화면 · 사용성</span></div>
-  <h1 class="title">브리프의 <span data-f="akre.a2_value"></span>는 근거 E23을 거쳐 13F 원문 보유내역까지 이어진다</h1>
-  <div class="body p4" style="margin-top:36px">
-    <div class="col" style="width:700px;flex:none;gap:26px">
-      <div><div class="shot" data-shot="brief"></div><div class="cap"><span class="n">1</span><span><b>브리프</b> 권고, 요약, 근거 번호(E#), 숫자 대조 결과</span></div></div>
-      <div><div class="shot" data-shot="confirm"></div><div class="cap"><span class="n">2</span><span><b>기준 확인·확정</b> 담당자가 기준값·중요도를 고치거나 가정을 빼고 다시 점검</span></div></div>
+  <div class="kicker"><span>화면 · 시연</span><span class="sub">시연 순서대로 찍은 실제 화면 · Akre 3분기 점검</span></div>
+  <h1 class="title">브리프의 <span data-f="akre.a2_value"></span>는 13F 원문까지 이어지고, 숫자를 바꾸면 대조에서 반려된다</h1>
+  <div class="body p5">
+    <div class="p5-row">
+      <figure><div class="shot fade" data-shot="brief"></div><figcaption class="cap"><span class="n">1</span><span><b>브리프</b> 권고와 요약. 문장마다 근거 번호가 붙는다</span></figcaption></figure>
+      <figure><div class="shot fade" data-shot="lineage"></div><figcaption class="cap"><span class="n">2</span><span><b>숫자의 근거</b> 근거 번호를 누르면 계산 과정과 SEC 원문까지 이어진다</span></figcaption></figure>
+      <figure><div class="shot fade" data-shot="try"></div><figcaption class="cap"><span class="n">3</span><span><b>숫자 바꿔 보기</b> 브리프의 숫자를 고쳐 대조하면 반려되고 인용한 근거의 값이 나온다</span></figcaption></figure>
     </div>
-    <div class="col" style="width:410px;flex:none">
-      <div><div class="shot" data-shot="lineage"></div><div class="cap"><span class="n">3</span><span><b>근거 계보</b> E23 → E9 → 13F 원문</span></div></div>
-    </div>
-    <div class="col" style="flex:1;gap:26px">
-      <div><div class="shot" data-shot="portfolio"></div><div class="cap"><span class="n">4</span><span><b>운용사 현황</b> <span data-f="batch.n"></span>의 권고와 핵심 신호</span></div></div>
-      <div><div class="shot" data-shot="export" style="width:60%"></div><div class="cap"><span class="n">5</span><span><b>내려받기</b> 점검 메모(Word), 표(Excel)</span></div></div>
+    <div class="p5-row">
+      <figure><div class="shot fade" data-shot="redteam"></div><figcaption class="cap"><span class="n">4</span><span><b>반대 측 검증</b> 판정의 영향을 낮춘 이유와 짚은 추론 오류가 남는다</span></figcaption></figure>
+      <figure><div class="shot fade" data-shot="confirm"><div class="inset" data-shot="confirm_go"></div></div><figcaption class="cap"><span class="n">5</span><span><b>기준 확인·확정</b> 담당자가 기준값과 중요도를 확정하면 같은 운용사를 다시 점검한다</span></figcaption></figure>
+      <figure><div class="shot fade" data-shot="memo"><div class="inset top" data-shot="export"></div></div><figcaption class="cap"><span class="n">6</span><span><b>내려받기</b> 점검 메모(Word)와 표(Excel). 그림은 내려받은 Word 파일의 첫 쪽이다</span></figcaption></figure>
     </div>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 5 에이전트 설계 -->
-<section class="slide" data-title="에이전트 설계">
-  <div class="kicker"><span>에이전트 설계 · 기술성</span></div>
-  <h1 class="title">Akre 점검의 도구 호출 <span data-f="akre.n_calls"></span>는 코드로 고정한 4단계 안에서 이뤄졌다</h1>
-  <div class="body">
-    <div class="col" style="flex:1">
-      <div class="card" style="padding:26px 30px 20px">
-        <h3>실제 호출 기록 · <span data-f="akre.run_id"></span> · <span data-f="akre.model"></span> · 총 <span data-f="akre.duration_s"></span></h3>
-        <div data-chart="timeline"></div>
+<!-- 6 에이전트의 판단 -->
+<section class="slide" data-title="에이전트의 판단">
+  <div class="kicker"><span>에이전트의 판단 · 기술성</span><span class="sub">Akre 3분기 점검의 실행 기록 · <span data-f="akre.model"></span> · 총 <span data-f="akre.duration_s"></span></span></div>
+  <h1 class="title">조사 계획은 시작 <span data-f="akre.plan_change_s"></span>에 바뀌었고, 반대 측은 운용자산 감소 판정의 영향을 낮췄다</h1>
+  <div class="body p6">
+    <figure class="p6-shot">
+      <div class="shot strip" data-shot="decided"></div>
+      <div class="shot" data-shot="plan"></div>
+      <figcaption class="cap"><span><b>조사 과정 화면</b> Form ADV와 운용 안내서를 조회한 뒤 계획을 바꿨고, 바로 뒤에 여러 분기 추이와 종목 상세를 조회했다</span></figcaption>
+    </figure>
+    <div class="col p6-side">
+      <div class="card p6-rt">
+        <div class="label">반대 측이 낮춘 판정 · <span data-f="akre.rt_case_t"></span></div>
+        <div class="p6-h" data-f="akre.rt_case_headline"></div>
+        <div class="p6-flow"><span class="chip plain neutral">조사 판정 · 영향 <span data-f="akre.rt_case_before"></span></span><span class="arr">→</span><span class="chip rt" data-f="akre.rt_case_verdict"></span></div>
+        <p class="small" data-f="akre.rt_case_note"></p>
+        <div class="xs">관련 가정 <span data-f="akre.rt_case_asm"></span> · 짚은 추론 오류 <b data-f="akre.rt_case_flag"></b></div>
       </div>
-      <div class="card" style="padding:18px 30px;display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px 18px;font-size:19px;line-height:1.45;align-items:baseline">
-        <div class="label" style="font-size:17px">코드로 고정</div><div>단계 순서, 제출 형식 검증, 숫자 대조, 경계값 규칙, 권고 기준표</div>
-        <div class="label" style="font-size:17px">모델 출력</div><div>단계 안의 도구 호출 순서, 신호 판정 문장, 반박, 추가 질의</div>
+      <div class="card p6-runs">
+        <div class="label">완료된 점검 <span data-f="runs.completed"></span>의 실행 기록</div>
+        <div class="p6-two">
+          <div><div class="mid" data-f="runs.seq_distinct_completed"></div><div class="xs muted">서로 다른 도구 호출 순서</div></div>
+          <div><div class="mid" data-f="runs.plan_change_completed"></div><div class="xs muted">조사 도중 계획을 바꾼 점검</div></div>
+        </div>
       </div>
-    </div>
-    <div class="col" style="width:620px;flex:none">
-      <div class="card">
-        <h3>역할별 권한</h3>
-        <table class="t">
-          <thead><tr><th>역할</th><th class="r">도구</th><th class="r">최대 턴</th><th class="r">스킬</th></tr></thead>
-          <tbody>
-            <tr><td>가정 분해</td><td class="r" data-f="design.tools_decomposer"></td><td class="r" data-f="design.turns_decomposer"></td><td class="r" data-f="akre.skills_decomposer"></td></tr>
-            <tr><td>조사 · 브리프</td><td class="r" data-f="design.tools_investigator"></td><td class="r" data-f="design.turns_investigator"></td><td class="r" data-f="akre.skills_investigator"></td></tr>
-            <tr><td>반대 측(별도 세션)</td><td class="r" data-f="design.tools_redteam"></td><td class="r" data-f="design.turns_redteam"></td><td class="r" data-f="akre.skills_redteam"></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="card sunk" style="flex:1">
-        <ul class="dots small" style="gap:14px">
-          <li>DiliGent 도구 <span data-f="design.tools_total"></span>는 MCP로 역할마다 따로 연다. 반대 측에는 조사 상태를 바꾸는 도구 <span data-f="design.redteam_excluded"></span>를 주지 않는다</li>
-          <li>Codex 기능 <span data-f="design.disabled_features"></span>(셸, 브라우저, 플러그인 등)와 웹 검색을 끄고 빈 작업 폴더에서 실행한다</li>
-          <li>스킬 <span data-f="design.skills"></span>의 참고 문서 <span data-f="design.skill_refs"></span> 중 필요한 주제만 읽는다. 이 실행은 <span data-f="akre.n_playbook"></span>, 주제 <span data-f="akre.n_playbook_topics"></span></li>
-          <li>조사 단계가 직접 올릴 수 있는 신호는 <span data-f="design.proposed_max"></span>까지다</li>
-          <li>기준값 확정과 신호별 승인·기각은 담당자 몫이다. 확정한 기준은 '담당자 확정'으로, 승인·기각은 검토자 이름과 함께 기록된다</li>
-        </ul>
+      <div class="card sunk p6-fix">
+        <div><div class="label">코드가 고정</div><div>단계 순서, 제출 형식 검증, 숫자 대조, 역할별 도구 권한</div></div>
+        <div><div class="label">담당자가 결정</div><div>기준값 확정, 신호별 승인·기각</div></div>
       </div>
     </div>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 6 신뢰성 ① 숫자 -->
-<section class="slide" data-title="신뢰성 숫자">
-  <div class="kicker"><span>신뢰성 ① 숫자</span></div>
+<!-- 7 신뢰성 한 장 -->
+<section class="slide" data-title="신뢰성">
+  <div class="kicker"><span>결과의 신뢰성</span></div>
+  <h1 class="title">브리프의 숫자, 반대 측의 판단, 실행 기록을 각각 실험으로 확인했다</h1>
+  <div class="body p7g">
+    <div class="card tr">
+      <div class="tr-k">숫자</div>
+      <div class="tr-s">틀린 숫자는 제출 단계에서 반려된다</div>
+      <div class="tr-n"><span class="of"><span data-f="num.inj_cases"></span> 중</span><b data-f="num.inj_new_total"></b></div>
+      <div data-chart="ratio" data-num="num.inj_new_total" data-den="num.inj_cases" data-tone="brand"></div>
+      <p class="small">실제 브리프 <span data-f="num.inj_runs"></span>의 숫자를 하나씩 바꿔 넣었을 때 인용 근거와 대조해 반려한 건수다.</p>
+      <div class="tr-2"><b>13F 파서 교차 확인</b>공시 <span data-f="num.xc_filings"></span>, <span data-f="num.xc_rows"></span>을 독립 오픈소스 파서와 비교해 차이 <span data-f="num.xc_mismatch"></span></div>
+      <div class="tr-ref" data-ref-wrap>자세한 결과 <span data-ref="부록 신뢰성 숫자"></span></div>
+    </div>
+    <div class="card tr">
+      <div class="tr-k">판단</div>
+      <div class="tr-s">근거가 약한 신호는 반대 측 검증에서 걸러진다</div>
+      <div class="tr-n"><span class="of"><span data-f="judge.trap_trials_all"></span> 중</span><b data-f="judge.trap_ok_all"></b></div>
+      <div data-chart="ratio" data-num="judge.trap_ok_all" data-den="judge.trap_trials_all" data-tone="accent"></div>
+      <p class="small">근거가 약한데 그럴듯하게 쓴 함정 신호를 넣었을 때 하향·기각·추가 확인으로 판정한 횟수다.</p>
+      <div class="tr-2"><b>정상 신호 유지</b>근거가 충분한 신호 <span data-f="judge.ctrl_trials_all"></span> 중 <span data-f="judge.ctrl_ok_all"></span>을 유지했다. 낮춘 <span data-f="judge.ctrl_wrong"></span>도 화면에 남아 담당자가 확인한다</div>
+      <div class="tr-ref" data-ref-wrap>자세한 결과 <span data-ref="부록 신뢰성 판단"></span></div>
+    </div>
+    <div class="card tr">
+      <div class="tr-k">기록</div>
+      <div class="tr-s">실행 기록은 한 글자만 바뀌어도 불일치로 나온다</div>
+      <div class="tr-n"><span class="of"><span data-f="ops.verify_files"></span> 중</span><b data-f="ops.verify_match"></b></div>
+      <div data-chart="chain"></div>
+      <p class="small">시연 실행의 해시 체인을 다시 계산한 값이 기록과 일치한 건수다.</p>
+      <div class="tr-2"><b>담당자 검토 기록</b>승인·기각은 검토자 이름과 함께 같은 실행의 <span data-f="design.review_log_algo"></span>에 이어 붙는다</div>
+      <div class="tr-ref" data-ref-wrap>자세한 결과 <span data-ref="부록 운영"></span></div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 8 사후 적중 시험: 본실행 결과가 채워지기 전에는 빌드에서 빠진다(data-needs). build.py --allow-placeholders --keep-optional 로 채울 자리째 미리 본다 -->
+<section class="slide" data-title="사후 적중 시험" data-needs="hit.res_detected hit.res_lead hit.res_false_alarm">
+  <div class="kicker"><span>사후 적중 시험</span></div>
+  <h1 class="title">사건 운용사 <span data-f="hit.events"></span> 중 <span data-f="hit.res_detected"></span>이 사건 공개 전 기준일 점검에서 짚였다</h1>
+  <div class="body p8">
+    <div data-chart="hit-cases" class="p8-cases"></div>
+    <div class="card p8-tot">
+      <div><div class="label">공개 전에 짚은 사건 운용사</div><div class="mid"><span data-f="hit.events"></span> 중 <span data-f="hit.res_detected"></span></div><div class="xs muted">공개 전 기준일에 관련 가정이 약화·훼손</div></div>
+      <div><div class="label">처음 짚은 날부터 공개까지</div><div class="mid" data-f="hit.res_lead"></div><div class="xs muted">미리 짚은 운용사 기준</div></div>
+      <div><div class="label">대조군 오경보</div><div class="mid" data-f="hit.res_false_alarm"></div><div class="xs muted">대조군 기준일 점검에서 약화·훼손</div></div>
+      <div data-opt="hit.res_blind"><div class="label">운용사 이름을 가린 점검</div><div class="mid" data-f="hit.res_blind"></div><div class="xs muted">실명 점검과 견준 판정</div></div>
+    </div>
+    <p class="note">사건과 날짜는 점검 전에 공시로 정해 두었고, 기준일마다 그날까지 접수된 공시만 썼다. 대조군 <span data-f="hit.controls"></span>은 시드로 추첨했고, 선정 논리 <span data-f="hit.theses"></span>는 시험용 가상 문서다. 원은 사건과 관련된 가정의 그 기준일 판정이다<span data-ref-wrap>(전체 설계 <span data-ref="부록 적중 시험 설계"></span>)</span>.</p>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 9 KIC에 들이는 방법 -->
+<section class="slide" data-title="KIC 도입">
+  <div class="kicker"><span>KIC에 들이는 방법</span></div>
+  <h1 class="title">KIC에 들일 때 바꿔 끼우는 곳은 입력 자료와 모델 연결이고, 점검 구조와 기록 방식은 그대로 쓴다</h1>
+  <div class="body p9">
+    <div class="p9-cols">
+      <div class="card p9-c">
+        <div class="tr-k">입력</div>
+        <div class="p9-i" data-if="!shot.account_holdings"><span class="chip plain good">지금 된다</span><b>공개 공시</b><span>13F, Form ADV, 브로셔를 SEC에서 직접 받아 읽는다. 받은 원문은 수집 주소·시각과 함께 저장한다</span></div>
+        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>선정 메모와 위탁 가이드라인</b><span>문서를 그대로 넣는다. 가정으로 나눈 결과와 기준값은 담당자가 확인해 확정한다</span></div>
+        <div class="p9-i"><span class="chip plain warn">필요한 작업</span><b>수탁은행 계좌 보유내역</b><span>자료원 인터페이스의 구현을 하나 더한다. 지금 구현은 SEC 공시와 파일 기반(개발용) <span data-f="deploy.sources"></span>이다</span></div>
+        <!-- 자리(지금은 꺼 둠): 계좌 보유내역 파일을 넣은 화면. data/manual.json 의 switches["shot.account_holdings"]. 캡처 이름 shots/account_holdings.png -->
+        <figure class="p9-shot" data-if="shot.account_holdings"><div class="shot" data-shot="account_holdings"></div><figcaption class="xs muted">계좌 보유내역 파일을 넣어 같은 가정을 위탁 계좌 기준으로 잰 화면</figcaption></figure>
+      </div>
+      <div class="card p9-c">
+        <div class="tr-k">모델과 도구</div>
+        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>모델 연결은 설정으로 고른다</b><span>기본은 <span data-f="deploy.default_backend"></span>, 선택은 Claude(Agent SDK)다. 역할 <span data-f="deploy.roles"></span>마다 모델을 따로 정할 수 있다</span></div>
+        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>도구는 MCP로 역할마다 따로 연다</b><span>DiliGent 도구 <span data-f="design.tools_total"></span>만 쓴다. 웹 검색과 Codex 기능 <span data-f="design.disabled_features"></span>는 꺼 둔다</span></div>
+        <div class="p9-i"><span class="chip plain warn">필요한 작업</span><b>폐쇄망</b><span>망 안에서 부를 수 있는 모델 연결과 공시 원문을 들여오는 경로가 필요하다. 받아 둔 공시만으로 도는 설정은 있다</span></div>
+      </div>
+      <div class="card p9-c">
+        <div class="tr-k">남는 기록</div>
+        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>누가 무엇을 결정했는지</b><span>기준 확정과 신호별 승인·기각이 담당자 이름과 함께 남는다</span></div>
+        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>바뀌지 않았다는 확인</b><span>도구 호출과 결과, 검토 기록이 <span data-f="design.review_log_algo"></span>으로 묶인다</span></div>
+        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>내려받기</b><span>점검 메모(Word)와 표(Excel)</span></div>
+      </div>
+    </div>
+    <div class="card sunk p9-num">
+      <div><div class="label">점검 1건 시간</div><div class="mid" data-f="akre.duration_s"></div><div class="xs muted">Akre 3분기 점검</div></div>
+      <div><div class="label">점검 1건 비용</div><div class="mid" data-f="cost.gpt_run_avg_usd"></div><div class="xs muted"><span data-f="akre.model"></span> <span data-f="cost.gpt_run_n"></span> 평균, API 정가로 환산</div></div>
+      <div><div class="label">운용사·펀드 <span data-f="batch.n"></span> 일괄 재점검</div><div class="mid" data-f="batch.wall_s"></div><div class="xs muted">한 곳씩 차례로 실행(<span data-ref="부록 운영"></span>)</div></div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src" data-src-extra="diligent/report.py · docs/codex_backend.md"></div><div class="pg"></div></div>
+</section>
+
+<!-- 10 한계와 확장 -->
+<section class="slide" data-title="한계와 확장">
+  <div class="kicker"><span>한계와 확장</span></div>
+  <h1 class="title">Akre 13F 주식 보유액 <span data-f="akre.coverage_13f_usd"></span>는 규제 기준 운용자산 <span data-f="akre.coverage_raum_usd"></span>의 <span data-f="akre.coverage_ratio"></span>다</h1>
+  <div class="body" style="flex-direction:column;gap:22px;margin-top:36px">
+    <div class="card sunk" style="padding:22px 32px">
+      <div data-chart="coverage"></div>
+    </div>
+    <div class="lim">
+      <div class="lim-h"><span>지금의 한계</span><span></span><span>확장 방향</span></div>
+      <div class="lim-r"><div><b>운용사 전체 수치</b>13F와 Form ADV는 운용사 전체 기준이다. KIC 위탁 계좌의 비중·한도는 공개 자료로 직접 잴 수 없다</div><div class="arr">→</div><div><b>수탁은행 보유내역 연결</b>KIC 수탁은행의 계좌별 보유내역을 같은 도구 형식으로 넣으면 같은 가정을 위탁 계좌 기준으로 잰다</div></div>
+      <div class="lim-r"><div><b>미국 운용사 중심</b>SEC 13F·Form ADV 의무가 없는 운용사는 지금 자료원이 없다</div><div class="arr">→</div><div><b>자료원 추가</b>운용사 제출 보고서와 각국 공시를 도구 하나씩 추가한다. 가정·대조·반대 측 구조는 그대로 쓴다</div></div>
+      <div class="lim-r"><div><b>분기말 한 시점</b>13F는 분기말 보유내역이고 제출 기한은 분기말 뒤 <span data-f="design.f13_deadline_days"></span>이다. 분기 중 매매는 보이지 않는다</div><div class="arr">→</div><div><b>운용사 정기 보고 연결</b>운용사가 위탁 계약에 따라 내는 정기 보고를 같은 가정으로 대조해 분기 사이를 메운다</div></div>
+      <div class="lim-r"><div><b>운용사 한 곳씩</b>공통 보유 종목, 인력 이동, 계열 관계를 운용사 사이에서 엮어 보지 않는다</div><div class="arr">→</div><div><b>관계 그래프</b>운용사·인물·종목을 그래프 DB에 쌓아 한 운용사의 변화가 다른 위탁 계좌에 닿는지 본다</div></div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 11 담당자의 하루 · 마무리 -->
+<section class="slide" data-title="담당자의 하루">
+  <div class="kicker"><span>담당자의 하루 · 마무리</span></div>
+  <h1 class="title">Akre 점검 1건은 <span data-f="akre.duration_s"></span> 동안 13F <span data-f="akre.n_13f_read"></span>와 Form ADV·브로셔를 읽고 근거 <span data-f="akre.n_evidence"></span>를 남겼다</h1>
+  <div class="body p11">
+    <div class="card sunk day-col">
+      <div class="label">지금 · 수작업</div>
+      <ol class="steps">
+        <li><b>공시 찾기</b>EDGAR에서 13F 두 분기, IAPD에서 Form ADV·브로셔를 내려받는다</li>
+        <li><b>표 만들기</b>엑셀에서 종목 비중, 회전율, 운용자산 변화를 계산한다</li>
+        <li><b>선정 논리와 대조</b>선정 당시 메모를 다시 읽고 사유마다 이번 분기 값을 맞춰 본다</li>
+        <li><b>메모 작성</b>판정과 운용사 질의를 문서로 정리한다</li>
+      </ol>
+    </div>
+    <div class="card day-col">
+      <div class="label" style="color:var(--brand)">DiliGent 사용</div>
+      <ol class="steps">
+        <li><b>일괄 재점검 요청</b>운용사·펀드 <span data-f="batch.n"></span>를 한 번에 맡긴다. <span data-f="batch.date"></span> 실행은 <span data-f="batch.wall_s"></span> 걸렸다</li>
+        <li><b>브리프 확인</b>권고와 훼손·약화된 가정, 지난 점검 뒤 바뀐 가정부터 본다</li>
+        <li><b>근거 확인</b>의문이 드는 숫자는 근거 번호를 눌러 SEC 원문까지 확인한다</li>
+        <li><b>결정과 질의</b>신호마다 승인·기각을 이름과 함께 남기고 운용사 질의 <span data-f="akre.n_ddq"></span>가 담긴 메모를 내려받는다</li>
+      </ol>
+    </div>
+    <div class="card p11-open" data-demo>
+      <div class="qr" data-demo-qr></div>
+      <div class="p11-t">
+        <div class="label">질의응답 동안 직접 열어 볼 수 있다</div>
+        <div class="p11-h">실제 서비스 주소</div>
+        <a data-demo-link></a>
+        <div class="xs muted">접근 코드가 들어 있는 주소다. 발표의 평가 숫자는 저장소의 결과 파일에서 다시 계산할 수 있다(<span data-ref="부록 평가 색인"></span>).</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 부록: 신뢰성 ① 숫자 -->
+<section class="slide appx" data-title="부록 신뢰성 숫자">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>신뢰성 ① 숫자</span></div>
   <h1 class="title">브리프 숫자를 바꿔 넣은 <span data-f="num.inj_cases"></span> 중 <span data-f="num.inj_new_total"></span>이 제출 단계 대조에서 반려됐다</h1>
   <div class="body">
     <div class="col" style="flex:1">
@@ -199,9 +385,9 @@
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 7 신뢰성 ② 판단 -->
-<section class="slide" data-title="신뢰성 판단">
-  <div class="kicker"><span>신뢰성 ② 판단</span></div>
+<!-- 부록: 신뢰성 ② 판단 -->
+<section class="slide appx" data-title="부록 신뢰성 판단">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>신뢰성 ② 판단</span></div>
   <h1 class="title">반대 측 검증에 넣은 함정 신호 <span data-f="judge.trap_trials_all"></span> 중 <span data-f="judge.trap_ok_all"></span>이 하향·기각·추가 확인 판정을 받았다</h1>
   <div class="body" style="gap:28px">
     <div class="card p7" style="width:780px;flex:none;display:flex;flex-direction:column">
@@ -240,64 +426,9 @@
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 8 사후 적중 시험 -->
-<section class="slide" data-title="사후 적중 시험">
-  <div class="kicker"><span>사후 적중 시험</span></div>
-  <h1 class="title">사건 운용사 <span data-f="hit.events"></span> 중 <span data-f="hit.res_detected"></span>이 사건 공개 전 시점 점검에서 짚였다</h1>
-  <div class="body" style="gap:32px">
-    <div class="col" style="flex:1;gap:22px">
-      <div class="card sunk" style="padding:22px 28px">
-        <div data-chart="hit-funnel"></div>
-      </div>
-      <div class="card" style="flex:1;padding:22px 28px">
-        <h3 style="margin-bottom:6px">사건 운용사의 점검 시점 <span class="xs muted" style="font-weight:500">· 칸 하나가 과거 시점 점검 1건</span></h3>
-        <div data-chart="hit-grid"></div>
-      </div>
-    </div>
-    <div class="col" style="width:520px;flex:none;gap:18px">
-      <div class="ph-box"><div class="label">공개 전에 짚은 사건 운용사</div><div class="mid" style="color:#9e4200;margin-top:6px"><span data-f="hit.res_detected"></span></div></div>
-      <div class="ph-box"><div class="label">공개 대비 평균 선행 기간</div><div class="mid" style="color:#9e4200;margin-top:6px"><span data-f="hit.res_lead"></span></div></div>
-      <div class="ph-box"><div class="label">대조군 오경보</div><div class="mid" style="color:#9e4200;margin-top:6px"><span data-f="hit.res_false_alarm"></span></div></div>
-      <div class="ph-box"><div class="label">이름 공개 점검과 가림 점검의 차이</div><div class="mid" style="color:#9e4200;margin-top:6px"><span data-f="hit.res_blind"></span></div></div>
-      <p class="note" style="margin:0">사건과 날짜는 점검 전에 공시로 정해 두었고, 실행·채점 절차는 시범 실행 <span data-f="hit.pilot_runs"></span>으로 확인했다. 대조군은 시드 <span data-f="hit.seed"></span>로 추첨했다. 선정 논리 <span data-f="hit.theses"></span>는 시험용 가상 문서다.</p>
-    </div>
-  </div>
-  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
-</section>
-
-<!-- 9 과거 시점 재현 -->
-<section class="slide" data-title="과거 시점 재현">
-  <div class="kicker"><span>과거 시점 재현</span></div>
-  <h1 class="title">Akre를 과거 <span data-f="pit.n_dates"></span> 시점으로 되돌려 점검하면 옵션 보유는 <span data-f="pit.option_first_asof"></span> 점검부터 훼손으로 나온다</h1>
-  <div class="body">
-    <div class="card" style="flex:1;padding:24px 30px">
-      <h3>점검 기준일(as_of)별 가정 상태 · <span data-f="pit.model"></span></h3>
-      <div data-chart="pit"></div>
-    </div>
-    <div class="col" style="width:560px;flex:none;gap:16px">
-      <div class="card" style="padding:24px 30px">
-        <h3>그날 볼 수 있던 자료만 쓴다</h3>
-        <ul class="dots small">
-          <li><b>13F</b> SEC 접수 시각이 기준일 이전인 공시만. 정정 공시도 그날까지 접수된 것만 반영한다</li>
-          <li><b>Form ADV 1부</b> 기준일 이전에 나온 SEC 월간 등록 자료. 징계·분쟁 문항(Item 11)도 같은 월간 자료에서 읽는다</li>
-          <li><b>브로셔</b> 그날까지 제출된 판</li>
-        </ul>
-      </div>
-      <div class="card" style="padding:24px 30px">
-        <h3>같은 표에서 보이는 흐름</h3>
-        <div data-chart="pit-notes"></div>
-      </div>
-      <div class="card sunk" style="padding:20px 30px;flex:1">
-        <div class="small">2026년 1분기 13F(<span data-f="pit.option_first_period"></span>)는 <span data-f="akre.q1_13f_filed"></span>에 접수됐다. 그 전 기준일 점검에는 옵션 행이 보이지 않는다.</div>
-      </div>
-    </div>
-  </div>
-  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
-</section>
-
-<!-- 10 운영·완성도 -->
-<section class="slide" data-title="운영">
-  <div class="kicker"><span>운영 · 완성도</span></div>
+<!-- 부록: 운영·완성도 -->
+<section class="slide appx" data-title="부록 운영">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>운영 · 완성도</span></div>
   <h1 class="title">운용사·펀드 <span data-f="batch.n"></span> 일괄 재점검은 <span data-f="batch.wall_s"></span> 걸렸고 실패한 펀드 <span data-f="batch.n_failed"></span>은 같은 날 고쳐 다시 돌렸다</h1>
   <div class="body">
     <div class="col" style="flex:1">
@@ -327,64 +458,126 @@
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 11 한계와 확장 -->
-<section class="slide" data-title="한계와 확장">
-  <div class="kicker"><span>한계와 확장</span></div>
-  <h1 class="title">Akre 13F 주식 보유액 <span data-f="akre.coverage_13f_usd"></span>는 규제 기준 운용자산 <span data-f="akre.coverage_raum_usd"></span>의 <span data-f="akre.coverage_ratio"></span>다</h1>
-  <div class="body" style="flex-direction:column;gap:22px;margin-top:36px">
-    <div class="card sunk" style="padding:22px 32px">
-      <div data-chart="coverage"></div>
+<!-- 부록: 과거 시점 재현 전체 표 -->
+<section class="slide appx" data-title="부록 과거 시점">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>과거 시점 재현</span></div>
+  <h1 class="title">Akre를 과거 <span data-f="pit.n_dates"></span> 시점으로 되돌려 점검하면 옵션 보유는 <span data-f="pit.option_first_asof"></span> 점검부터 훼손으로 나온다</h1>
+  <div class="body">
+    <div class="card" style="flex:1;padding:24px 30px">
+      <h3>점검 기준일별 가정 상태 · <span data-f="pit.model"></span></h3>
+      <div data-chart="pit"></div>
     </div>
-    <div class="lim">
-      <div class="lim-h"><span>지금의 한계</span><span></span><span>확장 방향</span></div>
-      <div class="lim-r"><div><b>운용사 전체 수치</b>13F와 Form ADV는 운용사 전체 기준이다. KIC 위탁 계좌의 비중·한도는 공개 자료로 직접 잴 수 없다</div><div class="arr">→</div><div><b>수탁은행 보유내역 연결</b>KIC 수탁은행의 계좌별 보유내역을 같은 도구 형식으로 넣으면 같은 가정을 위탁 계좌 기준으로 잰다</div></div>
-      <div class="lim-r"><div><b>미국 운용사 중심</b>SEC 13F·Form ADV 의무가 없는 운용사는 지금 자료원이 없다</div><div class="arr">→</div><div><b>자료원 추가</b>운용사 제출 보고서와 각국 공시를 도구 하나씩 추가한다. 가정·대조·반대 측 구조는 그대로 쓴다</div></div>
-      <div class="lim-r"><div><b>분기말 한 시점</b>13F는 분기말 보유내역이고 제출 기한은 분기말 뒤 <span data-f="design.f13_deadline_days"></span>이다. 분기 중 매매는 보이지 않는다</div><div class="arr">→</div><div><b>운용사 정기 보고 연결</b>운용사가 위탁 계약에 따라 내는 정기 보고를 같은 가정으로 대조해 분기 사이를 메운다</div></div>
-      <div class="lim-r"><div><b>운용사 한 곳씩</b>공통 보유 종목, 인력 이동, 계열 관계를 운용사 사이에서 엮어 보지 않는다</div><div class="arr">→</div><div><b>관계 그래프</b>운용사·인물·종목을 그래프 DB에 쌓아 한 운용사의 변화가 다른 위탁 계좌에 닿는지 본다</div></div>
-    </div>
-  </div>
-  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
-</section>
-
-<!-- 12 담당자의 하루 -->
-<section class="slide" data-title="담당자의 하루">
-  <div class="kicker"><span>담당자의 하루</span></div>
-  <h1 class="title">운용사 1곳의 분기 점검에 드는 담당자 시간은 수작업 <span data-f="day.manual"></span>, DiliGent 사용 시 <span data-f="day.review"></span>이다</h1>
-  <div class="body day">
-    <div class="card sunk day-col">
-      <div class="label">지금 · 수작업</div>
-      <ol class="steps">
-        <li><b>공시 찾기</b>EDGAR에서 13F 두 분기, IAPD에서 Form ADV·브로셔를 내려받는다</li>
-        <li><b>표 만들기</b>엑셀에서 종목 비중, 회전율, 운용자산 변화를 계산한다</li>
-        <li><b>선정 논리와 대조</b>선정 당시 메모를 다시 읽고 사유마다 이번 분기 값을 맞춰 본다</li>
-        <li><b>메모 작성</b>판정과 운용사 질의를 문서로 정리한다</li>
-      </ol>
-      <div class="ph-box" style="margin-top:auto"><div class="label">운용사 1곳 · 수작업 소요 시간(측정 예정)</div><div class="mid" style="color:#9e4200;margin-top:6px"><span data-f="day.manual"></span></div></div>
-    </div>
-    <div class="card day-col">
-      <div class="label" style="color:var(--brand)">DiliGent 사용</div>
-      <ol class="steps">
-        <li><b>일괄 재점검 요청</b>운용사·펀드 <span data-f="batch.n"></span>를 한 번에 맡긴다. <span data-f="batch.date"></span> 실행은 <span data-f="batch.wall_s"></span>(Akre 한 곳 <span data-f="akre.duration_s"></span>) 걸렸고 그동안 담당자는 다른 일을 한다</li>
-        <li><b>브리프 확인</b>권고와 훼손·약화된 가정, 지난 점검 뒤 바뀐 가정부터 본다. 에이전트가 제안한 기준은 확인해 확정한다</li>
-        <li><b>근거 확인</b>의문이 드는 숫자는 근거 번호를 눌러 SEC 원문 행까지 확인한다</li>
-        <li><b>결정과 질의</b>신호마다 승인·기각을 검토자 이름과 함께 남기고 질의서(Word)를 내려받아 고친다</li>
-      </ol>
-      <div class="ph-box" style="margin-top:auto"><div class="label">운용사 1곳 · 담당자 검토 시간(측정 예정)</div><div class="mid" style="color:#9e4200;margin-top:6px"><span data-f="day.review"></span></div></div>
+    <div class="col" style="width:560px;flex:none;gap:16px">
+      <div class="card" style="padding:24px 30px">
+        <h3>그날 볼 수 있던 자료만 쓴다</h3>
+        <ul class="dots small">
+          <li><b>13F</b> SEC 접수 시각이 기준일 이전인 공시만. 정정 공시도 그날까지 접수된 것만 반영한다</li>
+          <li><b>Form ADV 1부</b> 기준일 이전에 나온 SEC 월간 등록 자료. 징계·분쟁 문항(Item 11)도 같은 월간 자료에서 읽는다</li>
+          <li><b>브로셔</b> 그날까지 제출된 판</li>
+        </ul>
+      </div>
+      <div class="card" style="padding:24px 30px">
+        <h3>같은 표에서 보이는 흐름</h3>
+        <div data-chart="pit-notes"></div>
+      </div>
+      <div class="card sunk" style="padding:20px 30px;flex:1">
+        <div class="small">2026년 1분기 13F(<span data-f="pit.option_first_period"></span>)는 <span data-f="akre.q1_13f_filed"></span>에 접수됐다. 그 전 기준일 점검에는 옵션 행이 보이지 않는다.</div>
+      </div>
     </div>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 부록 1 자료원 -->
+<!-- 부록: 사후 적중 시험 설계 -->
+<section class="slide appx" data-title="부록 적중 시험 설계">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>사후 적중 시험 설계</span></div>
+  <h1 class="title">사후 적중 시험은 사건 운용사 <span data-f="hit.events"></span>과 대조군 <span data-f="hit.controls"></span>을 과거 시점 <span data-f="hit.cases"></span>으로 점검하도록 짰다</h1>
+  <div class="body" style="flex-direction:column;gap:22px;margin-top:34px">
+    <div class="card sunk" style="padding:22px 28px">
+      <div data-chart="hit-funnel"></div>
+    </div>
+    <div class="card" style="flex:1;padding:22px 28px">
+      <h3 style="margin-bottom:6px">사건 운용사의 점검 시점 <span class="xs muted" style="font-weight:500">· 칸 하나가 과거 시점 점검 1건</span></h3>
+      <div data-chart="hit-grid"></div>
+    </div>
+    <p class="note" style="margin:0">사건과 날짜는 점검 전에 공시로 정해 두었고, 실행·채점 절차는 시범 실행 <span data-f="hit.pilot_runs"></span>으로 확인했다. 대조군은 시드 <span data-f="hit.seed"></span>로 추첨했다. 선정 논리 <span data-f="hit.theses"></span>는 시험용 가상 문서다.</p>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 부록: 에이전트 구성과 역할별 권한 -->
+<section class="slide appx" data-title="부록 에이전트 구성">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>에이전트 구성과 역할별 권한</span></div>
+  <h1 class="title">Akre 점검의 도구 호출 <span data-f="akre.n_calls"></span>는 코드로 고정한 4단계 안에서 이뤄졌다</h1>
+  <div class="body">
+    <div class="col" style="flex:1">
+      <div class="card" style="padding:26px 30px 20px">
+        <h3>실제 호출 기록 · <span data-f="akre.run_id"></span> · <span data-f="akre.model"></span> · 총 <span data-f="akre.duration_s"></span></h3>
+        <div data-chart="timeline" data-plans></div>
+      </div>
+    </div>
+    <div class="col" style="width:620px;flex:none">
+      <div class="card">
+        <h3>역할별 권한</h3>
+        <table class="t">
+          <thead><tr><th>역할</th><th class="r">도구</th><th class="r">최대 턴</th><th class="r">스킬</th></tr></thead>
+          <tbody>
+            <tr><td>가정 분해</td><td class="r" data-f="design.tools_decomposer"></td><td class="r" data-f="design.turns_decomposer"></td><td class="r" data-f="akre.skills_decomposer"></td></tr>
+            <tr><td>조사 · 브리프</td><td class="r" data-f="design.tools_investigator"></td><td class="r" data-f="design.turns_investigator"></td><td class="r" data-f="akre.skills_investigator"></td></tr>
+            <tr><td>반대 측(별도 세션)</td><td class="r" data-f="design.tools_redteam"></td><td class="r" data-f="design.turns_redteam"></td><td class="r" data-f="akre.skills_redteam"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card sunk" style="flex:1">
+        <ul class="dots small" style="gap:14px">
+          <li>DiliGent 도구 <span data-f="design.tools_total"></span>는 MCP로 역할마다 따로 연다. 반대 측에는 조사 상태를 바꾸는 도구 <span data-f="design.redteam_excluded"></span>를 주지 않는다</li>
+          <li>Codex 기능 <span data-f="design.disabled_features"></span>(셸, 브라우저, 플러그인 등)와 웹 검색을 끄고 빈 작업 폴더에서 실행한다</li>
+          <li>스킬 <span data-f="design.skills"></span>의 참고 문서 <span data-f="design.skill_refs"></span> 중 필요한 주제만 읽는다. 이 실행은 <span data-f="akre.n_playbook"></span>, 주제 <span data-f="akre.n_playbook_topics"></span></li>
+          <li>조사 단계가 직접 올릴 수 있는 신호는 <span data-f="design.proposed_max"></span>까지다</li>
+          <li>단계 순서, 제출 형식 검증, 숫자 대조, 경계값 규칙, 권고 기준표는 코드로 고정했다. 단계 안의 호출 순서와 판정 문장, 반박, 추가 질의는 모델 출력이다</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 부록: 선정 기준과 회전율 -->
+<section class="slide appx" data-title="부록 선정 기준">
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>운용사마다 다른 선정 기준</span></div>
+  <h1 class="title">회전율이 <span data-f="turn.polen.value"></span>와 <span data-f="turn.dodge.value"></span>로 비슷한 두 운용사의 판정이 선정 기준에 따라 약화와 유지로 갈린다</h1>
+  <div class="body" style="display:grid;grid-template-columns:600px 1fr;gap:26px 40px">
+    <div class="card sunk">
+      <h3>위탁운용 담당자가 분기마다 다시 보는 자료</h3>
+      <div class="p2-list">
+        <div class="p2-item"><div class="label">13F 보유내역 · 분기</div><div>종목 수, 단일 종목 비중, 회전율, 옵션 보유</div></div>
+        <div class="p2-item"><div class="label">Form ADV 1부 · 수시·연 1회</div><div>운용자산 변화, 별도 계좌 차입·파생상품, 징계·분쟁 문항</div></div>
+        <div class="p2-item"><div class="label">브로셔(Form ADV 2부) · 연 1회 이상</div><div>핵심 운용역, 중요 변경, 투자 전략 문구</div></div>
+        <div class="p2-item"><div class="label">위탁 가이드라인</div><div>단일 종목 한도, 옵션 사용 금지 같은 계약 조건</div></div>
+      </div>
+    </div>
+    <div class="card" style="display:flex;flex-direction:column">
+      <h3>최근 4개 분기 회전율과 운용사별 선정 기준 <span class="muted small" style="font-weight:500">· 13F <span data-f="turn.polen.period"></span> 기준</span></h3>
+      <div data-chart="turnover" style="margin-top:14px"></div>
+      <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+        <p class="small" style="margin:0">경보선 25% 하나로 두 곳을 같이 보면 둘 다 경보가 없다. 판정은 각 운용사를 고를 때 적은 기준값에서 나온다.</p>
+        <p class="note" style="margin:0">선정 논리와 기준값은 공개 자료로 만든 시연용 가상 문서다(examples/*_thesis_hypothetical.txt). 판정은 <span data-f="batch.date"></span> GPT-6.1-Terra 점검 결과.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 부록: 자료원 -->
 <section class="slide appx" data-title="부록 자료원">
-  <div class="kicker"><span class="no">부록 1</span><span class="sep"></span><span>자료원과 이용 조건</span></div>
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>자료원과 이용 조건</span></div>
   <h1 class="title">점검 자료는 공개 자료원 <span data-f="oss.n_data"></span>(SEC EDGAR, SEC IAPD, OpenFIGI)에서만 가져온다</h1>
   <div class="body" style="flex-direction:column;gap:22px;margin-top:34px">
     <table class="t">
       <thead><tr><th style="width:430px">자료</th><th style="width:220px">제공처</th><th>쓰는 곳</th><th style="width:470px">과거 시점 처리</th></tr></thead>
       <tbody>
         <tr><td>Form 13F 표지·보유내역, 공시 목록</td><td>SEC EDGAR</td><td>분기 보유내역, 회전율·집중도, 정정·지연 공시</td><td>SEC 접수 시각 기준, 정정은 그 시점까지 공개된 것만</td></tr>
-        <tr><td>Form ADV 1부</td><td>SEC 월간 등록 자료, IAPD</td><td>운용자산 변화, 별도 계좌 차입·파생, 징계 문항, 지배 주주</td><td>기준일이 as_of 이전인 월간 파일만</td></tr>
+        <tr><td>Form ADV 1부</td><td>SEC 월간 등록 자료, IAPD</td><td>운용자산 변화, 별도 계좌 차입·파생, 징계 문항, 지배 주주</td><td>기준일이 점검 기준일 이전인 월간 파일만</td></tr>
         <tr><td>Form ADV 2부(브로셔)</td><td>IAPD 월간 브로셔 묶음</td><td>중요 변경, 투자 전략 문구 유사도, 핵심 인력</td><td>그날까지 제출된 판</td></tr>
         <tr><td>Form N-PORT, N-CEN, 투자설명서</td><td>SEC EDGAR</td><td>등록 펀드의 자금 유출입, 보유 종목, 약속 문구</td><td>접수 시각 기준</td></tr>
         <tr><td>종목코드 → 티커 → 업종</td><td>OpenFIGI, SEC</td><td>넓은 업종 분류(SIC)</td><td>조회일 현재 분류</td></tr>
@@ -398,17 +591,17 @@
   <div class="foot"><div class="brand">DiliGent</div><div class="src" data-src-extra="README.md 데이터 출처와 이용 조건 · docs/governance/oss_adoptions.json#data"></div><div class="pg"></div></div>
 </section>
 
-<!-- 부록 2 오픈소스 -->
+<!-- 부록: 오픈소스 -->
 <section class="slide appx" data-title="부록 오픈소스">
-  <div class="kicker"><span class="no">부록 2</span><span class="sep"></span><span>사용한 오픈소스</span></div>
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>사용한 오픈소스</span></div>
   <h1 class="title">소프트웨어 <span data-f="oss.n_software"></span>, 디자인 <span data-f="oss.n_design"></span>, 에이전트 참고 자료 <span data-f="oss.n_agent_material"></span>를 라이선스 조건에 맞춰 썼다</h1>
   <div class="body grid3" style="margin-top:34px;align-items:start" data-oss></div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 부록 3 AI 도구 -->
+<!-- 부록: AI 도구 -->
 <section class="slide appx" data-title="부록 AI 도구">
-  <div class="kicker"><span class="no">부록 3</span><span class="sep"></span><span>AI 도구 사용 내역</span></div>
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>AI 도구 사용 내역</span></div>
   <h1 class="title">서비스 실행 모델은 GPT-6.1-Terra이고 개발과 평가 자료 작성에는 Claude를 썼다</h1>
   <div class="body" style="flex-direction:column;margin-top:34px">
     <table class="t">
@@ -421,21 +614,21 @@
         <tr><td>개발</td><td>Claude Code(Claude Opus 5.5, Claude Fable 5.2): 코드·테스트·문서·기획서·발표 자료 작성 보조</td><td>커밋 메시지의 Co-Authored-By</td></tr>
       </tbody>
     </table>
-    <p class="note" style="margin:22px 0 0">발표 자료의 숫자는 scripts/finals_deck/collect_facts.py가 저장소 파일과 실행 기록에서 읽어 docs/finals/deck/data/facts.json에 출처와 함께 적은 값이다. 쪽마다 아래에 출처 파일을 적었다.</p>
+    <p class="note" style="margin:22px 0 0">발표 자료의 숫자는 scripts/finals_deck/collect_facts.py가 저장소 파일과 실행 기록에서 읽어 docs/finals/deck/data/facts.json에 출처와 함께 적은 값이다. KIC와 펀드의 공개 수치는 문서를 읽어 docs/finals/deck/data/manual.json에 출처 주소와 읽은 날을 적었다. 쪽마다 아래에 출처를 적었다.</p>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src" data-src-extra="README.md 사용한 AI 도구"></div><div class="pg"></div></div>
 </section>
 
-<!-- 부록 4 평가 색인 -->
+<!-- 부록: 평가 색인 -->
 <section class="slide appx" data-title="부록 평가 색인">
-  <div class="kicker"><span class="no">부록 4</span><span class="sep"></span><span>평가 색인</span></div>
+  <div class="kicker"><span class="no"></span><span class="sep"></span><span>평가 색인</span></div>
   <h1 class="title">발표의 평가 숫자는 저장소의 결과 파일 <span data-f="appx.n_eval_files"></span>와 실행 기록에서 다시 계산할 수 있다</h1>
-  <div class="body" style="flex-direction:column;margin-top:34px">
-    <table class="t">
-      <thead><tr><th style="width:110px">쪽</th><th style="width:420px">내용</th><th>결과 파일</th><th style="width:440px">만든 스크립트</th></tr></thead>
+  <div class="body" style="flex-direction:column;margin-top:30px">
+    <table class="t idx">
+      <thead><tr><th style="width:236px">쪽</th><th style="width:370px">내용</th><th>결과 파일</th><th style="width:400px">만든 스크립트</th></tr></thead>
       <tbody data-table="eval-index"></tbody>
     </table>
-    <p class="note" style="margin:22px 0 0">모델과 네트워크 없이 다시 돌려 볼 수 있는 명령(단위 테스트, scripts/verify_runs.py --tamper, scripts/eval_grounding.py --inputs-from)은 README '모델 없이 직접 확인하기'에 있다.</p>
+    <p class="note" style="margin:14px 0 0">모델과 네트워크 없이 다시 돌려 볼 수 있는 명령(단위 테스트, scripts/verify_runs.py --tamper, scripts/eval_grounding.py --inputs-from)은 README '모델 없이 직접 확인하기'에 있다.</p>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
