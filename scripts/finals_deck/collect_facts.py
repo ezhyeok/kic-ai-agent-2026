@@ -184,6 +184,8 @@ def akre() -> None:
     rc = e11["raum_change"]
     put("akre.raum_change", rc["change_pct"], pct(rc["change_pct"]), f"{src}#E11.raum_change.change_pct")
     put("akre.raum_limit", chk["A4"]["threshold"], pct(chk["A4"]["threshold"], 0), f"{src}#result.checks[A4].threshold")
+    put("akre.raum_limit_abs", abs(chk["A4"]["threshold"]), pct(abs(chk["A4"]["threshold"]), 0),
+        f"{src}#result.checks[A4].threshold 의 크기(운용자산 감소 허용 폭, 에이전트 제안 기준)")
     cov = e11["coverage_13f"]
     put("akre.coverage_period", cov["period"], cov["period"], f"{src}#E11.coverage_13f.period")
     put("akre.coverage_raum_adv_date", cov["raum_adv_filing_date"], cov["raum_adv_filing_date"], f"{src}#E11.coverage_13f.raum_adv_filing_date")
@@ -467,6 +469,7 @@ def blind(app: Path) -> None:
         k = "blind" if (r.get("blind") or {}).get("enabled") else "named"
         sc = Counter(s["status"] for s in r["brief"]["assumption_status"])
         out[k] = {"run_id": r["run_id"], "manager": (r.get("focus") or {}).get("name"), "rec": r["brief"]["overall"]["recommendation"],
+                  "as_of": (r.get("input") or {}).get("as_of"),
                   "rule_rec": r["brief"]["overall"].get("rule_recommendation"), "statuses": dict(sc), "src": rel(p, app)}
     for k, v in out.items():
         put(f"blind.{k}.run_id", v["run_id"], v["run_id"], v["src"])
@@ -474,6 +477,8 @@ def blind(app: Path) -> None:
         put(f"blind.{k}.statuses", v["statuses"], " · ".join(f"{ST_KO[s]} {c}개" for s, c in sorted(v["statuses"].items(), key=lambda x: list(ST_KO).index(x[0]))),
             f"{v['src']}#result.brief.assumption_status")
     put("blind.manager", out["named"]["manager"], "Akre" if "AKRE" in str(out["named"]["manager"]).upper() else out["named"]["manager"], out["named"]["src"] + "#result.focus.name")
+    if out["named"].get("as_of") and out["named"]["as_of"] == out["blind"].get("as_of"):
+        put("blind.as_of", out["named"]["as_of"], out["named"]["as_of"], out["named"]["src"] + "#result.input.as_of (가린 실행과 같은 기준일)")
     same = out["blind"]["statuses"] == out["named"]["statuses"]
     put("blind.same_statuses", same, "같았다" if same else "달랐다", out["blind"]["src"] + " · " + out["named"]["src"] + " 가정 상태 분포 비교")
 
@@ -642,6 +647,14 @@ def evals() -> None:
     if first:
         put("pit.option_first_asof", first["as_of"], first["as_of"], "docs/eval/akre_point_in_time.json#matrix.rows[option_rows]")
         put("pit.option_first_period", first["periods"][-1], first["periods"][-1], "docs/eval/akre_point_in_time.json#matrix.columns[].periods")
+    put("pit.first_asof", m["columns"][0]["as_of"], m["columns"][0]["as_of"], "docs/eval/akre_point_in_time.json#matrix.columns[0].as_of")
+    head = str(pit["runs"][0].get("headline") or "").strip().rstrip(".")
+    put("pit.first_headline", head, head, "docs/eval/akre_point_in_time.json#runs[0].headline (첫 기준일 브리프의 한 줄 결론)")
+    raum_row = next((r for r in m["rows"] if r["metric"] == "raum_change_pct"), None)
+    lim = re.search(r"(-?\d+(?:\.\d+)?)\s*%", (raum_row or {}).get("statement") or "")
+    if lim:  # 과거 시점 점검이 쓴 운용자산 기준(에이전트 제안): 가정 문장에 적힌 값
+        v = abs(float(lim.group(1))) / 100
+        put("pit.raum_limit", v, pct(v, 0), "docs/eval/akre_point_in_time.json#matrix.rows[raum_change_pct].statement 의 기준값")
     rv = next((c for c in m["columns"] if c["recommendation"] == "REVIEW"), None)
     if rv:
         put("pit.review_first_asof", rv["as_of"], rv["as_of"], "docs/eval/akre_point_in_time.json#matrix.columns[recommendation=REVIEW][0].as_of")
@@ -802,9 +815,10 @@ def eval_index() -> None:
         rows.append({"slides": slides, "what": what, "files": fs, "script": script})
     put("appx.eval_index", rows, None, "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일과 쪽 이름이 있는지 확인)")
     put("appx.n_eval_files", len(files), f"{len(files)}개", "scripts/finals_deck/collect_facts.py#EVAL_INDEX 의 .json 결과 파일 수")
-    hr = load(ROOT / "docs" / "eval" / "hit_test.runs.json")
-    n_pilot = len(hr.get("runs") or []) + len(hr.get("blind_runs") or [])
-    put("hit.pilot_runs", n_pilot, f"{n_pilot}건", "docs/eval/hit_test.runs.json#runs, blind_runs")
+    # 시범 실행 건수: 본실행 전에 절차를 확인한 실행(README 7.1절). 기록 파일에는 본실행과 함께 있어 README 의 문장에서 읽는다
+    pilot = re.search(r"시범 실행 (\d+)건", (ROOT / "docs" / "eval" / "hit_test" / "README.md").read_text(encoding="utf-8"))
+    if pilot:
+        put("hit.pilot_runs", int(pilot.group(1)), f"{pilot.group(1)}건", "docs/eval/hit_test/README.md#7.1 시범 실행 뒤 바꾼 것('시범 실행 N건')")
 
 
 HIT_SHORT = {"sands": "Sands Capital", "edgewood": "Edgewood", "brown-capital": "Brown Capital", "diamond-hill": "Diamond Hill",

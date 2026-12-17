@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-17T09:55:23+00:00",
+ "generated_at": "2026-12-17T18:05:53+00:00",
  "generator": "scripts/finals_deck/collect_facts.py",
- "git_head": "e075c5e",
+ "git_head": "114759c",
  "stale": [],
  "facts": {
   "acct.duration_s": {
@@ -818,6 +818,11 @@
    "display": "-10%",
    "source": "demo_runs/20261205-162601-29f052.json#result.checks[A4].threshold"
   },
+  "akre.raum_limit_abs": {
+   "value": 0.1,
+   "display": "10%",
+   "source": "demo_runs/20261205-162601-29f052.json#result.checks[A4].threshold 의 크기(운용자산 감소 허용 폭, 에이전트 제안 기준)"
+  },
   "akre.rec": {
    "value": "REVIEW",
    "display": "심층 점검 상정",
@@ -1337,6 +1342,11 @@
    "value": 1186.0,
    "display": "19분 46초",
    "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
+  },
+  "blind.as_of": {
+   "value": "2025-11-20",
+   "display": "2025-11-20",
+   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.input.as_of (가린 실행과 같은 기준일)"
   },
   "blind.blind.rec": {
    "value": "REVIEW",
@@ -2175,9 +2185,9 @@
    "source": "docs/eval/hit_test.json#arms.*.summary.numbers[].match 의 합(에이전트가 읽은 값과 events.json 에서 다시 계산한 값이 같은 건수)"
   },
   "hit.pilot_runs": {
-   "value": 100,
-   "display": "100건",
-   "source": "docs/eval/hit_test.runs.json#runs, blind_runs"
+   "value": 4,
+   "display": "4건",
+   "source": "docs/eval/hit_test/README.md#7.1 시범 실행 뒤 바꾼 것('시범 실행 N건')"
   },
   "hit.res_blind": {
    "value": 34,
@@ -2710,13 +2720,13 @@
    "source": "docs/eval/crosscheck_13f.json#tools.edgartools.version"
   },
   "ops.health_days": {
-   "value": 35,
-   "display": "35일",
+   "value": 36,
+   "display": "36일",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_fail_api": {
-   "value": 28,
-   "display": "28번",
+   "value": 29,
+   "display": "29번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl api.ok=false"
   },
   "ops.health_fail_local": {
@@ -2740,23 +2750,23 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_n": {
-   "value": 4724,
-   "display": "4,724번",
+   "value": 4774,
+   "display": "4,774번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_ok": {
-   "value": 4658,
-   "display": "4,658번",
+   "value": 4707,
+   "display": "4,707번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
   },
   "ops.health_ok_rate": {
-   "value": 0.9860287891617273,
+   "value": 0.9859656472559698,
    "display": "98.6%",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_to": {
-   "value": "2026-12-17",
-   "display": "2026-12-17",
+   "value": "2026-12-18",
+   "display": "2026-12-18",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.tests_failed": {
@@ -3033,6 +3043,16 @@
    "display": null,
    "source": "docs/eval/akre_point_in_time.json#matrix.columns"
   },
+  "pit.first_asof": {
+   "value": "2025-05-20",
+   "display": "2025-05-20",
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns[0].as_of"
+  },
+  "pit.first_headline": {
+   "value": "별도 계좌 차입 보고와 7개 분기 연속 순매도로 관찰대상 편입 검토를 권고한다",
+   "display": "별도 계좌 차입 보고와 7개 분기 연속 순매도로 관찰대상 편입 검토를 권고한다",
+   "source": "docs/eval/akre_point_in_time.json#runs[0].headline (첫 기준일 브리프의 한 줄 결론)"
+  },
   "pit.model": {
    "value": "claude-opus-5-5",
    "display": "Claude Opus 5.5",
@@ -3072,6 +3092,11 @@
    "value": "2026-03-31",
    "display": "2026-03-31",
    "source": "docs/eval/akre_point_in_time.json#matrix.columns[].periods"
+  },
+  "pit.raum_limit": {
+   "value": 0.2,
+   "display": "20%",
+   "source": "docs/eval/akre_point_in_time.json#matrix.rows[raum_change_pct].statement 의 기준값"
   },
   "pit.rec_before": {
    "value": "WATCH",
@@ -3451,8 +3476,8 @@
    "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
   },
   "sec.git_commits_all": {
-   "value": 163,
-   "display": "163개",
+   "value": 168,
+   "display": "168개",
    "source": "git rev-list --count --all"
   },
   "sec.gitleaks_commits": {

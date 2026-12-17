@@ -154,6 +154,16 @@
    "placeholder": true,
    "label": "운용사 이름을 가린 점검과 같은 판정 건수",
    "how": "이름 가림 실행까지 채점이 끝나면 collect_facts.py 가 docs/eval/hit_test.json 의 agreement 에서 채운다"
+  },
+  "ops.repo_tests_passed": {
+   "value": 1415,
+   "display": "1,415개",
+   "source": "제출 코드 ZIP을 빈 폴더에 풀어 uv run pytest 를 돌린 결과(실행 기록·SEC 캐시가 없는 상태). 제출 직전에 다시 잰다"
+  },
+  "ops.repo_tests_skipped": {
+   "value": 19,
+   "display": "19개",
+   "source": "제출 코드 ZIP을 빈 폴더에 풀어 uv run pytest 를 돌린 결과(실행 기록·SEC 캐시가 없는 상태). 제출 직전에 다시 잰다"
   }
  }
 }
