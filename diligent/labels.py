@@ -303,10 +303,36 @@ FUND_WORDING = {
 }
 
 
+# 위탁 계좌 보유내역 파일로 한 점검(올린 파일, diligent/custody.py)에서 바꿔 읽는 말(labels.js ACCOUNT_WORDING 과 같다).
+# 보유내역 수치가 13F(운용사 전체)가 아니라 올린 파일의 계좌 한 개 값이다.
+ACCOUNT_SOURCE = '위탁 계좌 자료(올린 파일)'
+ACCOUNT_SCOPE = '위탁 계좌 파일 기준'
+ACCOUNT_WORDING = {
+    'TOOLS': {
+        'search_manager': {'label': '점검 대상 확인', 'verb': '점검 대상을 확인하는 중'},
+        'list_quarters': {'label': '계좌 보유내역 기준일 확인', 'verb': '올린 파일의 기준일을 확인하는 중'},
+        'compare_quarters': {'label': '두 기준일 비교', 'verb': '두 기준일의 계좌 보유내역을 비교하는 중'},
+        'trend': {'label': '여러 기준일 추이 조회', 'verb': '여러 기준일 추이를 보는 중'},
+    },
+    'EVIDENCE_TYPES': {
+        'manager_search': {'label': '점검 대상 확인', 'source': ACCOUNT_SOURCE, 'tone': 'info'},
+        'quarter_list': {'label': '계좌 보유내역 기준일', 'source': ACCOUNT_SOURCE, 'tone': 'info'},
+        'filing': {'label': '계좌 보유내역', 'source': ACCOUNT_SOURCE, 'tone': 'info'},
+        'compare': {'label': '분기 비교', 'source': '올린 파일 · 코드 계산', 'tone': 'neutral'},
+        'trend': {'label': '분기 추이', 'source': '올린 파일 · 코드 계산', 'tone': 'neutral'},
+        'position': {'label': '종목 상세', 'source': '올린 파일 · 코드 계산', 'tone': 'neutral'},
+    },
+    'REDTEAM_CHECKS': {'③': '파일의 행을 잘못 읽었는가', '④': '계좌 파일의 한계 때문인가'},
+    'SIGNAL_CODES': {'MANDATE_BREACH': f'가이드라인 조항 저촉({ACCOUNT_SCOPE})'},
+}
+_MODE_WORDING = {'fund': FUND_WORDING, 'account': ACCOUNT_WORDING}
+
+
 def wording(table: str, key, mode: str | None = None):
-    """실행 방식에 맞는 이름: mode 가 'fund' 이면 FUND_WORDING 을 먼저 본다(labels.js wording 과 같다)."""
-    if mode == "fund" and key in FUND_WORDING.get(table, {}):
-        return FUND_WORDING[table][key]
+    """실행 방식에 맞는 이름: mode 가 'fund' 이면 FUND_WORDING, 'account'(올린 계좌 파일)이면 ACCOUNT_WORDING 을 먼저 본다
+    (labels.js wording 과 같다)."""
+    if key in _MODE_WORDING.get(mode, {}).get(table, {}):
+        return _MODE_WORDING[mode][table][key]
     return {"TOOLS": TOOLS, "EVIDENCE_TYPES": EVIDENCE_TYPES, "REDTEAM_CHECKS": REDTEAM_CHECKS,
             "SIGNAL_CODES": SIGNAL_CODES}[table].get(key)
 
