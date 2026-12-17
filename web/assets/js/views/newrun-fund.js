@@ -16,6 +16,11 @@ const results = new Map();               // 검색어(소문자) → 응답. 다
  *  대문자로만 적힌 이름은 읽기 좋게("INVESCO EQUALLY-WEIGHTED S&P 500 FUND" → "Invesco Equally-Weighted S&P 500 Fund") */
 export const fundName = c => issuerFull(c?.name || '') || '';
 const tickersOf = c => (c?.tickers || []).filter(Boolean);
+
+/** Enter 로 바로 고를 첫 후보의 시리즈 ID(없으면 null). 찾는 티커의 펀드가 목록에 없다는 안내(notice)와 함께 이름만 비슷한 다른
+ *  펀드(레버리지 상품 등)를 보여 줄 때는 미리 강조하지 않는다: 담당자가 읽고 고른다. 안내가 있어도 첫 후보가 그 안내가 권하는
+ *  대안이면(hint: SPY 대신 볼 수 있는 IVV) 강조한다. */
+export const firstPick = (res, items) => (res?.notice && !items?.[0]?.hint ? null : items?.[0]?.series_id || null);
 const optId = (base, c) => `${base}-opt-${String(c.series_id).replace(/[^\w-]/g, '-')}`;
 
 /** 점검 대상으로 보낼 값: 친 티커와 같은 클래스 → 클래스가 하나면 그 클래스 → ETF 클래스 → 시리즈 ID.
@@ -139,7 +144,9 @@ export function FundPicker({ id = 'nr-fund', text, selected, onText, onSelect, o
 
   const items = useMemo(() => (mode === 'search' && res && !error ? (res.candidates || []) : []), [mode, res, error]);
   const activeIndex = items.findIndex(c => c.series_id === activeKey);
-  useEffect(() => { if (activeIndex < 0) setActiveKey(items[0]?.series_id || null); }, [items]);
+  // 목록이 바뀌면 첫 후보를 강조한다(Enter 로 바로 고른다). 안내가 붙은 결과(찾는 티커의 펀드가 없어 다른 펀드를 보여 줄 때)에서는
+  // 강조하지 않는다: 안내를 읽고 직접 고른다.
+  useEffect(() => { if (activeIndex < 0) setActiveKey(firstPick(mode === 'search' ? res : null, items)); }, [items]);
   useEffect(() => {
     if (!open || activeIndex < 0) return;
     document.getElementById(optId(id, items[activeIndex]))?.scrollIntoView({ block: 'nearest' });

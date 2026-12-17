@@ -590,6 +590,27 @@ def managers_profile(cik: str = "", crd: str = ""):
 # 새 점검 화면의 펀드 모드: 펀드 찾기(티커·시리즈 ID·클래스 ID는 정확히, 이름은 낱말로). SEC 투자회사 시리즈·클래스 목록에서 찾은
 # 후보다(diligent/nport.py). 고른 후보의 series_id(또는 티커)를 POST /api/runs 의 fund 에 넣고 mode 를 "fund" 로 보낸다.
 _FUND_FINDERS: dict[str, FundSource] = {}
+FUND_KOREAN_NOTE = ("미국 SEC에 등록된 펀드·ETF만 찾을 수 있습니다. 한국에 상장된 펀드는 SEC에 N-PORT를 내지 않아 이 점검으로 볼 수 없습니다. "
+                    "미국 펀드는 영문 이름이나 티커로 찾아 주십시오.")
+
+
+def _fund_search_note(q: str, hits: list) -> str | None:
+    """펀드 찾기 결과 위에 붙일 안내(없으면 None).
+    - 한글 이름인데 맞는 펀드가 없다: 미국 SEC 등록 펀드만 찾는다고 알린다(지수 이름 '나스닥100' 등은 대표 ETF 를 찾으므로 해당 없음).
+    - 티커처럼 보이는 한 낱말인데 그 티커의 펀드는 없고, 다른 펀드의 이름 가운데에만 그 글자가 있다(예: GLD → 'Defiance Daily
+      Target 3X Long GLD ETF'): 그 티커의 상품은 목록에 없고 아래는 이름에 그 글자가 든 다른 펀드라고 알린다."""
+    if re.search(r"[가-힣]", q):
+        return None if hits else FUND_KOREAN_NOTE
+    key = q.upper()
+    if not hits or not re.fullmatch(r"[A-Z]{2,5}", key):
+        return None
+    if any(key == s.series_id or any(key in (c.class_id, c.ticker.upper()) for c in s.classes) for s in hits):
+        return None
+    firsts = {(re.findall(r"[A-Za-z0-9&]+", s.name) or [""])[0].upper() for s in hits}
+    if key in firsts or not all(re.search(rf"\b{key}\b", s.name.upper()) for s in hits):
+        return None  # 펀드 이름이 그 낱말로 시작하면 운용사·브랜드 이름으로 찾은 것이다(ARK, Akre)
+    return (f"‘{key}’ 티커의 펀드는 SEC 투자회사 목록에 없습니다. 투자회사로 등록하지 않은 상품(실물 금 신탁, 개별 주식 등)은 N-PORT를 "
+            f"내지 않아 이 점검으로 볼 수 없습니다. 아래는 이름에 ‘{key}’가 들어간 다른 펀드입니다.")
 
 
 @app.get("/api/funds/search")
@@ -625,7 +646,7 @@ async def funds_search(q: str = "", limit: int = 8, source: str = "sec"):
         return ctx["hints"][t.upper()] if t else None
 
     return {"query": q, "synthetic": kind == "fixture", "source": "SEC 투자회사 시리즈·클래스 목록(이름·티커로 찾은 후보)",
-            "notice": ctx["notice"], "alias": ctx["alias"],
+            "notice": ctx["notice"] or (None if ctx["alias"] else _fund_search_note(q, hits)), "alias": ctx["alias"],
             "candidates": [{"series_id": s.series_id, "name": s.name, "registrant_name": s.registrant_name,
                             "registrant_cik": s.registrant_cik, "tickers": [c.ticker for c in s.classes if c.ticker],
                             "classes": [{"class_id": c.class_id, "name": c.name, "ticker": c.ticker} for c in s.classes],

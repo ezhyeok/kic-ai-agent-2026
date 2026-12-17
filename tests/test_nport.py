@@ -109,7 +109,8 @@ def test_series_search_by_brand_ticker_and_resolve():
     akre = nport.match_series(cat, "Akre Capital Management, LLC")  # 흔한 말(capital, management, llc)은 빼고 찾는다
     assert [s.series_id for s in akre] == ["S000089351", "S000026760"]
     assert [c.ticker for c in akre[1].classes] == ["AKREX", "AKRIX", "AKRSX"] and akre[1].registrant_cik == 811030
-    assert [s.name for s in nport.match_series(cat, "Dodge & Cox")] == ["Dodge & Cox International Stock Fund", "Dodge & Cox Stock Fund"]
+    # 검색어에 가까운 이름(군말이 적은 이름)이 먼저다
+    assert [s.name for s in nport.match_series(cat, "Dodge & Cox")] == ["Dodge & Cox Stock Fund", "Dodge & Cox International Stock Fund"]
     assert [s.series_id for s in nport.match_series(cat, "dodgx")] == ["S000011202"]
     # 'Akre' 는 ETF 의 티커(AKRE)이자 브랜드 이름: 티커가 같은 후보를 먼저 두고 이름으로 찾은 옛 펀드도 함께 보인다
     assert [s.series_id for s in nport.match_series(cat, "Akre")] == ["S000089351", "S000026760"]
