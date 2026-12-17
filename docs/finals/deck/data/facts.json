@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-05T09:27:26+00:00",
+ "generated_at": "2026-12-07T08:51:36+00:00",
  "generator": "scripts/finals_deck/collect_facts.py",
- "git_head": "9df6ab5",
+ "git_head": "3fc9dca",
  "stale": [],
  "facts": {
   "akre.a2_limit": {
@@ -18,6 +18,15 @@
    "value": "2026-06-04",
    "display": "2026-06-04",
    "source": "demo_runs/20261205-162601-29f052.json#E11.adv_filing_date"
+  },
+  "akre.after_change": {
+   "value": {
+    "여러 분기 추이 조회": 1,
+    "종목 상세 조회": 1,
+    "참고 자료 확인": 4
+   },
+   "display": "여러 분기 추이 조회 · 종목 상세 조회 · 참고 자료 확인 4건",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call] 가운데 계획 변경 바로 다음에 함께 나간 호출"
   },
   "akre.api_usd": {
    "value": 0.1512,
@@ -259,92 +268,112 @@
     {
      "t": 12.18,
      "agent": "investigator",
-     "tool": "search_manager"
+     "tool": "search_manager",
+     "label": "운용사 찾기"
     },
     {
      "t": 15.42,
      "agent": "investigator",
-     "tool": "previous_review"
+     "tool": "previous_review",
+     "label": "지난 점검 불러오기"
     },
     {
      "t": 15.42,
      "agent": "investigator",
-     "tool": "list_quarters"
+     "tool": "list_quarters",
+     "label": "13F 제출 이력 확인"
     },
     {
      "t": 21.29,
      "agent": "investigator",
-     "tool": "evaluate_assumptions"
+     "tool": "evaluate_assumptions",
+     "label": "가정 수치 점검"
     },
     {
      "t": 21.29,
      "agent": "investigator",
-     "tool": "adviser_profile"
+     "tool": "adviser_profile",
+     "label": "등록·징계 정보 조회"
     },
     {
      "t": 21.29,
      "agent": "investigator",
-     "tool": "screen_signals"
+     "tool": "screen_signals",
+     "label": "후보 신호 선별"
     },
     {
      "t": 21.29,
      "agent": "investigator",
-     "tool": "compare_quarters"
+     "tool": "compare_quarters",
+     "label": "두 분기 비교"
     },
     {
      "t": 21.29,
      "agent": "investigator",
-     "tool": "form_adv"
+     "tool": "form_adv",
+     "label": "Form ADV 정보 조회"
     },
     {
      "t": 21.29,
      "agent": "investigator",
-     "tool": "adv_brochure"
+     "tool": "adv_brochure",
+     "label": "운용 안내서 조회"
     },
     {
      "t": 27.19,
      "agent": "investigator",
-     "tool": "trend"
+     "tool": "trend",
+     "label": "여러 분기 추이 조회"
     },
     {
      "t": 27.19,
      "agent": "investigator",
-     "tool": "position_detail"
+     "tool": "position_detail",
+     "label": "종목 상세 조회"
     },
     {
      "t": 27.19,
      "agent": "investigator",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 27.2,
      "agent": "investigator",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 27.2,
      "agent": "investigator",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 27.2,
      "agent": "investigator",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 32.78,
      "agent": "investigator",
-     "tool": "propose_signal"
+     "tool": "propose_signal",
+     "label": "신호 직접 등록",
+     "title": "여러 분기 연속 순매도"
     },
     {
      "t": 32.79,
      "agent": "investigator",
-     "tool": "propose_signal"
+     "tool": "propose_signal",
+     "label": "신호 직접 등록",
+     "title": "최근 4개 분기 회전율 기준 복귀"
     },
     {
      "t": 58.43,
      "agent": "investigator",
      "tool": "submit_assessment",
+     "label": "신호 판정 제출",
      "out": {
       "accepted": true,
       "judged": 8,
@@ -354,32 +383,38 @@
     {
      "t": 70.41,
      "agent": "redteam",
-     "tool": "adv_brochure"
+     "tool": "adv_brochure",
+     "label": "운용 안내서 조회"
     },
     {
      "t": 70.41,
      "agent": "redteam",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 70.41,
      "agent": "redteam",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 70.41,
      "agent": "redteam",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 70.41,
      "agent": "redteam",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 95.74,
      "agent": "redteam",
      "tool": "submit_verdicts",
+     "label": "반대 측 판정 제출",
      "out": {
       "accepted": true,
       "reviewed": 8,
@@ -389,12 +424,14 @@
     {
      "t": 108.66,
      "agent": "investigator",
-     "tool": "consult_playbook"
+     "tool": "consult_playbook",
+     "label": "참고 자료 확인"
     },
     {
      "t": 168.08,
      "agent": "investigator",
      "tool": "submit_brief",
+     "label": "브리프 제출",
      "out": {
       "accepted": true,
       "grounding": {
@@ -406,7 +443,7 @@
     }
    ],
    "display": null,
-   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call]"
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call] (도구 이름의 한글 표기는 diligent/labels.py TOOLS)"
   },
   "akre.coverage_13f_usd": {
    "value": 4401918808,
@@ -498,6 +535,11 @@
    "display": "GPT-6.1-Terra",
    "source": "demo_runs/20261205-162601-29f052.json#result.model"
   },
+  "akre.n_13f_read": {
+   "value": 13,
+   "display": "13개 분기",
+   "source": "demo_runs/20261205-162601-29f052.json#result.evidence[type=filing] (13F 분기 보유내역 원문)"
+  },
   "akre.n_assumptions": {
    "value": 10,
    "display": "10개",
@@ -523,6 +565,11 @@
    "display": "6회",
    "source": "demo_runs/20261205-162601-29f052.json#events[kind=tool_call,agent=redteam]"
   },
+  "akre.n_ddq": {
+   "value": 10,
+   "display": "10개",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.ddq_questions"
+  },
   "akre.n_distinct_tools": {
    "value": 16,
    "display": "16종",
@@ -533,6 +580,11 @@
    "display": "23개",
    "source": "demo_runs/20261205-162601-29f052.json#result.evidence"
   },
+  "akre.n_filings_read": {
+   "value": 15,
+   "display": "15건",
+   "source": "demo_runs/20261205-162601-29f052.json#result.evidence[type in (filing, adv, brochure)] (13F 보유내역, Form ADV, 브로셔)"
+  },
   "akre.n_holds": {
    "value": 4,
    "display": "4개",
@@ -542,6 +594,11 @@
    "value": 8,
    "display": "8개",
    "source": "demo_runs/20261205-162601-29f052.json#result.checks[metric!=qualitative]"
+  },
+  "akre.n_plan_changes": {
+   "value": 1,
+   "display": "1번",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,change=true]"
   },
   "akre.n_playbook": {
    "value": 9,
@@ -624,6 +681,58 @@
    "display": null,
    "source": "demo_runs/20261205-162601-29f052.json#events[kind=phase]"
   },
+  "akre.plan0_t": {
+   "value": 5.52,
+   "display": "0:06",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,agent=investigator,change=false].t"
+  },
+  "akre.plan0_text": {
+   "value": "중요도가 높은 종목 수와 회전율부터 확인하고, 운용 규모와 옵션·차입 여부는 정식 공시로 교차 확인한다.",
+   "display": "중요도가 높은 종목 수와 회전율부터 확인하고, 운용 규모와 옵션·차입 여부는 정식 공시로 교차 확인한다.",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,agent=investigator,change=false].text 의 첫 문장"
+  },
+  "akre.plan_change_s": {
+   "value": 24.97,
+   "display": "25초",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,change=true].t"
+  },
+  "akre.plan_change_t": {
+   "value": 24.97,
+   "display": "0:25",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,change=true].t"
+  },
+  "akre.plan_change_text": {
+   "value": "순매도와 집중도 상승이 함께 나타나고 과거 점검에서도 관련 우려가 있었으므로, 개별 종목의 매매와 여러 분기 추이를 먼저 확인한다.",
+   "display": "순매도와 집중도 상승이 함께 나타나고 과거 점검에서도 관련 우려가 있었으므로, 개별 종목의 매매와 여러 분기 추이를 먼저 확인한다.",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,change=true].text"
+  },
+  "akre.plans": {
+   "value": [
+    {
+     "t": 5.52,
+     "agent": "investigator",
+     "change": false,
+     "text": "중요도가 높은 종목 수와 회전율부터 확인하고, 운용 규모와 옵션·차입 여부는 정식 공시로 교차 확인한다. 핵심 인력과 등록 정보는 법인을 확인한 뒤 살펴보고, 판단에 영향을 주는 변화가 있으면 기간과 원인을 넓혀 확인한다.",
+     "first": "중요도가 높은 종목 수와 회전율부터 확인하고, 운용 규모와 옵션·차입 여부는 정식 공시로 교차 확인한다."
+    },
+    {
+     "t": 24.97,
+     "agent": "investigator",
+     "change": true,
+     "text": "순매도와 집중도 상승이 함께 나타나고 과거 점검에서도 관련 우려가 있었으므로, 개별 종목의 매매와 여러 분기 추이를 먼저 확인한다.",
+     "first": "순매도와 집중도 상승이 함께 나타나고 과거 점검에서도 관련 우려가 있었으므로, 개별 종목의 매매와 여러 분기 추이를 먼저 확인한다."
+    },
+    {
+     "t": 65.59,
+     "agent": "redteam",
+     "change": false,
+     "text": "제안된 기준에 기대는 운용자산 감소 판정이 가장 약할 가능성이 있다. 먼저 공시 수치와 기준의 성격을 확인한 뒤 각 신호의 다른 설명과 버린 신호의 관련성을 따진다.",
+     "first": "제안된 기준에 기대는 운용자산 감소 판정이 가장 약할 가능성이 있다."
+    }
+   ],
+   "display": null,
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan] (first 는 글의 첫 문장)"
+  },
   "akre.prev_date": {
    "value": "2026-11-12",
    "display": "2026-11-12",
@@ -669,6 +778,50 @@
    "display": "심층 점검 상정",
    "source": "demo_runs/20261205-162601-29f052.json#result.brief.overall.recommendation"
   },
+  "akre.rt_case_asm": {
+   "value": [
+    "A4"
+   ],
+   "display": "A4 운용자산 감소 10% 이내",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.top_signals[S5].assumption_ids"
+  },
+  "akre.rt_case_before": {
+   "value": 0.7,
+   "display": "큼",
+   "source": "demo_runs/20261205-162601-29f052.json#result.assessment.judgments[S5].magnitude (화면과 같은 말: diligent/labels.py magnitude_word)"
+  },
+  "akre.rt_case_flag": {
+   "value": [
+    "ANCHORING"
+   ],
+   "display": "기준점 고정",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts[S5].reasoning_flags"
+  },
+  "akre.rt_case_headline": {
+   "value": "규제 기준 운용자산이 전년보다 감소했다.",
+   "display": "규제 기준 운용자산이 전년보다 감소했다",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.top_signals[S5].headline"
+  },
+  "akre.rt_case_note": {
+   "value": "반대 측은 감소를 확인했지만 담당자가 확인하지 않은 제안 기준에 큰 영향을 부여한 판단을 낮췄다(E11, E13).",
+   "display": "반대 측은 감소를 확인했지만 담당자가 확인하지 않은 제안 기준에 큰 영향을 부여한 판단을 낮췄다.",
+   "source": "demo_runs/20261205-162601-29f052.json#result.brief.top_signals[S5].redteam_note (근거 번호 표기는 뺐다)"
+  },
+  "akre.rt_case_signal": {
+   "value": "S5",
+   "display": "S5",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts[verdict=DOWNGRADE]"
+  },
+  "akre.rt_case_t": {
+   "value": 95.74,
+   "display": "1:36",
+   "source": "demo_runs/20261205-162601-29f052.json#events[tool=submit_verdicts].t"
+  },
+  "akre.rt_case_verdict": {
+   "value": "DOWNGRADE",
+   "display": "영향 하향",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts[S5].verdict"
+  },
   "akre.rt_dismiss": {
    "value": 0,
    "display": "0개",
@@ -678,6 +831,16 @@
    "value": 1,
    "display": "1개",
    "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts"
+  },
+  "akre.rt_plan_t": {
+   "value": 65.59,
+   "display": "1:06",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,agent=redteam].t"
+  },
+  "akre.rt_plan_text": {
+   "value": "제안된 기준에 기대는 운용자산 감소 판정이 가장 약할 가능성이 있다.",
+   "display": "제안된 기준에 기대는 운용자산 감소 판정이 가장 약할 가능성이 있다.",
+   "source": "demo_runs/20261205-162601-29f052.json#events[kind=plan,agent=redteam].text 의 첫 문장"
   },
   "akre.rt_reviewed": {
    "value": 8,
@@ -698,6 +861,11 @@
    "value": true,
    "display": "같다",
    "source": "demo_runs/20261205-162601-29f052.json#result.brief.overall.recommendation, rule_recommendation"
+  },
+  "akre.run_date": {
+   "value": "2026-12-05",
+   "display": "2026-12-05",
+   "source": "demo_runs/20261205-162601-29f052.json#result.created_at"
   },
   "akre.run_id": {
    "value": "20261205-162601-29f052",
@@ -747,7 +915,56 @@
   "appx.eval_index": {
    "value": [
     {
-     "page": "6",
+     "slides": [
+      "사례"
+     ],
+     "what": "Akre 13F 분기별 보유액",
+     "files": [
+      "docs/eval/hit_test/events.json"
+     ],
+     "script": "scripts/hit_test_scan.py"
+    },
+    {
+     "slides": [
+      "사례",
+      "부록 과거 시점"
+     ],
+     "what": "과거 시점 재현",
+     "files": [
+      "docs/eval/akre_point_in_time.json"
+     ],
+     "script": "scripts/run_cases.py"
+    },
+    {
+     "slides": [
+      "해법",
+      "화면",
+      "에이전트의 판단",
+      "한계와 확장",
+      "담당자의 하루",
+      "부록 에이전트 구성"
+     ],
+     "what": "Akre 3분기 점검 실행 기록",
+     "files": [
+      "demo_runs/20261205-162601-29f052.json"
+     ],
+     "script": "diligent/run.py"
+    },
+    {
+     "slides": [
+      "에이전트의 판단"
+     ],
+     "what": "저장된 점검의 호출 순서와 계획 변경",
+     "files": [
+      "(demo_runs/ 와 서버 실행 기록)"
+     ],
+     "script": "scripts/finals_deck/collect_facts.py"
+    },
+    {
+     "slides": [
+      "신뢰성",
+      "부록 신뢰성 숫자"
+     ],
      "what": "숫자 바꿔치기 실험",
      "files": [
       "docs/eval/grounding_injection.json"
@@ -755,7 +972,10 @@
      "script": "scripts/eval_grounding.py"
     },
     {
-     "page": "6",
+     "slides": [
+      "신뢰성",
+      "부록 신뢰성 숫자"
+     ],
      "what": "13F 파서 교차 확인(edgartools)",
      "files": [
       "docs/eval/crosscheck_13f.json",
@@ -764,7 +984,10 @@
      "script": "scripts/crosscheck_13f.py"
     },
     {
-     "page": "7",
+     "slides": [
+      "신뢰성",
+      "부록 신뢰성 판단"
+     ],
      "what": "반대 측 함정(Claude·GPT가 쓴 함정)",
      "files": [
       "docs/eval/redteam_traps.json",
@@ -776,7 +999,9 @@
      "script": "scripts/eval_redteam_traps.py"
     },
     {
-     "page": "7",
+     "slides": [
+      "부록 신뢰성 판단"
+     ],
      "what": "같은 입력 반복",
      "files": [
       "docs/eval/akre_repeat.json"
@@ -784,7 +1009,9 @@
      "script": "scripts/run_cases.py"
     },
     {
-     "page": "7",
+     "slides": [
+      "부록 신뢰성 판단"
+     ],
      "what": "Claude·GPT 교차",
      "files": [
       "docs/eval/gpt_consistency.json",
@@ -793,7 +1020,9 @@
      "script": "scripts/run_cases.py"
     },
     {
-     "page": "7",
+     "slides": [
+      "부록 신뢰성 판단"
+     ],
      "what": "권고 기준표 보정",
      "files": [
       "(저장된 실행 기록)"
@@ -801,7 +1030,21 @@
      "script": "scripts/rule_calibration.py"
     },
     {
-     "page": "8",
+     "slides": [
+      "신뢰성",
+      "부록 운영"
+     ],
+     "what": "실행 기록 해시 체인 다시 계산",
+     "files": [
+      "(demo_runs/ 시연 실행)"
+     ],
+     "script": "scripts/verify_runs.py"
+    },
+    {
+     "slides": [
+      "사후 적중 시험",
+      "부록 적중 시험 설계"
+     ],
      "what": "사후 적중 시험 설계",
      "files": [
       "docs/eval/hit_test/events.json",
@@ -811,8 +1054,11 @@
      "script": "scripts/hit_test_scan.py"
     },
     {
-     "page": "8",
-     "what": "사후 적중 시험 실행·채점(시범 실행)",
+     "slides": [
+      "사후 적중 시험",
+      "부록 적중 시험 설계"
+     ],
+     "what": "사후 적중 시험 실행·채점",
      "files": [
       "docs/eval/hit_test.runs.json",
       "docs/eval/hit_test.json"
@@ -820,80 +1066,77 @@
      "script": "scripts/hit_test.py"
     },
     {
-     "page": "9",
-     "what": "과거 시점 재현",
-     "files": [
-      "docs/eval/akre_point_in_time.json"
+     "slides": [
+      "KIC 도입",
+      "담당자의 하루",
+      "부록 운영",
+      "부록 선정 기준"
      ],
-     "script": "scripts/run_cases.py"
-    },
-    {
-     "page": "10",
-     "what": "실행 기록 해시 체인 다시 계산",
+     "what": "일괄 재점검, 점검 1건 비용, 회전율 예시",
      "files": [
-      "(demo_runs/ 시연 실행)"
+      "(서버 실행 기록)"
      ],
-     "script": "scripts/verify_runs.py"
+     "script": "diligent/batch.py"
     }
    ],
    "display": null,
-   "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일이 있는지 확인)"
+   "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일과 쪽 이름이 있는지 확인)"
   },
   "appx.n_eval_files": {
-   "value": 14,
-   "display": "14개",
+   "value": 15,
+   "display": "15개",
    "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX 의 .json 결과 파일 수"
   },
   "batch.date": {
    "value": "2026-12-05",
    "display": "2026-12-05",
-   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32].created_at"
   },
   "batch.id": {
    "value": "b-179b4d32",
    "display": "b-179b4d32",
-   "source": "runs/_batch/queue.json"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
   },
   "batch.n": {
    "value": 10,
    "display": "10곳",
-   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32]"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32]"
   },
   "batch.n_done": {
    "value": 7,
    "display": "7곳",
-   "source": "runs/_batch/queue.json#jobs.status=done"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=done"
   },
   "batch.n_failed": {
    "value": 2,
    "display": "2곳",
-   "source": "runs/_batch/queue.json#jobs.status=failed"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=failed"
   },
   "batch.n_ok_first": {
    "value": 8,
    "display": "8곳",
-   "source": "runs/_batch/queue.json#jobs.status in (done, unchanged)"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status in (done, unchanged)"
   },
   "batch.n_unchanged": {
    "value": 1,
    "display": "1곳",
-   "source": "runs/_batch/queue.json#jobs.status=unchanged",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs.status=unchanged",
    "note": "새 공시가 없어 지난 점검을 그대로 쓴 곳"
   },
   "batch.rerun_n": {
    "value": 2,
    "display": "2곳",
-   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
   },
   "batch.rerun_ok": {
    "value": 2,
    "display": "2곳",
-   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5].status"
   },
   "batch.rerun_wall_s": {
    "value": 361.0,
    "display": "6분 1초",
-   "source": "runs/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-172e2fb5]"
   },
   "batch.rows": {
    "value": [
@@ -1043,22 +1286,22 @@
     }
    ],
    "display": null,
-   "source": "runs/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id in (b-179b4d32, b-172e2fb5)] + 각 실행 파일"
   },
   "batch.wall_s": {
    "value": 1186.0,
    "display": "19분 46초",
-   "source": "runs/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json#jobs[batch_id=b-179b4d32] 첫 created_at → 마지막 finished_at"
   },
   "blind.blind.rec": {
    "value": "REVIEW",
    "display": "심층 점검 상정",
-   "source": "runs/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.overall.recommendation"
   },
   "blind.blind.run_id": {
    "value": "20261205-163456-d28adf",
    "display": "20261205-163456-d28adf",
-   "source": "runs/eval/blind_check/20261205-163456-d28adf.json"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json"
   },
   "blind.blind.statuses": {
    "value": {
@@ -1067,22 +1310,22 @@
     "UNVERIFIABLE": 2
    },
    "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
-   "source": "runs/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json#result.brief.assumption_status"
   },
   "blind.manager": {
    "value": "AKRE CAPITAL MANAGEMENT LLC",
    "display": "Akre",
-   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.focus.name"
   },
   "blind.named.rec": {
    "value": "WATCH",
    "display": "관찰대상 편입 검토",
-   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.overall.recommendation"
   },
   "blind.named.run_id": {
    "value": "20261205-164058-3ea880",
    "display": "20261205-164058-3ea880",
-   "source": "runs/eval/blind_check/20261205-164058-3ea880.json"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json"
   },
   "blind.named.statuses": {
    "value": {
@@ -1091,12 +1334,155 @@
     "UNVERIFIABLE": 2
    },
    "display": "유지 7개 · 훼손 1개 · 확인 불가 2개",
-   "source": "runs/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json#result.brief.assumption_status"
   },
   "blind.same_statuses": {
    "value": true,
    "display": "같았다",
-   "source": "runs/eval/blind_check/20261205-163456-d28adf.json · runs/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
+   "source": "runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-163456-d28adf.json · runs(앱 루트, 저장소 밖)/eval/blind_check/20261205-164058-3ea880.json 가정 상태 분포 비교"
+  },
+  "case.equity_change": {
+   "value": -0.6337225443514813,
+   "display": "63% 감소",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters 마지막 ÷ 첫 분기말 equity_value_usd − 1"
+  },
+  "case.equity_first": {
+   "value": 12017990024,
+   "display": "120억 달러",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[period=2024-09-30].equity_value_usd"
+  },
+  "case.equity_last": {
+   "value": 4401918808,
+   "display": "44억 달러",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[period=2026-09-30].equity_value_usd"
+  },
+  "case.n_quarters": {
+   "value": 9,
+   "display": "9개 분기",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[period>=2024-09-30]"
+  },
+  "case.option_first_accepted": {
+   "value": "2026-05-14",
+   "display": "2026-05-14",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[period=2026-03-31].accepted (SEC 접수일)"
+  },
+  "case.option_first_period": {
+   "value": "2026-03-31",
+   "display": "2026-03-31",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[option_value_share>0][0].period"
+  },
+  "case.period_first": {
+   "value": "2024-09-30",
+   "display": "2024년 9월 말",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[0].period"
+  },
+  "case.period_last": {
+   "value": "2026-09-30",
+   "display": "2026년 9월 말",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[-1].period"
+  },
+  "case.quarters": {
+   "value": [
+    {
+     "period": "2024-09-30",
+     "accepted": "2024-11-13",
+     "equity_value_usd": 12017990024,
+     "n_issuers": 18,
+     "top10_weight": 0.9481,
+     "option_value_share": 0.0
+    },
+    {
+     "period": "2024-12-31",
+     "accepted": "2025-02-13",
+     "equity_value_usd": 11561087092,
+     "n_issuers": 18,
+     "top10_weight": 0.9487,
+     "option_value_share": 0.0
+    },
+    {
+     "period": "2025-03-31",
+     "accepted": "2025-05-13",
+     "equity_value_usd": 10400552669,
+     "n_issuers": 18,
+     "top10_weight": 0.9474,
+     "option_value_share": 0.0
+    },
+    {
+     "period": "2025-06-30",
+     "accepted": "2025-08-14",
+     "equity_value_usd": 10210810464,
+     "n_issuers": 19,
+     "top10_weight": 0.9523,
+     "option_value_share": 0.0
+    },
+    {
+     "period": "2025-09-30",
+     "accepted": "2025-11-13",
+     "equity_value_usd": 10030655183,
+     "n_issuers": 19,
+     "top10_weight": 0.9344,
+     "option_value_share": 0.0
+    },
+    {
+     "period": "2025-12-31",
+     "accepted": "2026-02-13",
+     "equity_value_usd": 9120742965,
+     "n_issuers": 18,
+     "top10_weight": 0.9317,
+     "option_value_share": 0.0
+    },
+    {
+     "period": "2026-03-31",
+     "accepted": "2026-05-14",
+     "equity_value_usd": 6115870825,
+     "n_issuers": 19,
+     "top10_weight": 0.8771,
+     "option_value_share": 0.003
+    },
+    {
+     "period": "2026-06-30",
+     "accepted": "2026-08-14",
+     "equity_value_usd": 5106870308,
+     "n_issuers": 19,
+     "top10_weight": 0.8785,
+     "option_value_share": 0.0031
+    },
+    {
+     "period": "2026-09-30",
+     "accepted": "2026-11-13",
+     "equity_value_usd": 4401918808,
+     "n_issuers": 20,
+     "top10_weight": 0.8654,
+     "option_value_share": 0.0052
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters[period>=2024-09-30] (SEC EDGAR 13F 보유내역 합계, scripts/hit_test_scan.py scan)"
+  },
+  "case.span": {
+   "value": 2.0,
+   "display": "2년",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.quarters 첫 분기말 2024-09-30 → 마지막 분기말 2026-09-30"
+  },
+  "case.year_change": {
+   "value": -0.5612,
+   "display": "-56.1%",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.windows[end=2026-09-30].change_pct"
+  },
+  "case.year_price": {
+   "value": -0.2272,
+   "display": "-22.7%",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.windows[end=2026-09-30].price_effect_pct"
+  },
+  "case.year_start": {
+   "value": "2025-09-30",
+   "display": "2025-09-30",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.windows[end=2026-09-30].start"
+  },
+  "case.year_trade": {
+   "value": -0.3339,
+   "display": "-33.4%",
+   "source": "docs/eval/hit_test/events.json#universe[id=akre].scan.13f.windows[end=2026-09-30].trade_effect_pct"
   },
   "cost.claude_list_6": {
    "value": 8.6707,
@@ -1117,13 +1503,53 @@
   "cost.gpt_run_avg_usd": {
    "value": 0.15940000000000001,
    "display": "$0.16",
-   "source": "runs/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json 의 GPT 실행 9건 usage.api_estimate.usd 평균",
    "note": "API 키로 돌렸다면의 정가 환산(OpenAI 가격표 2026-11-11 확인)"
   },
   "cost.gpt_run_n": {
    "value": 9,
    "display": "9건",
-   "source": "runs/_batch/queue.json"
+   "source": "runs(앱 루트, 저장소 밖)/_batch/queue.json"
+  },
+  "deploy.backend_kinds": {
+   "value": [
+    "claude",
+    "codex"
+   ],
+   "display": "2종",
+   "source": "diligent/backends.py#backend_kind (DILIGENT_BACKEND 로 고르는 실행 계층: claude, codex)"
+  },
+  "deploy.default_backend": {
+   "value": "codex",
+   "display": "GPT(Codex CLI)",
+   "source": "diligent/backends.py#backend_kind('') 기본값"
+  },
+  "deploy.default_model": {
+   "value": "gpt-6.1-terra",
+   "display": "GPT-6.1-Terra",
+   "source": "diligent/codex_backend.py#DEFAULT_MODEL"
+  },
+  "deploy.roles": {
+   "value": [
+    "decomposer",
+    "investigator",
+    "redteam"
+   ],
+   "display": "3개",
+   "source": "diligent/codex_backend.py#ROLES (역할별로 모델을 따로 정할 수 있다)"
+  },
+  "deploy.sources": {
+   "value": [
+    "SecSource",
+    "FixtureSource"
+   ],
+   "display": "2종",
+   "source": "diligent/sources.py#class …(DataSource) 구현 수(SecSource, FixtureSource)"
+  },
+  "deploy.web_search": {
+   "value": "\"disabled\"",
+   "display": "끔",
+   "source": "diligent/codex_backend.py#CONFIG web_search"
   },
   "design.boundary": {
    "value": 0.05,
@@ -1235,6 +1661,11 @@
    "display": "32건",
    "source": "docs/eval/cases/hit_test.json#cases[].hit_test.group=event"
   },
+  "hit.complete": {
+   "value": false,
+   "display": "진행 중",
+   "source": "docs/eval/hit_test.json#arms.named.summary.progress (scored = planned 이면 끝남)"
+  },
   "hit.controls": {
    "value": 10,
    "display": "10곳",
@@ -1258,17 +1689,24 @@
      "cases": [
       {
        "as_of": "2025-11-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-02-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-05-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 27.2%(2025-03-31 → 2026-03-31)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "edgewood",
@@ -1281,17 +1719,24 @@
      "cases": [
       {
        "as_of": "2025-05-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-08-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-11-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 29.4%(2024-09-30 → 2025-09-30)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "brown-capital",
@@ -1304,21 +1749,29 @@
      "cases": [
       {
        "as_of": "2025-08-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": "HOLDS"
       },
       {
        "as_of": "2025-11-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-02-20",
-       "phase": "after_public_before_agent_data"
+       "phase": "after_public_before_agent_data",
+       "verdict": null
       },
       {
        "as_of": "2026-05-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": "BROKEN"
       }
-     ]
+     ],
+     "what": "Form ADV Item 11.G '예' 새로 생김",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "diamond-hill",
@@ -1331,17 +1784,24 @@
      "cases": [
       {
        "as_of": "2025-11-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-02-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-05-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 28.9%(2025-03-31 → 2026-03-31)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "fmi",
@@ -1354,17 +1814,24 @@
      "cases": [
       {
        "as_of": "2026-02-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-05-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-08-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 36.3%(2025-06-30 → 2026-06-30)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "smead",
@@ -1377,17 +1844,24 @@
      "cases": [
       {
        "as_of": "2025-08-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-11-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-02-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 27.9%(2024-12-31 → 2025-12-31)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "cooke-bieler",
@@ -1400,17 +1874,24 @@
      "cases": [
       {
        "as_of": "2026-05-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-08-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-11-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 34.5%(2025-09-30 → 2026-09-30)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "fenimore",
@@ -1423,21 +1904,29 @@
      "cases": [
       {
        "as_of": "2025-05-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-08-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-11-20",
-       "phase": "after_public_before_agent_data"
+       "phase": "after_public_before_agent_data",
+       "verdict": null
       },
       {
        "as_of": "2026-02-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "CIO John D. Fox가 2025-09-30자로 FAM Value Fund 공동 운용역에서 물러남",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "conestoga",
@@ -1450,17 +1939,24 @@
      "cases": [
       {
        "as_of": "2026-02-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-05-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-08-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 33.8%(2025-06-30 → 2026-06-30)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "fundsmith",
@@ -1473,17 +1969,24 @@
      "cases": [
       {
        "as_of": "2025-05-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-08-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2025-11-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "13F 1년 순매도 29.7%(2024-09-30 → 2025-09-30)",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     },
     {
      "id": "davis",
@@ -1496,21 +1999,28 @@
      "cases": [
       {
        "as_of": "2025-11-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-02-20",
-       "phase": "before_public"
+       "phase": "before_public",
+       "verdict": null
       },
       {
        "as_of": "2026-05-20",
-       "phase": "after_agent_data"
+       "phase": "after_agent_data",
+       "verdict": null
       }
-     ]
+     ],
+     "what": "Part 2B 열 명 가운데 Creston King",
+     "outcome": "incomplete",
+     "lead_days": null,
+     "first_flag": null
     }
    ],
    "display": null,
-   "source": "docs/eval/cases/hit_test.json#cases[group!=control].hit_test"
+   "source": "docs/eval/cases/hit_test.json#cases[group!=control].hit_test + docs/eval/hit_test.json#arms.named.events[].dates(채점 결과) + docs/eval/hit_test/events.json#universe[].candidates, reviews(사건 내용)"
   },
   "hit.events": {
    "value": 10,
@@ -1534,6 +2044,11 @@
    "value": 4,
    "display": "4건",
    "source": "docs/eval/hit_test.runs.json#runs, blind_runs"
+  },
+  "hit.scored": {
+   "value": 3,
+   "display": "3건",
+   "source": "docs/eval/hit_test.json#arms.named.summary.progress.scored"
   },
   "hit.screened": {
    "value": 42,
@@ -2031,13 +2546,13 @@
    "source": "docs/eval/crosscheck_13f.json#tools.edgartools.version"
   },
   "ops.health_days": {
-   "value": 23,
-   "display": "23일",
+   "value": 25,
+   "display": "25일",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_fail_api": {
-   "value": 21,
-   "display": "21번",
+   "value": 22,
+   "display": "22번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl api.ok=false"
   },
   "ops.health_fail_local": {
@@ -2061,23 +2576,23 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_n": {
-   "value": 3059,
-   "display": "3,059번",
+   "value": 3332,
+   "display": "3,332번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_ok": {
-   "value": 3036,
-   "display": "3,036번",
+   "value": 3272,
+   "display": "3,272번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
   },
   "ops.health_ok_rate": {
-   "value": 0.9924812030075187,
-   "display": "99.2%",
+   "value": 0.9819927971188476,
+   "display": "98.2%",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_to": {
-   "value": "2026-12-05",
-   "display": "2026-12-05",
+   "value": "2026-12-07",
+   "display": "2026-12-07",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.tests_failed": {
@@ -2103,22 +2618,22 @@
   "ops.verify_files": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-07 실행, demo_runs/*.json)"
   },
   "ops.verify_match": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-07 실행, demo_runs/*.json)"
   },
   "ops.verify_mismatch": {
    "value": 0,
    "display": "0건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-07 실행, demo_runs/*.json)"
   },
   "ops.verify_tamper_caught": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-05 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-07 실행, demo_runs/*.json)"
   },
   "oss.agent_material": {
    "value": [
@@ -2359,10 +2874,25 @@
    "display": "Claude Opus 5.5",
    "source": "docs/eval/akre_point_in_time.json#runs[].model"
   },
+  "pit.n_before": {
+   "value": 4,
+   "display": "4번",
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns (심층 점검 상정 전 기준일 수)"
+  },
+  "pit.n_clean_rows": {
+   "value": 5,
+   "display": "5개",
+   "source": "docs/eval/akre_point_in_time.json#matrix.rows (여섯 기준일 모두 약화·훼손이 없는 가정)"
+  },
   "pit.n_dates": {
    "value": 6,
    "display": "6개",
    "source": "docs/eval/akre_point_in_time.json#matrix.columns"
+  },
+  "pit.n_flagged_rows": {
+   "value": 5,
+   "display": "5개",
+   "source": "docs/eval/akre_point_in_time.json#matrix.rows (약화·훼손이 한 번이라도 나온 가정)"
   },
   "pit.n_rows": {
    "value": 10,
@@ -2378,6 +2908,16 @@
    "value": "2026-03-31",
    "display": "2026-03-31",
    "source": "docs/eval/akre_point_in_time.json#matrix.columns[].periods"
+  },
+  "pit.rec_before": {
+   "value": "WATCH",
+   "display": "관찰대상 편입 검토",
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns[].recommendation (심층 점검 상정 전의 권고)"
+  },
+  "pit.review_first_asof": {
+   "value": "2026-05-20",
+   "display": "2026-05-20",
+   "source": "docs/eval/akre_point_in_time.json#matrix.columns[recommendation=REVIEW][0].as_of"
   },
   "pit.rows": {
    "value": [
@@ -2695,6 +3235,46 @@
    "display": null,
    "source": "docs/eval/akre_point_in_time.json#matrix.rows"
   },
+  "pit.run_date": {
+   "value": "2026-11-11",
+   "display": "2026-11-11",
+   "source": "docs/eval/akre_point_in_time.json#generated_from (실행 번호의 날짜)"
+  },
+  "runs.completed": {
+   "value": 25,
+   "display": "25건",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
+  },
+  "runs.files": {
+   "value": 28,
+   "display": "28개",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행 (중복을 빼기 전 파일 수)"
+  },
+  "runs.n": {
+   "value": 27,
+   "display": "27건",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
+  },
+  "runs.plan_change": {
+   "value": 6,
+   "display": "6건",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
+  },
+  "runs.plan_change_completed": {
+   "value": 4,
+   "display": "4건",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
+  },
+  "runs.seq_distinct": {
+   "value": 27,
+   "display": "27가지",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
+  },
+  "runs.seq_distinct_completed": {
+   "value": 25,
+   "display": "25가지",
+   "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
+  },
   "sec.env_history_hits": {
    "value": 0,
    "display": "0건",
@@ -2707,8 +3287,8 @@
    "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
   },
   "sec.git_commits_all": {
-   "value": 120,
-   "display": "120개",
+   "value": 128,
+   "display": "128개",
    "source": "git rev-list --count --all"
   },
   "sec.gitleaks_commits": {
@@ -2741,67 +3321,67 @@
   "sec.public_no_code_status": {
    "value": 401,
    "display": "401",
-   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-05)"
+   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-07)"
   },
   "turn.dodge.limit": {
    "value": 0.3,
    "display": "30%",
-   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3].threshold"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].threshold"
   },
   "turn.dodge.name": {
    "value": "Dodge & Cox",
    "display": "Dodge & Cox",
-   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3]"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
   },
   "turn.dodge.period": {
    "value": "2026-09-30",
    "display": "2026-09-30",
-   "source": "runs/20261205-163127-68cc0e.json#result.focus.period_new"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.focus.period_new"
   },
   "turn.dodge.run_id": {
    "value": "20261205-163127-68cc0e",
    "display": "20261205-163127-68cc0e",
-   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3]"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3]"
   },
   "turn.dodge.status": {
    "value": "HOLDS",
    "display": "유지",
-   "source": "runs/20261205-163127-68cc0e.json#result.brief.assumption_status"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.brief.assumption_status"
   },
   "turn.dodge.value": {
    "value": 0.2462,
    "display": "24.6%",
-   "source": "runs/20261205-163127-68cc0e.json#result.checks[A3].value"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-163127-68cc0e.json#result.checks[A3].value"
   },
   "turn.polen.limit": {
    "value": 0.2,
    "display": "20%",
-   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3].threshold"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].threshold"
   },
   "turn.polen.name": {
    "value": "Polen Capital Management",
    "display": "Polen",
-   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3]"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
   },
   "turn.polen.period": {
    "value": "2026-09-30",
    "display": "2026-09-30",
-   "source": "runs/20261205-162852-1cfef5.json#result.focus.period_new"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.focus.period_new"
   },
   "turn.polen.run_id": {
    "value": "20261205-162852-1cfef5",
    "display": "20261205-162852-1cfef5",
-   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3]"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3]"
   },
   "turn.polen.status": {
    "value": "WEAKENED",
    "display": "약화",
-   "source": "runs/20261205-162852-1cfef5.json#result.brief.assumption_status"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.brief.assumption_status"
   },
   "turn.polen.value": {
    "value": 0.2413,
    "display": "24.1%",
-   "source": "runs/20261205-162852-1cfef5.json#result.checks[A3].value"
+   "source": "runs(앱 루트, 저장소 밖)/20261205-162852-1cfef5.json#result.checks[A3].value"
   }
  }
 }

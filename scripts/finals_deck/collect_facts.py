@@ -4,7 +4,8 @@
 발표 자료 화면(deck.js)은 이 파일과 손으로 채우는 data/manual.json 만 읽고, 쪽마다 쓴 숫자의 출처를 쪽 아래에 적는다.
 
 읽는 곳
-- 저장소(이 작업 트리): demo_runs/, docs/eval/, docs/governance/, diligent/(역할별 도구·끈 기능·스킬), tests/
+- 저장소(이 작업 트리): demo_runs/, docs/eval/(사례 쪽의 Akre 13F 분기별 보유액은 hit_test/events.json), docs/governance/,
+  diligent/(역할별 도구·끈 기능·스킬·실행 계층·자료원), tests/
 - 앱 루트(공용 체크아웃, git common dir 의 부모): runs/(일괄 점검 대기열, 12-05 실행, 상태 점검 기록, 가림 점검), .env
   runs/ 는 저장소에 없다. 앱 루트를 못 찾거나 파일이 없으면 그 묶음은 지난 facts.json 값을 그대로 두고 stale 로 표시한다.
 
@@ -69,6 +70,32 @@ def won(usd: float) -> str:
 def mmss(s: float) -> str:
     s = int(round(s))
     return f"{s // 60}분 {s % 60}초" if s >= 60 else f"{s}초"
+
+
+def clock(s: float) -> str:
+    """실행 시작부터 흐른 시간을 호출 기록 그림과 같은 모양(분:초)으로."""
+    s = int(round(s))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def eok(usd: float) -> str:
+    """달러 금액을 억 달러로(부호 없음)."""
+    return f"{usd / 1e8:,.0f}억 달러"
+
+
+def month_end(d: str) -> str:
+    y, m, _ = d.split("-")
+    return f"{y}년 {int(m)}월 말"
+
+
+def first_sentence(text: str) -> str:
+    m = re.match(r"(.+?[.!?])(?:\s|$)", text.strip(), flags=re.S)
+    return m.group(1) if m else text.strip()
+
+
+def strip_refs(text: str) -> str:
+    """글에 붙은 근거 번호 표기 '(E11, E13)' 를 뺀다."""
+    return re.sub(r"\s*\(E\d+(?:,\s*E\d+)*\)", "", text).strip()
 
 
 def load(p: Path):
@@ -181,11 +208,62 @@ def akre() -> None:
     proposed = [e for e in events if e.get("kind") == "tool_call" and e.get("tool") == "propose_signal"]
     put("akre.proposed", len(proposed), f"{len(proposed)}개", f"{src}#events[tool=propose_signal]")
     # 도구 호출 흐름(그림용)
+    from diligent import labels as L  # 도구 이름은 제품 화면과 같은 말로 보인다
     outs = {e["tool"]: e.get("output") for e in events if e.get("kind") == "tool_result" and e.get("tool", "").startswith("submit_")}
-    calls = [{"t": e["t"], "agent": e["agent"], "tool": e["tool"], **({"out": outs.get(e["tool"])} if e["tool"].startswith("submit_") else {})}
+
+    def tool_label(name: str) -> str:
+        return (L.TOOLS.get(name) or {}).get("label") or name
+
+    calls = [{"t": e["t"], "agent": e["agent"], "tool": e["tool"], "label": tool_label(e["tool"]),
+              **({"out": outs.get(e["tool"])} if e["tool"].startswith("submit_") else {}),
+              **({"title": (e.get("input") or {}).get("title")} if e["tool"] == "propose_signal" else {})}
              for e in events if e.get("kind") == "tool_call"]
     phases = [{"t": e["t"], "name": e["name"], "title": e["title"]} for e in events if e.get("kind") == "phase"]
-    put("akre.calls", calls, None, f"{src}#events[kind=tool_call]")
+    put("akre.calls", calls, None, f"{src}#events[kind=tool_call] (도구 이름의 한글 표기는 diligent/labels.py TOOLS)")
+    # 실행 도중의 계획과 계획 변경(agents.watch_plans 가 남긴 kind=plan 이벤트)
+    plans = [{"t": e["t"], "agent": e["agent"], "change": bool(e.get("change")), "text": e["text"], "first": first_sentence(e["text"])}
+             for e in events if e.get("kind") == "plan"]
+    put("akre.plans", plans, None, f"{src}#events[kind=plan] (first 는 글의 첫 문장)")
+    p0 = next(p for p in plans if p["agent"] == "investigator" and not p["change"])
+    pc = next(p for p in plans if p["agent"] == "investigator" and p["change"])
+    pr = next(p for p in plans if p["agent"] == "redteam")
+    put("akre.plan0_t", p0["t"], clock(p0["t"]), f"{src}#events[kind=plan,agent=investigator,change=false].t")
+    put("akre.plan0_text", p0["first"], p0["first"], f"{src}#events[kind=plan,agent=investigator,change=false].text 의 첫 문장")
+    put("akre.plan_change_t", pc["t"], clock(pc["t"]), f"{src}#events[kind=plan,change=true].t")
+    put("akre.plan_change_s", pc["t"], mmss(pc["t"]), f"{src}#events[kind=plan,change=true].t")
+    put("akre.plan_change_text", pc["text"], pc["text"], f"{src}#events[kind=plan,change=true].text")
+    put("akre.n_plan_changes", sum(p["change"] for p in plans), f"{sum(p['change'] for p in plans)}번", f"{src}#events[kind=plan,change=true]")
+    nxt = [c for c in calls if c["t"] > pc["t"]]
+    grp = Counter(c["label"] for c in nxt if abs(c["t"] - nxt[0]["t"]) < 1)
+    put("akre.after_change", dict(grp), " · ".join(k + (f" {v}건" if v > 1 else "") for k, v in grp.items()),
+        f"{src}#events[kind=tool_call] 가운데 계획 변경 바로 다음에 함께 나간 호출")
+    put("akre.rt_plan_t", pr["t"], clock(pr["t"]), f"{src}#events[kind=plan,agent=redteam].t")
+    put("akre.rt_plan_text", pr["first"], pr["first"], f"{src}#events[kind=plan,agent=redteam].text 의 첫 문장")
+    # 반대 측이 영향을 낮춘 신호(이 실행에서 실제로 나온 것)
+    down = [v for v in r["verdicts"]["verdicts"] if v["verdict"] == "DOWNGRADE"]
+    if down:
+        v = down[0]
+        top = next(x for x in r["brief"]["top_signals"] if x["signal_id"] == v["signal_id"])
+        jud = next(j for j in r["assessment"]["judgments"] if j["signal_id"] == v["signal_id"])
+        sv = next(e["t"] for e in events if e.get("kind") == "tool_call" and e.get("tool") == "submit_verdicts")
+        s2 = f"{src}#result.brief.top_signals[{v['signal_id']}]"
+        put("akre.rt_case_signal", v["signal_id"], v["signal_id"], f"{src}#result.verdicts.verdicts[verdict=DOWNGRADE]")
+        put("akre.rt_case_headline", top["headline"], top["headline"].rstrip("."), s2 + ".headline")
+        put("akre.rt_case_note", top["redteam_note"], strip_refs(top["redteam_note"]), s2 + ".redteam_note (근거 번호 표기는 뺐다)")
+        put("akre.rt_case_verdict", v["verdict"], L.REDTEAM[v["verdict"]]["label"], f"{src}#result.verdicts.verdicts[{v['signal_id']}].verdict")
+        put("akre.rt_case_before", jud["magnitude"], L.magnitude_word(jud["magnitude"]),
+            f"{src}#result.assessment.judgments[{v['signal_id']}].magnitude (화면과 같은 말: diligent/labels.py magnitude_word)")
+        flags = [L.REASONING_FLAGS[f]["label"] for f in v.get("reasoning_flags") or [] if f in L.REASONING_FLAGS]
+        put("akre.rt_case_flag", v.get("reasoning_flags"), " · ".join(flags) or "없음", f"{src}#result.verdicts.verdicts[{v['signal_id']}].reasoning_flags")
+        put("akre.rt_case_t", sv, clock(sv), f"{src}#events[tool=submit_verdicts].t")
+        put("akre.rt_case_asm", top["assumption_ids"], " · ".join(f"{a} {asm[a].get('label')}" for a in top["assumption_ids"]), s2 + ".assumption_ids")
+    # 읽은 공시 수(근거 저장소에 원문으로 남은 것)
+    kinds = Counter(e.get("type") for e in r["evidence"])
+    put("akre.n_13f_read", kinds["filing"], f"{kinds['filing']}개 분기", f"{src}#result.evidence[type=filing] (13F 분기 보유내역 원문)")
+    docs = kinds["filing"] + kinds["adv"] + kinds["brochure"]
+    put("akre.n_filings_read", docs, f"{docs}건", f"{src}#result.evidence[type in (filing, adv, brochure)] (13F 보유내역, Form ADV, 브로셔)")
+    put("akre.run_date", r["created_at"][:10], r["created_at"][:10], f"{src}#result.created_at")
+    put("akre.n_ddq", len(r["brief"]["ddq_questions"]), f"{len(r['brief']['ddq_questions'])}개", f"{src}#result.brief.ddq_questions")
     put("akre.phases", phases, None, f"{src}#events[kind=phase]")
     put("akre.n_calls", len(calls), f"{len(calls)}회", f"{src}#events[kind=tool_call]")
     by_agent = Counter(c["agent"] for c in calls)
@@ -215,6 +293,85 @@ def akre() -> None:
     put("akre.n_qualitative", len(r["checks"]) - meas, f"{len(r['checks']) - meas}개", f"{src}#result.checks[metric=qualitative]")
     q = next(x for x in ev["E3"]["data"]["quarters"] if x["period"] == "2026-03-31")
     put("akre.q1_13f_filed", q["filing_date"], q["filing_date"], f"{src}#E3.quarters[period=2026-03-31].filing_date")
+
+
+# ---------------------------------------------------------------- 사례 쪽: Akre 13F 주식 보유액의 분기별 추이
+CASE_FROM = "2024-09-30"  # 그림의 첫 분기말(마지막 분기말의 2년 전)
+
+
+def case_akre() -> None:
+    """사후 적중 시험을 준비하며 SEC 13F 를 훑어 둔 결과(scripts/hit_test_scan.py scan)에서 Akre 의 분기별 보유액을 읽는다."""
+    p = ROOT / "docs" / "eval" / "hit_test" / "events.json"
+    u = next(x for x in load(p)["universe"] if x["id"] == "akre")
+    s = "docs/eval/hit_test/events.json#universe[id=akre].scan.13f"
+    rows = [{k: q[k] for k in ("period", "accepted", "equity_value_usd", "n_issuers", "top10_weight", "option_value_share")}
+            for q in u["scan"]["13f"]["quarters"] if q["period"] >= CASE_FROM]
+    put("case.quarters", rows, None, f"{s}.quarters[period>={CASE_FROM}] (SEC EDGAR 13F 보유내역 합계, scripts/hit_test_scan.py scan)")
+    a, b = rows[0], rows[-1]
+    put("case.n_quarters", len(rows), f"{len(rows)}개 분기", f"{s}.quarters[period>={CASE_FROM}]")
+    years = (len(rows) - 1) / 4
+    put("case.span", years, f"{years:g}년", f"{s}.quarters 첫 분기말 {a['period']} → 마지막 분기말 {b['period']}")
+    put("case.period_first", a["period"], month_end(a["period"]), f"{s}.quarters[0].period")
+    put("case.period_last", b["period"], month_end(b["period"]), f"{s}.quarters[-1].period")
+    put("case.equity_first", a["equity_value_usd"], eok(a["equity_value_usd"]), f"{s}.quarters[period={a['period']}].equity_value_usd")
+    put("case.equity_last", b["equity_value_usd"], eok(b["equity_value_usd"]), f"{s}.quarters[period={b['period']}].equity_value_usd")
+    ch = b["equity_value_usd"] / a["equity_value_usd"] - 1
+    put("case.equity_change", ch, pct(abs(ch), 0) + (" 감소" if ch < 0 else " 증가"), f"{s}.quarters 마지막 ÷ 첫 분기말 equity_value_usd − 1")
+    opt = next((q for q in rows if q["option_value_share"] > 0), None)
+    if opt:
+        put("case.option_first_period", opt["period"], opt["period"], f"{s}.quarters[option_value_share>0][0].period")
+        put("case.option_first_accepted", opt["accepted"], opt["accepted"], f"{s}.quarters[period={opt['period']}].accepted (SEC 접수일)")
+    w = next((x for x in u["scan"]["13f"]["windows"] if x["end"] == b["period"]), None)
+    if w:  # 마지막 1년 구간의 변화를 주가 효과와 매매 효과로 나눈 값(사후 적중 시험의 운용자산 잣대와 같은 계산)
+        sw = f"{s}.windows[end={b['period']}]"
+        put("case.year_change", w["change_pct"], pct(w["change_pct"]), sw + ".change_pct")
+        put("case.year_price", w["price_effect_pct"], pct(w["price_effect_pct"]), sw + ".price_effect_pct")
+        put("case.year_trade", w["trade_effect_pct"], pct(w["trade_effect_pct"]), sw + ".trade_effect_pct")
+        put("case.year_start", w["start"], w["start"], sw + ".start")
+
+
+# ---------------------------------------------------------------- 실행 계층·자료원(코드에서 바로 읽는다)
+def deploy() -> None:
+    from diligent import backends, codex_backend
+    kinds = sorted({backends.backend_kind(x) for x in backends.CODEX_NAMES + backends.CLAUDE_NAMES})
+    put("deploy.backend_kinds", kinds, f"{len(kinds)}종", "diligent/backends.py#backend_kind (DILIGENT_BACKEND 로 고르는 실행 계층: " + ", ".join(kinds) + ")")
+    put("deploy.default_backend", backends.backend_kind(""), "GPT(Codex CLI)" if backends.backend_kind("") == "codex" else "Claude(Agent SDK)",
+        "diligent/backends.py#backend_kind('') 기본값")
+    put("deploy.default_model", codex_backend.DEFAULT_MODEL, "GPT-6.1-Terra" if codex_backend.DEFAULT_MODEL == "gpt-6.1-terra" else codex_backend.DEFAULT_MODEL,
+        "diligent/codex_backend.py#DEFAULT_MODEL")
+    web = dict(codex_backend.CONFIG).get("web_search")
+    put("deploy.web_search", web, "끔" if web == '"disabled"' else "켬", "diligent/codex_backend.py#CONFIG web_search")
+    srcs = re.findall(r"^class (\w+)\(DataSource\)", (ROOT / "diligent" / "sources.py").read_text(encoding="utf-8"), flags=re.M)
+    put("deploy.sources", srcs, f"{len(srcs)}종", "diligent/sources.py#class …(DataSource) 구현 수(" + ", ".join(srcs) + ")")
+    put("deploy.roles", list(codex_backend.ROLES), f"{len(codex_backend.ROLES)}개", "diligent/codex_backend.py#ROLES (역할별로 모델을 따로 정할 수 있다)")
+
+
+# ---------------------------------------------------------------- 저장된 실행의 도구 호출 순서·계획 변경(저장소 + 앱 루트)
+RUNS_GLOB = "2026120*.json"  # 앱 루트 runs/ 에서 보는 실행(2026-12-01~09, 12-05 일괄 재점검이 여기 있다)
+
+
+def agent_runs(app: Path | None) -> None:
+    files = sorted((ROOT / "demo_runs").glob("*.json")) + (sorted((app / "runs").glob(RUNS_GLOB)) if app else [])
+    seen: dict[str, dict] = {}
+    for f in files:
+        d = load(f)
+        ev = d.get("events") or []
+        if not ev or f.stem in seen:  # 같은 실행이 두 폴더에 있으면 한 번만 센다
+            continue
+        seen[f.stem] = {"completed": (d.get("result") or {}).get("status") == "completed",
+                        "seq": tuple((e["agent"], e["tool"]) for e in ev if e.get("kind") == "tool_call"),
+                        "change": any(e.get("kind") == "plan" and e.get("change") for e in ev)}
+    done = [x for x in seen.values() if x["completed"]]
+    src = (f"demo_runs/*.json + runs(앱 루트, 저장소 밖)/{RUNS_GLOB} 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. "
+           "완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. "
+           "계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행")
+    put("runs.n", len(seen), f"{len(seen)}건", src)
+    put("runs.completed", len(done), f"{len(done)}건", src)
+    put("runs.seq_distinct", len({x["seq"] for x in seen.values()}), f"{len({x['seq'] for x in seen.values()})}가지", src)
+    put("runs.seq_distinct_completed", len({x["seq"] for x in done}), f"{len({x['seq'] for x in done})}가지", src)
+    put("runs.plan_change", sum(x["change"] for x in seen.values()), f"{sum(x['change'] for x in seen.values())}건", src)
+    put("runs.plan_change_completed", sum(x["change"] for x in done), f"{sum(x['change'] for x in done)}건", src)
+    put("runs.files", len(files), f"{len(files)}개", src + " (중복을 빼기 전 파일 수)")
 
 
 # ---------------------------------------------------------------- 앱 루트 runs/: 일괄 점검, 회전율 예시, 가림 점검, 상태 점검
@@ -485,6 +642,22 @@ def evals() -> None:
     if first:
         put("pit.option_first_asof", first["as_of"], first["as_of"], "docs/eval/akre_point_in_time.json#matrix.rows[option_rows]")
         put("pit.option_first_period", first["periods"][-1], first["periods"][-1], "docs/eval/akre_point_in_time.json#matrix.columns[].periods")
+    rv = next((c for c in m["columns"] if c["recommendation"] == "REVIEW"), None)
+    if rv:
+        put("pit.review_first_asof", rv["as_of"], rv["as_of"], "docs/eval/akre_point_in_time.json#matrix.columns[recommendation=REVIEW][0].as_of")
+        before = Counter(c["recommendation"] for c in m["columns"][:m["columns"].index(rv)])
+        if len(before) == 1:
+            k, v = next(iter(before.items()))
+            put("pit.rec_before", k, REC_KO[k], "docs/eval/akre_point_in_time.json#matrix.columns[].recommendation (심층 점검 상정 전의 권고)")
+            put("pit.n_before", v, f"{v}번", "docs/eval/akre_point_in_time.json#matrix.columns (심층 점검 상정 전 기준일 수)")
+    ran = sorted({r[:8] for r in pit.get("generated_from") or []})  # 실행 번호 앞 여덟 자리가 실행한 날
+    if ran:
+        d0 = f"{ran[-1][:4]}-{ran[-1][4:6]}-{ran[-1][6:8]}"
+        put("pit.run_date", d0, d0, "docs/eval/akre_point_in_time.json#generated_from (실행 번호의 날짜)")
+    flagged = [r for r in m["rows"] if any(c["status"] in ("WEAKENED", "BROKEN") for c in r["cells"])]
+    put("pit.n_flagged_rows", len(flagged), f"{len(flagged)}개", "docs/eval/akre_point_in_time.json#matrix.rows (약화·훼손이 한 번이라도 나온 가정)")
+    put("pit.n_clean_rows", len(m["rows"]) - len(flagged), f"{len(m['rows']) - len(flagged)}개",
+        "docs/eval/akre_point_in_time.json#matrix.rows (여섯 기준일 모두 약화·훼손이 없는 가정)")
 
     # 사후 적중 시험 설계
     ev = load(e / "hit_test" / "events.json")
@@ -528,29 +701,71 @@ def evals() -> None:
         rows.setdefault(mid, {"id": mid, "short": HIT_SHORT.get(mid, x["manager"]), "manager": x["manager"], "group": h["group"], "event_type": h["event_type"],
                               "public_date": h["public_date"], "agent_visible_date": h["agent_visible_date"], "cases": []})
         rows[mid]["cases"].append({"as_of": x["as_of"], "phase": h["phase"]})
-    put("hit.event_rows", list(rows.values()), None, f"{s2}#cases[group!=control].hit_test")
+    s3 = "docs/eval/hit_test.json"
+    score = load(e / "hit_test.json")
+    named = score["arms"]["named"]
+    scored = {x["manager"]: x for x in named["events"] + named["borderline"]}
+    for mid, row in rows.items():
+        cand = next((c for c in uni[mid].get("candidates") or [] if c.get("type") == "aum_13f" and c.get("public_date") == row["public_date"]), None)
+        rv = (ev.get("reviews") or {}).get(mid) or []
+        if row["event_type"] == "aum" and cand:  # 13F 네 분기 구간의 매매 효과(주가 변동분을 뺀 보유 주식 수 변화)
+            row["what"] = f"13F 1년 순매도 {pct(abs(cand['trade_effect_pct']))}({cand['window'][0]} → {cand['window'][1]})"
+        elif rv:
+            row["what"] = re.split(r"[:(]", rv[0]["description"])[0].strip()
+        sc = scored.get(mid) or {}
+        by_date = {d["as_of"]: d for d in sc.get("dates") or []}
+        for c in row["cases"]:
+            c["verdict"] = (by_date.get(c["as_of"]) or {}).get("verdict")
+        row.update(outcome=sc.get("outcome"), lead_days=sc.get("lead_days"), first_flag=sc.get("first_flag_before_public"))
+    put("hit.event_rows", list(rows.values()), None,
+        f"{s2}#cases[group!=control].hit_test + {s3}#arms.named.events[].dates(채점 결과) + {s}#universe[].candidates, reviews(사건 내용)")
+    prog = named["summary"]["progress"]
+    put("hit.scored", prog["scored"], f"{prog['scored']}건", f"{s3}#arms.named.summary.progress.scored")
+    complete = prog["planned"] > 0 and prog["scored"] == prog["planned"]
+    put("hit.complete", complete, "끝남" if complete else "진행 중", f"{s3}#arms.named.summary.progress (scored = planned 이면 끝남)")
+    if complete:  # 본실행·채점이 끝나면 결과 숫자가 여기서 채워지고, manual.json 의 같은 키(채울 자리)는 자리를 내준다
+        se, ct, ag = named["summary"]["events"], named["summary"]["controls"], score["agreement"]
+        put("hit.res_detected", se["early"], f"{se['early']}곳",
+            f"{s3}#arms.named.summary.events.early (사건 공개 전 기준일 점검에서 그 사건에 해당하는 가정이 약화·훼손으로 판정된 사건 운용사 수)")
+        lead = sorted(se["lead_days"])
+        if lead:
+            med = lead[len(lead) // 2] if len(lead) % 2 else (lead[len(lead) // 2 - 1] + lead[len(lead) // 2]) / 2
+            put("hit.res_lead", med, f"중앙값 {med:.0f}일", f"{s3}#arms.named.summary.events.lead_days 의 중앙값(처음 짚은 기준일부터 사건 공개일까지)")
+        put("hit.res_false_alarm", ct["false_alarm_dates"], f"{ct['dates_scored']}건 중 {ct['false_alarm_dates']}건",
+            f"{s3}#arms.named.summary.controls.false_alarm_dates ÷ dates_scored (대조군 점검에서 세 사유 가운데 하나라도 약화·훼손으로 판정된 건수)")
+        if ag["cases_compared"]:
+            put("hit.res_blind", ag["same_flag"], f"{ag['cases_compared']}건 중 {ag['same_flag']}건 같음",
+                f"{s3}#agreement.same_flag ÷ cases_compared (운용사 이름을 가린 점검과 약화·훼손 여부가 같은 건수)")
     for k, v in et.items():
         put(f"hit.type_{k}", v, f"{v}곳", f"{s2}#cases[].hit_test.event_type={k}")
 
 
-EVAL_INDEX = [  # 쪽, 내용, 결과 파일, 만든 스크립트
-    ("6", "숫자 바꿔치기 실험", ["docs/eval/grounding_injection.json"], "scripts/eval_grounding.py"),
-    ("6", "13F 파서 교차 확인(edgartools)", ["docs/eval/crosscheck_13f.json", "docs/eval/README_crosscheck_13f.md"], "scripts/crosscheck_13f.py"),
-    ("7", "반대 측 함정(Claude·GPT가 쓴 함정)", ["docs/eval/redteam_traps.json", "docs/eval/redteam_traps_sonnet.json", "docs/eval/redteam_traps_gpt.json",
-                                          "docs/eval/redteam_traps_gpt_authored_terra.json", "docs/eval/redteam_traps_gpt_authored_sol.json"], "scripts/eval_redteam_traps.py"),
-    ("7", "같은 입력 반복", ["docs/eval/akre_repeat.json"], "scripts/run_cases.py"),
-    ("7", "Claude·GPT 교차", ["docs/eval/gpt_consistency.json", "docs/eval/README_gpt_consistency.md"], "scripts/run_cases.py"),
-    ("7", "권고 기준표 보정", ["(저장된 실행 기록)"], "scripts/rule_calibration.py"),
-    ("8", "사후 적중 시험 설계", ["docs/eval/hit_test/events.json", "docs/eval/hit_test/README.md", "docs/eval/cases/hit_test.json"], "scripts/hit_test_scan.py"),
-    ("8", "사후 적중 시험 실행·채점(시범 실행)", ["docs/eval/hit_test.runs.json", "docs/eval/hit_test.json"], "scripts/hit_test.py"),
-    ("9", "과거 시점 재현", ["docs/eval/akre_point_in_time.json"], "scripts/run_cases.py"),
-    ("10", "실행 기록 해시 체인 다시 계산", ["(demo_runs/ 시연 실행)"], "scripts/verify_runs.py"),
+EVAL_INDEX = [  # 쪽 이름(deck.html 의 data-title), 내용, 결과 파일, 만든 스크립트. 쪽 번호는 화면(deck.js)이 그릴 때 채운다
+    (["사례"], "Akre 13F 분기별 보유액", ["docs/eval/hit_test/events.json"], "scripts/hit_test_scan.py"),
+    (["사례", "부록 과거 시점"], "과거 시점 재현", ["docs/eval/akre_point_in_time.json"], "scripts/run_cases.py"),
+    (["해법", "화면", "에이전트의 판단", "한계와 확장", "담당자의 하루", "부록 에이전트 구성"], "Akre 3분기 점검 실행 기록", [f"demo_runs/{AKRE_RUN}.json"], "diligent/run.py"),
+    (["에이전트의 판단"], "저장된 점검의 호출 순서와 계획 변경", ["(demo_runs/ 와 서버 실행 기록)"], "scripts/finals_deck/collect_facts.py"),
+    (["신뢰성", "부록 신뢰성 숫자"], "숫자 바꿔치기 실험", ["docs/eval/grounding_injection.json"], "scripts/eval_grounding.py"),
+    (["신뢰성", "부록 신뢰성 숫자"], "13F 파서 교차 확인(edgartools)", ["docs/eval/crosscheck_13f.json", "docs/eval/README_crosscheck_13f.md"], "scripts/crosscheck_13f.py"),
+    (["신뢰성", "부록 신뢰성 판단"], "반대 측 함정(Claude·GPT가 쓴 함정)", ["docs/eval/redteam_traps.json", "docs/eval/redteam_traps_sonnet.json", "docs/eval/redteam_traps_gpt.json",
+                                                         "docs/eval/redteam_traps_gpt_authored_terra.json", "docs/eval/redteam_traps_gpt_authored_sol.json"], "scripts/eval_redteam_traps.py"),
+    (["부록 신뢰성 판단"], "같은 입력 반복", ["docs/eval/akre_repeat.json"], "scripts/run_cases.py"),
+    (["부록 신뢰성 판단"], "Claude·GPT 교차", ["docs/eval/gpt_consistency.json", "docs/eval/README_gpt_consistency.md"], "scripts/run_cases.py"),
+    (["부록 신뢰성 판단"], "권고 기준표 보정", ["(저장된 실행 기록)"], "scripts/rule_calibration.py"),
+    (["신뢰성", "부록 운영"], "실행 기록 해시 체인 다시 계산", ["(demo_runs/ 시연 실행)"], "scripts/verify_runs.py"),
+    (["사후 적중 시험", "부록 적중 시험 설계"], "사후 적중 시험 설계", ["docs/eval/hit_test/events.json", "docs/eval/hit_test/README.md", "docs/eval/cases/hit_test.json"], "scripts/hit_test_scan.py"),
+    (["사후 적중 시험", "부록 적중 시험 설계"], "사후 적중 시험 실행·채점", ["docs/eval/hit_test.runs.json", "docs/eval/hit_test.json"], "scripts/hit_test.py"),
+    (["KIC 도입", "담당자의 하루", "부록 운영", "부록 선정 기준"], "일괄 재점검, 점검 1건 비용, 회전율 예시", ["(서버 실행 기록)"], "diligent/batch.py"),
 ]
 
 
 def eval_index() -> None:
     rows, files = [], set()
-    for page, what, fs, script in EVAL_INDEX:
+    titles = set(re.findall(r'<section class="slide[^"]*"[^>]*data-title="([^"]+)"', (OUT.parent.parent / "deck.html").read_text(encoding="utf-8")))
+    for slides, what, fs, script in EVAL_INDEX:
+        for t in slides:
+            if t not in titles:
+                raise RuntimeError(f"평가 색인의 쪽 이름이 deck.html 에 없음: {t}")
         for f in fs:
             if not f.startswith("(") and not (ROOT / f).exists():
                 raise RuntimeError(f"평가 색인의 파일이 없음: {f}")
@@ -558,8 +773,8 @@ def eval_index() -> None:
                 files.add(f)
         if not (ROOT / script).exists():
             raise RuntimeError(f"평가 색인의 스크립트가 없음: {script}")
-        rows.append({"page": page, "what": what, "files": fs, "script": script})
-    put("appx.eval_index", rows, None, "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일이 있는지 확인)")
+        rows.append({"slides": slides, "what": what, "files": fs, "script": script})
+    put("appx.eval_index", rows, None, "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일과 쪽 이름이 있는지 확인)")
     put("appx.n_eval_files", len(files), f"{len(files)}개", "scripts/finals_deck/collect_facts.py#EVAL_INDEX 의 .json 결과 파일 수")
     hr = load(ROOT / "docs" / "eval" / "hit_test.runs.json")
     n_pilot = len(hr.get("runs") or []) + len(hr.get("blind_runs") or [])
@@ -723,20 +938,23 @@ def main() -> int:
             STALE.append(f"{fn.__name__}: {type(e).__name__}: {e} → 지난 값 {len(kept)}개 유지")
 
     section(("akre.",), akre)
+    section(("case.",), case_akre)
     section(("design.",), design)
+    section(("deploy.",), deploy)
     section(("num.", "judge.trap", "judge.ctrl", "judge.repeat", "judge.gpt", "cost.claude", "cost.gpt_6", "pit.", "hit."), evals)
     section(("oss.",), oss)
     section(("sec.public",), public_gate)
     section(("appx.",), eval_index)
     if app and (app / "runs").is_dir():
         section(("batch.", "turn.", "cost.gpt_run"), batch, app)
+        section(("runs.",), agent_runs, app)
         section(("blind.",), blind, app)
         section(("ops.health",), health, app)
         section(("judge.rule",), rule_calibration, app, py)
         section(("sec.env", "sec.git_commits"), env_history, app)
     else:
         for k in prev:
-            if k.startswith(("batch.", "turn.", "cost.gpt_run", "blind.", "ops.health", "judge.rule", "sec.env", "sec.git_commits")) and k not in F:
+            if k.startswith(("batch.", "turn.", "cost.gpt_run", "runs.", "blind.", "ops.health", "judge.rule", "sec.env", "sec.git_commits")) and k not in F:
                 F[k] = dict(prev[k], stale=True)
         STALE.append("앱 루트 runs/ 없음 → 지난 값 유지")
     if a.pytest:
