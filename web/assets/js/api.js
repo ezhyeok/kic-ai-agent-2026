@@ -10,7 +10,7 @@ import { parseHash } from './routes.js';
  *  이름을 fetch 로 둔 것은 아래 호출들을 고치지 않으려는 것이다(tests/test_readonly_site.py 가 fetch 호출에서 API 경로를 모은다). */
 async function fetch(url, init = {}) {
   const token = accessToken();
-  const res = await globalThis.fetch(url, withAccess(init, token));
+  const res = await globalThis.fetch(url, withAccess(OWNED.test(url) ? withVisitor(init) : init, token));
   if (res.status === 401 && !READONLY) {
     let body = null;
     try { body = await res.clone().json(); } catch { /* 본문 없음 */ }
@@ -18,6 +18,10 @@ async function fetch(url, init = {}) {
   }
   return res;
 }
+
+/** 올린 계좌 보유내역 파일(/api/holdings)과 그 파일로 한 점검(실행 번호의 끝이 32자리)의 요청. 공개 주소의 서버는 이것을 올린
+ *  방문자에게만 내주므로 방문자 번호(visitor.js)를 함께 보낸다. 그 밖의 요청에는 붙이지 않는다. */
+export const OWNED = /^\/api\/(?:holdings|runs\/\d{8}-\d{6}-[0-9a-f]{32})(?:[/?]|$)/;
 
 /** 읽기 전용 데모(정적 사본)에는 없는 경로: 서버에 쓰거나 공시를 새로 조회하는 요청. 그 데모에서는 보내지 않고 바로 실패시킨다
  *  (그 기능을 쓰는 화면은 숨겨 두므로 닿지 않는 것이 정상이다). 평소에는 받은 함수를 그대로 돌려준다. */
@@ -208,10 +212,34 @@ export async function getRun(id) {
  *  { run_id, reused: true, reason, created_at, basis }. payload.force=true 면 그래도 새로 돌린다('다시 점검', 로컬 주소에서만).
  *  code: 공개 주소의 접근 코드(서버가 DILIGENT_PUBLIC_RUN_CODE 를 정했을 때만 필요). 본문의 access_code 로 보낸다.
  *  payload 와 따로 받는 것은 '다시 점검'용으로 기억해 두는 입력(payload)에 코드가 남지 않게 하려는 것이다. */
-export const startRun = live((payload, { code } = {}) => fetch('/api/runs', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(code && String(code).trim() ? { ...payload, access_code: String(code).trim() } : payload),
+export const startRun = live((payload, { code } = {}) => {
+  const init = {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(code && String(code).trim() ? { ...payload, access_code: String(code).trim() } : payload),
+  };
+  // 올린 계좌 보유내역 파일로 하는 점검: 공개 주소의 서버가 올린 방문자와 시작하는 방문자가 같은지 본다
+  return fetch('/api/runs', payload?.holdings_token || payload?.holdings_run ? withVisitor(init) : init).then(json);
+});
+
+/* ───────── 위탁 계좌 보유내역 파일로 점검(새 점검 화면, 서버 diligent/custody.py) ─────────
+   올린 파일은 서버가 검증한 뒤 메모리에만 잠깐 둔다. 응답의 token 을 점검 시작(startRun 의 holdings_token)에 한 번 쓴다. */
+
+/** 계좌 보유내역 CSV 를 올려 검증받는다. data: 파일(File·Blob) 또는 바이트, name: 파일 이름(주소가 아니라 머리글로 보낸다: 접속 기록에
+ *  남지 않게). 응답: { token, expires_in_s, file(파일 요약: 계좌 이름, 기준일별 행 수, 알림) }.
+ *  형식이 맞지 않으면 400 으로 실패하고 err.body 에 errors(고칠 곳 목록, 행·열을 짚은 문장)와 total(전체 건수)이 온다. */
+export const uploadHoldings = live((data, name) => fetch('/api/holdings', {
+  method: 'POST', headers: { 'Content-Type': 'text/csv', 'x-file-name': encodeURIComponent(String(name || '').slice(0, 200)) }, body: data,
 }).then(json));
+
+/** 받는 파일 형식: { columns[{ field, label, aliases[], required, one_of_ids }], max_bytes, max_rows, max_dates, min_dates, rules[] } */
+export const holdingsFormat = live(() => fetch('/api/holdings/format').then(json));
+
+/** 시연용 예시 파일(가상 계좌)의 내용과 이름: { name, data(Blob) } */
+export const holdingsSample = live(async () => {
+  const res = await fetch('/api/holdings/sample');
+  if (!res.ok) await json(res);                       // 실패하면 한국어 문장을 실은 오류를 던진다
+  return { name: 'sample_account_holdings.csv', data: await res.blob() };
+});
 
 /** 공개 주소의 실행 수 제한: { public, global_left, global_limit, per_ip_left, per_ip_limit, code_required }.
  *  public 이 false 면 로컬 주소다(제한이 없고, '다시 점검'처럼 로컬에서만 쓰는 기능을 보여 준다). */

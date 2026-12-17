@@ -97,7 +97,7 @@ export function DownloadMenu({ m, ctx }) {
           <span class="dl-item-icon"><${x.icon} /></span>
           <span class="dl-item-text"><b>${x.label}</b><span>${exportDesc(x, m)}</span></span>
         </button>`)}
-        <p class="dl-note">공개 공시로 만든 점검 보조 자료입니다.</p>
+        <p class="dl-note">${m?.mode === 'account' ? '올린 계좌 보유내역 파일로 만든 점검 보조 자료입니다. 파일에도 위탁 계좌 자료(올린 파일)라고 적힙니다.' : '공개 공시로 만든 점검 보조 자료입니다.'}</p>
       </div>`}
     </div>`;
 }

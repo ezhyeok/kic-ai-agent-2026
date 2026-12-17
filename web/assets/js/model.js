@@ -1,6 +1,6 @@
 // 실행 문서(/api/runs/{id}) → 화면이 쓰는 모델. 화면 코드는 원본 문서 대신 이 모델을 읽는다.
 // 필드가 없는 예전 실행도 깨지지 않게 모든 접근에 기본값을 둔다.
-import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf, AGENT_ORDER } from './labels.js';
+import { METRICS, MANDATE_RULES, metricLabel, PHASES, signalKindOf, AGENT_ORDER, ACCOUNT_SCOPE, accountText } from './labels.js';
 import { isNum, num, quarter, issuerName } from './format.js';
 import { reviewLogOf, cleanReviewer } from './confirm.js';
 
@@ -47,7 +47,7 @@ export function signalTitle(raw, assumptionById = {}, mode = 'manager') {
     case 'ASSUMPTION_CHECK_FAIL':
       return `${kind}: ${assumptionById[f.assumption_id]?.label || f.assumption_label || METRICS[f.metric]?.short || METRICS[f.metric]?.label || '수치 기준'}`;
     case 'MANDATE_BREACH':
-      return `${MANDATE_RULES[f.rule]?.label || '가이드라인 조항'} · ${mode === 'fund' ? '펀드 기준' : '운용사 전체 기준'}`;
+      return `${MANDATE_RULES[f.rule]?.label || '가이드라인 조항'} · ${mode === 'fund' ? '펀드 기준' : mode === 'account' ? ACCOUNT_SCOPE : '운용사 전체 기준'}`;
     case 'POSITION_COUNT_SHIFT':
       return isNum(f.n_old) && isNum(f.n_new) ? `${kind}: ${num(f.n_old)}개 → ${num(f.n_new)}개` : kind;
     case 'AMENDED_FILING': case 'LATE_FILING': case 'AMENDMENT_APPLIED':
@@ -76,6 +76,7 @@ export function buildActivity(events) {
   const phases = [];
   let cur = null;
   const pending = new Map(); // agent|tool → 아직 결과가 오지 않은 호출들(온 순서)
+  const held = [];           // 첫 단계가 시작되기 전에 온 기록(올린 파일을 읽음): 첫 단계의 맨 위에 둔다
   const push = item => { if (!cur) { cur = { name: 'start', title: '', t0: 0, items: [] }; phases.push(cur); } cur.items.push(item); };
   const abandon = agent => {
     for (const [key, q] of pending) {
@@ -89,7 +90,7 @@ export function buildActivity(events) {
     if (e.kind === 'phase') {
       abandon(null);                                           // 단계가 넘어가면 남은 호출은 결과가 오지 않는다
       if (cur) cur.t1 = e.t;
-      cur = { name: e.name, title: e.title, n: PHASES[e.name]?.n, icon: PHASES[e.name]?.icon, label: PHASES[e.name]?.label || e.title, t0: e.t, items: [] };
+      cur = { name: e.name, title: e.title, n: PHASES[e.name]?.n, icon: PHASES[e.name]?.icon, label: PHASES[e.name]?.label || e.title, t0: e.t, items: held.splice(0) };
       phases.push(cur);
     } else if (e.kind === 'text' || e.kind === 'thinking') {
       if (readableSay(e.text)) push({ kind: 'say', t: e.t, agent: e.agent, text: e.text, thinking: e.kind === 'thinking' });
@@ -127,6 +128,10 @@ export function buildActivity(events) {
     } else if (e.kind === 'followup_done') {                     // 다시 조회한 결과와 신호별로 다시 정한 판정
       push({ kind: 'followup', stage: 'done', t: e.t, agent: e.agent, status: e.status, items: list(e.items), lookups: e.lookups,
             tools: list(e.tools), changed: e.changed, text: e.text });
+    } else if (e.kind === 'holdings_file_loaded') {              // 올린 위탁 계좌 보유내역 파일을 읽음(실행 기록의 맨 앞, 해시 체인 안)
+      const item = { kind: 'file', t: e.t, agent: e.agent, fileName: e.file_name || '', account: e.account || '', rows: e.rows,
+                     periods: list(e.periods), sample: Boolean(e.sample), sha256: e.file_sha256 || null };
+      if (cur) push(item); else held.push(item);
     } else if (e.kind === 'usage') {
       if (cur) (cur.usage ||= []).push(e);
     }
@@ -223,11 +228,27 @@ function blindOf(b) {
   };
 }
 
+const accountDef = def => ({ ...def, label: accountText(def.label), short: accountText(def.short), help: accountText(def.help) });
+
+/** 올린 위탁 계좌 보유내역 파일의 요약(서버 custody.AccountFile.summary): 화면이 출처를 밝힐 때 쓴다. 읽은 행은 싣지 않는다. */
+function accountOf(file, focus) {
+  const f = file && typeof file === 'object' ? file : {};
+  const periods = list(f.periods).filter(p => p && typeof p === 'object');
+  return {
+    fileName: typeof f.name === 'string' ? f.name : '', label: f.label || focus?.name || '', sample: Boolean(f.sample),
+    rows: isNum(f.rows) ? f.rows : null, periods, notes: list(f.notes).filter(n => typeof n === 'string'),
+    identifier: f.identifier_label || '', sha256: typeof f.sha256 === 'string' ? f.sha256 : '', bytes: isNum(f.bytes) ? f.bytes : null,
+    firstPeriod: periods[0]?.period || null, lastPeriod: periods.at(-1)?.period || null,
+  };
+}
+
 export function buildModel(doc) {
   const activity = buildActivity(doc?.events);
   const r = hydrate(doc, activity);
   const input = r.input || {};
-  const mode = input.mode === 'fund' || r.focus?.mode === 'fund' ? 'fund' : 'manager';   // 펀드 모드: N-PORT·펀드 기준으로 부른다
+  // 실행 방식: 펀드 모드(N-PORT·펀드 기준) | 계좌 파일 점검(올린 위탁 계좌 보유내역 파일 기준, 13F 를 읽지 않았다) | 운용사(13F)
+  const fromFile = r.source?.kind === 'account_file' || input.source_kind === 'account_file' || Boolean(input.holdings_file);
+  const mode = input.mode === 'fund' || r.focus?.mode === 'fund' ? 'fund' : fromFile ? 'account' : 'manager';
   const brief = r.brief || null;
   const checks = byId(r.checks, 'assumption_id');
   const finals = byId(brief?.assumption_status, 'assumption_id');
@@ -244,8 +265,9 @@ export function buildModel(doc) {
       ...a,
       raw: a,                        // 저장된 가정 그대로(기준 확인·확정에서 다시 점검 요청에 싣는다)
       label: assumptionLabel(a),
-      metricDef: METRICS[a.metric] || null,
-      metricLabel: metricLabel(a.metric),
+      // 계좌 파일 점검: 지표 이름·설명의 13F·운용사 전체 표현을 계좌 파일 표현으로 읽는다
+      metricDef: METRICS[a.metric] ? (mode === 'account' ? accountDef(METRICS[a.metric]) : METRICS[a.metric]) : null,
+      metricLabel: mode === 'account' ? accountText(metricLabel(a.metric)) : metricLabel(a.metric),
       measurable: a.metric !== 'qualitative' && a.operator !== 'none',
       check: c,                      // { value, status } 코드가 계산한 값
       final: f,                      // { status, summary, evidence_ids } 에이전트의 최종 판정
@@ -293,6 +315,7 @@ export function buildModel(doc) {
     partial: { events: Boolean(parts.events), evidence: Boolean(parts.evidence) },
     pendingEvidence: new Set(parts.evidence ? list(parts.evidence.ids).map(String) : []),
     mode, fund: mode === 'fund' ? (input.fund || null) : null, thesisSource: input.thesis_source || null,
+    account: mode === 'account' ? accountOf(input.holdings_file, r.focus) : null,   // 올린 계좌 보유내역 파일의 요약(아니면 null)
     manager: input.manager, thesis: input.thesis, asOf: input.as_of, mandate: input.mandate || {},
     managerHint: input.manager_hint && typeof input.manager_hint === 'object' ? input.manager_hint : null,
     synthetic: Boolean(r.source?.synthetic || input.synthetic),

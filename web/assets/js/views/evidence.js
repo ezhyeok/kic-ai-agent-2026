@@ -6,7 +6,7 @@ import { BulletBar, BarSeries, SplitBar, WeightBar } from '../charts.js';
 import {
   EVIDENCE_TYPES, CHECK_STATUS, METRICS, optionKind, metricShort,
   ADV_CLIENT_TYPES, ADV_ITEM11, ADV_OWNERSHIP, ADV_OWNERSHIP_F_HELP, ADV_ENTITY, advFilingTypeWord, FILING_REPORT_TYPES, AMENDMENT_TYPES, COMPOSITION_ROLES,
-  NPORT_TYPE_LABELS,
+  NPORT_TYPE_LABELS, ACCOUNT_WORDING, ACCOUNT_SOURCE, checkStatus,
 } from '../labels.js';
 import {
   num, pct, pp, usd, usdExact, dateTime, dateOnly, metricValue, measureTexts, criterionText,
@@ -26,7 +26,10 @@ const isNport = e => {
   const d = e?.data || {};
   return /^NPORT/i.test(d.form || '') || /N-PORT/.test(`${d.deadline_rule || ''} ${e?.title || ''}`) || objs(d.quarters).some(q => /^NPORT/i.test(q.form || ''));
 };
+/** 계좌 파일 점검: 같은 종류(manager_search, quarter_list, filing)를 올린 계좌 보유내역 파일로 채운 근거(서버가 source_kind 를 적는다) */
+const isAccount = e => e?.data?.source_kind === 'account_file';
 const typeDef = e => (isNport(e) && NPORT_TYPE_LABELS[typeOf(e)] ? { ...EVIDENCE_TYPES[typeOf(e)], ...NPORT_TYPE_LABELS[typeOf(e)] }
+  : isAccount(e) && ACCOUNT_WORDING.EVIDENCE_TYPES[typeOf(e)] ? { ...EVIDENCE_TYPES[typeOf(e)], ...ACCOUNT_WORDING.EVIDENCE_TYPES[typeOf(e)] }
   : EVIDENCE_TYPES[typeOf(e)] || { label: '근거 자료', source: '' });
 const isHttp = u => /^https?:\/\//i.test(u || '');
 const usdS = v => usd(v, { signed: true });
@@ -127,6 +130,8 @@ export function citationIndex(m) {
 }
 
 function sourceLabel(e, m) {
+  // 계좌 파일 점검: 올린 파일로 계산한 근거(분기 비교·추이·종목 상세)는 출처에 올린 파일을 함께 적는다
+  if (m?.mode === 'account' && ACCOUNT_WORDING.EVIDENCE_TYPES[typeOf(e)]) return ACCOUNT_WORDING.EVIDENCE_TYPES[typeOf(e)].source;
   const src = typeDef(e).source || '';
   if (typeOf(e) === 'adv' && /월간/.test(e?.data?.source || '') && !e?.synthetic) return 'SEC 월간 투자자문사 자료';
   if (e?.synthetic && /SEC/.test(src)) return m?.sourceName || '가상 데이터(개발용)';
@@ -136,7 +141,7 @@ function sourceLabel(e, m) {
 /** 근거 계보(lineage.js)가 쓰는 이름: 종류 이름, 출처, 같은 종류의 원문을 묶는 열쇠(13F와 N-PORT 는 따로) */
 export const evidenceKind = e => typeDef(e).label;
 export const evidenceSource = (e, m) => sourceLabel(e, m);
-export const evidenceGroupKey = e => typeKey(e) + (isNport(e) ? ':nport' : '');
+export const evidenceGroupKey = e => typeKey(e) + (isNport(e) ? ':nport' : isAccount(e) ? ':account' : '');
 
 /** 감사·재현용 원자료 파일 내려받기 (화면에는 그리지 않는다) */
 function downloadEvidence(e, m, ctx) {
@@ -193,7 +198,9 @@ const Issuer = ({ row }) => html`
 
 /** 주가 효과 / 매매 효과 막대의 이름표. 매매 효과는 순매수·순매도이지 고객 자금 흐름이 아니다. */
 const effectParts = (price, trade) => [{ label: '주가 효과', value: price }, { label: html`매매 효과<small>(순매수·순매도)</small>`, value: trade }];
-const FirmWideNote = () => html`<p class="evb-quiet"><${Icon} name="info" size=${14} /><span>13F는 운용사 전체 계좌를 합친 공시입니다. 위탁 계좌 기준 수치는 수탁 자료로 확인합니다.</span></p>`;
+const FirmWideNote = ({ m }) => (m?.mode === 'account'
+  ? html`<p class="evb-quiet"><${Icon} name="doc" size=${14} /><span>${ACCOUNT_SOURCE}로 계산한 이 계좌 한 개의 수치입니다. 13F(운용사 전체) 수치와 다릅니다.</span></p>`
+  : html`<p class="evb-quiet"><${Icon} name="info" size=${14} /><span>13F는 운용사 전체 계좌를 합친 공시입니다. 위탁 계좌 기준 수치는 수탁 자료로 확인합니다.</span></p>`);
 
 const Quiet = ({ children, icon }) => html`<p class="evb-quiet">${icon && html`<${Icon} name=${icon} size=${14} />`}<span>${children}</span></p>`;
 
@@ -223,7 +230,7 @@ function AssumptionsBody({ e, m, compact }) {
   const qual = all.filter(isQualitative).length;
   return html`
     ${!compact && html`<p class="evb-lead">선정 논리를 점검 가능한 가정 ${all.length}개로 나눴습니다.${' '}
-      <span class="evb-lead-sub">${[all.length - qual > 0 && `${all.length - qual}개는 공시 수치로 점검합니다.`, qual > 0 && `${qual}개는 공시로 잴 수 없어 추가 질의로 확인합니다.`].filter(Boolean).join(' ')}</span></p>`}
+      <span class="evb-lead-sub">${[all.length - qual > 0 && `${all.length - qual}개는 ${m?.mode === 'account' ? '올린 계좌 파일의 수치로' : '공시 수치로'} 점검합니다.`, qual > 0 && `${qual}개는 ${m?.mode === 'account' ? '이번 자료로' : '공시로'} 잴 수 없어 추가 질의로 확인합니다.`].filter(Boolean).join(' ')}</span></p>`}
     <div class="evb-asm" role="table" aria-label="가정 목록">
       <div class="evb-asm-hd" role="row"><span role="columnheader">가정</span><span role="columnheader">지표</span><span role="columnheader">기준</span><span role="columnheader">중요도</span></div>
       ${all.map(a => {
@@ -252,6 +259,7 @@ function AssumptionsBody({ e, m, compact }) {
 const IAPD_SCOPE = { ACTIVE: { label: '등록 유효', tone: 'good' }, INACTIVE: { label: '등록 종료', tone: 'neutral' } };
 
 function ManagerSearchBody({ e, m, compact }) {
+  if (isAccount(e)) return html`<${AccountSearchBody} e=${e} compact=${compact} />`;
   const d = e.data || {};
   const ents = objs(d.edgar_entities), firms = objs(d.iapd_firms);
   const focus = m?.focus || {};
@@ -286,6 +294,11 @@ function ManagerSearchBody({ e, m, compact }) {
 /* ───────────────────────── 13F 제출 이력 ───────────────────────── */
 
 function QuartersBody({ e, compact }) {
+  if (isAccount(e)) return html`<${AccountQuartersBody} e=${e} compact=${compact} />`;
+  return html`<${FilingHistoryBody} e=${e} compact=${compact} />`;
+}
+
+function FilingHistoryBody({ e, compact }) {
   const all = useMemo(() => objs(e.data?.quarters).sort((a, b) => String(b.period).localeCompare(String(a.period))), [e]);
   const first = compact ? 4 : 12;
   const { limit, toggle } = useMore(all.length, first);
@@ -483,6 +496,7 @@ function AssetMix({ mix, title = '자산 구성', note }) {
 }
 
 function FilingBody({ e, m, compact }) {
+  if (isAccount(e)) return html`<${AccountFilingBody} e=${e} compact=${compact} />`;
   const d = e.data || {};
   const lag = lagDays(d.period, d.filing_date);
   const accession = d.accession || (/\d{10}-\d{2}-\d{6}/.exec(`${e.title || ''} ${e.url || ''}`) || [])[0];
@@ -510,6 +524,115 @@ function FilingBody({ e, m, compact }) {
     ${!compact && np && html`<${AssetMix} mix=${d.asset_mix} />`}
     ${!compact && html`<${HoldingsSection} display=${e.display} />`}
     ${options.length > 0 && !compact && html`<${Sec} title="옵션 포지션" note="금액은 기초자산 기준"><${OptionsTable} rows=${options.map(optionRow)} single /><//>`}`;
+}
+
+/* ───────────────────────── 위탁 계좌 자료(올린 파일) ─────────────────────────
+   계좌 파일 점검(서버 diligent/custody_review.py)의 근거. SEC 공시가 아니라 담당자가 올린 파일에서 읽은 값이므로, 공시 원문 링크 대신
+   파일 이름과 파일의 행(머리 줄이 1행)을 적는다. 수치는 이 계좌 한 개의 값이다(13F 의 운용사 전체 값이 아니다). */
+
+const AccountSourceNote = () => html`<p class="evb-quiet evb-account-note"><${Icon} name="doc" size=${14} /><span>${ACCOUNT_SOURCE}에서 읽은 이 계좌 한 개의 값입니다. SEC 공시 원문이 아니며, 13F(운용사 전체) 수치와 다릅니다. 파일이 수탁은행 원장과 같은지는 이 점검이 확인하지 않았습니다.</span></p>`;
+/** 파일의 행 번호: [12] → "12행", [12, 48] → "12·48행" */
+const fileRows = r => { const n = list(r.file_rows).filter(isNum); return n.length ? `${n.join('·')}행` : isNum(r.file_row) ? `${num(r.file_row)}행` : DASH; };
+const NoteList = ({ notes }) => (list(notes).filter(n => typeof n === 'string' && n.trim()).length
+  ? html`<ul class="evb-account-notes">${list(notes).filter(n => typeof n === 'string' && n.trim()).map(n => html`<li key=${n}>${n}</li>`)}</ul>` : null);
+
+function AccountSearchBody({ e, compact }) {
+  const d = e.data || {}, a = d.account || {};
+  const firms = objs(d.iapd_firms), periods = list(a.periods).map(String).sort();
+  return html`
+    ${!compact && html`<p class="evb-lead">이 점검의 보유내역은 담당자가 올린 계좌 보유내역 파일에서 읽습니다. <span class="evb-lead-sub">13F 공시는 읽지 않았습니다.</span></p>`}
+    <${Sec} title="점검 대상 계좌">
+      <dl class="kv evb-kv">
+        <dt>계좌</dt><dd>${a.name || DASH}</dd>
+        <dt>올린 파일</dt><dd class="evb-account-file">${a.file_name || DASH}</dd>
+        ${periods.length > 0 && html`<dt>기준일</dt><dd class="num">${num(periods.length)}개 <span class="faint">${periods[0]} ~ ${periods.at(-1)}</span></dd>`}
+        ${a.identifier && html`<dt>종목 구분</dt><dd>${a.identifier}</dd>`}
+      </dl>
+    <//>
+    <${Sec} title="운용사 단위 자료" note=${firms.length ? 'Form ADV · IAPD' : null}>
+      ${firms.length ? html`<ul class="evb-ents">${firms.map(x => html`
+        <li class="evb-ent" key=${x.crd}>
+          <div class="evb-ent-main">
+            <div class="evb-ent-name"><span>${x.name ? fullName(x.name) : '이름을 읽지 못한 등록 법인'}</span>${x.picked && html`<${Chip} tone="neutral" class="evb-tag">담당자가 고른 운용사<//>`}</div>
+            <div class="evb-ent-ids num">CRD ${x.crd ?? DASH}${x.sec_number ? ` · SEC 번호 ${x.sec_number}` : ''}</div>
+          </div>
+        </li>`)}</ul>` : html`<${Quiet}>등록 운용사를 고르지 않은 점검입니다. 운용자산, 징계 이력 같은 운용사 단위 자료(Form ADV·IAPD)는 보지 않았습니다.<//>`}
+    <//>`;
+}
+
+function AccountQuartersBody({ e, compact }) {
+  const d = e.data || {};
+  const all = useMemo(() => objs(d.quarters).sort((a, b) => String(b.period).localeCompare(String(a.period))), [e]);
+  if (!all.length) return html`<${Quiet}>올린 파일에서 쓸 수 있는 기준일이 없습니다.<//>`;
+  const anyOption = all.some(q => q.option_rows > 0), anyOther = all.some(q => q.other_rows > 0);
+  return html`
+    <p class="evb-lead">올린 파일${d.file_name ? `(${d.file_name})` : ''}에서 기준일 ${num(all.length)}개를 읽었습니다.${d.as_of ? html` <span class="evb-lead-sub">기준 시점 ${d.as_of}까지의 기준일만 씁니다.</span>` : ''}</p>
+    <div class="evb-table table-wrap">
+      <table class="table table-compact">
+        <thead><tr><th>기준일</th><th class="r">주식</th>${anyOption && html`<th class="r">옵션</th>`}${anyOther && html`<th class="r evb-wide-only">그 밖</th>`}
+          <th class="r">주식 평가액<span class="evb-th-unit">달러</span></th><th class="r">파일의 행</th></tr></thead>
+        <tbody>${all.map(q => html`<tr key=${q.period}>
+          <td class="evb-q num"><span class="evb-q-long">${periodLabel(q.period)}</span><span class="evb-q-short" title=${periodLabel(q.period)}>${periodShort(q.period)}</span></td>
+          <td class="r num">${cnt(q.equity_rows, '종목')}</td>
+          ${anyOption && html`<td class="r num">${q.option_rows > 0 ? cnt(q.option_rows, '건') : html`<span class="faint">없음</span>`}</td>`}
+          ${anyOther && html`<td class="r num evb-wide-only">${q.other_rows > 0 ? cnt(q.other_rows, '행') : html`<span class="faint">없음</span>`}</td>`}
+          <td class="r num" title=${usdExact(q.equity_value_usd)}>${moneyCell(q.equity_value_usd)}</td>
+          <td class="r num nowrap">${q.file_rows || DASH}</td>
+        </tr>`)}</tbody>
+      </table>
+    </div>
+    ${!compact && html`<${NoteList} notes=${d.notes} />`}
+    ${!compact && html`<${AccountSourceNote} />`}`;
+}
+
+function AccountHoldingsTable({ rows }) {
+  const { limit, toggle } = useMore(rows.length, 10);
+  const max = Math.max(...rows.map(r => (isNum(r.weight) ? r.weight : 0)), 0.0001);
+  const hasShares = rows.some(r => isNum(r.shares));
+  return html`
+    <div class="evb-table table-wrap"><table class="table table-compact">
+      <thead><tr><th>종목</th><th class="r">비중</th><th class="r">평가액<span class="evb-th-unit">달러</span></th>${hasShares && html`<th class="r evb-wide-only">수량</th>`}<th class="r">파일의 행</th></tr></thead>
+      <tbody>${rows.slice(0, limit).map((r, i) => html`<tr key=${(r.cusip || r.issuer) + i}>
+        <td><span class="evb-issuer"><span class="evb-issuer-name" title=${[issuerFull(r.issuer), r.ident].filter(Boolean).join(' · ') || undefined}>${fullName(r.issuer)}</span>
+          ${r.ident && html`<span class="evb-account-id num">${r.ident}</span>`}</span></td>
+        <td class="r evb-weight"><${WeightBar} value=${r.weight} max=${max} tone="neutral" /><span>${pct(r.weight)}</span></td>
+        <td class="r" title=${usdExact(r.value_usd)}>${moneyCell(r.value_usd)}</td>
+        ${hasShares && html`<td class="r evb-wide-only">${num(r.shares)}</td>`}
+        <td class="r num nowrap" title="올린 파일에서 이 종목이 적힌 행(머리 줄이 1행)">${fileRows(r)}</td>
+      </tr>`)}</tbody></table></div>
+    ${toggle(`상위 ${num(rows.length)}개 모두 보기`, '상위 10개만 보기')}`;
+}
+
+function AccountFilingBody({ e, compact }) {
+  const d = e.data || {};
+  const holdings = objs(e.display?.top_holdings), options = objs(e.display?.options), others = objs(e.display?.other_rows);
+  const mix = [isNum(d.equity_rows) && `주식 ${num(d.equity_rows)}종목`, d.option_rows > 0 && `옵션 ${num(d.option_rows)}건`, d.other_rows > 0 && `그 밖 ${num(d.other_rows)}행`].filter(Boolean).join(' · ');
+  return html`
+    <div class="evb-doc">
+      <dl class="kv evb-kv">
+        <dt>기준일</dt><dd class="num">${d.period ? html`${periodLabel(d.period)} <span class="faint">${d.period} 기준</span>` : DASH}</dd>
+        <dt>계좌</dt><dd>${d.account || DASH}</dd>
+        <dt>올린 파일</dt><dd class="evb-account-file">${d.file_name || DASH}</dd>
+        <dt>파일의 행</dt><dd class="num">${d.file_rows || DASH}${isNum(d.file_row_count) ? html` <span class="faint">${num(d.file_row_count)}개 행</span>` : ''}</dd>
+        ${mix && html`<dt>구성</dt><dd class="num">${mix}</dd>`}
+        <dt>평가액 합계</dt><dd class="num" title=${usdExact(d.total_reported_value_usd)}>${usd(d.total_reported_value_usd)} <span class="faint">주식과 옵션 행</span></dd>
+        ${d.identifier && !compact && html`<dt>종목 구분</dt><dd>${d.identifier}</dd>`}
+      </dl>
+      <div class="evb-doc-foot"><span>담당자가 올린 파일에서 읽은 값입니다. SEC 공시 원문이 아닙니다.</span></div>
+    </div>
+    ${!compact && holdings.length > 0 && html`<${Sec} title="보유 종목" note=${`평가액 상위 ${num(holdings.length)}개 · 비중은 주식 평가액 대비`}><${AccountHoldingsTable} rows=${holdings} /><//>`}
+    ${!compact && options.length > 0 && html`<${Sec} title="옵션 포지션" note="금액은 파일의 평가액 기준">
+      <div class="evb-table table-wrap"><table class="table table-compact">
+        <thead><tr><th>기초자산</th><th>구분</th><th class="r">평가액</th><th class="r">파일의 행</th></tr></thead>
+        <tbody>${options.map((o, i) => html`<tr key=${i}><td><span class="evb-issuer"><span class="evb-issuer-name">${fullName(o.issuer)}</span>${o.ident && html`<span class="evb-account-id num">${o.ident}</span>`}</span></td>
+          <td>${optionKind(o.put_call)}</td><td class="r" title=${usdExact(o.value_usd)}>${usd(o.value_usd)}</td><td class="r num nowrap">${fileRows(o)}</td></tr>`)}</tbody></table></div><//>`}
+    ${!compact && others.length > 0 && html`<${Sec} title="주식·옵션이 아닌 행" note="지표 계산에 넣지 않았습니다">
+      <div class="evb-table table-wrap"><table class="table table-compact">
+        <thead><tr><th>이름</th><th>유형</th><th class="r">평가액</th><th class="r">파일의 행</th></tr></thead>
+        <tbody>${others.map((o, i) => html`<tr key=${i}><td>${o.name || DASH}</td><td>${o.type_label || DASH}</td>
+          <td class="r" title=${usdExact(o.value_usd)}>${usd(o.value_usd)}</td><td class="r num nowrap">${isNum(o.file_row) ? `${num(o.file_row)}행` : DASH}</td></tr>`)}</tbody></table></div><//>`}
+    ${!compact && html`<${NoteList} notes=${d.notes} />`}
+    ${!compact && html`<${AccountSourceNote} />`}`;
 }
 
 /* ───────────────────────── 분기 비교 ───────────────────────── */
@@ -724,7 +847,7 @@ function CompareBody({ e, m, compact }) {
       <ul class="evb-splits">${splits.map((s, i) => html`<li key=${i}><${Icon} name="split" size=${14} />
         <span><b title=${issuerFull(s.issuer)}>${issuerName(s.issuer)}</b> — ${isNum(s.ratio) ? `${num(s.ratio, Number.isInteger(s.ratio) ? 0 : 2)}대 1 ` : ''}주식 분할로 보고, 직전 분기 주식 수를 분할 기준으로 맞춰 계산했습니다.</span></li>`)}</ul>
     <//>`}
-    <${FirmWideNote} />`;
+    <${FirmWideNote} m=${m} />`;
 }
 
 /* ───────────────────────── 가정 수치 점검 ───────────────────────── */
@@ -739,7 +862,7 @@ function ChecksBody({ e, m, compact, onOpen }) {
     const own = measureTexts(c);
     // 서버가 화면용 문구(측정값·기준)를 주면 그것을 쓴다. 예전 실행은 화면에서 만든다.
     const t = { ...own, value: c.value_text && c.value_text !== '측정 불가' ? c.value_text : own.value, criterion: c.criterion_text || own.criterion };
-    return { c, a, q, t, st: CHECK_STATUS[c.status] || CHECK_STATUS.NOT_MEASURABLE,
+    return { c, a, q, t, st: checkStatus(c.status, m?.mode) || checkStatus('NOT_MEASURABLE', m?.mode),
       metric: c.metric_label || (METRICS[c.metric] ? METRICS[c.metric].label : ''),
       name: a?.label && !/…$/.test(a.label) ? a.label : c.label || (q ? '정성 항목' : metricName(c.metric)) };
   });
@@ -778,7 +901,7 @@ function ChecksBody({ e, m, compact, onOpen }) {
             </div>`}`}
       </li>`;
     })}</ul>
-    <${FirmWideNote} />`;
+    <${FirmWideNote} m=${m} />`;
 }
 
 /* ───────────────────────── 분기 추이 ───────────────────────── */
@@ -872,20 +995,20 @@ function HoldingAgeSection({ age, rows, compact, standalone }) {
 }
 
 /** 분기 추이 자료 없이 보유 기간만 계산한 근거 */
-function HoldingAgeBody({ e, compact }) {
+function HoldingAgeBody({ e, m, compact }) {
   const d = e.data || {};
   const top = objs(e.display?.holding_age_positions);
   return html`
     ${!compact && html`<p class="evb-lead">지금 보유한 발행인을 보유액으로 가중하면 평균 ${num(d.holding_age_quarters, Number.isInteger(d.holding_age_quarters) ? 0 : 1)}분기째 들고 있습니다.${' '}
       <span class="evb-lead-sub">${isNum(d.held_8q_share) ? `보유액의 ${pct(d.held_8q_share)}는 2년 넘게 빠짐없이 보유해 온 발행인입니다.` : ''}</span></p>`}
     <${HoldingAgeSection} age=${d} rows=${top} compact=${compact} standalone />
-    ${!compact && html`<${FirmWideNote} />`}`;
+    ${!compact && html`<${FirmWideNote} m=${m} />`}`;
 }
 
 function TrendBody({ e, m, compact }) {
   const d = e.data || {};
   const rows = objs(d.rows).filter(r => r.period);
-  if (!rows.length) return isNum(d.holding_age_quarters) ? html`<${HoldingAgeBody} e=${e} compact=${compact} />` : html`<${Quiet}>표시할 분기가 없습니다.<//>`;
+  if (!rows.length) return isNum(d.holding_age_quarters) ? html`<${HoldingAgeBody} e=${e} m=${m} compact=${compact} />` : html`<${Quiet}>표시할 분기가 없습니다.<//>`;
   const last = rows.at(-1);
   const [lead, sub] = trendReading(rows, { withValue: !(d.window && isNum(d.window.price_effect_usd)) });
   // 회전율: 최근 4개 분기 회전율이 있으면 그것을(연간 기준과 견줄 수 있는 값), 없으면(예전 실행) 분기 회전율의 연환산 값을
@@ -939,7 +1062,7 @@ function TrendBody({ e, m, compact }) {
         </tr>`)}</tbody></table></div>
       <${Quiet}>${ttmKey === 'turnover_ttm' ? '회전율은 그 분기로 끝나는 최근 4개 분기의 매수·매도 중 작은 쪽을 다섯 분기말 평균 보유액으로 나눈 추정치입니다.' : '회전율은 보유내역 변화로 추정한 연환산 값입니다.'}${(tFlow || tTurn) ? ` 색으로 표시한 값은 가정의 기준(${[tFlow && `순매매 ${tFlow.label.replace('기준 ', '')} 이상`, tTurn && `회전율 ${tTurn.label.replace('기준 ', '')} 이하`].filter(Boolean).join(', ')})을 벗어난 분기입니다.` : ''}<//>
     <//>
-    <${FirmWideNote} />`;
+    <${FirmWideNote} m=${m} />`;
 }
 
 /* ───────────────────────── 종목 상세 ───────────────────────── */
@@ -976,7 +1099,7 @@ function PositionBody({ e, m, compact }) {
       </div>
     <//>
     ${d.split_adjusted && html`<${Notice} tone="neutral" icon="split">${isNum(d.split_ratio_guess) ? `${num(d.split_ratio_guess, Number.isInteger(d.split_ratio_guess) ? 0 : 2)}대 1 ` : ''}주식 분할이 있었던 것으로 보고, 직전 분기 주식 수와 주가를 분할 기준으로 맞춘 뒤 주가 효과와 매매 효과를 계산했습니다.<//>`}
-    ${!compact && html`<${FirmWideNote} />`}`;
+    ${!compact && html`<${FirmWideNote} m=${m} />`}`;
 }
 
 /* ───────────────────────── 투자자문사 등록 정보 ───────────────────────── */
@@ -1289,7 +1412,7 @@ function PerformanceBody({ e, m, compact }) {
     <//>`}
     ${ex && html`<${Quiet} icon="info">계산에서 뺀 것: ${ex}. 그래서 실제 운용 수익률이 아니라 계속 보유한 부분의 가격 수익률 추정치입니다.<//>`}
     <${NotesFold} notes=${d.notes} />
-    <${FirmWideNote} />`;
+    <${FirmWideNote} m=${m} />`;
 }
 
 function PerformanceTrendBody({ e, m, compact }) {
@@ -1344,7 +1467,7 @@ function PerformanceTrendBody({ e, m, compact }) {
       </table></div>
     <//>`}
     <${NotesFold} notes=${d.notes} />
-    <${FirmWideNote} />`;
+    <${FirmWideNote} m=${m} />`;
 }
 
 /* ───────────────────────── 등록 펀드(Form N-PORT) ───────────────────────── */
@@ -1580,21 +1703,28 @@ const EXHIBITS = {
   assumptions: {
     body: AssumptionsBody,
     title: e => (objs(e.data?.assumptions).length ? `선정 논리에서 나눈 가정 ${objs(e.data?.assumptions).length}개` : '선정 논리에서 나눈 가정'),
-    facts: e => {
+    facts: (e, m) => {
       const all = objs(e.data?.assumptions), q = all.filter(isQualitative).length;
-      return [all.length - q > 0 && `공시 수치로 점검 ${all.length - q}개`, q > 0 && `추가 질의로 확인 ${q}개`];
+      return [all.length - q > 0 && `${m?.mode === 'account' ? '계좌 파일 수치로 점검' : '공시 수치로 점검'} ${all.length - q}개`, q > 0 && `추가 질의로 확인 ${q}개`];
     },
   },
   manager_search: {
     body: ManagerSearchBody,
-    title: (e, m) => { const name = (/:\s*(.+)$/.exec(e.title || '') || [])[1] || m?.manager; return name ? `‘${name}’ 검색 결과` : '운용사 검색 결과'; },
-    facts: e => [`SEC EDGAR 법인 ${objs(e.data?.edgar_entities).length}곳`, `IAPD 등록 법인 ${objs(e.data?.iapd_firms).length}곳`],
+    title: (e, m) => {
+      if (isAccount(e)) return `점검 대상 계좌: ${e.data?.account?.name || '이름 없는 계좌'}`;
+      const name = (/:\s*(.+)$/.exec(e.title || '') || [])[1] || m?.manager; return name ? `‘${name}’ 검색 결과` : '운용사 검색 결과';
+    },
+    facts: e => (isAccount(e)
+      ? [e.data?.account?.file_name && `올린 파일 ${e.data.account.file_name}`, `기준일 ${num(list(e.data?.account?.periods).length)}개`,
+         objs(e.data?.iapd_firms).length ? '등록 운용사 고름' : '등록 운용사 고르지 않음']
+      : [`SEC EDGAR 법인 ${objs(e.data?.edgar_entities).length}곳`, `IAPD 등록 법인 ${objs(e.data?.iapd_firms).length}곳`]),
   },
   quarter_list: {
     body: QuartersBody,
-    title: e => (isNport(e) ? 'N-PORT 공시 이력' : '13F 제출 이력'),
+    title: e => (isNport(e) ? 'N-PORT 공시 이력' : isAccount(e) ? '계좌 보유내역 기준일(올린 파일)' : '13F 제출 이력'),
     facts: e => {
       const qs = objs(e.data?.quarters), st = filingStats(qs), n = st.recent.length;
+      if (isAccount(e)) return [`기준일 ${num(qs.length)}개`, e.data?.file_name && `올린 파일 ${e.data.file_name}`];
       return [n > 0 && (st.late ? `최근 ${n}개 분기 중 ${st.late}개 기한 초과` : `최근 ${n}개 분기 기한 내 제출`),
         n > 0 && (st.amended ? `정정 공시 ${st.amended}개 분기` : '정정 공시 없음'), `전체 ${num(qs.length)}개 분기`];
     },
@@ -1602,12 +1732,17 @@ const EXHIBITS = {
   filing: {
     body: FilingBody,
     title: e => (isNport(e) ? (e.data?.period ? `${periodLabel(e.data.period)} 기준 N-PORT 보유내역` : 'N-PORT 보유내역')
+      : isAccount(e) ? (e.data?.period ? `${periodLabel(e.data.period)} 계좌 보유내역(올린 파일)` : '계좌 보유내역(올린 파일)')
       : e.data?.period ? `${periodLabel(e.data.period)} 13F 보유내역` : '13F 보유내역'),
     facts: e => {
       const d = e.data || {};
       if (isNport(e)) {
         return [d.filing_date && `제출 ${d.filing_date}${isNum(d.days_past_deadline) && d.days_past_deadline > 0 ? ' · 지연' : ''}`,
           isNum(d.net_assets_usd) && `순자산 ${usd(d.net_assets_usd)}`, isNum(d.asset_mix?.equity_share) && `주식 비중 ${pct(d.asset_mix.equity_share)}`];
+      }
+      if (isAccount(e)) {
+        return [d.file_rows && `파일의 ${d.file_rows}`, isNum(d.equity_rows) && `주식 ${num(d.equity_rows)}종목${d.option_rows > 0 ? ` · 옵션 ${num(d.option_rows)}건` : ''}`,
+          isNum(d.total_reported_value_usd) && `평가액 ${usd(d.total_reported_value_usd)}`];
       }
       const warn = filingChecks(d, e.display).filter(c => c.state === 'warn').length;
       return [d.filing_date && `제출 ${d.filing_date}${isNum(d.days_past_deadline) && d.days_past_deadline > 0 ? ' · 지연' : ''}`,
@@ -1911,14 +2046,16 @@ export function EvidenceList({ m, ctx }) {
     const order = [...TYPE_ORDER.filter(t => t !== 'other'), ...present.filter(t => !TYPE_ORDER.includes(t)), 'other'];   // 새 종류는 '근거 자료' 앞에
     return order.map(type => {
       const items = sortGroup(type, all.filter(e => typeOf(e) === type), m);
-      const def = items.length && items.every(isNport) && NPORT_TYPE_LABELS[type] ? { ...EVIDENCE_TYPES[type], ...NPORT_TYPE_LABELS[type] } : EVIDENCE_TYPES[type] || { label: '근거 자료', source: '' };
+      const def = items.length && items.every(isNport) && NPORT_TYPE_LABELS[type] ? { ...EVIDENCE_TYPES[type], ...NPORT_TYPE_LABELS[type] }
+        : m?.mode === 'account' && ACCOUNT_WORDING.EVIDENCE_TYPES[type] ? { ...EVIDENCE_TYPES[type], ...ACCOUNT_WORDING.EVIDENCE_TYPES[type] }
+        : EVIDENCE_TYPES[type] || { label: '근거 자료', source: '' };
       return { type, def, items };
     }).filter(g => g.items.length);
   }, [m]);
 
   if (!all.length) {
     return html`<${Empty} icon="layers" title=${m?.running ? '아직 모은 근거가 없습니다' : '이 실행에는 근거 자료가 없습니다'}>
-      ${m?.running ? '에이전트가 공시를 조사하기 시작하면 여기에 차례로 쌓입니다.' : '실행이 근거를 모으기 전에 끝났습니다.'}<//>`;
+      ${m?.running ? (m.mode === 'account' ? '에이전트가 올린 계좌 보유내역을 조사하기 시작하면 여기에 차례로 쌓입니다.' : '에이전트가 공시를 조사하기 시작하면 여기에 차례로 쌓입니다.') : '실행이 근거를 모으기 전에 끝났습니다.'}<//>`;
   }
   const citedCount = all.filter(e => cites[e.id]?.length).length;
   const active = groups.some(g => g.type === filter) ? filter : 'all';

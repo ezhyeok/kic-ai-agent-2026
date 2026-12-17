@@ -4,7 +4,7 @@ import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Empty, Segmented } from '../ui.js';
 import { Rich, inline, plain } from '../rich.js';
 import {
-  AGENTS, AGENT_ORDER, PHASES, TOOLS, RECOMMENDATION, DIRECTION, REDTEAM, agentDef, agentName, PLAN_LABEL, toolDef, signalKindOf,
+  AGENTS, AGENT_ORDER, PHASES, TOOLS, RECOMMENDATION, DIRECTION, REDTEAM, agentDef, agentName, PLAN_LABEL, toolDef, signalKindOf, phaseText,
 } from '../labels.js';
 import { num, pct, usd, usdCents, quarter, periodLabel, duration, issuerName, isNum, DASH, tokenCount, runIdTime, dateTime } from '../format.js';
 import { signalTitle } from '../model.js';
@@ -52,6 +52,10 @@ const LOOKUPS = {
     detail: it => it.input?.name || '',
     facts(o) {
       const ents = o.edgar_entities || [], firms = o.iapd_firms || [];
+      if (o.source_kind === 'account_file') {                  // 계좌 파일 점검: 찾는 것이 아니라 점검 대상(올린 파일의 계좌)을 확인한다
+        return [o.account?.name && fact('점검 대상 계좌', o.account.name), o.account?.file_name && fact('올린 파일', o.account.file_name),
+          firms.length ? fact('담당자가 고른 등록 운용사', `${num(firms.length)}곳`) : '등록 운용사 고르지 않음'].filter(Boolean);
+      }
       if (!ents.length && !firms.length) return ['이름이 일치하는 법인을 찾지 못했습니다'];
       const filers = ents.filter(e => e.filings_13f > 0);
       const out = [];
@@ -68,6 +72,12 @@ const LOOKUPS = {
     facts(o, it, m) {
       const fund = m?.mode === 'fund', form = fund ? 'N-PORT' : '13F';
       const q = (o.quarters || []).filter(x => x.period);
+      if (o.source_kind === 'account_file') {                  // 계좌 파일 점검: 올린 파일에 든 기준일
+        const days = q.map(x => x.period).sort();
+        if (!days.length) return ['올린 파일에서 쓸 수 있는 기준일이 없습니다'];
+        return [fact('계좌 보유내역 기준일', `${num(days.length)}개`), days.length > 1 ? `${periodLabel(days[0])} ~ ${periodLabel(days.at(-1))}` : periodLabel(days[0]),
+          o.file_name && fact('올린 파일', o.file_name)].filter(Boolean);
+      }
       if (!q.length) return [`제출된 ${form} 공시가 없습니다`];
       const periods = q.map(x => x.period).sort();
       const latest = q.find(x => x.period === periods.at(-1));
@@ -639,6 +649,26 @@ function runLabel(id, runs) {
   return when ? `${when.slice(5)} 점검` : '앞선 점검';
 }
 
+/** 올린 계좌 보유내역 파일을 읽음(계좌 파일 점검의 첫 기록. 이 점검의 보유내역 수치가 어디서 왔는지) */
+function FileItem({ it }) {
+  const days = (Array.isArray(it.periods) ? it.periods : []).map(String).sort();
+  const facts = [it.account, days.length > 0 && `기준일 ${num(days.length)}개(${days[0]} ~ ${days.at(-1)})`, isNum(it.rows) && `${num(it.rows)}행`,
+    it.sample && '시연용 예시 파일'].filter(Boolean);
+  return html`
+    <li class="act-row act-tool act-mile act-loaded tone-neutral">
+      <span class="act-time" title=${clockTitle(it.t)}>${clock(it.t)}</span>
+      <span class="act-node act-node-icon" title="담당자가 올린 파일"><${Icon} name="doc" /></span>
+      <div class="act-body">
+        <div class="act-card">
+          <span class="act-card-main">
+            <span class="act-card-title"><b>올린 계좌 보유내역 파일을 읽음</b>${it.fileName && html` <span class="act-file-name">${it.fileName}</span>`}</span>
+            <span class="act-facts">${facts.join(' · ')}${facts.length ? '. ' : ''}이 점검의 보유내역 수치는 이 파일에서 읽습니다. 13F 공시는 읽지 않습니다.</span>
+          </span>
+        </div>
+      </div>
+    </li>`;
+}
+
 /** 담당자가 확정한 가정을 불러옴(선정 논리 분해를 건너뜀) */
 function LoadedItem({ it, m, ctx }) {
   const n = isNum(it.count) ? it.count : m.assumptions.length;
@@ -1148,6 +1178,7 @@ export function Activity({ m, ctx }) {
     ? html`<${SayItem} key=${it.key} it=${it} open=${opened.has(it.key)} onToggle=${() => toggle(setOpened, it.key)} richCtx=${richCtx} />`
     : it.kind === 'plan' ? html`<${PlanItem} key=${it.key} it=${it} richCtx=${richCtx} />`
     : it.kind === 'loaded' ? html`<${LoadedItem} key=${it.key} it=${it} m=${m} ctx=${ctx} />`
+    : it.kind === 'file' ? html`<${FileItem} key=${it.key} it=${it} />`
     : it.kind === 'followup' ? html`<${FollowupItem} key=${it.key} it=${it} m=${m} richCtx=${richCtx} />`
     : it.kind === 'tool'
       ? (it.submit
@@ -1199,7 +1230,7 @@ export function Activity({ m, ctx }) {
                   <span class="act-phase-n">${p.n ?? (p.icon ? html`<${Icon} name=${p.icon} size=${13} />` : '·')}</span>
                   <span class="act-phase-main">
                     <span class="act-phase-label">${p.label}</span>
-                    ${p.desc && html`<span class="act-phase-desc">${p.desc}</span>`}
+                    ${p.desc && html`<span class="act-phase-desc">${phaseText(p.name, p.desc, m.mode)}</span>`}
                     <span class="act-phase-meta">
                       ${a && html`<span class=${'act-phase-agent tone-' + a.tone}><span class="dot"></span>${agentName(p.agent)}</span>`}
                       ${current ? html`<span>진행 중</span>` : span && html`<span>${span}</span>`}

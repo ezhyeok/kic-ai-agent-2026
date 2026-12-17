@@ -364,10 +364,14 @@ def summarize(doc: dict) -> dict | None:
         parts = stored_parts(doc)
     except (KeyError, TypeError, AttributeError):
         return None
+    # 13F 가 아닌 자료(올린 위탁 계좌 파일, source.kind)로 한 점검은 다시 쓰지 않는다: 13F 점검과 섞이지 않고, 올린 자료가 다른
+    # 요청에 딸려 나가지 않게 한다
+    own_data = bool((r.get("source") or {}).get("kind"))
     return {"run_id": r["run_id"], "created_at": str(r.get("created_at") or ""), "mode": parts["mode"],
             "synthetic": parts["data"] == "fixture",
             "reusable": r.get("status") == "completed" and bool(brief) and (r.get("grounding") or {}).get("pass") is True
-            and not (r.get("blind") or {}).get("enabled"),  # 운용사명을 가린 평가용 실행은 다시 쓰지 않는다
+            and not (r.get("blind") or {}).get("enabled")  # 운용사명을 가린 평가용 실행은 다시 쓰지 않는다
+            and not own_data,
             "input_hash": digest(parts), "target": stored_target(r), "fingerprint": fingerprint_of(doc),
             "recommendation": overall.get("recommendation"), "headline": overall.get("headline")}
 
