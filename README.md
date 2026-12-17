@@ -270,6 +270,7 @@ API(`diligent/server.py`)
 | `POST /api/runs` | 점검 시작. 본문: `manager`, `thesis`, `mode`(`manager`·`fund`), `fund`, `as_of`, `mandate`, `source`(`sec`·`fixture`), `assumptions`(확정 가정), `manager_cik`·`manager_crd`(자동완성에서 고른 법인), `force`(재사용하지 않고 새로 실행, 로컬 주소에서만), `access_code`(`DILIGENT_PUBLIC_RUN_CODE`를 정했을 때). 응답의 `reused`가 참이면 끝난 점검을 돌려준 것이다 |
 | `GET /api/runs/{id}/events` | 실행 기록 실시간 스트림(SSE). `Last-Event-ID`로 이어받는다 |
 | `POST /api/runs/{id}/review` | 신호별 담당자 승인·기각과 메모 저장(선택: `reviewer`). 바꿀 때마다 검토 기록에 한 줄씩 덧붙인다 |
+| `POST /api/runs/{id}/grounding/try` | 브리프 문장 하나를 고쳐 수치 대조를 다시 해 본다(화면의 '숫자를 바꿔 직접 확인'). 본문: `field`(브리프 필드 이름), `text`(고친 문장, 600자까지). 제출 때와 같은 검사(`grounding.check_brief_scoped`)에 저장된 근거·가정을 넘긴다. 모델·네트워크를 부르지 않고 저장된 실행은 바뀌지 않는다. 공개 주소에서는 접속 위치별로 1분에 30회까지 |
 | `GET /api/runs/{id}/export.docx`, `export.xlsx` | 점검 메모(Word), 표(Excel). 진행 중이면 409 |
 | `GET /api/limits` | 공개 주소의 오늘 남은 실행 수(전체, 접속 위치별)와 실행 시작 코드(`DILIGENT_PUBLIC_RUN_CODE`)가 필요한지. 로컬 주소면 `public: false` |
 | `GET /api/managers/search?q=`, `/api/managers/suggestions`, `/api/managers/profile?cik=&crd=` | 운용사 자동완성(이름만 적었을 때 정할 법인 `resolution` 포함), 최근 점검한 운용사, 공시로 계산한 현재 특징(계산 중이면 202) |

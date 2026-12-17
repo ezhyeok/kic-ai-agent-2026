@@ -25,6 +25,7 @@ import ipaddress
 import os
 import secrets
 import threading
+import time
 from datetime import date
 from typing import Callable, Mapping
 
@@ -150,3 +151,34 @@ class PublicLimits:
             self._check_counts(key)
             self._total += 1
             self._by_ip[key] = self._by_ip.get(key, 0) + 1
+
+
+class Throttle:
+    """짧은 시간 창의 접속 위치별 요청 수 제한. 실행을 시작하지 않는 가벼운 계산 요청(브리프 문장 하나의 숫자 대조)에 쓴다.
+    PublicLimits 와 같이 IP 원문은 두지 않고 소금 친 해시별로 요청 시각만 메모리에 둔다(창이 지나면 지운다)."""
+
+    def __init__(self, limit: int, window_s: float = 60.0, *, salt: bytes | None = None,
+                 clock: Callable[[], float] = time.monotonic, max_keys: int = 4096):
+        self.limit, self.window_s = limit, window_s
+        self._salt = salt or secrets.token_bytes(32)
+        self._clock, self._max_keys = clock, max_keys
+        self._hits: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, headers: Mapping[str, str]) -> bool:
+        """이 접속 위치의 요청을 하나 세고, 창 안의 요청 수가 한도 안이면 True. 한도가 0 이하이면 제한하지 않는다."""
+        if self.limit <= 0:
+            return True
+        ip, _ = client_ip(headers)
+        key = hmac.new(self._salt, (ip or "unknown").encode(), hashlib.sha256).hexdigest()[:24]
+        now = self._clock()
+        with self._lock:
+            if len(self._hits) > self._max_keys:  # 지난 창의 접속 위치를 비운다
+                self._hits = {k: v for k, v in self._hits.items() if v and now - v[-1] < self.window_s}
+            recent = [t for t in self._hits.get(key, []) if now - t < self.window_s]
+            if len(recent) >= self.limit:
+                self._hits[key] = recent
+                return False
+            recent.append(now)
+            self._hits[key] = recent
+            return True

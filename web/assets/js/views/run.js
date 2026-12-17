@@ -202,11 +202,19 @@ function FailedNotice({ m }) {
   </${Notice}>`;
 }
 
+/** 좁은 화면에서 탭 띠가 옆으로 넘칠 때: 지금 탭이 띠 안에 보이게 띠만 옆으로 민다(화면의 세로 위치는 건드리지 않는다). */
+function showTab(el) {
+  const strip = el?.parentElement;
+  if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+  strip.scrollLeft = Math.max(0, el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2);
+}
+
 export function RunView({ m, tab, error, ctx }) {
   if (error && READONLY) return html`<div class="page"><${Empty} icon="info" title="이 점검 기록을 열 수 없습니다">
     읽기 전용 데모에는 저장된 시연 점검만 들어 있습니다. 점검 기록 목록에서 다른 점검을 골라 주십시오. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
   if (error) return html`<div class="page"><${Empty} icon="alert" title="점검 기록을 불러오지 못했습니다">
-    주소가 바뀌었거나 기록이 지워졌을 수 있습니다. <a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
+    주소가 맞지 않거나 서버가 잠시 응답하지 않았을 수 있습니다.
+    <button type="button" class="btn btn-sm" style="margin:0 8px" onClick=${() => location.reload()}>다시 불러오기</button><a href="#/">처음으로 돌아가기</a></${Empty}></div>`;
   if (!m) return html`<div class="page"><div class="run-skeleton"><${Skeleton} w=${180} h=${14} /><${Skeleton} w=${420} h=${34} /><${Skeleton} h=${140} /><${Skeleton} h=${260} /></div></div>`;
   // 가벼운 문서로 연 실행: 조사 과정은 실행 기록 전체와 근거 표시를, 근거 자료는 근거 표시를 받은 뒤에 그린다(app.js 가 탭을 열면 바로 받는다)
   const waiting = tab === 'activity' ? m.partial?.events || m.partial?.evidence : tab === 'evidence' && m.partial?.evidence;
@@ -233,7 +241,8 @@ export function RunView({ m, tab, error, ctx }) {
           : html`<p class="muted">에이전트가 공시를 조사하고 있습니다. 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p>`}</section>`
         : html`<${Verdict} m=${m} ctx=${ctx} />`}
       <nav class="tabs" role="tablist" aria-label="점검 결과">
-        ${TAB_DEFS.map(t => html`<button type="button" role="tab" aria-selected=${tab === t.key} class=${cx('tab', tab === t.key && 'is-active')} onClick=${() => ctx.setTab(t.key)}>
+        ${TAB_DEFS.map(t => html`<button type="button" role="tab" aria-selected=${tab === t.key} class=${cx('tab', tab === t.key && 'is-active')}
+          ref=${tab === t.key ? showTab : undefined} onClick=${() => ctx.setTab(t.key)}>
           <${Icon} name=${t.icon} />${t.label}${t.count(m) != null && html`<span class="tab-count num">${t.count(m)}</span>`}</button>`)}
       </nav>
       <div class="tab-body" role="tabpanel">${body}</div>

@@ -466,6 +466,7 @@ function ReviewBar({ m, ctx }) {
   const approved = picks.filter(d => d === 'approve').length, rejected = picks.filter(d => d === 'reject').length;
   const decided = approved + rejected, total = m.topSignals.length;
   const savedAt = Object.values(m.review || {}).map(r => r?.at).filter(Boolean).sort().at(-1);
+  const own = ctx.reviewScope === 'visitor';   // 공개 주소: 검토가 이 방문자에게만 보인다
   const dirty = m.topSignals.some(s => {
     const now = ctx.review?.[s.id] || {}, was = m.review?.[s.id] || {};
     return (now.decision || null) !== (was.decision || null) || String(now.memo || '').trim() !== String(was.memo || '').trim();
@@ -483,8 +484,11 @@ function ReviewBar({ m, ctx }) {
           <span>신호 <b class="num">${total}</b>건 중 <b class="num">${decided}</b>건을 결정했습니다</span>
           ${decided > 0 && html`<span class="bf-savebar-split num">승인 ${approved} · 기각 ${rejected}</span>`}
           ${savedAt && html`<span class="bf-savebar-split num">마지막 저장 ${dateTime(savedAt)}</span>`}
-          ${dirty && html`<span class="bf-savebar-split bf-savebar-dirty" title="다른 화면에 다녀와도 이 브라우저에 남아 있습니다. 저장해야 다른 담당자도 볼 수 있습니다.">저장하지 않은 변경이 있습니다 · 이 브라우저에 임시 보관 중</span>`}
+          ${dirty && html`<span class="bf-savebar-split bf-savebar-dirty" title=${own
+            ? '다른 화면에 다녀와도 이 브라우저에 남아 있습니다. 저장하면 검토 기록에 남고 내려받는 파일에 실립니다.'
+            : '다른 화면에 다녀와도 이 브라우저에 남아 있습니다. 저장해야 다른 담당자도 볼 수 있습니다.'}>저장하지 않은 변경이 있습니다 · 이 브라우저에 임시 보관 중</span>`}
         </div>
+        ${own && html`<div class="bf-savebar-scope">공개 시연에서는 저장한 검토와 검토자 이름이 이 브라우저에서만 보입니다. 다른 방문자에게는 보이지 않습니다.</div>`}
         ${log && html`<div class=${cx('bf-savebar-log', log.verified === false && 'is-bad')}
           title="검토를 저장할 때마다 시각·검토자·결정·메모를 한 줄씩 덧붙이고, 앞 줄의 해시를 이어 받아 SHA-256 해시를 매깁니다. 앞의 기록을 고치면 해시가 맞지 않습니다.">
           <${Icon} name=${log.verified === false ? 'alert' : 'shieldCheck'} size=${13} />

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 
 # 숫자 + (선택) 단위. E3, S2, A1, Q2 같은 ID 내부 숫자는 앞 글자 조건으로 제외한다.
@@ -1161,6 +1162,42 @@ def cited_scope(brief: dict, evidence_items: list[dict], assumptions: list[dict]
     known = {e.get("id") for e in evidence_items or [] if e.get("id")}
     asm_ids = {a.get("id") for a in assumptions or [] if a.get("id")}
     return {field: scope for field, _, scope, _ in _brief_items(brief, known, asm_ids)}
+
+
+def _field_slots(brief: dict) -> dict[str, tuple[dict, str]]:
+    """필드 이름 → (그 문장이 든 dict, 키). 이름은 _brief_items 와 같다(같은지는 tests/test_grounding_try.py 가 지킨다)."""
+    slots: dict[str, tuple[dict, str]] = {}
+    overall = brief.get("overall")
+    if isinstance(overall, dict):
+        slots["한 줄 결론"], slots["종합 요약"] = (overall, "headline"), (overall, "summary")
+    for s in brief.get("assumption_status") or []:
+        slots.setdefault(f"가정 {s.get('assumption_id')} 상태 설명", (s, "summary"))
+    for t in brief.get("top_signals") or []:
+        for name, key in (("제목", "headline"), ("중요한 이유", "why_it_matters"), ("반대 측 검증 메모", "redteam_note")):
+            slots.setdefault(f"신호 {t.get('signal_id')} {name}", (t, key))
+    for d in brief.get("discarded") or []:
+        slots.setdefault(f"버린 신호 {d.get('signal_id')} 사유", (d, "reason"))
+    for i, q in enumerate(brief.get("ddq_questions") or [], 1):
+        for name, key in (("질문", "question"), ("사유", "reason")):
+            slots.setdefault(f"추가 질의 {i} {name}", (q, key))
+    return slots
+
+
+def field_text(brief: dict, field: str) -> str | None:
+    """브리프의 한 필드에 적힌 문장. 그 이름의 필드가 브리프에 없으면 None."""
+    slot = _field_slots(brief).get(field)
+    return None if slot is None else str(slot[0].get(slot[1]) or "")
+
+
+def with_field_text(brief: dict, field: str, text: str) -> dict | None:
+    """브리프의 한 필드 문장만 text 로 바꾼 사본(원본은 그대로 둔다). 그 이름의 필드가 브리프에 없으면 None.
+    저장된 브리프의 문장 하나를 고쳐 check_brief_scoped 로 다시 대조해 볼 때 쓴다(server.grounding_try)."""
+    out = copy.deepcopy(brief)
+    slot = _field_slots(out).get(field)
+    if slot is None:
+        return None
+    slot[0][slot[1]] = text
+    return out
 
 
 # ====================================================================== 분기 대조
