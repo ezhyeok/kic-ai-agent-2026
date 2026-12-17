@@ -222,6 +222,7 @@ def test_manager_names_read_as_legal_names():
         "SKY HARBOUR CAPITAL": "Sky Harbour Capital",
         "Samsung C&T Corp": "Samsung C&T Corp",
         "BlackRock, Inc.": "BlackRock, Inc.",
+        "BLACKROCK FUND ADVISORS": "BlackRock Fund Advisors",
         "JPMORGAN CHASE & CO": "JPMorgan Chase & Co",
         "St. James's Place Wealth Management Plc": "St. James's Place Wealth Management plc",
         "Wellington Grp LLC": "Wellington Grp LLC",
@@ -245,4 +246,4 @@ def test_manager_picker_says_when_results_come_from_a_similar_spelling():
       const res = {{ query: 'Blakrock', candidates: list, spelling: {{ typed: 'Blakrock', used: 'BLACKROCK' }},
                     resolution: {{ status: 'ambiguous', candidate: null, message: 'M' }} }};
       console.log(JSON.stringify({{ note: P.listNote(res), auto: P.autoPick(res, list) }}));""")
-    assert got == {"note": "‘Blakrock’와 맞는 이름이 없어 철자가 비슷한 이름(Blackrock)으로 찾은 결과입니다.", "auto": None}
+    assert got == {"note": "‘Blakrock’와 맞는 이름이 없어 철자가 비슷한 이름(BlackRock)으로 찾은 결과입니다.", "auto": None}

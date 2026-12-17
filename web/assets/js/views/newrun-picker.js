@@ -82,6 +82,9 @@ const ACRONYMS = new Set(['AQR', 'PIMCO', 'UBS', 'GIC', 'KIC', 'ETF', 'USA', 'US
 const NOT_ACRONYM = new Set(['ST', 'MT', 'FT', 'DR', 'MR', 'MRS', 'MS', 'JR', 'SR', 'GRP', 'MGMT', 'SVCS', 'FD', 'FDS', 'TR', 'CL', 'BK',
   'MFG', 'NTL', 'CTR', 'BLDG', 'VS', 'MC', 'WM']);
 const SMALL_WORDS = new Set(['OF', 'AND', 'THE', 'FOR']);
+// 회사가 낱말 가운데를 대문자로 적는 이름(공시가 대문자로만, 또는 첫 글자만 크게 적었을 때 바로잡는다)
+const STYLED = { BLACKROCK: 'BlackRock', DOUBLELINE: 'DoubleLine', ALLIANCEBERNSTEIN: 'AllianceBernstein', PROSHARES: 'ProShares',
+  WISDOMTREE: 'WisdomTree' };
 const capWord = w => w[0].toUpperCase() + w.slice(1).toLowerCase();
 
 /** 낱말 하나의 대소문자(문장부호를 뗀 글자 부분). mixed: 공시가 이미 대소문자를 섞어 적은 이름 */
@@ -91,6 +94,7 @@ function nameWord(w, first, mixed) {
   if (!/^[A-Za-z]+$/.test(w)) return w;                                          // 숫자·기호가 섞인 낱말(C&T, 3M)은 그대로
   if (LEGAL_FORM[up] && !first) return LEGAL_FORM[up];
   if (ACRONYMS.has(up)) return up;
+  if (STYLED[up] && (w === up || w === capWord(w))) return STYLED[up];
   if (w.length >= 2 && w.length <= 4 && !/[AEIOUY]/.test(up) && !NOT_ACRONYM.has(up)) return up;
   if (w === up && w.length >= 3 && w.length <= 4 && !/[AEIOU]/.test(up)) return capWord(w);   // Y 가 모음인 낱말: SKY → Sky
   // 대소문자를 섞어 적은 이름 안에 대문자로만 남은 낱말("VANGUARD ASSET MANAGEMENT, Ltd", "Korea Investment CORP")

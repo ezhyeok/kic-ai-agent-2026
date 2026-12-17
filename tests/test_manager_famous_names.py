@@ -13,7 +13,7 @@ import pytest
 
 from diligent import resolve, search
 from diligent.sec_client import Fetched, SecAccessError, SecClient
-from tests.test_manager_search import LocalStub, adviser, summary
+from test_manager_search import LocalStub, adviser, summary  # 같은 tests 폴더의 가짜 소스
 
 ROOT = Path(__file__).resolve().parents[1]
 
