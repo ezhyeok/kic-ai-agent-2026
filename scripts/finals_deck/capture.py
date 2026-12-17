@@ -1,5 +1,10 @@
 """결선 발표 자료의 제품 화면 캡처. 앱 루트(공용 체크아웃)에서 미리보기 서버를 잠깐 띄워 찍고 내린다. 모델 호출은 없다.
 
+찍는 화면은 화면·시연 쪽의 시연 순서와 같다: 브리프 → 숫자의 근거(근거 서랍) → 반대 측 검증 → 기준 확인·확정 → 내려받기(메뉴와 Word 메모 첫 쪽).
+칸의 가로세로 비에 맞춰 잘라 찍는다(발표 자료에서 글자가 크게 보이도록 좁은 화면 너비로 띄운다). Word 메모는 서버에서 내려받은 .docx 를
+LibreOffice(soffice)로 PDF 로 바꿔 첫 쪽 위쪽을 그림으로 만든다. 아직 없는 화면은 docs/finals/deck/data/manual.json 의 switches 에
+찍는 법을 적고 on 을 true 로 바꾸면 같이 찍는다.
+
 서버: DILIGENT_ACCESS_LOG=0 DILIGENT_PORT=8782 DILIGENT_PUBLIC_PORT=0 <앱 루트>/.venv/bin/python -m diligent.serve
 (runs/·demo_runs/ 를 읽기만 한다. 공개 포트를 열지 않고, 미리 데우기·공시 새로 고침을 끈다.) 포트가 이미 쓰이고 있으면 남의 서버일 수
 있으므로 멈추고 알린다. 띄운 서버는 이 스크립트가 끝날 때 그 프로세스 묶음만 내린다.
@@ -11,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import signal
 import socket
 import subprocess
@@ -27,6 +33,11 @@ from common import CHROME, app_root  # noqa: E402
 
 PORT = 8782
 RUN = "20261205-162601-29f052"  # 시연용 Akre 점검
+MANUAL = ROOT / "docs" / "finals" / "deck" / "data" / "manual.json"
+# 화면·시연 쪽 칸의 가로세로 비(deck.css .p5: 윗줄 세 칸, 아랫줄 기준 확인 칸, 메모 칸)
+A_TOP = 552 / 297
+A_CONFIRM = 786 / 297
+A_MEMO = 628 / 297
 
 
 def port_busy(port: int) -> bool:
@@ -35,12 +46,13 @@ def port_busy(port: int) -> bool:
 
 
 @contextmanager
-def preview_server(app: Path, port: int):
+def preview_server(app: Path, port: int, log_dir: Path | None = None):
     if port_busy(port):
         raise SystemExit(f"포트 {port} 가 이미 쓰이고 있다. 내 서버가 아니면 건드리지 않는다. 비운 뒤 다시 실행")
     env = dict(os.environ, DILIGENT_ACCESS_LOG="0", DILIGENT_PORT=str(port), DILIGENT_PUBLIC_PORT="0",
                DILIGENT_WARM="0", DILIGENT_FRESHNESS_REFRESH_S="0")
-    log = open(ROOT / "deploy" / "preview" / "finals" / "serve.log", "w") if (ROOT / "deploy" / "preview" / "finals").is_dir() else subprocess.DEVNULL
+    log_dir = log_dir or ROOT / "deploy" / "preview" / "finals"
+    log = open(log_dir / "serve.log", "w") if log_dir.is_dir() else subprocess.DEVNULL
     p = subprocess.Popen([str(app / ".venv" / "bin" / "python"), "-m", "diligent.serve"], cwd=app, env=env,
                          stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
@@ -75,6 +87,26 @@ def settle(pg, ms: int = 1800) -> None:
     pg.wait_for_timeout(ms)
 
 
+def memo_page(base: str, out: Path) -> str:
+    """서버에서 내려받은 Word 메모(.docx)의 첫 쪽 위쪽을 그림으로. LibreOffice 로 PDF 를 만들고 pdftoppm 으로 자른다."""
+    if not shutil.which("soffice"):
+        raise SystemExit("soffice(LibreOffice)가 없다. Word 메모 첫 쪽 그림을 만들 수 없다")
+    tmp = out / "_memo"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
+        with urllib.request.urlopen(base + f"api/runs/{RUN}/export.docx", timeout=120) as r:
+            (tmp / "memo.docx").write_bytes(r.read())
+        subprocess.run(["soffice", f"-env:UserInstallation={(tmp / 'lo').as_uri()}", "--headless", "--convert-to", "pdf", "--outdir", str(tmp),
+                        str(tmp / "memo.docx")], check=True, timeout=240, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        dpi, x, y, w = 192, 76, 84, 1436  # A4 한 쪽은 192dpi 에서 1588×2246px. 왼쪽·위 여백을 조금 잘라 낸다
+        subprocess.run(["pdftoppm", "-png", "-r", str(dpi), "-f", "1", "-l", "1", "-singlefile", "-x", str(x), "-y", str(y), "-W", str(w),
+                        "-H", str(round(w / A_MEMO)), str(tmp / "memo.pdf"), str(out / "memo")], check=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return f"api/runs/{RUN}/export.docx 를 LibreOffice 로 연 첫 쪽 위쪽"
+
+
 def shoot(base: str, out: Path) -> list[dict]:
     from playwright.sync_api import sync_playwright
     out.mkdir(parents=True, exist_ok=True)
@@ -86,23 +118,32 @@ def shoot(base: str, out: Path) -> list[dict]:
         made.append({"name": name, "what": what})
         print(f"  {path.name}: {what}")
 
+    def top(box: dict, aspect: float, x0: float = 0, y0: float = 0, width: float | None = None) -> dict:
+        """box 의 왼쪽 위(x0, y0 만큼 안쪽)에서 aspect 비로 자를 영역."""
+        w = width or box["width"] - x0
+        return {"x": box["x"] + x0, "y": box["y"] + y0, "width": w, "height": w / aspect}
+
+    switches = (json.loads(MANUAL.read_text(encoding="utf-8")).get("switches") or {}) if MANUAL.exists() else {}
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME, args=["--font-render-hinting=none"])
-        pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
-        # 1 브리프: 판정 카드
+        # 1 브리프: 판정 카드 위쪽(권고, 요약, 근거 번호). 좁은 화면 너비라 카드가 한 칸 너비에 가깝다
+        pg = b.new_page(viewport={"width": 1000, "height": 900}, device_scale_factor=2)
         pg.goto(base + f"#/runs/{RUN}")
         settle(pg)
-        save("brief", pg.locator("section.verdict").first, f"#/runs/{RUN} 판정 카드")
-        # 3 근거 계보: E23 서랍
+        pg.evaluate("window.scrollTo(0, 0)")
+        pg.wait_for_timeout(300)
+        save("brief", pg, f"#/runs/{RUN} 판정 카드 위쪽", full_page=True, clip=top(pg.locator("section.verdict").first.bounding_box(), A_TOP))
+        pg.close()
+        # 2 숫자의 근거: E23 서랍의 제목과 근거 계보(신호 → 가정 판정 → E23 → E9 → 13F 공시 원문)
+        pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
+        pg.goto(base + f"#/runs/{RUN}")
+        settle(pg)
         pg.locator(".ref.ref-ev", has_text="E23").first.click()
         pg.wait_for_timeout(1500)
-        save("lineage", pg.locator("aside.drawer.evd").first, f"#/runs/{RUN} 근거 E23 서랍")
-        pg.keyboard.press("Escape")
-        pg.wait_for_timeout(600)
-        # 숫자 대조 내역 서랍(부록·대본용)
-        pg.locator("text=내역 보기").first.click()
-        pg.wait_for_timeout(1500)
-        save("grounding", pg.locator("aside.drawer.grd").first, f"#/runs/{RUN} 숫자 대조 내역 서랍")
+        title = pg.locator("aside.drawer.evd .evd-title").first.bounding_box()
+        drawer = pg.locator("aside.drawer.evd").first.bounding_box()
+        save("lineage", pg, f"#/runs/{RUN} 근거 E23 서랍(제목과 근거 계보)",
+             clip={"x": drawer["x"], "y": title["y"] - 22, "width": drawer["width"], "height": drawer["width"] / A_TOP})
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(600)
         # 5 내려받기 메뉴
@@ -113,37 +154,48 @@ def shoot(base: str, out: Path) -> list[dict]:
         t = pg.locator("header.run-head .dl-trigger").first.bounding_box()
         x0, y0 = min(m["x"], t["x"]), min(m["y"], t["y"]) - 8
         x1, y1 = max(m["x"] + m["width"], t["x"] + t["width"]), m["y"] + m["height"]
-        save("export", pg, "브리프 내려받기 메뉴", clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
+        save("export", pg, "브리프 내려받기 메뉴", clip={"x": x0 - 8, "y": y0, "width": x1 - x0 + 16, "height": y1 - y0 + 8})
         pg.keyboard.press("Escape")
-        # 2 가정 A2
+        # 3 반대 측 검증: 운용자산 감소 신호(S5) 카드의 왼쪽 단(판정, 반대 측이 낮춘 이유, 짚은 추론 오류)
+        pg.evaluate("window.scrollTo(0, 0)")
+        pg.wait_for_timeout(300)
+        card = pg.locator("#sig-S5").first.bounding_box()
+        red = pg.locator("#sig-S5 .bf-red").first.bounding_box()
+        width = red["x"] + red["width"] + 14 - card["x"] - 18
+        save("redteam", pg, f"#/runs/{RUN} 신호 S5 카드(반대 측 검증)", full_page=True, clip=top(card, A_TOP, x0=18, y0=6, width=width))
+        # 4 기준 확인·확정: 펼친 패널의 머리글과 위쪽 가정 4줄, 그리고 맨 아래 확정 단추
         pg.goto(base + f"#/runs/{RUN}/assumptions")
         settle(pg)
-        rows = pg.locator("article.asm-row")
-        a2 = next(i for i in range(rows.count()) if "A2" in rows.nth(i).inner_text()[:40])
-        save("assumption", rows.nth(a2), f"#/runs/{RUN}/assumptions 가정 A2 카드")
-        # 2' 기준 확인·확정: 펼친 패널의 머리글과 위쪽 가정 4줄
         pg.get_by_text("기준 확인하기").first.click()
         pg.wait_for_timeout(1200)
         pg.evaluate("window.scrollTo(0, 0)")
         pg.wait_for_timeout(300)
         box = pg.locator("#asm-confirm").first.bounding_box()
-        crow = pg.locator("#asm-confirm .cf-row")
-        last = crow.nth(min(crow.count(), 4) - 1).bounding_box()
-        save("confirm", pg, f"#/runs/{RUN}/assumptions 기준 확인·확정(머리글과 가정 4줄)", full_page=True,
-             clip={"x": box["x"], "y": box["y"], "width": box["width"], "height": last["y"] + last["height"] - box["y"]})
+        save("confirm", pg, f"#/runs/{RUN}/assumptions 기준 확인·확정(머리글과 가정 4줄)", full_page=True, clip=top(box, A_CONFIRM))
+        go = pg.locator("#asm-confirm .cf-foot button").last.bounding_box()
+        save("confirm_go", pg, f"#/runs/{RUN}/assumptions 기준 확인·확정의 확정 단추", full_page=True,
+             clip={"x": go["x"] - 10, "y": go["y"] - 8, "width": go["width"] + 20, "height": go["height"] + 16})
         pg.close()
-        # 4 운용사 현황(좁은 화면에서 표가 접히는 너비)
-        pg = b.new_page(viewport={"width": 1180, "height": 900}, device_scale_factor=2)
-        pg.goto(base + "#/portfolio")
-        settle(pg, 2500)
-        tbl = pg.locator(".pf-table").first.bounding_box()
-        rows = pg.locator(".pf-table .pf-group")
-        n = min(rows.count(), 4)
-        last = rows.nth(n - 1).bounding_box()
-        cut = pg.locator(".pf-table", has_text="지난 점검 대비").get_by_text("지난 점검 대비", exact=True).first.bounding_box()
-        save("portfolio", pg, f"#/portfolio 운용사 현황 표(위쪽 {n}줄, 운용사·권고·핵심 신호 칸)", full_page=True,
-             clip={"x": tbl["x"], "y": tbl["y"], "width": cut["x"] - tbl["x"] - 12, "height": last["y"] + last["height"] - tbl["y"]})
+        # 아직 없는 화면: manual.json 의 switches 에서 켠 것만
+        for name, sw in switches.items():
+            if not sw.get("on"):
+                continue
+            c = sw.get("capture") or {}
+            if not (c.get("name") and c.get("selector")):
+                raise SystemExit(f"manual.json switches[{name}] 가 켜져 있는데 capture 의 name·selector 가 비어 있다")
+            pg = b.new_page(viewport={"width": int(c.get("viewport_width") or 1000), "height": 900}, device_scale_factor=2)
+            pg.goto(base + (c.get("hash") or "").replace("{run}", RUN))
+            settle(pg)
+            if c.get("click"):
+                pg.locator(c["click"]).first.click()
+                pg.wait_for_timeout(1200)
+            save(c["name"], pg.locator(c["selector"]).first, f"{(c.get('hash') or '').replace('{run}', RUN)} {c['selector']} · {sw.get('label') or name}")
+            pg.close()
         b.close()
+    # 5 내려받은 Word 메모의 첫 쪽
+    what = memo_page(base, out)
+    made.append({"name": "memo", "what": what})
+    print(f"  memo.png: {what}")
     return made
 
 
@@ -156,7 +208,7 @@ def main() -> int:
     if not (app / ".venv" / "bin" / "python").exists():
         raise SystemExit(f"앱 루트 {app} 에 .venv 가 없다")
     out = Path(a.out).resolve()
-    with preview_server(app, a.port) as base:
+    with preview_server(app, a.port, out.parent.parent) as base:
         made = shoot(base, out)
     (out / "shots.json").write_text(json.dumps({"captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                                 "server": f"diligent.serve @ 127.0.0.1:{a.port} (앱 루트, 읽기 전용)",
