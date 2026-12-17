@@ -1,10 +1,12 @@
 // 새 점검 화면의 펀드 찾기(콤보박스, 펀드·ETF 모드). SEC 투자회사 시리즈·클래스 목록에서 이름·티커로 찾아 고른다(/api/funds/search).
 // 운용사 찾기(newrun-picker.js)와 같은 규칙: 입력칸 role=combobox, 목록 role=listbox, 강조한 후보는 aria-activedescendant.
-// 키: ↑ ↓ 이동, Enter 선택, Esc 닫기. 모양은 운용사 찾기의 mgr-* 스타일을 그대로 쓴다.
+// 키: ↑ ↓ 이동, Enter 선택, Esc 닫기. 모양은 운용사 찾기의 mgr-* 스타일을 그대로 쓴다. 입력칸의 Enter 는 양식을 내지 않는다
+// (펀드 모드는 펀드만 골라도 양식이 채워지므로, 고른 뒤 Enter 를 한 번 더 눌러도 점검이 시작되지 않게).
 import { html, cx, useState, useEffect, useRef, useMemo, useCallback } from '../lib.js';
 import { Icon } from '../ui.js';
 import { num, issuerFull } from '../format.js';
 import * as api from '../api.js';
+import { onEnter } from './newrun-picker.js';
 
 const DEBOUNCE_MS = 250;
 const QMIN = 2, QMAX = 60;
@@ -171,7 +173,7 @@ export function FundPicker({ id = 'nr-fund', text, selected, onText, onSelect, o
       if (!open) { setOpen(true); return; }
       move(e.key === 'ArrowDown' ? 1 : -1);
     } else if (e.key === 'Enter') {
-      if (open && hasList && activeIndex >= 0) { e.preventDefault(); choose(items[activeIndex]); }
+      if (onEnter(e, { open, hasList, activeIndex }) === 'choose') choose(items[activeIndex]);
     } else if (e.key === 'Escape') {
       if (open) { e.preventDefault(); setOpen(false); }
     } else if (e.key === 'Tab') {
