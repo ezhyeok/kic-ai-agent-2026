@@ -10,8 +10,8 @@
 .lp-sub { margin-top: var(--s-4); max-width: 44em; font-size: var(--fs-16); line-height: 1.7; color: var(--text-2); }
 .lp-who { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 600; color: var(--tone-fg, var(--text-2)); white-space: nowrap; }
 .lp-who-human { --tone-fg: var(--text); --tone-solid: var(--ink); }
-.lp-h2, .lp-pillar-t, .lp-end-t { text-wrap: balance; }
-.lp-lead, .lp-sub, .lp-pillar-b, .lp-step-line, .lp-end-s, .lp-limit p { text-wrap: pretty; }
+.lp-h2, .lp-pillar-t, .lp-card-t { text-wrap: balance; }
+.lp-lead, .lp-sub, .lp-pillar-b, .lp-step-line, .lp-limit p { text-wrap: pretty; }
 .lp-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* ── 첫 화면: 제품에서 단 한 곳 허용된 어두운 바탕. 이 바탕 위에는 상태색을 쓰지 않는다(미리 보기는 흰 카드 안에 있다). ── */
@@ -51,36 +51,21 @@
 .lp-replay-icon .icon { fill: currentColor; stroke-width: 0; margin-left: 1px; }
 .lp-replay:hover { color: var(--hero-text); }
 .lp-replay:hover .lp-replay-icon { background: var(--hero-link); color: var(--hero-bg); }
-.lp-replay-sub { font-weight: 500; color: var(--hero-text-2); }
 .lp-replay-note { font-weight: 500; color: var(--hero-text-2); max-width: 30em; }
-/* 펀드·ETF 모드 한 줄(첫 화면) */
-.lp-fund { display: flex; align-items: baseline; gap: 10px; max-width: 34em; margin-top: var(--s-6); padding-top: var(--s-4); border-top: 1px solid var(--hero-line); font-size: var(--fs-13); line-height: 1.65; color: var(--hero-text-2); }
-.lp-fund-tag { flex: none; padding: 1px 8px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1px var(--hero-line); font-size: var(--fs-11); font-weight: 700; color: var(--hero-text); white-space: nowrap; }
-.lp-fund a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--hero-link); white-space: nowrap; }
-.lp-fund a:hover { color: var(--hero-text); }
-/* 둘째 줄(위탁 계좌 파일 점검 예시): 첫 줄 아래에 구분선 없이 잇는다. 표식의 너비를 맞춰 글이 같은 자리에서 시작하게 한다 */
-.lp-fund + .lp-fund { margin-top: 10px; padding-top: 0; border-top: 0; }
-.lp-fund-tag { min-width: 62px; text-align: center; }
+/* '조사 과정 다시 보기' 단추(첫 화면의 둘째 단추) */
+.lp-btn-replay { gap: 10px; padding-left: 16px !important; }
+.lp-btn-replay .lp-replay-icon { color: var(--hero-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-0) 48%, transparent); }
+.lp-btn-replay:hover .lp-replay-icon { background: var(--n-0); color: var(--hero-bg); }
 
-/* 처음이라면 이 순서로: 첫 화면 아래 띠(두 칸 전체 너비). 좁은 화면에서는 문구와 미리 보기 사이에 온다 */
-.lp-hero-grid:has(.lp-first) { padding-bottom: var(--s-10); }
-.lp-first { grid-column: 1 / -1; padding-top: var(--s-6); border-top: 1px solid var(--hero-line); }
-.lp-first-hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.lp-first-title { font-size: var(--fs-15); font-weight: 700; letter-spacing: -.015em; color: var(--hero-text); }
-.lp-first-sub { font-size: var(--fs-13); color: var(--hero-text-2); }
-.lp-first-list { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); margin: var(--s-4) 0 0; padding: 0; }
-@media (min-width: 1181px) { .lp-first-list:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-5); } }   /* 다섯째 걸음(운용사 현황)이 있을 때 */
-.lp-first-step { display: flex; gap: 12px; min-width: 0; }
-.lp-first-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-0) 36%, transparent); font-size: var(--fs-12); font-weight: 700; color: var(--hero-text); }
-.lp-first-body { display: flex; flex-direction: column; min-width: 0; }
-.lp-first-t { display: block; font-size: var(--fs-14); font-weight: 700; letter-spacing: -.01em; line-height: 26px; color: var(--hero-text); }
-.lp-first-d { margin-top: 1px; font-size: var(--fs-13); line-height: 1.55; color: var(--hero-text-2); text-wrap: pretty; }
-.lp-first-go { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: auto; padding-top: 7px; }
-.lp-first-go a { display: inline-flex; align-items: center; gap: 3px; min-height: 24px; font-size: var(--fs-13); font-weight: 600; color: var(--hero-link); white-space: nowrap; }
-.lp-first-go a:hover { color: var(--hero-text); }
-.lp-first-go a .icon { transition: transform .2s var(--ease); }
-.lp-first-go a:hover .icon { transform: translateX(2px); }
-.lp-first-go a.is-pending { opacity: .5; pointer-events: none; }
+/* 처음이라면 이 순서로: 첫 화면 아래 한 줄. 걸음마다 링크 하나 */
+.lp-hero-grid:has(.lp-first) { padding-bottom: var(--s-8); }
+.lp-first { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--s-5); padding-top: var(--s-6); border-top: 1px solid var(--hero-line); }
+.lp-first-title { flex: none; font-size: var(--fs-13); font-weight: 600; color: var(--hero-text-2); }
+.lp-first-list { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.lp-first-step { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 6px; border-radius: var(--r-full); box-shadow: inset 0 0 0 1px var(--hero-line); font-size: var(--fs-13); font-weight: 600; color: var(--hero-text); white-space: nowrap; transition: background .15s, box-shadow .15s; }
+.lp-first-step:hover { background: color-mix(in srgb, var(--n-0) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-0) 42%, transparent); color: var(--hero-text); }
+.lp-first-step.is-pending { opacity: .5; pointer-events: none; }
+.lp-first-n { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--n-0) 14%, transparent); font-size: var(--fs-12); font-weight: 700; color: var(--hero-text); }
 
 /* ── 제품 미리 보기(실제 실행 결과로 그린다) ── */
 .pv-stage { position: relative; }
@@ -134,8 +119,7 @@
 .lp-proof { border-bottom: 1px solid var(--border); }
 .lp-proof-cap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding-top: var(--s-8); font-size: var(--fs-13); color: var(--text-2); }
 .lp-proof-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-sm); background: var(--n-100); font-size: var(--fs-12); font-weight: 600; color: var(--n-700); }
-.lp-proof-link { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-weight: 600; }
-.lp-proof-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); margin: var(--s-5) 0 0; padding-bottom: var(--s-10); }
+.lp-proof-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); margin: var(--s-5) 0 0; padding-bottom: var(--s-10); }
 .lp-proof-item { display: flex; flex-direction: column; padding: 2px var(--s-5); border-left: 1px solid var(--border); }
 .lp-proof-item:first-child { padding-left: 0; border-left: 0; }
 .lp-proof-v { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -.045em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -149,7 +133,31 @@
 .lp-rules b { font-size: var(--fs-14); font-weight: 700; letter-spacing: -.01em; }
 .lp-rules p { margin-top: 2px; font-size: var(--fs-13); line-height: 1.55; color: var(--text-2); }
 
-/* ── 작동 방식 ── */
+/* ── 소개 화면의 세 장 ── */
+.lp-basis { padding: 72px 0 var(--s-12); }
+.lp-basis .lp-h2 { margin-top: 0; font-size: var(--fs-24); }
+.lp-cards { list-style: none; margin: var(--s-8) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
+.lp-card { display: flex; flex-direction: column; padding: var(--s-6); border-radius: var(--r-xl); }
+.lp-card-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--n-100); color: var(--n-700); }
+.lp-card-t { margin-top: var(--s-4); font-size: var(--fs-18); font-weight: 800; letter-spacing: -.03em; line-height: 1.35; }
+.lp-card-b { margin-top: var(--s-2); font-size: var(--fs-14); line-height: 1.7; color: var(--text-2); text-wrap: pretty; }
+.lp-card-fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: auto; padding-top: var(--s-5); font-size: var(--fs-13); color: var(--text); }
+.lp-card-fact span { font-size: var(--fs-11); font-weight: 700; color: var(--text-3); }
+.lp-card-fact b { font-weight: 700; }
+.lp-card-go { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 10px; font-size: var(--fs-13); font-weight: 600; }
+.lp-card-go .icon { transition: transform .2s var(--ease); }
+.lp-card-go:hover .icon { transform: translateX(3px); }
+
+/* ── 다른 점검 대상과 작동 방식(소개 화면의 마지막 줄) ── */
+.lp-scope { padding-bottom: var(--s-16); }
+.lp-scope-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.lp-scope-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr) max-content; gap: var(--s-5); align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-14); }
+.lp-scope-list b { font-weight: 700; letter-spacing: -.01em; }
+.lp-scope-list span { color: var(--text-2); }
+.lp-scope-list a { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }
+
+/* ── 작동 방식(#/how) ── */
+.lp-howpage .lp-how { padding-top: 72px; }
 .lp-flow { list-style: none; margin: var(--s-12) 0 0; padding: var(--s-8) 0 var(--s-6); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); }
 .lp-step { --pad: var(--s-5); display: grid; grid-row: span 6; grid-template-rows: subgrid; min-width: 0; padding: 0 var(--pad); }
 .lp-step-rail { display: flex; align-items: center; margin: 0 calc(var(--pad) * -1) var(--s-4) 0; }
@@ -264,13 +272,6 @@
 
 /* ── 맺음 ── */
 .lp-end { padding-bottom: var(--s-16); }
-.lp-end-in { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-6) var(--s-10); padding: var(--s-10); border-radius: var(--r-xl); }
-.lp-end-t { font-size: var(--fs-24); font-weight: 800; letter-spacing: -.035em; line-height: 1.3; }
-.lp-end-s { margin-top: var(--s-2); max-width: 38em; font-size: var(--fs-15); line-height: 1.7; color: var(--text-2); }
-.lp-end-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.lp-end-cta .btn-lg { height: 48px; padding: 0 22px; }
-.lp-end-cta .btn-primary .icon { transition: transform .2s var(--ease); }
-.lp-end-cta .btn-primary:hover .icon { transform: translateX(3px); }
 
 @media (max-width: 1320px) {
   .lp { --lp-pad: var(--s-10); }
@@ -285,13 +286,12 @@
   .lp-h1 { font-size: var(--fs-48); }
   .lp-lead { max-width: 34em; }
   .lp-hero-stage { max-width: 560px; order: 2; }
-  .lp-hero-grid:has(.lp-first) { padding-bottom: 72px; }
+  .lp-hero-grid:has(.lp-first) { padding-bottom: var(--s-10); }
   .lp-first { order: 1; }
-  .lp-first-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-5) var(--s-6); }
-  .lp-proof-link { margin-left: 0; }
-  .lp-proof-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s-6); }
+  .lp-cards { grid-template-columns: minmax(0, 1fr); }
+  .lp-proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-6); }
   .lp-proof-item { padding: 2px var(--s-6); }
-  .lp-proof-item:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+  .lp-proof-item:nth-child(2n + 1) { padding-left: 0; border-left: 0; }
   .lp-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-6) var(--s-8); }
   .lp-flow { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; padding: var(--s-6); }
   .lp-step { grid-row: auto; grid-template-rows: none; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--s-4); padding: 0; }
@@ -313,13 +313,14 @@
   .lp-hero { margin: 0; border-radius: 0; }
   .lp-hero .lp-wrap { padding-left: var(--lp-pad); padding-right: var(--lp-pad); }
   .lp-hero-grid { padding-top: var(--s-10); padding-bottom: 56px; gap: var(--s-10); }
-  .lp-hero-grid:has(.lp-first) { padding-bottom: 56px; gap: var(--s-8); }
+  .lp-hero-grid:has(.lp-first) { padding-bottom: var(--s-8); gap: var(--s-8); }
   .lp-first { padding-top: var(--s-5); }
-  .lp-first-list { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
-  .lp-first-go a { min-height: 32px; }
+  .lp-first-step { height: 38px; }
+  .lp-basis { padding: 56px 0 var(--s-10); }
+  .lp-scope-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .lp-h1 { font-size: 32px; letter-spacing: -.04em; }
   .lp-lead { font-size: var(--fs-15); }
-  .lp-cta .btn-lg, .lp-end-cta .btn-lg { flex: 1 1 auto; }
+  .lp-cta .btn-lg { flex: 1 1 auto; }
   .lp-data-grid { margin-top: var(--s-8); }
   .lp-h2 { font-size: var(--fs-24); }
   .lp-br { display: none; }
@@ -331,9 +332,8 @@
   .pv-manager { font-size: var(--fs-18); }
   .pv-anatomy { padding: var(--s-2) var(--s-5) 0; }
   .pv-anatomy > div { grid-template-columns: 1fr; gap: 8px; }
-  .lp-proof-link { margin-left: 0; }
   .lp-proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lp-proof-item, .lp-proof-item:nth-child(3n + 1) { padding: 2px 0 2px var(--s-5); border-left: 1px solid var(--border); }
+  .lp-proof-item { padding: 2px 0 2px var(--s-5); border-left: 1px solid var(--border); }
   .lp-proof-item:nth-child(2n + 1) { padding-left: 0; border-left: 0; }
   .lp-proof-v { font-size: 28px; }
   .lp-rules { grid-template-columns: 1fr; }
@@ -355,9 +355,6 @@
   .lp-limit { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: var(--s-5); }
   .lp-limits-hd + .lp-limit { border-top: 0; }
   .lp-limit-how { padding-left: 12px; border-left: 2px solid var(--border-strong); }
-  .lp-end-in { padding: var(--s-6) var(--s-5); }
-  .lp-end-t { font-size: var(--fs-20); }
-  .lp-end-cta { width: 100%; }
   .lp-end { padding-bottom: var(--s-12); }
 }
 

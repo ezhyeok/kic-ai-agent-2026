@@ -167,6 +167,31 @@ def test_first_visit_degrades_to_tab_links_when_the_run_lacks_the_place(docs):
         assert "계획을 바꾼" not in s["line"] and "공시 원문" not in s["line"]
 
 
+# ---------------------------------------------------------------- 줄인 소개 화면: 세 장과 작동 방식 화면
+def test_home_cards_point_at_the_showcase_run_and_how_page_has_its_own_address(docs):
+    got = _node("""
+      const M = await load('model.js'); const H = await load('views/home.js'); const R = await load('routes.js');
+      const m = M.buildModel(input.full); const bare = M.buildModel(input.bare);
+      const pick = c => ({ key: c.key, title: c.title, body: c.body, fact: c.fact, go: c.go, href: c.href });
+      console.log(JSON.stringify({ cards: H.basisCards(m, m.id).map(pick), bare: H.basisCards(bare, bare.id).map(pick), none: H.basisCards(null, null).map(pick),
+        how: R.parseHash(R.HOW_PATH), path: R.HOW_PATH }));""", {"full": docs["full"], "bare": _bare(docs["full"])})
+    cards = {c["key"]: c for c in got["cards"]}
+    assert list(cards) == ["thesis", "redteam", "numbers"]
+    # 카드마다 설명은 두 문장 이내이고, 시연 점검에서 센 값과 그 점검의 해당 화면 주소가 붙는다
+    for c in got["cards"]:
+        assert len(c["body"]) <= 70 and c["body"].count(".") <= 2, c
+    assert cards["thesis"]["fact"] == "가정 10개 · 훼손 4 · 확인 불가 2" and cards["thesis"]["href"] == f"{RUN}/assumptions"
+    assert cards["redteam"]["fact"] == "신호 7건 검증 · 1건 낮추거나 버림" and cards["redteam"]["href"] == f"{RUN}/activity?at=act-phase-redteam"
+    assert cards["numbers"]["fact"] == "숫자 16개 모두 출처 확인" and cards["numbers"]["href"] == f"{RUN}?numbers=1"
+    # 가리킬 자리가 없는 실행: 탭 주소로 바꾸고, 값이 없는 칸은 비운다. 실행이 아직 없으면 글만 있다
+    bare = {c["key"]: c for c in got["bare"]}
+    assert bare["redteam"]["href"] == f"{RUN}/activity"          # 반대 측 단계 기록이 없으면 조사 과정 탭까지만
+    assert bare["numbers"]["fact"] is None and bare["numbers"]["href"] == RUN
+    assert all(c["fact"] is None and c["href"] is None for c in got["none"])
+    # 작동 방식 화면의 주소
+    assert got["path"] == "#/how" and got["how"] == {"name": "how"}
+
+
 @pytest.mark.parametrize("how", ["readonly", "offline"])
 def test_first_visit_opens_the_stored_number_check_where_trying_is_unavailable(docs, how):
     got = _node(STEPS, {"docs": {"full": docs["full"]}, "offline": how == "offline"}, readonly=how == "readonly")["full"]

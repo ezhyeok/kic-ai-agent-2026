@@ -263,7 +263,22 @@ figure { margin: 0; }
 .p3-v { font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; display: flex; align-items: baseline; gap: 10px; color: var(--text-2); white-space: nowrap; }
 .p3-v b { color: var(--ink); font-weight: 700; }
 .p3-v .arr { font-size: 26px; font-weight: 500; }
-.p3-hon { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.p3-hon { flex: none; display: flex; flex-direction: column; gap: 10px; }
+.p3-side .card:first-child { flex: 1; display: flex; flex-direction: column; }
+.p3-side .p3-kv { margin-top: 22px; padding-top: 22px; }
+.p3-side .p3-v { font-size: 34px; margin: 6px 0 4px; }
+.p3-side .p3-v.big { font-size: 60px; letter-spacing: -0.03em; }
+/* 본문 3쪽의 표(권고 줄까지만): 글자를 키운다 */
+.p3-main .cs { row-gap: 10px; }
+.p3-main .cs-l { font-size: 20px; }
+.p3-main .cs-l small { font-size: 16px; }
+.p3-main .cs-bar b { font-size: 23px; }
+.p3-main .cs-bar b.edge { font-size: 36px; }
+.p3-main .cs-q { font-size: 16px; }
+.p3-main .cs-d { font-size: 17px; white-space: nowrap; letter-spacing: -0.01em; }
+.p3-main .cs-rec { font-size: 21px; padding: 9px 8px; }
+.p3-main .cs-side { font-size: 17px; }
+.p3-main .cs-side b { font-size: 19px; }
 .cs { display: grid; column-gap: 6px; row-gap: 6px; align-items: center; }
 .cs > * { position: relative; z-index: 1; min-width: 0; }
 .cs-l { grid-column: 1; font-size: 18px; font-weight: 600; color: var(--ink); line-height: 1.3; padding-right: 8px; white-space: nowrap; }
@@ -428,3 +443,86 @@ table.t td.pgs { font-weight: 600; color: var(--ink); }
 .p9-acct-row .chip { font-size: 16px; padding: 2px 11px; align-self: center; }
 /* 한계 쪽: 줄이 넷일 때의 간격 */
 .lim-r { padding: 22px 0; }
+
+/* 7쪽 아래 띠: 사후 적중 시험(1차 → 고친 뒤 같은 사례) */
+.p7g { grid-template-rows: 1fr auto; margin-top: 28px; gap: 22px 28px; }
+.p7g .tr { gap: 14px; padding: 26px 32px 20px; }
+.p7g .tr-s { min-height: 0; font-size: 28px; }
+.p7g .tr-n b { font-size: 70px; }
+.p7-hit { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 30px; padding: 20px 32px; align-items: start; }
+.p7-hit > div { min-width: 0; }
+.p7-hit .tr-k { margin-bottom: 6px; }
+.p7-hit-s { font-size: 22px; line-height: 1.45; font-weight: 600; color: var(--ink); }
+.p7-hit .mid { margin-top: 4px; font-size: 38px; }
+.p7-hit .xs { margin-top: 4px; }
+/* 부록 적중 시험 2차 */
+.p8-wide { grid-template-columns: 1.5fr 1fr; }
+.p8-tot .p8-sm { font-size: 27px; white-space: nowrap; margin-top: 14px; }
+table.t.t-tight td { padding-top: 5px; padding-bottom: 5px; font-size: 18px; white-space: nowrap; }
+table.t.t-tight td .chip { font-size: 15px; padding: 1px 9px; }
+table.t.t-tight td.xs { font-size: 16px; }
+table.t.t-tight th { font-size: 16px; }
+
+/* ── 본문 쪽을 가볍게: 쪽마다 그림 하나와 보조 사실 몇 개만 남기고 글자를 키운다(뺀 내용은 부록에 있다) ── */
+/* 2 문제 */
+.p2 { grid-template-columns: 760px 1fr; }
+.p2-kic { justify-content: flex-start; gap: 34px; padding: 36px 40px; }
+.p2-big { gap: 34px; }
+.p2-big .label { font-size: 22px; }
+.p2-big .big { font-size: 76px; letter-spacing: -0.03em; }
+.p2-kic .note { margin-top: auto; }
+.p2-check { gap: 22px; padding: 36px 40px; justify-content: center; }
+.p2-quote { font-size: 34px; line-height: 1.5; }
+.p2-add { font-size: 31px; line-height: 1.5; }
+.p2-q { font-size: 25px; line-height: 1.45; }
+/* 4 해법 */
+.p4 { flex-direction: column; gap: 30px; margin-top: 40px; }
+.p4 .step { min-height: 0; padding: 24px 24px 22px; }
+.p4 .step .d { min-height: 0; font-size: 20px; }
+.p4-low { display: grid; grid-template-columns: 1fr 460px; gap: 36px; flex: 1; min-height: 0; }
+.p4-find { padding: 24px 34px; display: flex; flex-direction: column; }
+.p4-find .label { margin-bottom: 2px; }
+.p4-find .finding { flex: 1; align-items: center; padding: 0; grid-template-columns: 330px 1fr; }
+.p4-find .finding .m { font-size: 25px; }
+.p4-find .finding .x { font-size: 24px; }
+.p4-state { display: flex; flex-direction: column; gap: 22px; justify-content: center; padding: 28px 32px; }
+/* 5 화면: 한 줄에 세 장 */
+.p5-one { margin-top: 36px; }
+.p5-one .p5-row { gap: 32px; }
+.p5-one .cap { font-size: 23px; min-height: 0; margin-top: 16px; }
+.appx .p5-one .cap { font-size: 20px; }
+/* 6 에이전트의 판단 */
+.p6-side .p6-rt { flex: 1.3 1 auto; gap: 16px; padding: 28px 32px; }
+.p6-side .p6-h { font-size: 30px; }
+.p6-side .p6-rt p.small { font-size: 23px; line-height: 1.5; }
+.p6-side .p6-runs { padding: 26px 32px; }
+.p6-side .p6-two .mid { font-size: 60px; }
+/* 7 신뢰성 */
+.p7g .tr { gap: 18px; padding: 30px 34px 24px; }
+.p7g .tr-s { font-size: 30px; }
+.p7g .tr-n { margin-top: auto; }
+.p7g .tr-n b { font-size: 92px; }
+.p7g .tr p.small { font-size: 22px; }
+.p7g .tr-ref { margin-top: 4px; }
+.p7-hit { align-items: center; }
+.p7-hit .mid { font-size: 44px; }
+/* 8 KIC 도입 */
+.p9-i { padding: 22px 0; font-size: 22px; }
+.p9-i b { font-size: 27px; }
+.p9-c { padding: 28px 32px 18px; }
+.p9-acct { margin-top: auto; }
+/* 9 한계와 확장 */
+.p10 { flex-direction: column; gap: 26px; margin-top: 40px; }
+.p10 .lim { flex: 1; }
+.p10 .lim-r { flex: 1; align-items: center; padding: 0; font-size: 24px; }
+.p10 .lim-r b { font-size: 28px; margin-bottom: 6px; }
+/* 10 담당자의 하루 */
+.p11 ol.steps { gap: 0; flex: 1; justify-content: space-around; }
+.p11 ol.steps li { font-size: 23px; padding-left: 58px; }
+.p11 ol.steps li b { font-size: 27px; }
+.p11 ol.steps li::before { width: 38px; height: 38px; font-size: 20px; top: 2px; }
+/* 7 신뢰성: 카드는 내용 높이만큼, 쪽 가운데에 둔다(적중 띠가 없을 때도 빈 칸이 카드 안에 생기지 않게) */
+.p7g { grid-template-rows: auto auto; align-content: center; }
+.p7g .tr-n { margin-top: 26px; }
+.p7g .tr-s { min-height: 78px; }
+.p6-side .p6-rt { justify-content: center; }

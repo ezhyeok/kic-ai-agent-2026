@@ -366,7 +366,12 @@ const OwnBadge = () => html`<span class="bf-own" tabindex="0"
   title="코드의 후보 신호 선별에 잡히지 않아 조사 에이전트가 근거를 붙여 직접 등록한 신호입니다. 제목과 사실의 숫자는 인용한 근거와 코드로 대조했습니다.">
   <${Icon} name="sparkle" size=${12} />에이전트가 직접 찾은 신호</span>`;
 
+/** 신호 카드. 첫 신호만 펴서 보이고, 나머지는 제목·판정·수치 한 줄로 접어 둔다(머리를 누르면 펴진다).
+ *  다른 화면에서 이 신호를 가리켜 왔을 때(ctx.anchor)와 기각 사유를 적어야 할 때(needReason)는 저절로 편다. */
 function SignalCard({ s, rank, m, ctx, needReason }) {
+  const [open, setOpen] = useState(rank === 1);
+  useEffect(() => { if (ctx.anchor?.id === 'sig-' + s.id) setOpen(true); }, [ctx.anchor?.seq]);
+  useEffect(() => { if (needReason) setOpen(true); }, [needReason]);
   const dir = DIRECTION[s.direction];
   const proposed = isProposed(s, m);
   const asms = (s.assumptionIds || []).map(id => m.assumptionById[id]).filter(Boolean);
@@ -390,9 +395,17 @@ function SignalCard({ s, rank, m, ctx, needReason }) {
   };
   const cardCtx = { ...ctx, openEvidence: openEv };
   const richCtx = { onEvidence: openEv, assumptionById: m.assumptionById };
+  const rtCode = REDTEAM[s.redteam] ? s.redteam : s.verdict?.verdict;
+  const rt = REDTEAM[rtCode] || null;
+  const lead = figs[0] || null;                          // 접힌 줄에 보일 수치 하나
+  // 머리의 빈 곳을 누르면 접고 편다(그 안의 근거 번호·가정 표시 같은 누르는 것은 제 할 일을 한다)
+  const toggleByHead = e => {
+    const hit = e.target.closest('button, a, [tabindex], input, textarea');
+    if (!hit || !e.currentTarget.contains(hit)) setOpen(o => !o);      // 머리 밖의 조상(본문 영역의 tabindex)은 세지 않는다
+  };
   return html`
-    <li class=${cx('bf-sig card', decision === 'reject' && 'is-rejected', decision === 'approve' && 'is-approved')} id=${'sig-' + s.id}>
-      <header class="bf-sig-head">
+    <li class=${cx('bf-sig card', !open && 'is-collapsed', decision === 'reject' && 'is-rejected', decision === 'approve' && 'is-approved')} id=${'sig-' + s.id}>
+      <header class="bf-sig-head" onClick=${toggleByHead}>
         <span class="bf-rank num" aria-label=${`${rank}순위`}>${rank}</span>
         <div class="bf-sig-title">
           <div class="bf-kicker">${/^S\d+$/.test(s.id) && html`<span class="mono" title="신호 번호">${s.id}</span>`}${proposed ? html`<${OwnBadge} />` : kind && html`<span>${kind}</span>`}</div>
@@ -400,10 +413,19 @@ function SignalCard({ s, rank, m, ctx, needReason }) {
           <div class="bf-tags">
             ${dir && html`<${Chip} def=${dir} dot />`}
             ${asms.length > 0 && html`<span class="bf-tags-asm"><span class="bf-tags-label">관련 가정</span>${asms.map(a => html`<${AssumptionTag} a=${a} onOpen=${() => ctx.setTab('assumptions', 'asm-' + a.id)} />`)}</span>`}
+            ${!open && rt && html`<span class=${'bf-tags-red tone-' + AGENTS.redteam.tone}><${Icon} name="swords" size=${13} />반대 측 검증<${Chip} def=${rt} /></span>`}
+            ${!open && decision && html`<span class=${cx('bf-tags-done', decision === 'reject' && 'is-reject')}>${decision === 'approve' ? '승인함' : '기각함'}</span>`}
           </div>
         </div>
+        ${!open && lead && html`<div class="bf-sig-lead">
+          <span class="bf-sig-lead-k">${lead.label}</span>
+          <span class=${cx('bf-sig-lead-v num', lead.tone && 'tone-' + lead.tone)}>${lead.value}</span>
+        </div>`}
+        <button type="button" class="bf-fold" aria-expanded=${open ? 'true' : 'false'} aria-controls=${'sig-body-' + s.id} onClick=${() => setOpen(o => !o)}>
+          ${open ? '접기' : '펼치기'}<${Icon} name="chevronDown" size=${14} /></button>
       </header>
 
+      ${open && html`<div id=${'sig-body-' + s.id}>
       <div class=${cx('bf-body', !figs.length && 'no-figs')}>
         <div class="bf-main">
           ${s.why && html`<section class="bf-why">
@@ -430,6 +452,7 @@ function SignalCard({ s, rank, m, ctx, needReason }) {
         <${ReviewControls} s=${s} ctx=${ctx} onApprove=${onApprove} needReason=${needReason} />
         <${ReviewHistory} entries=${m.reviewLog?.bySignal?.[s.id]} />
       </footer>
+      </div>`}
     </li>`;
 }
 
@@ -635,10 +658,15 @@ export function Brief({ m, ctx }) {
   const [needReason, setNeedReason] = useState(null);       // null | { ids, seq }
   useEffect(() => {
     if (!needReason) return;
-    const el = document.querySelector(`#sig-${needReason.ids[0]} .bf-memo`);
-    if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    el.focus({ preventScroll: true });
+    let timer = null;
+    const find = tries => {                               // 접혀 있던 카드는 펴진 뒤에 사유 칸이 생긴다
+      const el = document.querySelector(`#sig-${needReason.ids[0]} .bf-memo`);
+      if (!el) { if (tries > 0) timer = setTimeout(() => find(tries - 1), 40); return; }
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.focus({ preventScroll: true });
+    };
+    find(10);
+    return () => clearTimeout(timer);
   }, [needReason]);
   if (m.running) return html`<${Waiting} m=${m} ctx=${ctx} />`;
   if (!m.brief) return html`<${NoBrief} m=${m} ctx=${ctx} />`;

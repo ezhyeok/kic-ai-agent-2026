@@ -132,6 +132,9 @@ function RunItem({ r, active, compact, class: cls }) {
     !running && isNum(r.duration_s) && `${duration(r.duration_s)} 걸림`].filter(Boolean).join('\n');
   const dot = running ? html`<${Dot} tone="info" live />` : html`<${Dot} tone=${rec?.tone || st.tone} />`;
   const shown = listName(r);
+  // 아랫줄의 종류 표시: 운용사 점검(대부분)은 적지 않고, 펀드(티커)·계좌 파일·가상 데이터만 적는다. 실행 시각의 시·분은 툴팁과 실행 화면에 있다
+  const kind = r.synthetic ? html`<span>가상</span>` : shown.ticker ? html`<span class="run-item-tk" title="티커">${shown.ticker}</span>`
+    : r.mode === 'account' ? html`<span>계좌 파일</span>` : r.mode === 'fund' ? html`<span>펀드</span>` : null;
   return html`
     <a class=${cx('run-item', compact && 'is-compact', active && 'is-active', cls)} href=${runPath(r.run_id)} title=${tip || undefined} aria-current=${active ? 'page' : undefined}>
       ${compact ? html`
@@ -139,9 +142,8 @@ function RunItem({ r, active, compact, class: cls }) {
         <span class="run-item-top">${dot}<span class="run-item-name">${shown.name || '이름 없는 점검'}</span></span>
         <span class="run-item-meta">
           <span>${verdict}</span>
-          <span aria-hidden="true">·</span>${r.synthetic ? html`<span>가상</span>` : shown.ticker ? html`<span class="run-item-tk" title="티커">${shown.ticker}</span>`
-            : r.mode === 'account' ? html`<span>계좌 파일</span>` : html`<span>${r.mode === 'fund' ? '펀드' : '운용사'}</span>`}
-          ${stamp && html`<span aria-hidden="true">·</span><span class="num">${past ? stamp : html`${stamp.slice(0, 5)}<span class="run-item-hm">${stamp.slice(5)}</span>`}</span>`}
+          ${kind && html`<span aria-hidden="true">·</span>${kind}`}
+          ${stamp && html`<span aria-hidden="true">·</span><span class="num">${past ? stamp : stamp.slice(0, 5)}</span>`}
         </span>
         ${r.example && html`<span class="run-item-flag"><span class="run-item-tag">${r.sample ? '시연용 예시 파일' : '계좌 파일 점검 예시'}</span></span>`}`}
     </a>`;
@@ -207,6 +209,7 @@ export function Shell({ ctx, currentRunId, children }) {
         ${!READONLY && html`<a class="btn btn-primary sidebar-new" href="#/new"><${Icon} name="plus" />새 점검 시작</a>`}
         <nav class="sidebar-nav">
           <a class=${cx('nav-item', ctx.route.name === 'home' && 'is-active')} href="#/"><${Icon} name="home" />소개</a>
+          <a class=${cx('nav-item', ctx.route.name === 'how' && 'is-active')} href="#/how" aria-current=${ctx.route.name === 'how' ? 'page' : undefined}><${Icon} name="route" />작동 방식</a>
           ${!READONLY && html`<a class=${cx('nav-item', ctx.route.name === 'portfolio' && 'is-active')} href="#/portfolio" aria-current=${ctx.route.name === 'portfolio' ? 'page' : undefined}><${Icon} name="building" />운용사 현황</a>`}
         </nav>
         <div class="sidebar-scroll" ref=${listRef}>

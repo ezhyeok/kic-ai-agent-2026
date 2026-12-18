@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-17T18:05:53+00:00",
+ "generated_at": "2026-12-18T13:47:00+00:00",
  "generator": "scripts/finals_deck/collect_facts.py",
- "git_head": "114759c",
+ "git_head": "1566cb3",
  "stale": [],
  "facts": {
   "acct.duration_s": {
@@ -1105,13 +1105,25 @@
     {
      "slides": [
       "신뢰성",
-      "한계와 확장",
       "부록 적중 시험 결과"
      ],
      "what": "사후 적중 시험 실행·채점",
      "files": [
       "docs/eval/hit_test.runs.json",
       "docs/eval/hit_test.json"
+     ],
+     "script": "scripts/hit_test.py"
+    },
+    {
+     "slides": [
+      "신뢰성",
+      "한계와 확장",
+      "부록 적중 시험 2차"
+     ],
+     "what": "사후 적중 시험: 고친 뒤 다시 실행",
+     "files": [
+      "docs/eval/hit_test.r2.runs.json",
+      "docs/eval/hit_test.r2.json"
      ],
      "script": "scripts/hit_test.py"
     },
@@ -1133,8 +1145,8 @@
    "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX(파일과 쪽 이름이 있는지 확인)"
   },
   "appx.n_eval_files": {
-   "value": 15,
-   "display": "15개",
+   "value": 17,
+   "display": "17개",
    "source": "scripts/finals_deck/collect_facts.py#EVAL_INDEX 의 .json 결과 파일 수"
   },
   "batch.date": {
@@ -2259,6 +2271,242 @@
    "display": "1곳",
    "source": "docs/eval/cases/hit_test.json#cases[].hit_test.event_type=key_person"
   },
+  "hit2.companion_match": {
+   "value": 33,
+   "display": "33건 중 33건",
+   "source": "docs/eval/hit_test.r2.json#compare.companion (코드가 잰 13F 누적 순매매가 events.json 값과 일치)"
+  },
+  "hit2.ctrl_false": {
+   "value": 7,
+   "display": "7건",
+   "source": "docs/eval/hit_test.r2.json#compare.summary.r2.controls.false_alarm_dates"
+  },
+  "hit2.ctrl_false_mgr": {
+   "value": 5,
+   "display": "10곳 중 5곳",
+   "source": "docs/eval/hit_test.r2.json#compare.summary.r2.controls.false_alarm_managers"
+  },
+  "hit2.ctrl_false_mgr_r1": {
+   "value": 1,
+   "display": "10곳 중 1곳",
+   "source": "docs/eval/hit_test.json#arms.named.summary.controls.false_alarm_managers"
+  },
+  "hit2.ctrl_false_of": {
+   "value": 7,
+   "display": "30건 중 7건",
+   "source": "docs/eval/hit_test.r2.json#compare.summary.r2.controls"
+  },
+  "hit2.early": {
+   "value": 8,
+   "display": "8곳",
+   "source": "docs/eval/hit_test.r2.json#compare.summary.r2.events.early (고친 뒤 같은 사례에서 공개 전에 짚은 사건 운용사 수)"
+  },
+  "hit2.fa_rows": {
+   "value": [
+    {
+     "name": "Weitz Investment Management",
+     "as_of": "2026-02-20",
+     "r1": "유지",
+     "r2": "약화",
+     "net": -0.1575,
+     "raum": 0.3245
+    },
+    {
+     "name": "Weitz Investment Management",
+     "as_of": "2026-08-20",
+     "r1": "유지",
+     "r2": "약화",
+     "net": -0.2017,
+     "raum": 0.1837
+    },
+    {
+     "name": "Gardner Russo & Quinn",
+     "as_of": "2025-08-20",
+     "r1": "약화",
+     "r2": "약화",
+     "net": -0.177,
+     "raum": -0.1007
+    },
+    {
+     "name": "Gardner Russo & Quinn",
+     "as_of": "2026-02-20",
+     "r1": "약화",
+     "r2": "약화",
+     "net": -0.1691,
+     "raum": -0.1007
+    },
+    {
+     "name": "Lyrical Asset Management",
+     "as_of": "2026-08-20",
+     "r1": "유지",
+     "r2": "약화",
+     "net": -0.1668,
+     "raum": 0.0836
+    },
+    {
+     "name": "Ruane, Cunniff & Goldfarb",
+     "as_of": "2025-08-20",
+     "r1": "유지",
+     "r2": "약화",
+     "net": -0.2102,
+     "raum": -0.0305
+    },
+    {
+     "name": "Aristotle Capital Management",
+     "as_of": "2026-08-20",
+     "r1": "유지",
+     "r2": "약화",
+     "net": -0.1595,
+     "raum": -0.0066
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/hit_test.r2.json#compare.control_false_alarms"
+  },
+  "hit2.hit": {
+   "value": 9,
+   "display": "9곳",
+   "source": "docs/eval/hit_test.r2.json#compare.summary.r2.events.hit"
+  },
+  "hit2.lead_range": {
+   "value": [
+    65,
+    178
+   ],
+   "display": "65~178일",
+   "source": "docs/eval/hit_test.r2.json#compare.summary.r2.events.lead_days (처음 짚은 기준일부터 사건 공개일까지)"
+  },
+  "hit2.rerun_cases": {
+   "value": 33,
+   "display": "33건",
+   "source": "docs/eval/hit_test.r2.json#round2.cases"
+  },
+  "hit2.rerun_managers": {
+   "value": 11,
+   "display": "11곳",
+   "source": "docs/eval/hit_test.r2.json#round2.managers (고친 규칙이 닿는 운용사)"
+  },
+  "hit2.reused_cases": {
+   "value": 32,
+   "display": "32건",
+   "source": "docs/eval/hit_test.r2.json#round2.reused_cases (1차 실행을 그대로 쓴 케이스)"
+  },
+  "hit2.rows": {
+   "value": [
+    {
+     "name": "Sands Capital",
+     "type": "운용자산 이탈",
+     "public_date": "2026-05-08",
+     "r1": "놓침",
+     "r2": "공개 전",
+     "first": "2025-11-20",
+     "lead": 169,
+     "rerun": true
+    },
+    {
+     "name": "Edgewood",
+     "type": "운용자산 이탈",
+     "public_date": "2025-11-12",
+     "r1": "놓침",
+     "r2": "공개 전",
+     "first": "2025-05-20",
+     "lead": 176,
+     "rerun": true
+    },
+    {
+     "name": "Brown Capital",
+     "type": "징계 공시",
+     "public_date": "2026-02-16",
+     "r1": "공시 반영 뒤",
+     "r2": "공시 반영 뒤",
+     "first": null,
+     "lead": null,
+     "rerun": false
+    },
+    {
+     "name": "Diamond Hill",
+     "type": "운용자산 이탈",
+     "public_date": "2026-05-07",
+     "r1": "놓침",
+     "r2": "공개 전",
+     "first": "2025-11-20",
+     "lead": 168,
+     "rerun": true
+    },
+    {
+     "name": "FMI",
+     "type": "운용자산 이탈",
+     "public_date": "2026-08-13",
+     "r1": "공시 반영 뒤",
+     "r2": "공개 전",
+     "first": "2026-02-20",
+     "lead": 174,
+     "rerun": true
+    },
+    {
+     "name": "Smead",
+     "type": "운용자산 이탈",
+     "public_date": "2026-02-09",
+     "r1": "놓침",
+     "r2": "공개 전",
+     "first": "2025-11-20",
+     "lead": 81,
+     "rerun": true
+    },
+    {
+     "name": "Cooke & Bieler",
+     "type": "운용자산 이탈",
+     "public_date": "2026-10-21",
+     "r1": "놓침",
+     "r2": "공개 전",
+     "first": "2026-05-20",
+     "lead": 154,
+     "rerun": true
+    },
+    {
+     "name": "Fenimore",
+     "type": "핵심 운용역 교체",
+     "public_date": "2025-09-03",
+     "r1": "놓침",
+     "r2": "놓침",
+     "first": null,
+     "lead": null,
+     "rerun": false
+    },
+    {
+     "name": "Conestoga",
+     "type": "운용자산 이탈",
+     "public_date": "2026-07-24",
+     "r1": "공개 전",
+     "r2": "공개 전",
+     "first": "2026-05-20",
+     "lead": 65,
+     "rerun": false
+    },
+    {
+     "name": "Fundsmith",
+     "type": "운용자산 이탈",
+     "public_date": "2025-11-14",
+     "r1": "공시 반영 뒤",
+     "r2": "공개 전",
+     "first": "2025-05-20",
+     "lead": 178,
+     "rerun": true
+    }
+   ],
+   "display": null,
+   "source": "docs/eval/hit_test.r2.json#compare.events"
+  },
+  "hit2.rule_kept": {
+   "value": 25,
+   "display": "25건 중 25건",
+   "source": "docs/eval/hit_test.r2.json#compare.companion (13F 누적 순매매가 −15% 이하였던 실행 가운데 운용 규모 가정이 약화 이상)"
+  },
+  "hit2.watch": {
+   "value": 0.15,
+   "display": "15%",
+   "source": "diligent/guardrails.py#LAG_WATCH (13F 최근 4개 분기 누적 순매도가 이 값 이상이면 유지로 쓰지 않는다)"
+  },
   "judge.ctrl_ok_all": {
    "value": 78,
    "display": "78번",
@@ -2725,8 +2973,8 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_fail_api": {
-   "value": 29,
-   "display": "29번",
+   "value": 32,
+   "display": "32번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl api.ok=false"
   },
   "ops.health_fail_local": {
@@ -2750,17 +2998,17 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_n": {
-   "value": 4774,
-   "display": "4,774번",
+   "value": 4888,
+   "display": "4,888번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_ok": {
-   "value": 4707,
-   "display": "4,707번",
+   "value": 4818,
+   "display": "4,818번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
   },
   "ops.health_ok_rate": {
-   "value": 0.9859656472559698,
+   "value": 0.9856792144026186,
    "display": "98.6%",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
@@ -2792,22 +3040,22 @@
   "ops.verify_files": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-17 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
   },
   "ops.verify_match": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-17 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
   },
   "ops.verify_mismatch": {
    "value": 0,
    "display": "0건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-17 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
   },
   "ops.verify_tamper_caught": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-17 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
   },
   "oss.agent_material": {
    "value": [
@@ -3435,18 +3683,18 @@
    "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
   },
   "runs.files": {
-   "value": 28,
-   "display": "28개",
+   "value": 26,
+   "display": "26개",
    "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행 (중복을 빼기 전 파일 수)"
   },
   "runs.n": {
-   "value": 27,
-   "display": "27건",
+   "value": 25,
+   "display": "25건",
    "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
   },
   "runs.plan_change": {
-   "value": 6,
-   "display": "6건",
+   "value": 4,
+   "display": "4건",
    "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
   },
   "runs.plan_change_completed": {
@@ -3455,8 +3703,8 @@
    "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
   },
   "runs.seq_distinct": {
-   "value": 27,
-   "display": "27가지",
+   "value": 25,
+   "display": "25가지",
    "source": "demo_runs/*.json + runs(앱 루트, 저장소 밖)/2026120*.json 가운데 이벤트가 남은 실행을 실행 번호로 한 번씩 센다. 완료 = result.status=completed. 호출 순서 = kind=tool_call 이벤트의 (역할, 도구 이름)을 시간순으로 늘어놓은 것. 계획 변경 = kind=plan 이벤트 가운데 change=true 가 하나 이상인 실행"
   },
   "runs.seq_distinct_completed": {
@@ -3476,8 +3724,8 @@
    "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
   },
   "sec.git_commits_all": {
-   "value": 168,
-   "display": "168개",
+   "value": 170,
+   "display": "170개",
    "source": "git rev-list --count --all"
   },
   "sec.gitleaks_commits": {
@@ -3510,7 +3758,7 @@
   "sec.public_no_code_status": {
    "value": 401,
    "display": "401",
-   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-17)"
+   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-18)"
   },
   "turn.dodge.limit": {
    "value": 0.3,

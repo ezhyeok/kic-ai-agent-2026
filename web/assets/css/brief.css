@@ -15,7 +15,21 @@
 
 /* 신호 카드: 머리(순위·제목·가정) → 본문(왜 중요한가 + 반대 측 | 수치) → 바닥(근거 + 담당자 검토) */
 .bf-sig { --bf-gutter: calc(32px + var(--s-4)); overflow: hidden; }
-.bf-sig-head { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s-4); padding: var(--s-6) var(--s-6) 0; }
+.bf-sig-head { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto auto; gap: var(--s-4); padding: var(--s-6) var(--s-6) 0; cursor: pointer; }
+/* 접고 펴기: 첫 신호만 펴 두고 나머지는 제목·판정·수치 한 줄로 접는다 */
+.bf-sig.is-collapsed .bf-sig-head { padding-bottom: var(--s-5); }
+.bf-sig.is-collapsed:hover { border-color: var(--border-strong); }
+.bf-fold { align-self: start; display: inline-flex; align-items: center; gap: 4px; height: 30px; margin-top: 2px; padding: 0 8px 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); cursor: pointer; white-space: nowrap; }
+.bf-fold:hover { background: var(--n-100); color: var(--text); }
+.bf-fold .icon { transition: transform .2s var(--ease); }
+.bf-fold[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.bf-sig-lead { align-self: center; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; max-width: 220px; text-align: right; }
+.bf-sig-lead-k { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.bf-sig-lead-v { font-size: var(--fs-18); font-weight: 800; letter-spacing: -.03em; line-height: 1.2; color: var(--text); white-space: nowrap; }
+.bf-sig-lead-v.tone-bad { color: var(--bad-fg); }
+.bf-tags-red { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 700; color: var(--tone-fg); white-space: nowrap; }
+.bf-tags-done { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--good-bg); font-size: var(--fs-12); font-weight: 600; color: var(--good-fg); }
+.bf-tags-done.is-reject { background: var(--n-100); color: var(--text-2); }
 .bf-rank { width: 32px; height: 32px; margin-top: 3px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--n-100); color: var(--n-700); font-size: var(--fs-14); font-weight: 700; }
 .bf-kicker { display: flex; align-items: center; min-height: 16px; margin-bottom: 5px; font-size: var(--fs-12); font-weight: 600; color: var(--text-3); line-height: 1.3; }
 .bf-kicker > span + span::before { content: "·"; margin: 0 7px; color: var(--n-300); }
@@ -188,7 +202,9 @@
   .bf-title-note { flex-basis: 100%; margin-left: 0; }
   .bf-title-note > span:last-child:not(.sig-split) { display: none; }   /* '영향이 큰 순서'는 좁은 화면에서 뺀다(방향별 개수는 남긴다) */
   .bf-sig { --bf-gutter: 0px; }
-  .bf-sig-head { grid-template-columns: 28px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-4) var(--s-4) 0; }
+  .bf-sig-head { grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--s-3); padding: var(--s-4) var(--s-4) 0; }
+  .bf-sig.is-collapsed .bf-sig-head { padding-bottom: var(--s-4); }
+  .bf-sig-lead { display: none; }
   .bf-rank { width: 28px; height: 28px; margin-top: 1px; border-radius: var(--r-sm); font-size: var(--fs-13); }
   .bf-headline { font-size: var(--fs-16); }
   .bf-body, .bf-body.no-figs { padding: var(--s-4); }

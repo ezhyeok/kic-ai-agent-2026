@@ -1,4 +1,4 @@
-// 주소(해시) 규칙. #/ 소개, #/new 새 점검(#/new/fund 는 펀드·ETF 모드로 열기), #/portfolio 운용사 현황, #/runs/<실행번호>[/탭]
+// 주소(해시) 규칙. #/ 소개, #/how 작동 방식, #/new 새 점검(#/new/fund 는 펀드·ETF 모드로 열기), #/portfolio 운용사 현황, #/runs/<실행번호>[/탭]
 // 실행 화면 주소 뒤에는 그 화면에서 바로 열 자리를 붙일 수 있다(소개 화면의 '처음이라면' 링크가 쓴다):
 //   ?ev=<근거 번호>   그 근거의 서랍(근거 계보와 원자료)을 연다
 //   ?at=<자리>        그 탭 안의 자리(조사 과정의 단계·계획, 브리프의 신호 …)로 가서 잠깐 짚어 준다
@@ -33,6 +33,7 @@ export function parseHash(hash = location.hash) {
   if ((m = /^\/runs\/([\w-]+)(?:\/(\w+))?$/.exec(h))) {
     return { name: 'run', id: m[1], tab: TABS.includes(m[2]) ? m[2] : 'brief', ...targetOf(cut < 0 ? '' : full.slice(cut + 1)) };
   }
+  if (h === '/how') return { name: 'how' };
   if (h === '/new' || h === '/new/fund') return { name: 'new', mode: h === '/new/fund' ? 'fund' : null };
   if (h === '/portfolio') {
     let history = null;
@@ -41,6 +42,9 @@ export function parseHash(hash = location.hash) {
   }
   return { name: 'home' };
 }
+
+/** 작동 방식 화면 주소 */
+export const HOW_PATH = '#/how';
 
 /** 운용사 현황 주소. runId 를 주면 그 실행이 속한 운용사의 점검 이력을 펼쳐 연다 */
 export const portfolioPath = runId => (runId && RUN_ID.test(String(runId)) ? `#/portfolio?history=${runId}` : '#/portfolio');

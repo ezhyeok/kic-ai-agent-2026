@@ -10,7 +10,7 @@ import { parseHash, runPath, targetKey } from './routes.js';
 import { accessToken, onAccessDenied, saveToken } from './access.js';
 import { Shell, Logo, PublicRunNotice } from './views/shell.js';
 import { AccessGate } from './views/gate.js';
-import { Home } from './views/home.js';
+import { Home, HowPage } from './views/home.js';
 import { NewRun } from './views/newrun.js';
 import { RunView } from './views/run.js';
 import { EvidenceDrawer } from './views/evidence.js';
@@ -493,6 +493,7 @@ function App() {
 
   let page;
   if (route.name === 'home') page = html`<${Home} ctx=${ctx} />`;
+  else if (route.name === 'how') page = html`<${HowPage} ctx=${ctx} />`;
   else if (READONLY && (route.name === 'new' || route.name === 'portfolio')) page = html`<${ReadonlyNotice} what=${route.name} ctx=${ctx} />`;
   else if (route.name === 'new') page = html`<${NewRun} ctx=${ctx} initialMode=${route.mode} />`;
   else if (route.name === 'portfolio') page = html`<${Portfolio} ctx=${ctx} />`;

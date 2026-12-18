@@ -777,6 +777,56 @@ def evals() -> None:
             put("hit.fu_ctrl_signal", lk["control_dates_with_signal"], f"{lk['control_dates']}건 중 {lk['control_dates_with_signal']}건", src)
     for k, v in et.items():
         put(f"hit.type_{k}", v, f"{v}곳", f"{s2}#cases[].hit_test.event_type={k}")
+    hit_round2(e)
+
+
+OUTCOME_KO = {"early": "공개 전", "after": "공시 반영 뒤", "missed": "놓침", "missing_item": "분해 누락", "incomplete": "미완"}
+EVENT_KO = {"aum": "운용자산 이탈", "disciplinary": "징계 공시", "key_person": "핵심 운용역 교체"}
+
+
+def hit_round2(e: Path) -> None:
+    """사후 적중 시험 2차(고친 뒤 다시 실행, docs/eval/hit_test/README.md 10절). 다시 돌 케이스가 모두 채점된 뒤에만 숫자를 낸다."""
+    f = e / "hit_test.r2.json"
+    if not f.exists():
+        return
+    r2 = load(f)
+    v, info = r2.get("compare") or {}, r2.get("round2") or {}
+    if not v:
+        return
+    s4 = "docs/eval/hit_test.r2.json"
+    pr = v["summary"]["r2"]["progress"]
+    if not (pr["planned"] > 0 and pr["scored"] == pr["planned"]):
+        return
+    ev, ct = v["summary"]["r2"]["events"], v["summary"]["r2"]["controls"]
+    put("hit2.early", ev["early"], f"{ev['early']}곳", f"{s4}#compare.summary.r2.events.early (고친 뒤 같은 사례에서 공개 전에 짚은 사건 운용사 수)")
+    put("hit2.hit", ev["hit"], f"{ev['hit']}곳", f"{s4}#compare.summary.r2.events.hit")
+    lead = sorted(ev["lead_days"])
+    if lead:
+        put("hit2.lead_range", [lead[0], lead[-1]], f"{lead[0]}~{lead[-1]}일", f"{s4}#compare.summary.r2.events.lead_days (처음 짚은 기준일부터 사건 공개일까지)")
+    put("hit2.ctrl_false", ct["false_alarm_dates"], f"{ct['false_alarm_dates']}건", f"{s4}#compare.summary.r2.controls.false_alarm_dates")
+    put("hit2.ctrl_false_of", ct["false_alarm_dates"], f"{ct['dates_scored']}건 중 {ct['false_alarm_dates']}건", f"{s4}#compare.summary.r2.controls")
+    put("hit2.ctrl_false_mgr", ct["false_alarm_managers"], f"{ct['managers_complete']}곳 중 {ct['false_alarm_managers']}곳",
+        f"{s4}#compare.summary.r2.controls.false_alarm_managers")
+    c1 = v["summary"]["r1"]["controls"]
+    put("hit2.ctrl_false_mgr_r1", c1["false_alarm_managers"], f"{c1['managers_complete']}곳 중 {c1['false_alarm_managers']}곳",
+        "docs/eval/hit_test.json#arms.named.summary.controls.false_alarm_managers")
+    put("hit2.rerun_managers", len(info.get("managers") or {}), f"{len(info.get('managers') or {})}곳", f"{s4}#round2.managers (고친 규칙이 닿는 운용사)")
+    put("hit2.rerun_cases", len(info.get("cases") or []), f"{len(info.get('cases') or [])}건", f"{s4}#round2.cases")
+    put("hit2.reused_cases", info.get("reused_cases"), f"{info.get('reused_cases')}건", f"{s4}#round2.reused_cases (1차 실행을 그대로 쓴 케이스)")
+    cp = v["companion"]
+    put("hit2.companion_match", cp["matches_events"], f"{cp['scored']}건 중 {cp['matches_events']}건", f"{s4}#compare.companion (코드가 잰 13F 누적 순매매가 events.json 값과 일치)")
+    put("hit2.rule_kept", cp["flagged_at_watch_or_below"], f"{cp['at_watch_or_below']}건 중 {cp['flagged_at_watch_or_below']}건",
+        f"{s4}#compare.companion (13F 누적 순매매가 −15% 이하였던 실행 가운데 운용 규모 가정이 약화 이상)")
+    sys.path.insert(0, str(ROOT))
+    from diligent import guardrails
+    put("hit2.watch", abs(guardrails.LAG_WATCH), pct(abs(guardrails.LAG_WATCH), 0), "diligent/guardrails.py#LAG_WATCH (13F 최근 4개 분기 누적 순매도가 이 값 이상이면 유지로 쓰지 않는다)")
+    put("hit2.rows", [{"name": HIT_SHORT.get(x["manager"], x["manager_name"]), "type": EVENT_KO.get(x["event_type"], x["event_type"]),
+                       "public_date": x["public_date"], "r1": OUTCOME_KO.get(x["outcome_r1"]), "r2": OUTCOME_KO.get(x["outcome_r2"]),
+                       "first": x["first_flag_before_public"], "lead": x["lead_days"], "rerun": x["rerun"]} for x in v["events"]],
+        None, f"{s4}#compare.events")
+    put("hit2.fa_rows", [{"name": HIT_SHORT.get(x["manager"], x["manager_name"]), "as_of": x["as_of"], "r1": ST_KO.get(x["aum_r1"], x["aum_r1"]),
+                          "r2": ST_KO.get(x["aum_r2"], x["aum_r2"]), "net": x["net_trade_4q"], "raum": x["raum_change_1y"]}
+                         for x in v["control_false_alarms"]], None, f"{s4}#compare.control_false_alarms")
 
 
 EVAL_INDEX = [  # 쪽 이름(deck.html 의 data-title), 내용, 결과 파일, 만든 스크립트. 쪽 번호는 화면(deck.js)이 그릴 때 채운다
@@ -793,7 +843,8 @@ EVAL_INDEX = [  # 쪽 이름(deck.html 의 data-title), 내용, 결과 파일, �
     (["부록 신뢰성 판단"], "권고 기준표 보정", ["(저장된 실행 기록)"], "scripts/rule_calibration.py"),
     (["신뢰성", "부록 운영"], "실행 기록 해시 체인 다시 계산", ["(demo_runs/ 시연 실행)"], "scripts/verify_runs.py"),
     (["부록 적중 시험 설계"], "사후 적중 시험 설계", ["docs/eval/hit_test/events.json", "docs/eval/hit_test/README.md", "docs/eval/cases/hit_test.json"], "scripts/hit_test_scan.py"),
-    (["신뢰성", "한계와 확장", "부록 적중 시험 결과"], "사후 적중 시험 실행·채점", ["docs/eval/hit_test.runs.json", "docs/eval/hit_test.json"], "scripts/hit_test.py"),
+    (["신뢰성", "부록 적중 시험 결과"], "사후 적중 시험 실행·채점", ["docs/eval/hit_test.runs.json", "docs/eval/hit_test.json"], "scripts/hit_test.py"),
+    (["신뢰성", "한계와 확장", "부록 적중 시험 2차"], "사후 적중 시험: 고친 뒤 다시 실행", ["docs/eval/hit_test.r2.runs.json", "docs/eval/hit_test.r2.json"], "scripts/hit_test.py"),
     (["KIC 도입", "담당자의 하루", "부록 운영", "부록 선정 기준"], "일괄 재점검, 점검 1건 비용, 회전율 예시", ["(서버 실행 기록)"], "diligent/batch.py"),
 ]
 

@@ -30,7 +30,7 @@ from common import CHROME, app_root  # noqa: E402
 PORT = 8782
 RUN = "20261205-162601-29f052"  # 시연용 Akre 점검
 MANUAL = ROOT / "docs" / "finals" / "deck" / "data" / "manual.json"
-A_CELL = 552 / 297  # 화면·시연 쪽 여섯 칸의 가로세로 비(deck.css .p5)
+A_CELL = 549 / 690  # 화면 쪽(본문과 부록 화면) 한 줄 세 칸의 가로세로 비(deck.css .p5-one)
 
 
 def port_busy(port: int) -> bool:
@@ -120,7 +120,7 @@ def shoot(base: str, out: Path) -> list[dict]:
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=CHROME, args=["--font-render-hinting=none"])
         # 1 브리프: 판정 카드 위쪽(권고, 요약, 근거 번호). 좁은 화면 너비라 카드가 한 칸 너비에 가깝다
-        pg = b.new_page(viewport={"width": 1000, "height": 900}, device_scale_factor=2)
+        pg = b.new_page(viewport={"width": 700, "height": 1100}, device_scale_factor=2)
         pg.goto(base + f"#/runs/{RUN}")
         settle(pg)
         pg.evaluate("window.scrollTo(0, 0)")
@@ -128,10 +128,10 @@ def shoot(base: str, out: Path) -> list[dict]:
         save("brief", pg, f"#/runs/{RUN} 판정 카드 위쪽", full_page=True, clip=top(pg.locator("section.verdict").first.bounding_box(), A_CELL))
         pg.close()
         # 2 숫자의 근거: E23 서랍의 제목과 근거 계보(신호 → 가정 판정 → E23 → E9 → 13F 공시 원문)
-        pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
-        pg.goto(base + f"#/runs/{RUN}")
+        pg = b.new_page(viewport={"width": 1440, "height": 1100}, device_scale_factor=2)
+        pg.goto(base + f"#/runs/{RUN}?ev=E23")          # 주소로 근거 서랍을 연다(E23 을 인용한 신호 카드는 접혀 있다)
         settle(pg)
-        pg.locator(".ref.ref-ev", has_text="E23").first.click()
+        pg.locator("aside.drawer.evd .evd-title").first.wait_for(timeout=15000)
         pg.wait_for_timeout(1500)
         title = pg.locator("aside.drawer.evd .evd-title").first.bounding_box()
         drawer = pg.locator("aside.drawer.evd").first.bounding_box()
@@ -152,13 +152,19 @@ def shoot(base: str, out: Path) -> list[dict]:
         # 4 반대 측 검증: 운용자산 감소 신호(S5) 카드의 왼쪽 단(판정, 반대 측이 낮춘 이유, 짚은 추론 오류)
         pg.evaluate("window.scrollTo(0, 0)")
         pg.wait_for_timeout(300)
+        pg.close()
+        # 신호 카드는 첫 건만 펴져 있다. 주소의 ?at= 으로 S5 를 가리켜 펴고, 좁은 화면(한 줄씩 쌓이는 배치)에서 카드 위쪽을 찍는다
+        pg = b.new_page(viewport={"width": 720, "height": 1100}, device_scale_factor=2)
+        pg.goto(base + f"#/runs/{RUN}?at=sig-S5")
+        settle(pg)
+        pg.locator("#sig-S5 .bf-red").first.wait_for(timeout=15000)
+        pg.evaluate("window.scrollTo(0, 0)")
+        pg.wait_for_timeout(2200)                       # 가리킨 자리를 짚는 움직임이 끝난 뒤
         card = pg.locator("#sig-S5").first.bounding_box()
-        red = pg.locator("#sig-S5 .bf-red").first.bounding_box()
-        width = red["x"] + red["width"] + 14 - card["x"] - 18
-        save("redteam", pg, f"#/runs/{RUN} 신호 S5 카드(반대 측 검증)", full_page=True, clip=top(card, A_CELL, x0=18, y0=6, width=width))
+        save("redteam", pg, f"#/runs/{RUN} 신호 S5 카드(반대 측 검증)", full_page=True, clip=top(card, A_CELL))
         pg.close()
         # 3 숫자 바꿔 보기: 숫자 대조 내역 서랍의 '숫자를 바꿔 직접 확인'에서 예시 값을 눌러 반려 결과가 나온 상태
-        pg = b.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
+        pg = b.new_page(viewport={"width": 1440, "height": 1100}, device_scale_factor=2)
         pg.goto(base + f"#/runs/{RUN}?numbers=try")
         settle(pg)
         example = pg.locator(".grd-try .grd-try-link", has_text="예시")
@@ -175,7 +181,7 @@ def shoot(base: str, out: Path) -> list[dict]:
         sent = pg.locator(".grd-try .grd-try-sentence").first.bounding_box()
         drawer = pg.locator("aside.drawer.grd").first.bounding_box()
         clip = {"x": drawer["x"], "y": sent["y"] - 14, "width": drawer["width"], "height": drawer["width"] / A_CELL}
-        if clip["y"] + clip["height"] > 900:
+        if clip["y"] + clip["height"] > 1100:
             raise SystemExit("숫자 바꿔 보기 결과가 화면 아래로 넘어가 한 장에 찍을 수 없다")
         save("try", pg, f"#/runs/{RUN}?numbers=try 에서 예시 값을 눌러 반려된 결과", clip=clip)
         pg.close()

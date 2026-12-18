@@ -9,9 +9,9 @@ import { SegmentBar } from '../charts.js';
 import { inline, plain } from '../rich.js';
 import { RECOMMENDATION, ASSUMPTION_STATUS, ASSUMPTION_STATUS_ORDER, REDTEAM, REDTEAM_CHECKS, AGENTS, PHASES, STAGES, TOOLS, agentName, magnitudeWord } from '../labels.js';
 import { REMAINING_SIGNALS, directionSplitText } from '../labels.js';
-import { num, quarter, duration, dateOnly, metricValue, usdCents, isNum } from '../format.js';
+import { num, quarter, duration, metricValue, usdCents, isNum } from '../format.js';
 import { DEMO_THESIS, DEMO_THESIS_PILL } from '../wording.js';
-import { runPath, portfolioPath } from '../routes.js';
+import { runPath, portfolioPath, HOW_PATH } from '../routes.js';
 import { READONLY } from '../mode.js';
 import { showcaseHint } from '../runload.js';
 import { byReference } from './shell.js';
@@ -236,34 +236,29 @@ export function firstVisitSteps(m, id, runs) {
     tryable ? { key: 'try', title: '직접 바꿔 보기', line: '브리프의 숫자를 바꾸면 대조에서 반려되는지', links: [{ label: '숫자 바꿔 보기', href: to('brief', { numbers: 'try' }) }] }
       : !m || m.grounding ? { key: 'numbers', title: '숫자 대조', line: '브리프의 숫자마다 어느 근거의 값과 맞췄는지', links: [{ label: '숫자 대조 내역 열기', href: to('brief', { numbers: '1' }) }] }
       : null,
-    !READONLY && !runs?.offline ? { key: 'portfolio', title: '여러 운용사를 한 표로 보기', line: m ? `운용사별 최근 권고와 ${m.manager}의 점검 이력` : '운용사별 최근 권고와 한 운용사의 점검 이력',
+    !READONLY && !runs?.offline ? { key: 'portfolio', title: '여러 운용사를 한 표로 보기', short: '운용사 현황', line: m ? `운용사별 최근 권고와 ${m.manager}의 점검 이력` : '운용사별 최근 권고와 한 운용사의 점검 이력',
       links: [{ label: '운용사 현황 열기', href: m && id ? portfolioPath(id) : null }] } : null,
   ];
   return steps.filter(Boolean);
 }
 
-/** 첫 화면 아래 띠: 처음 온 사람이 볼 곳을 순서대로 적고, 시연용 실행의 그 자리를 바로 여는 링크를 단다. 시연용 실행이 없으면 그리지 않는다. */
+/** 첫 화면 아래 한 줄: 처음 온 사람이 볼 곳을 순서대로 적는다. 걸음마다 링크 하나(그 걸음의 첫 링크)만 두고, 설명은 풍선 도움말로 준다.
+ *  시연용 실행이 없으면 그리지 않는다. */
 function FirstVisit({ show, ctx }) {
   const { state, id, m } = show;
   if (state === 'none') return null;
   const steps = firstVisitSteps(m, id, ctx.runs);
   return html`
     <nav class="lp-first" aria-labelledby="lp-first-title">
-      <div class="lp-first-hd">
-        <h2 class="lp-first-title" id="lp-first-title">처음이라면 이 순서로 보십시오</h2>
-        <p class="lp-first-sub">${m ? `${m.manager} 점검의 해당 화면이 바로 열립니다.` : '저장된 점검의 해당 화면이 바로 열립니다.'}</p>
-      </div>
-      <ol class="lp-first-list">${steps.map((st, i) => html`
-        <li class="lp-first-step" key=${st.key}>
-          <span class="lp-first-n num" aria-hidden="true">${i + 1}</span>
-          <div class="lp-first-body">
-            <b class="lp-first-t">${st.title}</b>
-            <p class="lp-first-d">${st.line}</p>
-            <p class="lp-first-go">${st.links.map(l => html`<a key=${l.label} class=${cx(!l.href && 'is-pending')} href=${l.href || undefined}
-              aria-disabled=${l.href ? undefined : 'true'} onClick=${l.href ? inApp(() => ctx.go(l.href)) : undefined}>${l.label}<${Icon} name="arrowRight" size=${12} /></a>`)}</p>
-          </div>
-        </li>`)}
-      </ol>
+      <h2 class="lp-first-title" id="lp-first-title">처음이라면 이 순서로</h2>
+      <ol class="lp-first-list">${steps.map((st, i) => {
+        const l = st.links[0];
+        return html`<li key=${st.key}>
+          <a class=${cx('lp-first-step', !l.href && 'is-pending')} href=${l.href || undefined} title=${st.line}
+            aria-disabled=${l.href ? undefined : 'true'} onClick=${l.href ? inApp(() => ctx.go(l.href)) : undefined}>
+            <span class="lp-first-n num" aria-hidden="true">${i + 1}</span>${st.short || st.title}</a>
+        </li>`;
+      })}</ol>
     </nav>`;
 }
 
@@ -271,14 +266,13 @@ function Hero({ show, ctx }) {
   const { state, id, m } = show;
   const open = inApp(() => ctx.openRun(id));
   const rc = { assumptionById: m?.assumptionById, onEvidence: () => ctx.openRun(id, 'evidence') };
-  const account = ctx.accountExample || null;     // 계좌 파일 점검 예시(서버가 알려 준 실행). 없으면 그 줄을 그리지 않는다
   return html`
     <section class="lp-hero">
       <div class="lp-wrap lp-hero-grid">
         <div class="lp-hero-copy">
           <p class="lp-kicker"><span class="lp-kicker-dot"></span>위탁운용사 정기 점검 에이전트</p>
           <h1 class="lp-h1">선정 이유가 이번 분기에도<br />유효한지 점검합니다</h1>
-          <p class="lp-lead">DiliGent는 분기마다 담당자가 쓴 선정 논리를 다시 읽고, SEC 공시를 조사합니다. 별도의 반대 측 에이전트가 판정을 하나씩 반박하고, 남은 결론은 숫자마다 근거를 붙여 보여 줍니다.</p>
+          <p class="lp-lead">담당자가 쓴 선정 논리를 가정으로 나누고, 분기마다 SEC 공시로 가정 하나하나를 판정합니다.</p>
           ${state === 'none' && READONLY ? html`
             <p class="lp-replay lp-replay-note">저장된 점검 기록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주십시오.</p>`
           : state === 'none' ? html`
@@ -290,15 +284,11 @@ function Hero({ show, ctx }) {
               : '저장된 점검이 아직 없습니다. 첫 점검을 시작하면 결과가 이 화면에 나타납니다.'}</p>` : html`
             <div class="lp-cta">
               <a class=${cx('btn btn-lg lp-btn-solid', !id && 'is-pending')} href=${id ? savedHref(id) : undefined} onClick=${id ? open : undefined} aria-disabled=${id ? undefined : 'true'}>시연 결과 보기<${Icon} name="arrowRight" /></a>
-              ${!READONLY && html`<a class="btn btn-lg lp-btn-line" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작</a>`}
-            </div>
-            <a class=${cx('lp-replay', !id && 'is-pending')} href=${id ? replayHref(id) : undefined} aria-hidden=${id ? undefined : 'true'} tabindex=${id ? undefined : -1}
-              onClick=${id ? inApp(() => { api.startReplay(id, DEMO_REPLAY_SPEED); ctx.openRun(id, 'activity'); }) : undefined}>
-              <span class="lp-replay-icon"><${Icon} name="play" size=${10} /></span>조사 과정 다시 보기
-              <span class="lp-replay-sub">${m && isNum(m.stats.durationSec) ? `실제 기록 ${duration(m.stats.durationSec)} · ` : ''}${DEMO_REPLAY_SPEED}배속</span>
-            </a>`}
-          <p class="lp-fund"><span class="lp-fund-tag">펀드·ETF</span><span>미국 등록 펀드·ETF도 점검합니다. 투자설명서에 적힌 약속을 N-PORT 보유내역과 월간 수익률로 대조합니다.${!READONLY && html` <a href="#/new/fund" onClick=${inApp(() => ctx.go('#/new/fund'))}>펀드 점검 시작<${Icon} name="arrowRight" size=${12} /></a>`}</span></p>
-          ${account && html`<p class="lp-fund"><span class="lp-fund-tag">위탁 계좌</span><span>위탁 계좌의 보유내역 파일을 올리면 그 계좌 한 개의 수치로 가이드라인을 점검합니다. <a href=${savedHref(account.run_id)} onClick=${inApp(() => ctx.openRun(account.run_id))}>${account.sample ? '시연용 예시 파일로 점검한 결과 보기' : '계좌 파일로 점검한 결과 보기'}<${Icon} name="arrowRight" size=${12} /></a></span></p>`}
+              <a class=${cx('btn btn-lg lp-btn-line lp-btn-replay', !id && 'is-pending')} href=${id ? replayHref(id) : undefined} aria-disabled=${id ? undefined : 'true'} tabindex=${id ? undefined : -1}
+                title=${m && isNum(m.stats.durationSec) ? `실제 기록 ${duration(m.stats.durationSec)}을 ${DEMO_REPLAY_SPEED}배속으로 보여 줍니다` : undefined}
+                onClick=${id ? inApp(() => { api.startReplay(id, DEMO_REPLAY_SPEED); ctx.openRun(id, 'activity'); }) : undefined}>
+                <span class="lp-replay-icon"><${Icon} name="play" size=${10} /></span>조사 과정 다시 보기</a>
+            </div>`}
         </div>
         <div class="lp-hero-stage">
           ${state === 'ready' ? html`<${Preview} m=${m} href=${savedHref(id)} onOpen=${open} rc=${rc} />`
@@ -336,8 +326,6 @@ function Proof({ show, ctx }) {
     g && g.checked > 0 && { v: [`${Math.floor((g.matched / g.checked) * 100)}`, html`<small>%</small>`],
                             l: g.matched === g.checked ? `숫자 출처 확인 · ${num(g.checked)}개 모두` : `숫자 출처 확인 · ${num(g.checked)}개 중 ${num(g.matched)}개` },
     s.lookups > 0 && { v: [num(s.lookups), html`<small>회</small>`], l: '에이전트가 고른 조회' },
-    m.trend && { v: [num(m.trend.length + 1), html`<small>개 분기</small>`], l: '살펴본 13F 보유내역' },
-    m.ddq.length > 0 && { v: [num(m.ddq.length), html`<small>문항</small>`], l: '면담에서 물을 추가 질의' },
     isNum(s.costUsd) && s.costUsd > 0 && { v: [html`<small class="lp-proof-pre">$</small>`, usdCents(s.costUsd).replace('$', '')], l: '모델 비용(정가 환산)' },
   ].filter(Boolean);
   if (!items.length) return null;
@@ -347,8 +335,7 @@ function Proof({ show, ctx }) {
       <div class="lp-wrap">
         <p class="lp-proof-cap">
           <span class="lp-proof-tag">실제 점검 한 건에서 측정</span>
-          <span>${m.manager}${span ? ` · ${span} 비교` : ''}${m.createdAt ? ` · ${dateOnly(m.createdAt)} 실행` : ''}</span>
-          <a class="lp-proof-link" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>이 점검 열기<${Icon} name="arrowRight" size=${13} /></a>
+          <span>${m.manager}${span ? ` · ${span} 비교` : ''}</span>
         </p>
         <dl class="lp-proof-grid" style=${`--cols:${items.length}`}>${items.map(it => html`
           <div class="lp-proof-item"><dd class="lp-proof-v">${it.v}</dd><dt class="lp-proof-l">${it.l}</dt></div>`)}</dl>
@@ -630,29 +617,72 @@ function DataLimits({ show }) {
     </section>`;
 }
 
-/* ───────────── 맺음 ───────────── */
+/* ───────────── 소개 화면의 세 장(점검 기준, 반대 측 검증, 숫자 대조) ───────────── */
 
-function Closing({ show, ctx }) {
-  const { id } = show;
+/** 소개 화면에 싣는 세 장. 풀어 쓴 설명과 사례는 '작동 방식' 화면(HowPage)에 있다.
+ *  [{ key, title, body, fact, href }] — fact 는 시연용 실행에서 센 값(없으면 null), href 는 그 실행의 해당 화면 */
+export function basisCards(m, id) {
+  const to = (tab, target) => (m && id ? runPath(id, tab, target) : null);
+  const reviewed = m ? [...m.topSignals, ...m.discarded].filter(s => REDTEAM[s.verdict?.verdict]) : [];
+  const changed = reviewed.filter(s => s.verdict.verdict !== 'UPHOLD').length;
+  const g = m?.grounding;
+  const counts = m ? ASSUMPTION_STATUS_ORDER.filter(k => m.counts[k] > 0 && k !== 'HOLDS').map(k => `${ASSUMPTION_STATUS[k].label} ${num(m.counts[k])}`) : [];
+  const act = m ? activityTargets(m) : { redteam: null };
+  return [
+    { key: 'thesis', icon: 'flag', title: '선정 이유가 점검 기준입니다',
+      body: '장기 보유를 이유로 고른 운용사라면 회전율 상승이 신호가 됩니다. 선정 논리를 수치 가정으로 나눠 공시와 맞춰 봅니다.',
+      fact: m && m.assumptions.length ? [`가정 ${num(m.assumptions.length)}개`, ...counts].join(' · ') : null, go: '가정 점검 보기', href: to('assumptions') },
+    { key: 'redteam', icon: 'swords', title: '판정마다 반대 측이 반박합니다',
+      body: '조사 대화를 넘겨받지 않은 별도 에이전트가 공시를 다시 조회해 다른 설명을 찾고, 판정을 낮추거나 버립니다.',
+      fact: reviewed.length ? `신호 ${num(reviewed.length)}건 검증 · ${changed > 0 ? `${num(changed)}건 낮추거나 버림` : '모두 유지'}` : null,
+      go: '반대 측 검증 보기', href: to('activity', act.redteam ? { at: act.redteam } : undefined) },
+    { key: 'numbers', icon: 'shieldCheck', title: '숫자는 모두 근거 값과 대조합니다',
+      body: '브리프의 숫자는 공시에서 코드로 계산한 값만 씁니다. 문장 속 숫자가 근거에 없으면 브리프가 반려됩니다.',
+      fact: g && g.checked > 0 ? (g.matched === g.checked ? `숫자 ${num(g.checked)}개 모두 출처 확인` : `숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 출처 확인`) : null,
+      go: '숫자 대조 내역 보기', href: g ? to('brief', { numbers: '1' }) : to('brief') },
+  ];
+}
+
+function Basis({ show, ctx }) {
+  const { id, m } = show;
+  const cards = basisCards(m, id);
   return html`
-    <section class="lp-end">
+    <section class="lp-sec lp-basis">
       <div class="lp-wrap">
-        <div class="lp-end-in card">
-          <div>
-            <h2 class="lp-end-t">선정 논리 한 편이면 시작할 수 있습니다.</h2>
-            <p class="lp-end-s">운용사명과 고른 이유를 적으면, 보통 3~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다. 펀드·ETF는 티커만 넣어도 투자설명서의 약속으로 점검합니다.${READONLY && ' 이 데모에서는 저장된 실제 점검 기록을 둘러볼 수 있습니다.'}</p>
-          </div>
-          <div class="lp-end-cta">
-            ${!READONLY && html`<a class="btn btn-primary btn-lg" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>`}
-            ${id && (READONLY
-              ? html`<a class="btn btn-primary btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기<${Icon} name="arrowRight" /></a>`
-              : html`<a class="btn btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기</a>`)}
-          </div>
-        </div>
-        <p class="lp-disclaimer"><${Icon} name="info" size=${15} /><span>DiliGent는 투자 의견을 내지 않습니다. 시연에 쓴 선정 논리는 설명을 위해 가상으로 쓴 것이며, 해당 운용사에 대한 실제 평가가 아닙니다. 최종 판단은 담당자가 합니다.</span></p>
+        <h2 class="lp-h2">점검 기준은 담당자가 운용사를 고른 이유입니다.</h2>
+        <ul class="lp-cards">${cards.map(c => html`
+          <li class="lp-card card" key=${c.key}>
+            <span class="lp-card-icon"><${Icon} name=${c.icon} /></span>
+            <h3 class="lp-card-t">${c.title}</h3>
+            <p class="lp-card-b">${c.body}</p>
+            ${c.fact && html`<p class="lp-card-fact"><span>이 점검</span><b class="num">${c.fact}</b></p>`}
+            ${c.href && html`<a class="lp-card-go" href=${c.href} onClick=${inApp(() => ctx.go(c.href))}>${c.go}<${Icon} name="arrowRight" size=${13} /></a>`}
+          </li>`)}</ul>
       </div>
     </section>`;
 }
+
+/* ───────────── 다른 점검 대상과 맺음 ───────────── */
+
+function Scope({ ctx }) {
+  const account = ctx.accountExample || null;     // 계좌 파일 점검 예시(서버가 알려 준 실행). 없으면 그 칸을 그리지 않는다
+  return html`
+    <section class="lp-scope">
+      <div class="lp-wrap">
+        <ul class="lp-scope-list">
+          <li><b>펀드·ETF</b><span>투자설명서에 적힌 약속을 N-PORT 보유내역과 대조합니다.</span>
+            ${!READONLY && html`<a href="#/new/fund" onClick=${inApp(() => ctx.go('#/new/fund'))}>펀드 점검 시작<${Icon} name="arrowRight" size=${12} /></a>`}</li>
+          ${account && html`<li><b>위탁 계좌</b><span>보유내역 파일을 올리면 그 계좌의 수치로 가이드라인을 점검합니다.</span>
+            <a href=${savedHref(account.run_id)} onClick=${inApp(() => ctx.openRun(account.run_id))}>${account.sample ? '시연용 예시 파일 결과 보기' : '계좌 파일 점검 결과 보기'}<${Icon} name="arrowRight" size=${12} /></a></li>`}
+          <li><b>작동 방식</b><span>단계별 검사, 에이전트가 정하는 것, 공시의 한계를 정리했습니다.</span>
+            <a href=${HOW_PATH} onClick=${inApp(() => ctx.go(HOW_PATH))}>작동 방식 보기<${Icon} name="arrowRight" size=${12} /></a></li>
+        </ul>
+        <${Disclaimer} />
+      </div>
+    </section>`;
+}
+
+const Disclaimer = () => html`<p class="lp-disclaimer"><${Icon} name="info" size=${15} /><span>DiliGent는 투자 의견을 내지 않습니다. 시연에 쓴 선정 논리는 설명을 위해 가상으로 쓴 것이며, 해당 운용사에 대한 실제 평가가 아닙니다. 최종 판단은 담당자가 합니다.</span></p>`;
 
 export function Home({ ctx }) {
   const show = useShowcase(ctx.runs);
@@ -660,9 +690,19 @@ export function Home({ ctx }) {
     <div class="lp">
       <${Hero} show=${show} ctx=${ctx} />
       <${Proof} show=${show} ctx=${ctx} />
+      <${Basis} show=${show} ctx=${ctx} />
+      <${Scope} ctx=${ctx} />
+    </div>`;
+}
+
+/** 작동 방식 화면(#/how): 단계별 검사, 세 가지 원칙과 그 사례, 데이터와 한계. 소개 화면에서 옮겨 온 설명이다. */
+export function HowPage({ ctx }) {
+  const show = useShowcase(ctx.runs);
+  return html`
+    <div class="lp lp-howpage">
       <${How} show=${show} />
       <${Different} show=${show} ctx=${ctx} />
       <${DataLimits} show=${show} />
-      <${Closing} show=${show} ctx=${ctx} />
+      <section class="lp-end"><div class="lp-wrap"><${Disclaimer} /></div></section>
     </div>`;
 }

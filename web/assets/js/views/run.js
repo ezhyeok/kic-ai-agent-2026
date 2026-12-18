@@ -187,6 +187,8 @@ function RunHeader({ m, ctx, demo }) {
   const rv = m.running ? null : savedReview(m);
   const rvWhen = rv ? (dateTime(rv.at) || '').slice(5) : '';
   const from = m.assumptionsSource?.kind === 'confirmed' ? m.assumptionsSource.fromRun : null;
+  // 실행 시각과 조회 수는 머리에 따로 적지 않고 '걸린 시간'의 풍선 도움말에 둔다(조회 수는 조사 과정 탭에도 있다)
+  const ranTip = [m.createdAt && `${dateTime(m.createdAt)} 실행`, s.lookups > 0 && `에이전트 조회 ${num(s.lookups)}회`].filter(Boolean).join(' · ');
   return html`
     <header class="run-head">
       <div class="run-head-eyebrow">
@@ -215,11 +217,10 @@ function RunHeader({ m, ctx, demo }) {
         ${m.mode === 'fund' && m.fund?.series_id && html`<div><dt>시리즈 ID</dt><dd class="num">${m.fund.series_id}</dd></div>`}
         ${m.mode === 'account' && m.account?.rows != null && html`<div><dt>올린 파일</dt><dd>기준일 <span class="num">${m.account.periods.length}</span>개 · <span class="num">${num(m.account.rows)}</span>행</dd></div>`}
         <div><dt>기준 시점</dt><dd>${m.mode === 'account' ? (m.asOf ? m.asOf + '까지의 기준일' : '파일의 최근 기준일') : m.asOf ? m.asOf + '까지 접수된 공시' : '최신 공시'}</dd></div>
-        ${(replay?.createdAt || m.createdAt) && html`<div><dt>실행</dt><dd class="num">${dateTime(replay?.createdAt || m.createdAt)}</dd></div>`}
         ${replay ? html`<div><dt>다시 보기</dt><dd><${ReplayClock} id=${m.id} ctx=${ctx} /></dd></div>`
           : m.running ? html`<div><dt>진행</dt><dd><${Elapsed} since=${m.createdAt} /></dd></div>`
-          : s.durationSec != null && html`<div><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`}
-        ${!m.running && s.lookups > 0 && html`<div><dt>에이전트 조회</dt><dd class="num">${s.lookups}회</dd></div>`}
+          : s.durationSec != null ? html`<div title=${ranTip || undefined}><dt>걸린 시간</dt><dd class="num">${duration(s.durationSec)}</dd></div>`
+          : m.createdAt && html`<div><dt>실행</dt><dd class="num">${dateTime(m.createdAt)}</dd></div>`}
         ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${from && from !== m.id && canOpenRun(from, ctx.runs)
           ? html`<a class="run-meta-link" href=${runPath(from)} title="가정을 확정한 점검을 이 화면에서 엽니다">${runDay(from) ? `${runDay(from)} 점검에서 확정한 가정` : '가정을 확정한 점검'}<${Icon} name="arrowRight" size=${12} /></a>`
           : '확정된 가정으로 점검'}</dd></div>`}
@@ -351,7 +352,7 @@ export function RunView({ m, tab, error, ctx }) {
           <${Icon} name=${t.icon} />${t.label}${t.count(m) != null && html`<span class="tab-count num">${t.count(m)}</span>`}</button>`)}
       </nav>
       <div class="tab-body" role="tabpanel" id="tab-panel" aria-labelledby=${'tab-' + tab}>
-        ${demo && !m.running && (tab === 'brief' || tab === 'assumptions') && html`<p class="demo-note" role="note"><${Icon} name="info" size=${14} /><span>${m.mode === 'account' ? DEMO_ACCOUNT_NOTE : DEMO_THESIS_NOTE}</span></p>`}
+        ${demo && !m.running && tab === 'assumptions' && html`<p class="demo-note" role="note"><${Icon} name="info" size=${14} /><span>${m.mode === 'account' ? DEMO_ACCOUNT_NOTE : DEMO_THESIS_NOTE}</span></p>`}
         ${body}</div>
     </div>`;
 }

@@ -158,7 +158,8 @@
     const at = {};
     qs.forEach((q, i) => { at[q.period] = i; });
     const colAt = cols.map((c) => at[c.periods[c.periods.length - 1]]);  // 점검 기준일을 그 점검이 본 마지막 분기 칸에 놓는다
-    const flagged = rows.filter((r) => r.cells.some((c) => c.status === 'WEAKENED' || c.status === 'BROKEN'));
+    const recOnly = el.dataset.rows === 'rec';  // 본문 쪽: 권고 줄까지만 그린다(가정별 판정은 부록 과거 시점의 표에 있다)
+    const flagged = recOnly ? [] : rows.filter((r) => r.cells.some((c) => c.status === 'WEAKENED' || c.status === 'BROKEN'));
     const max = Math.max(...qs.map((q) => q.equity_value_usd));
     const firstReview = cols.findIndex((c) => c.recommendation === 'REVIEW');
     const first = Math.min(...colAt), last = Math.max(...colAt);
@@ -189,7 +190,7 @@
     if (first > 0) {
       used(slide, 'pit.n_dates'); used(slide, 'pit.model');
       h += `<div class="cs-side" style="${gc(0, first)};grid-row:3 / ${R + 1}"><b>과거 시점 점검 ${esc(disp('pit.n_dates'))}</b><span>${esc(disp('pit.model'))}</span>`
-        + `<span class="cs-key"><i class="good"></i>유지<i class="warn"></i>약화<i class="bad"></i>훼손</span></div>`;
+        + (recOnly ? '' : `<span class="cs-key"><i class="good"></i>유지<i class="warn"></i>약화<i class="bad"></i>훼손</span>`) + '</div>';
     }
     if (last < N - 1) h += `<div class="cs-side next" style="${gc(last + 1, N - 1 - last)};grid-row:3 / ${R + 1}"><b>이번 분기 점검</b><span>다음 쪽</span></div>`;
     el.innerHTML = h + '</div>';
@@ -477,6 +478,19 @@
     used(slide, 'hit.fu_rows');
     const pc = (x) => (x == null ? '-' : `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(1)}%`);
     el.innerHTML = (val('hit.fu_rows') || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.as_of)}</td><td class="r">${pc(r.net)}</td><td class="r">${pc(r.raum)}</td></tr>`).join('');
+  };
+  TB['hit2-events'] = (el, slide) => {  // 사건 운용사별 1차·2차 결과와 처음 짚은 기준일
+    used(slide, 'hit2.rows');
+    const tone = (t) => (t === '공개 전' ? 'good' : t === '놓침' ? 'bad' : 'warn');
+    el.innerHTML = (val('hit2.rows') || []).map((r) => `<tr><td>${esc(r.name)}</td><td class="xs">${esc(r.type)}</td><td>${esc(r.public_date)}</td>`
+      + `<td><span class="chip plain ${tone(r.r1)}">${esc(r.r1)}</span></td><td><span class="chip plain ${tone(r.r2)}">${esc(r.r2)}</span></td>`
+      + `<td>${r.first ? esc(r.first) : '-'}</td><td class="r">${r.lead == null ? '-' : `${r.lead}일`}</td></tr>`).join('');
+  };
+  TB['hit2-alarms'] = (el, slide) => {  // 대조군에서 약화 이상으로 판정된 기준일
+    used(slide, 'hit2.fa_rows');
+    const pc = (x) => (x == null ? '-' : `${x < 0 ? '−' : '+'}${Math.abs(x * 100).toFixed(1)}%`);
+    el.innerHTML = (val('hit2.fa_rows') || []).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.as_of)}</td><td>${esc(r.r1)} → ${esc(r.r2)}</td>`
+      + `<td class="r">${pc(r.net)}</td><td class="r">${pc(r.raum)}</td></tr>`).join('');
   };
   TB['eval-index'] = (el, slide) => {  // 쪽 이름을 지금 쪽 번호로 바꿔 적는다. 가리키는 쪽이 모두 빠진 줄은 싣지 않는다
     used(slide, 'appx.eval_index');

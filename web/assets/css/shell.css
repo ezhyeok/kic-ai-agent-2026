@@ -157,7 +157,6 @@ html.is-readonly .act [id^="act-phase-"], html.is-readonly .act [id^="act-plan-"
   .run-mobile-only { display: flex; }
   .run-group.has-active-older > .run-latest { display: none; }
   .run-item { min-width: 224px; max-width: 248px; margin: 0; }     /* 권고·종류·날짜 한 줄이 잘리지 않는 너비 */
-  .run-item-hm { display: none; }                                   /* 좁은 화면: 날짜만 적는다(시각은 실행 화면 머리에 있다) */
   .page { padding: var(--s-6) var(--s-4) var(--s-12); }
 }
 
