@@ -526,3 +526,82 @@ table.t.t-tight th { font-size: 16px; }
 .p7g .tr-n { margin-top: 26px; }
 .p7g .tr-s { min-height: 78px; }
 .p6-side .p6-rt { justify-content: center; }
+
+/* ── 줄인 뒤 빈 칸이 남은 쪽을 다시 채운다(2 문제, 3 사례, 4 해법, 6 에이전트의 판단, 8 KIC 도입) ── */
+/* 2 문제: 총 운용자산 한 줄과 분기에 다시 읽는 공시 표 */
+.p2-kic { gap: 26px; }
+.p2-big { gap: 26px; }
+.p2-big .big { font-size: 72px; }
+.p2-kic .note { margin-top: 0; }
+.p2-aum { display: block; margin-top: auto; padding-top: 22px; border-top: 1px solid var(--n-150); }
+.p2-aum .mid { font-size: 46px; margin-top: 4px; }
+.p2-check { justify-content: flex-start; gap: 18px; padding: 32px 40px 28px; }
+.p2-quote { font-size: 31px; line-height: 1.45; }
+.p2-add { font-size: 28px; line-height: 1.45; }
+.p2-src { gap: 10px; padding-top: 20px; }
+.p2-src > div { grid-template-columns: 180px 1fr; font-size: 23px; }
+/* 3 사례: 막대 아래에 가정별 판정 줄 */
+.p3-main .cs { row-gap: 8px; }
+.p3-main .cs-l { font-size: 19px; }
+.p3-main .cs-c { height: 36px; font-size: 18px; }
+.p3-main .cs-rec { font-size: 19px; padding: 6px 8px; }
+.p3-main .cs-key { font-size: 16px; }
+.p3-main .note { font-size: 18px; }
+.p3-side .p3-kv { margin-top: 30px; padding-top: 30px; }
+.p3-side .p3-v.big { font-size: 70px; margin: 10px 0 8px; }
+.p3-side .p3-v { font-size: 38px; margin: 8px 0 6px; }
+/* 4 해법: 가정 상태 칸 */
+.p4-state { justify-content: flex-start; gap: 20px; }
+.p4-prev { font-size: 23px; line-height: 1.5; color: var(--text-2); }
+/* 6 에이전트의 판단: 칸 셋 */
+.p6-side .p6-rt { flex: 1.2 1 auto; gap: 14px; padding: 24px 32px; }
+.p6-side .p6-runs { padding: 22px 32px; }
+.p6-side .p6-two .mid { font-size: 54px; }
+.p6-side .p6-fix { flex: 0 0 auto; gap: 12px; font-size: 22px; padding: 20px 32px; }
+/* 8 KIC 도입: 칸마다 세 줄을 같은 높이로 나눈다 */
+.p9-i { flex: 1; align-content: center; padding: 10px 0; }
+.p9-acct { flex: 1; margin: 12px 0 10px; justify-content: center; padding: 14px 22px; }
+.p9-acct-row { font-size: 21px; }
+.p9-acct-row b { font-size: 30px; }
+.p9-num { padding: 22px 32px; }
+.p9-num .mid { font-size: 54px; margin: 6px 0 4px; }
+
+/* ── 남은 빈 곳을 칸 안에서 고르게 나눈다(2 문제 오른쪽 칸, 3 사례 결과 칸, 4 해법 가정 상태 칸, 7 신뢰성) ── */
+.p2-check .rule { margin: auto 0; }
+.p3-side .card:first-child .p3-kv { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-top: 18px; padding-top: 18px; }
+.p4-state .rule { margin: auto 0; }
+.p4-prev { font-size: 25px; }
+.p7g { grid-template-rows: 1fr auto; align-content: stretch; margin-top: 44px; }
+.p7g .tr-n { margin-top: auto; }
+.p7g .tr-ref { margin-top: auto; padding-top: 6px; }
+.p7-hit { padding: 26px 32px; }
+
+/* ── 2 현황(위탁운용 규모), 3 문제(다시 확인하는 데 드는 일): 한 쪽이던 것을 둘로 나눴다 ── */
+.p2s { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1.05fr; gap: 26px 40px; margin-top: 44px; }
+.p2s-n { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 34px 44px; }
+.p2s-n .label { font-size: 24px; }
+.p2s-n .big { font-size: 84px; white-space: nowrap; }
+.p2s-sub { font-size: 26px; color: var(--text-2); }
+.p2s-share { grid-column: 1 / span 2; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 30px 44px; }
+.p2s-total { display: flex; align-items: baseline; gap: 22px; }
+.p2s-total .label { font-size: 24px; }
+.p2s-total .mid { font-size: 54px; }
+.p2s-share .note { margin: 0; font-size: 20px; }
+
+.p3p { display: grid; grid-template-columns: 720px 1fr; grid-template-rows: 1fr auto; gap: 26px 40px; margin-top: 44px; }
+.p3p-now { display: flex; flex-direction: column; padding: 34px 40px; }
+.p3p-quote { margin: auto 0; font-size: 36px; line-height: 1.5; font-weight: 600; color: var(--ink); }
+.p3p-gap { margin: 0; padding-top: 24px; border-top: 1px solid var(--n-150); font-size: 26px; line-height: 1.5; color: var(--text); font-weight: 600; }
+.p3p-work { display: flex; flex-direction: column; padding: 34px 40px 30px; }
+.p3p-src { flex: 1; display: flex; flex-direction: column; margin: 10px 0 6px; }
+.p3p-src > div { flex: 1; display: grid; grid-template-columns: 210px 1fr; gap: 16px; align-items: center; border-top: 1px solid var(--n-100); font-size: 27px; line-height: 1.4; }
+.p3p-src > div:first-child { border-top: 0; }
+.p3p-src b { font-weight: 700; }
+.p3p-src > div > span { color: var(--text-2); }
+.p3p-n { margin-top: auto; padding-top: 22px; border-top: 1px solid var(--n-150); }
+.p3p-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 14px; }
+.p3p-nums .mid { font-size: 56px; }
+.p3p-nums .xs { margin-top: 6px; }
+.p3p-add { align-items: flex-start; }
+.p3p-add > div:last-child { display: flex; flex-direction: column; gap: 8px; }
+.p3p-scope { font-size: 20px; font-weight: 500; line-height: 1.45; color: var(--n-300); }

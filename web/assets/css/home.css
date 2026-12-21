@@ -10,7 +10,7 @@
 .lp-sub { margin-top: var(--s-4); max-width: 44em; font-size: var(--fs-16); line-height: 1.7; color: var(--text-2); }
 .lp-who { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 600; color: var(--tone-fg, var(--text-2)); white-space: nowrap; }
 .lp-who-human { --tone-fg: var(--text); --tone-solid: var(--ink); }
-.lp-h2, .lp-pillar-t, .lp-card-t { text-wrap: balance; }
+.lp-h2, .lp-pillar-t, .lp-card-t, .lp-end-t { text-wrap: balance; }
 .lp-lead, .lp-sub, .lp-pillar-b, .lp-step-line, .lp-limit p { text-wrap: pretty; }
 .lp-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
@@ -118,6 +118,7 @@
 /* ── 측정값 ── */
 .lp-proof { border-bottom: 1px solid var(--border); }
 .lp-proof-cap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding-top: var(--s-8); font-size: var(--fs-13); color: var(--text-2); }
+.lp-proof-link { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-weight: 600; }
 .lp-proof-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-sm); background: var(--n-100); font-size: var(--fs-12); font-weight: 600; color: var(--n-700); }
 .lp-proof-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); margin: var(--s-5) 0 0; padding-bottom: var(--s-10); }
 .lp-proof-item { display: flex; flex-direction: column; padding: 2px var(--s-5); border-left: 1px solid var(--border); }
@@ -148,9 +149,17 @@
 .lp-card-go .icon { transition: transform .2s var(--ease); }
 .lp-card-go:hover .icon { transform: translateX(3px); }
 
-/* ── 다른 점검 대상과 작동 방식(소개 화면의 마지막 줄) ── */
-.lp-scope { padding-bottom: var(--s-16); }
-.lp-scope-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+/* ── 소개 화면의 단계 그림(풀어 쓴 설명은 작동 방식 화면) ── */
+.lp-how.is-compact { padding: var(--s-6) 0 var(--s-12); }
+.lp-how.is-compact .lp-h2 { margin-top: 0; font-size: var(--fs-24); }
+.lp-how.is-compact .lp-flow { margin-top: var(--s-8); }
+.lp-how-more { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px var(--s-5); margin-top: var(--s-4); font-size: var(--fs-14); color: var(--text-2); }
+.lp-how-more a { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-13); font-weight: 600; white-space: nowrap; }
+
+/* ── 다른 점검 대상(펀드·ETF, 위탁 계좌) ── */
+.lp-scope { padding: var(--s-6) 0 var(--s-12); }
+.lp-scope .lp-h2 { margin-top: 0; font-size: var(--fs-24); }
+.lp-scope-list { list-style: none; margin: var(--s-6) 0 0; padding: 0; border-top: 1px solid var(--border); }
 .lp-scope-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr) max-content; gap: var(--s-5); align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-14); }
 .lp-scope-list b { font-weight: 700; letter-spacing: -.01em; }
 .lp-scope-list span { color: var(--text-2); }
@@ -272,6 +281,13 @@
 
 /* ── 맺음 ── */
 .lp-end { padding-bottom: var(--s-16); }
+.lp-end-in { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-6) var(--s-10); padding: var(--s-10); border-radius: var(--r-xl); }
+.lp-end-t { font-size: var(--fs-24); font-weight: 800; letter-spacing: -.035em; line-height: 1.3; }
+.lp-end-s { margin-top: var(--s-2); max-width: 38em; font-size: var(--fs-15); line-height: 1.7; color: var(--text-2); }
+.lp-end-cta { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.lp-end-cta .btn-lg { height: 48px; padding: 0 22px; }
+.lp-end-cta .btn-primary .icon { transition: transform .2s var(--ease); }
+.lp-end-cta .btn-primary:hover .icon { transform: translateX(3px); }
 
 @media (max-width: 1320px) {
   .lp { --lp-pad: var(--s-10); }
@@ -355,6 +371,13 @@
   .lp-limit { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: var(--s-5); }
   .lp-limits-hd + .lp-limit { border-top: 0; }
   .lp-limit-how { padding-left: 12px; border-left: 2px solid var(--border-strong); }
+  .lp-end-in { padding: var(--s-6) var(--s-5); }
+  .lp-end-t { font-size: var(--fs-20); }
+  .lp-end-cta { width: 100%; }
+  .lp-end-cta .btn-lg { flex: 1 1 auto; }
+  .lp-proof-link { margin-left: 0; }
+  .lp-how.is-compact, .lp-scope { padding: var(--s-4) 0 var(--s-10); }
+  .lp-how.is-compact .lp-h2, .lp-scope .lp-h2 { font-size: var(--fs-20); }
   .lp-end { padding-bottom: var(--s-12); }
 }
 

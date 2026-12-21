@@ -37,35 +37,67 @@
       <div class="t">실제 서비스 바로 열기</div>
       <div class="qr" data-demo-qr></div>
       <a data-demo-link></a>
-      <div class="s">접근 코드가 들어 있는 주소다. 휴대폰 카메라로 QR을 비추면 같은 주소가 열린다.</div>
     </div>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 2 문제 -->
+<!-- 2 현황: 위탁운용 규모만 보여 준다 -->
+<section class="slide" data-title="현황">
+  <div class="kicker"><span>현황</span></div>
+  <h1 class="title">KIC는 위탁운용사 <span data-f="kic.ext_managers"></span>에 <span data-f="kic.ext_aum"></span>를 맡기고 있다</h1>
+  <div class="body p2s">
+    <div class="card sunk p2s-n">
+      <div class="label">위탁운용사</div>
+      <div class="big" data-f="kic.ext_managers"></div>
+      <div class="p2s-sub">해외 <span data-f="kic.ext_foreign"></span> · 국내 <span data-f="kic.ext_domestic"></span></div>
+    </div>
+    <div class="card sunk p2s-n">
+      <div class="label">위탁운용 자산</div>
+      <div class="big" data-f="kic.ext_aum"></div>
+      <div class="p2s-sub"><span data-f="kic.ext_asof"></span> 기준</div>
+    </div>
+    <div class="card p2s-share">
+      <div class="p2s-total"><div class="label">KIC 총 운용자산 · <span data-f="kic.aum_asof"></span></div><div class="mid" data-f="kic.aum"></div></div>
+      <div data-chart="kicshare"></div>
+      <p class="note">위탁운용 수치는 KIC가 직접 공표한 값은 아니다(<span data-f="kic.ext_src"></span>). 두 값은 기준 시점이 다르다.</p>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
+</section>
+
+<!-- 3 문제: 고른 이유를 다시 확인하는 데 드는 일 -->
 <section class="slide" data-title="문제">
   <div class="kicker"><span>문제</span></div>
-  <h1 class="title">위탁운용사 <span data-f="kic.ext_managers"></span>을 고른 사유는 분기마다 공시로 다시 확인해야 한다</h1>
-  <div class="body p2">
-    <div class="card sunk p2-kic">
-      <h3>KIC 위탁운용 규모</h3>
-      <div class="p2-big">
-        <div><div class="label">위탁운용사</div><div class="big" data-f="kic.ext_managers"></div></div>
-        <div><div class="label">위탁운용 자산</div><div class="big" data-f="kic.ext_aum"></div></div>
-      </div>
-      <p class="note"><span data-f="kic.ext_asof"></span> 기준. KIC가 직접 공표한 값은 아니다(<span data-f="kic.ext_src"></span>).</p>
-    </div>
-    <div class="card p2-check">
+  <h1 class="title">고른 이유에 지금도 맞는지 보려면 운용사마다 분기마다 공시를 읽고 계산해야 한다</h1>
+  <div class="body p3p">
+    <div class="card sunk p3p-now">
       <div class="label">KIC가 공개한 사후 관리 · <span data-f="kic.monitor_src"></span></div>
-      <p class="p2-quote">“<span data-f="kic.monitor_quote"></span>”</p>
-      <div class="rule"></div>
-      <div class="label" style="color:var(--brand)">DiliGent가 더하는 점검</div>
-      <p class="p2-add">운용사를 고를 때 적은 사유를 측정할 수 있는 가정으로 나누고, 분기 공시가 나올 때마다 다시 잰다.</p>
+      <p class="p3p-quote">“<span data-f="kic.monitor_quote"></span>”</p>
+      <p class="p3p-gap">이 문장의 기준은 수익률이다. 고른 이유가 유지되는지는 운용사의 공시를 읽어야 확인된다.</p>
     </div>
-    <div class="card p2-q">
-      <div class="label">점검 범위</div>
-      <div>공시로 점검하는 대상은 13F와 Form ADV를 내는 미국 주식 운용사다(<span data-f="kic.ext_managers"></span> 중 해당 수는 공개돼 있지 않다). 그 밖의 계좌는 보유내역 파일로 점검한다<span data-ref-wrap>(<span data-ref="KIC 도입"></span>)</span>.</div>
+    <div class="card p3p-work">
+      <div class="label">운용사 한 곳, 한 분기에 읽고 계산하는 것</div>
+      <div class="p3p-src">
+        <div><b>13F 보유내역</b><span>종목 수, 단일 종목 비중, 회전율, 옵션 보유</span></div>
+        <div><b>Form ADV</b><span>운용자산 변화, 별도 계좌 차입, 징계·분쟁 문항</span></div>
+        <div><b>브로셔</b><span>핵심 운용역, 중요 변경, 투자 전략 문구</span></div>
+      </div>
+      <div class="p3p-n">
+        <div class="label">Akre Capital Management 한 곳을 한 번 점검하는 데 들어간 자료<span data-ref-wrap>(<span data-ref="해법"></span>)</span></div>
+        <div class="p3p-nums">
+          <div><div class="mid" data-f="akre.n_filings_read"></div><div class="xs muted">읽은 공시</div></div>
+          <div><div class="mid" data-f="akre.grounding_checked"></div><div class="xs muted">계산해 대조한 숫자</div></div>
+          <div><div class="mid" data-f="akre.n_evidence"></div><div class="xs muted">남긴 근거</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card p2-q p3p-add">
+      <div class="label">DiliGent가 더하는 점검</div>
+      <div>
+        <div>운용사를 고를 때 적은 사유를 측정할 수 있는 가정으로 나누고, 분기 공시가 나올 때마다 다시 잰다.</div>
+        <div class="p3p-scope">공시로 점검하는 대상은 13F와 Form ADV를 내는 미국 주식 운용사다(<span data-f="kic.ext_managers"></span> 중 해당 수는 공개돼 있지 않다). 그 밖의 계좌는 보유내역 파일로 점검한다<span data-ref-wrap>(<span data-ref="KIC 도입"></span>)</span>.</div>
+      </div>
     </div>
   </div>
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
@@ -77,8 +109,8 @@
   <h1 class="title"><span data-f="case.equity_first"></span>가 <span data-f="case.equity_last"></span>로 주는 동안 권고는 매번 관찰대상 이상이었다</h1>
   <div class="body p3">
     <div class="card p3-main">
-      <div data-chart="case" data-rows="rec" data-bar-h="385" data-label-w="190"></div>
-      <p class="note">기준일마다 그날까지 SEC에 접수된 공시만 썼다. 가정별 판정은 <span data-ref="부록 과거 시점"></span>에 있다.</p>
+      <div data-chart="case" data-bar-h="258" data-label-w="236"></div>
+      <p class="note">기준일마다 그날까지 SEC에 접수된 공시만 썼다. 운용자산 기준은 에이전트가 제안한 값이어서 이 표의 점검은 <span data-f="pit.raum_limit"></span>, 다음 쪽의 점검은 <span data-f="akre.raum_limit_abs"></span>를 썼다(<span data-ref="부록 과거 시점"></span>).</p>
     </div>
     <div class="col p3-side">
       <div class="card">
@@ -130,7 +162,9 @@
       <div class="card sunk p4-state">
         <div class="label">가정 상태</div>
         <div data-chart="status-bar"></div>
-        <div class="xs muted">지난 점검(<span data-f="akre.prev_date"></span>)의 권고도 <span data-f="akre.prev_rec"></span>이었다</div>
+        <div class="rule"></div>
+        <div class="label">지난 점검과 비교</div>
+        <div class="p4-prev"><span data-f="akre.prev_date"></span> 점검의 권고도 <span data-f="akre.prev_rec"></span>이었다. 그 뒤로 바뀐 가정은 브리프 첫 화면에 따로 표시된다.</div>
       </div>
     </div>
   </div>
@@ -174,6 +208,10 @@
           <div><div class="mid" data-f="runs.seq_distinct_completed"></div><div class="xs muted">서로 다른 도구 호출 순서</div></div>
           <div><div class="mid" data-f="runs.plan_change_completed"></div><div class="xs muted">조사 도중 계획을 바꾼 점검</div></div>
         </div>
+      </div>
+      <div class="card sunk p6-fix">
+        <div><div class="label">코드로 고정한 것</div><div>단계 순서, 제출 형식 검증, 숫자 대조, 역할별 도구 권한</div></div>
+        <div><div class="label">담당자가 정하는 것</div><div>기준값 확정, 신호별 승인·기각</div></div>
       </div>
     </div>
   </div>
@@ -307,7 +345,7 @@
         <div class="label">질의응답 동안 직접 열어 볼 수 있다</div>
         <div class="p11-h">실제 서비스 주소</div>
         <a data-demo-link></a>
-        <div class="xs muted">접근 코드가 들어 있는 주소다. 평가 결과 파일과 다시 계산하는 명령은 <span data-ref="부록 평가 색인"></span>에 있다.</div>
+        <div class="xs muted">평가 결과 파일과 다시 계산하는 명령은 <span data-ref="부록 평가 색인"></span>에 있다.</div>
       </div>
     </div>
   </div>

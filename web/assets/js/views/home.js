@@ -327,6 +327,8 @@ function Proof({ show, ctx }) {
                             l: g.matched === g.checked ? `숫자 출처 확인 · ${num(g.checked)}개 모두` : `숫자 출처 확인 · ${num(g.checked)}개 중 ${num(g.matched)}개` },
     s.lookups > 0 && { v: [num(s.lookups), html`<small>회</small>`], l: '에이전트가 고른 조회' },
     isNum(s.costUsd) && s.costUsd > 0 && { v: [html`<small class="lp-proof-pre">$</small>`, usdCents(s.costUsd).replace('$', '')], l: '모델 비용(정가 환산)' },
+    m.trend && { v: [num(m.trend.length + 1), html`<small>개 분기</small>`], l: '살펴본 13F 보유내역' },
+    m.ddq.length > 0 && { v: [num(m.ddq.length), html`<small>문항</small>`], l: '면담에서 물을 추가 질의' },
   ].filter(Boolean);
   if (!items.length) return null;
   const span = periods(m);
@@ -336,6 +338,7 @@ function Proof({ show, ctx }) {
         <p class="lp-proof-cap">
           <span class="lp-proof-tag">실제 점검 한 건에서 측정</span>
           <span>${m.manager}${span ? ` · ${span} 비교` : ''}</span>
+          ${id && html`<a class="lp-proof-link" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>이 점검 열기<${Icon} name="arrowRight" size=${13} /></a>`}
         </p>
         <dl class="lp-proof-grid" style=${`--cols:${items.length}`}>${items.map(it => html`
           <div class="lp-proof-item"><dd class="lp-proof-v">${it.v}</dd><dt class="lp-proof-l">${it.l}</dt></div>`)}</dl>
@@ -385,16 +388,17 @@ function trace(m, phaseName) {
   return out;
 }
 
-function How({ show }) {
+/** 단계 그림. compact(소개 화면)이면 그림 한 장과 작동 방식 화면으로 가는 줄만 싣고, 풀어 쓴 설명과 두 목록, 조회 순서는 작동 방식 화면에 둔다. */
+function How({ show, compact, ctx }) {
   const m = show.m;
   const facts = m ? stageFacts(m) : null;
-  const traces = m ? [['investigator', trace(m, 'investigate')], ['redteam', trace(m, 'redteam')]].filter(([, t]) => t.length) : [];
+  const traces = m && !compact ? [['investigator', trace(m, 'investigate')], ['redteam', trace(m, 'redteam')]].filter(([, t]) => t.length) : [];
   return html`
-    <section class="lp-sec lp-how">
+    <section class=${cx('lp-sec lp-how', compact && 'is-compact')}>
       <div class="lp-wrap">
-        <p class="lp-eyebrow">작동 방식</p>
+        ${!compact && html`<p class="lp-eyebrow">작동 방식</p>`}
         <h2 class="lp-h2">다섯 단계마다 코드가 제출물을 검사합니다.</h2>
-        <p class="lp-sub">각 단계의 제출물은 코드가 검사하고, 통과해야 다음 단계가 열립니다. 어떤 공시를 열어 볼지, 어디를 더 파고들지는 단계 안에서 에이전트 판단에 맡깁니다.</p>
+        ${!compact && html`<p class="lp-sub">각 단계의 제출물은 코드가 검사하고, 통과해야 다음 단계가 열립니다. 어떤 공시를 열어 볼지, 어디를 더 파고들지는 단계 안에서 에이전트 판단에 맡깁니다.</p>`}
         <ol class="lp-flow card">
           ${STAGES.map(st => html`
             <li class="lp-step">
@@ -413,6 +417,8 @@ function How({ show }) {
             <p class="lp-step-gate"><span class="lp-step-gate-k"><${Icon} name="check" size=${13} />최종 판단</span>권고는 참고 의견이고, 결정은 담당자가 합니다</p>
           </li>
         </ol>
+        ${compact ? html`<p class="lp-how-more"><span>어떤 공시를 열어 볼지, 어디를 더 파고들지는 단계 안에서 에이전트가 정합니다.</span>
+          <a href=${HOW_PATH} onClick=${inApp(() => ctx.go(HOW_PATH))}>작동 방식 자세히 보기<${Icon} name="arrowRight" size=${13} /></a></p>` : html`
         <div class="lp-split">
           <div class="lp-split-col">
             <h3 class="lp-split-t"><span class="lp-split-icon"><${Icon} name="shieldCheck" /></span>코드로 고정한 것</h3>
@@ -429,7 +435,7 @@ function How({ show }) {
               <ol class="lp-trace-steps">${steps.map((st, i) => html`<li>${i > 0 && html`<span class="lp-trace-to" aria-hidden="true"><${Icon} name="arrowRight" size=${11} /></span>`}<span class="lp-trace-step">${st.label}${st.n > 1 && html`<b class="num">×${st.n}</b>`}</span></li>`)}</ol>
             </div>`)}
           </div>`}
-        </div>
+        </div>`}
       </div>
     </section>`;
 }
@@ -669,14 +675,37 @@ function Scope({ ctx }) {
   return html`
     <section class="lp-scope">
       <div class="lp-wrap">
+        <h2 class="lp-h2">${account ? '펀드·ETF와 위탁 계좌도 점검합니다.' : '펀드·ETF도 점검합니다.'}</h2>
         <ul class="lp-scope-list">
           <li><b>펀드·ETF</b><span>투자설명서에 적힌 약속을 N-PORT 보유내역과 대조합니다.</span>
             ${!READONLY && html`<a href="#/new/fund" onClick=${inApp(() => ctx.go('#/new/fund'))}>펀드 점검 시작<${Icon} name="arrowRight" size=${12} /></a>`}</li>
           ${account && html`<li><b>위탁 계좌</b><span>보유내역 파일을 올리면 그 계좌의 수치로 가이드라인을 점검합니다.</span>
             <a href=${savedHref(account.run_id)} onClick=${inApp(() => ctx.openRun(account.run_id))}>${account.sample ? '시연용 예시 파일 결과 보기' : '계좌 파일 점검 결과 보기'}<${Icon} name="arrowRight" size=${12} /></a></li>`}
-          <li><b>작동 방식</b><span>단계별 검사, 에이전트가 정하는 것, 공시의 한계를 정리했습니다.</span>
-            <a href=${HOW_PATH} onClick=${inApp(() => ctx.go(HOW_PATH))}>작동 방식 보기<${Icon} name="arrowRight" size=${12} /></a></li>
         </ul>
+      </div>
+    </section>`;
+}
+
+/** 맺음 칸: 새 점검을 시작하는 단추와 시연 결과로 가는 단추. 읽기 전용 사본에서는 시연 결과 단추만 둔다. */
+function Closing({ show, ctx }) {
+  const { id } = show;
+  return html`
+    <section class="lp-end">
+      <div class="lp-wrap">
+        <div class="lp-end-in card">
+          <div>
+            <h2 class="lp-end-t">${READONLY ? '저장된 점검 기록을 열어 볼 수 있습니다.' : '선정 논리 한 편이면 시작할 수 있습니다.'}</h2>
+            <p class="lp-end-s">${READONLY
+              ? '이 데모에서는 새 점검을 시작할 수 없습니다. 실제로 실행한 점검의 브리프와 근거, 조사 과정을 그대로 볼 수 있습니다.'
+              : '운용사명과 고른 이유를 적으면, 보통 3~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다.'}</p>
+          </div>
+          <div class="lp-end-cta">
+            ${!READONLY && html`<a class="btn btn-primary btn-lg" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>`}
+            ${id && (READONLY
+              ? html`<a class="btn btn-primary btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기<${Icon} name="arrowRight" /></a>`
+              : html`<a class="btn btn-lg" href=${savedHref(id)} onClick=${inApp(() => ctx.openRun(id))}>시연 결과 보기</a>`)}
+          </div>
+        </div>
         <${Disclaimer} />
       </div>
     </section>`;
@@ -691,7 +720,9 @@ export function Home({ ctx }) {
       <${Hero} show=${show} ctx=${ctx} />
       <${Proof} show=${show} ctx=${ctx} />
       <${Basis} show=${show} ctx=${ctx} />
+      <${How} show=${show} ctx=${ctx} compact />
       <${Scope} ctx=${ctx} />
+      <${Closing} show=${show} ctx=${ctx} />
     </div>`;
 }
 

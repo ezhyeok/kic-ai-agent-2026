@@ -468,6 +468,17 @@
       + `<div class="xs muted" style="margin-top:10px">규제 기준 운용자산 ${d('akre.coverage_raum_usd')}(Form ADV ${d('akre.coverage_raum_adv_date')} 제출) 대비 13F ${d('akre.coverage_period')} 분기말 주식 보유액. 위탁 가이드라인의 단일 종목 한도는 KIC 계좌 기준이라 13F 값은 대리 지표다.</div>`;
   };
 
+  /* 현황 쪽: KIC 총 운용자산 가운데 위탁운용 자산 */
+  CH.kicshare = (el, slide) => {
+    ['kic.ext_aum', 'kic.aum', 'kic.ext_asof', 'kic.aum_asof'].forEach((k) => used(slide, k));
+    const ext = val('kic.ext_aum') || 0, all = val('kic.aum') || 0;
+    const r = all > 0 ? Math.min(1, ext / all) : 0;
+    const d = (k) => esc((fact(k) || {}).display || '?');
+    el.innerHTML = `<div style="display:flex;gap:4px;height:64px">`
+      + `<div style="flex:${r};background:${css('--brand-solid')};border-radius:8px;color:#fff;font-weight:700;font-size:24px;display:flex;align-items:center;padding-left:22px;white-space:nowrap">위탁운용 ${d('kic.ext_aum')}</div>`
+      + `<div style="flex:${1 - r};background:${css('--n-150')};border-radius:8px;color:${css('--text-2')};font-weight:600;font-size:24px;display:flex;align-items:center;padding-left:22px;white-space:nowrap">그 밖의 운용자산</div></div>`;
+  };
+
   /* 표 */
   const TB = {};
   TB.traps = (el, slide) => {
