@@ -69,6 +69,7 @@ const RULE_HELP_13F = '규칙 기준: 중요도 4 이상인 가정이 훼손이�
 
 /** 권고의 실무 이름(규칙을 문장으로 적을 때) */
 const RULE_NAME = { MAINTAIN: '유지', WATCH: '관찰대상 편입 검토', REVIEW: '심층 점검 상정' };
+const REC_STEPS = ['MAINTAIN', 'WATCH', 'REVIEW'];   // 권고 세 단계(가벼운 것부터). 권고 칸 위쪽의 단계 표시가 이 순서로 그린다
 
 /** 규칙 기준 권고가 그렇게 나온 까닭을 한 구절로: 서버가 적어 둔 근거 가정(rule_basis: 그 권고를 정한 가정 번호)의 수로 만든다.
  *  "중요도 4 이상인 가정 4개가 훼손돼" · "약화되거나 훼손된 가정 2개가 있어" · "약화되거나 훼손된 가정이 없어" */
@@ -117,8 +118,17 @@ function Verdict({ m, ctx }) {
   const { lead, rest } = m.headline ? { lead: '', rest: m.summary } : splitLead(m.summary);
   return html`
     <section class=${'verdict card tone-' + rec.tone} aria-label="권고와 요약">
+      <div class="verdict-top">
+        <div class="verdict-rec">
+          <span class="verdict-rec-label">권고</span>
+          <strong class="verdict-rec-value">${RULE_NAME[m.recommendation] || rec.label}</strong>
+        </div>
+        <ol class="verdict-scale" aria-label="권고 세 단계 가운데 이번 권고">
+          ${REC_STEPS.map((k, i) => html`<li key=${k} class=${cx('verdict-step', 'tone-' + RECOMMENDATION[k].tone, k === m.recommendation && 'is-on', i < REC_STEPS.indexOf(m.recommendation) && 'is-past')}
+            aria-current=${k === m.recommendation ? 'true' : undefined}>${RULE_NAME[k]}</li>`)}
+        </ol>
+      </div>
       <div class="verdict-main">
-        <div class="verdict-badge"><span class="verdict-badge-label">권고</span><span class="verdict-badge-value">${rec.label}</span></div>
         <div class="verdict-text">
           ${m.headline ? html`<p class="verdict-headline">${inline(plain(m.headline), richCtx)}</p>`
             : lead ? html`<p class="verdict-headline is-lead">${inline(plain(lead), richCtx)}</p>` : null}

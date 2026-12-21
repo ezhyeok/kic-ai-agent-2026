@@ -36,12 +36,21 @@
 .run-skeleton { display: flex; flex-direction: column; gap: var(--s-4); }
 
 .verdict { overflow: hidden; border-color: var(--tone-border); box-shadow: var(--shadow-sm); }
-.verdict-main { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-6); padding: var(--s-6); align-items: start; }
-.verdict-badge { display: flex; flex-direction: column; gap: 4px; min-width: 148px; padding: 14px 18px; border-radius: var(--r-lg); background: var(--tone-bg); box-shadow: inset 0 0 0 1px var(--tone-border); }
-.verdict-badge-label { font-size: var(--fs-11); font-weight: 700; letter-spacing: .08em; color: var(--tone-fg); opacity: .85; }
-.verdict-badge-value { font-size: var(--fs-24); font-weight: 800; letter-spacing: -.03em; color: var(--tone-fg); white-space: nowrap; }
-.verdict-text { min-width: 0; max-width: 46em; padding-top: 2px; }
-.verdict-headline { font-size: var(--fs-20); font-weight: 700; letter-spacing: -.025em; line-height: 1.4; margin-bottom: 10px; text-wrap: balance; }
+/* 권고 칸 위쪽: 이번 권고(큰 글씨)와 세 단계 가운데 어디인지. 바탕과 왼쪽 띠가 권고의 색이다 */
+.verdict-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-4) var(--s-8); padding: var(--s-5) var(--s-6);
+  background: var(--tone-bg); border-bottom: 1px solid var(--tone-border); box-shadow: inset 5px 0 0 var(--tone-solid); }
+.verdict-rec { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.verdict-rec-label { font-size: var(--fs-12); font-weight: 700; letter-spacing: .06em; color: var(--tone-fg); opacity: .8; }
+.verdict-rec-value { font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.15; color: var(--tone-fg); white-space: nowrap; }
+.verdict-scale { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; }
+.verdict-step { position: relative; display: flex; align-items: center; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
+  font-size: var(--fs-13); font-weight: 600; color: var(--n-500); white-space: nowrap; }
+.verdict-step + .verdict-step { margin-left: 26px; }
+.verdict-step + .verdict-step::before { content: ""; position: absolute; left: -26px; top: 50%; width: 26px; height: 2px; margin-top: -1px; background: var(--border-strong); }
+.verdict-step.is-on { background: var(--tone-solid); box-shadow: none; color: var(--text-on-dark, #fff); font-weight: 700; }
+.verdict-main { padding: var(--s-6); }
+.verdict-text { min-width: 0; max-width: 54em; }
+.verdict-headline { font-size: var(--fs-22, 22px); font-weight: 700; letter-spacing: -.025em; line-height: 1.4; margin-bottom: 10px; text-wrap: balance; }
 .verdict-headline.is-lead { font-size: var(--fs-18); }      /* 한 줄 결론이 없는 예전 실행: 요약의 첫 문장 */
 .verdict-summary { font-size: var(--fs-14); color: var(--n-700); line-height: 1.8; text-wrap: pretty; }
 .verdict-summary p + p { margin-top: .5em; }
@@ -87,7 +96,12 @@ button.verdict-red:hover .verdict-red-go { transform: translateX(2px); }
 .tab-body [id^="sig-"], .tab-body [id^="asm-"], .tab-body [id^="q-"], .tab-body #bf-review { scroll-margin-top: calc(var(--tabs-h) + var(--s-4)); }
 
 @media (max-width: 960px) {
-  .verdict-main { grid-template-columns: 1fr; }
+  .verdict-top { padding: var(--s-4) var(--s-5); }
+  .verdict-rec-value { font-size: 26px; }
+  .verdict-step { height: 28px; padding: 0 10px; font-size: var(--fs-12); }
+  .verdict-step + .verdict-step { margin-left: 12px; }
+  .verdict-step + .verdict-step::before { left: -12px; width: 12px; }
+  .verdict-main { padding: var(--s-5); }
   .verdict-kpis { grid-template-columns: 1fr 1fr; }
   .verdict-kpi-wide { grid-column: 1 / -1; }
   .verdict-kpi { border-left: 0; border-top: 1px solid var(--border); }
