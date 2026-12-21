@@ -46,20 +46,18 @@
 <section class="slide" data-title="현황">
   <div class="kicker"><span>현황</span></div>
   <h1 class="title">KIC는 위탁운용사 <span data-f="kic.ext_managers"></span>에 <span data-f="kic.ext_aum"></span>를 맡기고 있다</h1>
-  <div class="body p2s">
-    <div class="card sunk p2s-n">
-      <div class="label">위탁운용사</div>
-      <div class="big" data-f="kic.ext_managers"></div>
-      <div class="p2s-sub">해외 <span data-f="kic.ext_foreign"></span> · 국내 <span data-f="kic.ext_domestic"></span></div>
+  <div class="body p2v">
+    <div class="card sunk p2v-n">
+      <div class="p2v-top"><div class="label">위탁운용사</div><div class="big" data-f="kic.ext_managers"></div></div>
+      <div data-chart="kicdots"></div>
+      <div class="p2v-leg"><span><i class="f"></i>해외 <span data-f="kic.ext_foreign"></span></span><span><i class="d"></i>국내 <span data-f="kic.ext_domestic"></span></span><span class="muted">네모 하나가 운용사 한 곳</span></div>
     </div>
-    <div class="card sunk p2s-n">
-      <div class="label">위탁운용 자산</div>
-      <div class="big" data-f="kic.ext_aum"></div>
-      <div class="p2s-sub"><span data-f="kic.ext_asof"></span> 기준</div>
-    </div>
-    <div class="card p2s-share">
-      <div class="p2s-total"><div class="label">KIC 총 운용자산 · <span data-f="kic.aum_asof"></span></div><div class="mid" data-f="kic.aum"></div></div>
-      <div data-chart="kicshare"></div>
+    <div class="card sunk p2v-a">
+      <div class="p2v-top"><div class="label">위탁운용 자산 · <span data-f="kic.ext_asof"></span> 기준</div><div class="big" data-f="kic.ext_aum"></div></div>
+      <div class="p2v-share">
+        <div class="label">KIC 총 운용자산과 견주면</div>
+        <div data-chart="kicbars"></div>
+      </div>
       <p class="note">위탁운용 수치는 KIC가 직접 공표한 값은 아니다(<span data-f="kic.ext_src"></span>). 두 값은 기준 시점이 다르다.</p>
     </div>
   </div>
@@ -181,31 +179,69 @@
 
 <!-- 6 해법 ② 점검: 가정마다 공시로 확인한 결과 -->
 <section class="slide" data-title="해법">
-  <div class="kicker"><span>해법 ② 점검</span><span class="sub">Akre Capital Management · 13F <span data-f="akre.period_old"></span> → <span data-f="akre.period_new"></span></span></div>
-  <h1 class="title">가정을 공시로 하나씩 확인하니 <span data-f="akre.n_broken"></span>가 선정 논리와 어긋났다</h1>
-  <div class="body p4">
-    <div class="flow">
-      <div class="step who-human-in"><div class="k">담당자 입력</div><div class="t">선정 논리</div><div class="v">사유 <span data-f="akre.thesis_items"></span></div><div class="d">시연용 가상 문서</div></div>
-      <div class="step who-agent"><div class="k">모델 분해 → 담당자 확정</div><div class="t">가정</div><div class="v"><span data-f="akre.n_assumptions"></span></div><div class="d">측정 <span data-f="akre.n_measurable"></span> · 정성 <span data-f="akre.n_qualitative"></span></div></div>
-      <div class="step who-agent"><div class="k">모델 + 도구</div><div class="t">공시 조사</div><div class="v">근거 <span data-f="akre.n_evidence"></span></div><div class="d">도구 호출 <span data-f="akre.n_calls_investigator"></span></div></div>
-      <div class="step who-rt"><div class="k">별도 세션</div><div class="t">반대 측 검증</div><div class="v">신호 <span data-f="akre.rt_reviewed"></span></div><div class="d">유지 <span data-f="akre.rt_uphold"></span> · 낮춤 <span data-f="akre.rt_downgrade"></span></div></div>
-      <div class="step who-code"><div class="k">코드</div><div class="t">숫자 대조</div><div class="v"><span data-f="akre.grounding_checked"></span> 일치</div><div class="d">불일치 <span data-f="akre.grounding_unmatched"></span></div></div>
-      <div class="step who-human"><div class="k">담당자 결정</div><div class="t">권고 검토</div><div class="v" style="font-size:32px"><span data-f="akre.rec"></span></div><div class="d">권고 기준표와 <span data-f="akre.rule_same"></span></div></div>
-    </div>
-    <div class="p4-low">
-      <div class="card p4-find">
-        <div class="label">훼손으로 판정된 가정</div>
-        <div class="finding"><div class="m">A2 <span data-f="akre.asm.A2.label"></span></div><div class="x">Mastercard <span data-f="akre.ma_weight_new"></span>(직전 분기 <span data-f="akre.ma_weight_old"></span>)<span class="ev">근거 <span data-f="akre.asm.A2.ev"></span></span></div></div>
-        <div class="finding"><div class="m">A4 <span data-f="akre.asm.A4.label"></span></div><div class="x">규제 기준 운용자산 1년 변화 <span data-f="akre.raum_change"></span>. 기준은 에이전트 제안값이다<span class="ev">근거 <span data-f="akre.asm.A4.ev"></span></span></div></div>
-        <div class="finding"><div class="m">A5 <span data-f="akre.asm.A5.label"></span></div><div class="x">운용사 전체 13F에 <span data-f="akre.option_issuer"></span> <span data-f="akre.option_rows"></span><span class="ev">근거 <span data-f="akre.asm.A5.ev"></span></span></div></div>
-        <div class="finding"><div class="m">A6 <span data-f="akre.asm.A6.label"></span></div><div class="x">Form ADV에 별도 계좌 차입 <span data-f="akre.sma_borrowings"></span><span class="ev">근거 <span data-f="akre.asm.A6.ev"></span></span></div></div>
+  <div class="kicker"><span>해법 ② 점검</span><span class="sub">Akre Capital Management · 13F <span data-f="akre.period_old"></span> → <span data-f="akre.period_new"></span> · 가정 A2가 지나간 길</span></div>
+  <h1 class="title">가정마다 에이전트가 공시를 조사하고, 반대 측 검증과 숫자 대조를 거쳐 판정한다</h1>
+  <div class="body p6h-b">
+    <div class="p6h">
+      <div class="p6h-step who-agent">
+        <div class="hd"><span class="who">조사 에이전트</span><span class="how">모델 + 도구</span></div>
+        <div class="t">공시를 도구로 조회해 판정한다</div>
+        <div class="ex">
+          <div class="chips"><span>두 분기 비교</span><span>종목 상세 조회</span></div>
+          <div class="val">Mastercard <span data-f="akre.ma_weight_old"></span> → <b data-f="akre.ma_weight_new"></b></div>
+          <div class="res bad">A2 <span data-f="akre.asm.A2.label"></span> · 훼손<span class="ev">근거 <span data-f="akre.asm.A2.ev"></span></span></div>
+          <div class="all">점검 전체 · 도구 호출 <span data-f="akre.n_calls_investigator"></span> · 근거 <span data-f="akre.n_evidence"></span></div>
+        </div>
+        <div class="gate"><b>코드가 검사</b>조회한 근거 번호만 인용할 수 있다</div>
       </div>
-      <div class="card sunk p4-state">
-        <div class="label">가정 상태</div>
+      <div class="p6h-step who-rt">
+        <div class="hd"><span class="who">반대 측 에이전트</span><span class="how">별도 세션</span></div>
+        <div class="t">조사 대화를 보지 않고 반박한다</div>
+        <div class="ex">
+          <div class="chips"><span>주가 효과인가</span><span>13F의 한계인가</span></div>
+          <div class="val sm">이런 점검 항목 <span data-f="akre.a2_rt_checks"></span>를 따졌다</div>
+          <div class="res keep">반박되지 않음 · 신호 유지</div>
+          <div class="all">점검 전체 · 신호 <span data-f="akre.rt_reviewed"></span> · 유지 <span data-f="akre.rt_uphold"></span> · 낮춤 <span data-f="akre.rt_downgrade"></span></div>
+        </div>
+        <div class="gate"><b>코드가 검사</b>판정된 신호를 빠짐없이 검토해야 통과</div>
+      </div>
+      <div class="p6h-step who-code">
+        <div class="hd"><span class="who">코드</span><span class="how">숫자 대조</span></div>
+        <div class="t">요약 보고서의 숫자를 근거 값과 대조한다</div>
+        <div class="ex">
+          <div class="chips"><span>요약 보고서 문장의 <span data-f="akre.ma_weight_new"></span></span><span>근거 E9의 값</span></div>
+          <div class="val sm">문장 속 숫자를 근거에서 찾는다</div>
+          <div class="res ok">일치 · 요약 보고서 통과</div>
+          <div class="all">점검 전체 · 숫자 <span data-f="akre.grounding_checked"></span> 가운데 불일치 <span data-f="akre.grounding_unmatched"></span></div>
+        </div>
+        <div class="gate"><b>코드가 검사</b>근거에 없는 숫자가 있으면 요약 보고서 반려</div>
+      </div>
+      <div class="p6h-step who-human">
+        <div class="hd"><span class="who">담당자</span><span class="how">권고 검토</span></div>
+        <div class="t">권고를 받아들일지 정한다</div>
+        <div class="ex">
+          <div class="chips"><span>권고 기준표와 <span data-f="akre.rule_same"></span></span></div>
+          <div class="val sm">승인·기각이 이름과 함께 남는다</div>
+          <div class="res rec">권고 · <span data-f="akre.rec"></span></div>
+          <div class="all">점검 전체 · 운용사에 물을 질의 <span data-f="akre.n_ddq"></span></div>
+        </div>
+        <div class="gate"><b>사람이 결정</b>권고는 참고 의견이다</div>
+      </div>
+    </div>
+    <div class="card sunk p6h-res">
+      <div class="p6h-sum">
+        <div class="label">이번 분기 결과 · 가정 <span data-f="akre.n_assumptions"></span></div>
         <div data-chart="status-bar"></div>
-        <div class="rule"></div>
-        <div class="label">지난 점검과 비교</div>
-        <div class="p4-prev"><span data-f="akre.prev_date"></span> 점검의 권고도 <span data-f="akre.prev_rec"></span>이었다. 그 뒤로 바뀐 가정은 브리프 첫 화면에 따로 표시된다.</div>
+        <div class="xs muted"><span data-f="akre.prev_date"></span> 점검의 권고도 <span data-f="akre.prev_rec"></span>이었다</div>
+      </div>
+      <div class="p6h-broken">
+        <div class="label">선정 논리와 어긋난 가정 <span data-f="akre.n_broken"></span></div>
+        <div class="p6h-bl">
+          <div><b>A2 <span data-f="akre.asm.A2.label"></span></b><span>Mastercard <span data-f="akre.ma_weight_new"></span></span></div>
+          <div><b>A4 <span data-f="akre.asm.A4.label"></span></b><span>1년 변화 <span data-f="akre.raum_change"></span> · 기준은 에이전트 제안값</span></div>
+          <div><b>A5 <span data-f="akre.asm.A5.label"></span></b><span><span data-f="akre.option_issuer"></span> <span data-f="akre.option_rows"></span></span></div>
+          <div><b>A6 <span data-f="akre.asm.A6.label"></span></b><span>Form ADV에 별도 계좌 차입 보고</span></div>
+        </div>
       </div>
     </div>
   </div>
@@ -215,10 +251,10 @@
 <!-- 5 화면·시연: 시연이 막히면 이 쪽과 부록 화면으로 같은 순서를 설명한다 -->
 <section class="slide" data-title="화면">
   <div class="kicker"><span>화면 · 시연</span><span class="sub">시연 순서대로 찍은 실제 화면 · Akre 3분기 점검</span></div>
-  <h1 class="title">브리프의 <span data-f="akre.a2_value"></span>는 13F 원문까지 이어지고, 숫자를 바꾸면 반려된다</h1>
+  <h1 class="title">요약 보고서의 숫자는 눌러서 공시 원문까지 확인할 수 있다</h1>
   <div class="body p5 p5-one">
     <div class="p5-row">
-      <figure><div class="shot fade" data-shot="brief"></div><figcaption class="cap"><span class="n">1</span><span><b>브리프</b> 문장마다 근거 번호가 붙는다</span></figcaption></figure>
+      <figure><div class="shot fade" data-shot="brief"></div><figcaption class="cap"><span class="n">1</span><span><b>요약 보고서</b> 문장마다 근거 번호가 붙는다</span></figcaption></figure>
       <figure><div class="shot fade" data-shot="lineage"></div><figcaption class="cap"><span class="n">2</span><span><b>숫자의 근거</b> 계산 과정과 SEC 원문까지 이어진다</span></figcaption></figure>
       <figure><div class="shot fade" data-shot="try"></div><figcaption class="cap"><span class="n">3</span><span><b>숫자 바꿔 보기</b> 고친 숫자는 대조에서 반려된다</span></figcaption></figure>
     </div>
@@ -229,7 +265,7 @@
 <!-- 6 에이전트의 판단 -->
 <section class="slide" data-title="에이전트의 판단">
   <div class="kicker"><span>에이전트의 판단 · 기술성</span><span class="sub">Akre 3분기 점검의 실행 기록 · <span data-f="akre.model"></span> · 총 <span data-f="akre.duration_s"></span></span></div>
-  <h1 class="title">조사 계획은 시작 <span data-f="akre.plan_change_s"></span>에 바뀌었고, 반대 측은 판정 하나의 영향을 낮췄다</h1>
+  <h1 class="title">조사 순서와 판정의 무게는 에이전트가 정했다</h1>
   <div class="body p6">
     <figure class="p6-shot">
       <div class="shot strip" data-shot="decided"></div>
@@ -262,14 +298,14 @@
 <!-- 7 신뢰성 한 장 -->
 <section class="slide" data-title="신뢰성">
   <div class="kicker"><span>결과의 신뢰성</span></div>
-  <h1 class="title">숫자, 판단, 기록을 따로 실험했고 적중은 과거 날짜로 되돌려 쟀다</h1>
+  <h1 class="title">결과를 믿어도 되는지 네 가지 실험으로 확인했다</h1>
   <div class="body p7g">
     <div class="card tr">
       <div class="tr-k">숫자</div>
       <div class="tr-s">틀린 숫자는 제출 단계에서 반려된다</div>
       <div class="tr-n"><span class="of"><span data-f="num.inj_cases"></span> 중</span><b data-f="num.inj_new_total"></b></div>
       <div data-chart="ratio" data-num="num.inj_new_total" data-den="num.inj_cases" data-tone="brand"></div>
-      <p class="small">실제 브리프 <span data-f="num.inj_runs"></span>의 숫자를 하나씩 바꿔 넣었을 때 반려된 건수</p>
+      <p class="small">실제 요약 보고서 <span data-f="num.inj_runs"></span>의 숫자를 하나씩 바꿔 넣었을 때 반려된 건수</p>
       <div class="tr-ref" data-ref-wrap>자세한 결과 <span data-ref="부록 신뢰성 숫자"></span></div>
     </div>
     <div class="card tr">
@@ -375,7 +411,7 @@
       <div class="label" style="color:var(--brand)">DiliGent 사용</div>
       <ol class="steps">
         <li><b>일괄 재점검 요청</b>운용사·펀드 <span data-f="batch.n"></span>을 한 번에 맡긴다(<span data-f="batch.wall_s"></span>)</li>
-        <li><b>브리프 확인</b>권고와 지난 점검 뒤 바뀐 가정부터 본다</li>
+        <li><b>요약 보고서 확인</b>권고와 지난 점검 뒤 바뀐 가정부터 본다</li>
         <li><b>근거 확인</b>근거 번호를 눌러 SEC 원문을 확인한다</li>
         <li><b>결정과 질의</b>승인·기각을 남기고 질의 <span data-f="akre.n_ddq"></span>가 담긴 메모를 내려받는다</li>
       </ol>
@@ -396,11 +432,11 @@
 <!-- 부록: 신뢰성 ① 숫자 -->
 <section class="slide appx" data-title="부록 신뢰성 숫자">
   <div class="kicker"><span class="no"></span><span class="sep"></span><span>신뢰성 ① 숫자</span></div>
-  <h1 class="title">브리프 숫자를 바꿔 넣은 <span data-f="num.inj_cases"></span> 중 <span data-f="num.inj_new_total"></span>이 제출 단계 대조에서 반려됐다</h1>
+  <h1 class="title">요약 보고서 숫자를 바꿔 넣은 <span data-f="num.inj_cases"></span> 중 <span data-f="num.inj_new_total"></span>이 제출 단계 대조에서 반려됐다</h1>
   <div class="body">
     <div class="col" style="flex:1">
       <div class="card" style="flex:1;display:flex;flex-direction:column">
-        <h3>숫자 바꿔치기 실험 · 실제 브리프 <span data-f="num.inj_runs"></span>에서 숫자 하나씩 교체</h3>
+        <h3>숫자 바꿔치기 실험 · 실제 요약 보고서 <span data-f="num.inj_runs"></span>에서 숫자 하나씩 교체</h3>
         <div data-chart="injection" style="margin-top:10px"></div>
         <div class="note" style="margin-top:auto">지금 대조는 문장의 숫자를 그 문장이 인용한 근거(E#) 안에서 지표·종목·자릿수·분기를 맞춰 찾는다. 같은 항목의 다른 분기 값은 <span data-f="num.inj_b3_n"></span> 중 <span data-f="num.inj_b3_new"></span>(<span data-f="num.inj_b3_rate"></span>)만 반려된다. 문장이 분기 하나를 가리킬 때만 분기 대조가 작동하기 때문이다. 기록된 입력과 시드로 다시 재면 결과 항목 <span data-f="num.inj_repro_fields"></span>가 <span data-f="num.inj_repro_same"></span>.</div>
       </div>
@@ -420,9 +456,9 @@
         <p class="note" style="margin:12px 0 0">임의 값 <span data-f="num.rand_n"></span>를 넣었을 때. 근거 어딘가에 같은 숫자가 있으면 통과하던 방식을 인용 범위 대조로 바꿨다.</p>
       </div>
       <div class="card sunk" style="flex:1">
-        <div class="label">Akre 브리프 숫자 대조</div>
+        <div class="label">Akre 요약 보고서 숫자 대조</div>
         <div style="display:flex;align-items:baseline;gap:16px;margin-top:8px"><span class="mid" data-f="akre.grounding_checked"></span><span class="small muted">모두 인용 근거와 일치</span></div>
-        <p class="small" style="margin:12px 0 0">불일치가 있으면 제출이 반려되고 브리프를 고쳐 다시 내야 한다. 이 점검은 첫 제출에서 통과했다.</p>
+        <p class="small" style="margin:12px 0 0">불일치가 있으면 제출이 반려되고 요약 보고서를 고쳐 다시 내야 한다. 이 점검은 첫 제출에서 통과했다.</p>
       </div>
     </div>
   </div>
@@ -510,7 +546,7 @@
     <div class="card" style="flex:1;padding:24px 30px;display:flex;flex-direction:column">
       <h3>점검 기준일별 가정 상태 · <span data-f="pit.model"></span></h3>
       <div data-chart="pit"></div>
-      <p class="note" style="margin:auto 0 0;font-size:17px;line-height:1.45">첫 기준일(<span data-f="pit.first_asof"></span>) 브리프의 결론은 '<span data-f="pit.first_headline"></span>'였다. 운용자산 기준은 에이전트가 제안한 값이고, 이 표의 점검은 <span data-f="pit.raum_limit"></span>, 본문 <span data-ref="해법"></span>의 점검은 <span data-f="akre.raum_limit_abs"></span>를 썼다. <span data-f="fund.name"></span>는 <span data-f="fund.etf_date"></span>에 ETF로 전환됐다.</p>
+      <p class="note" style="margin:auto 0 0;font-size:17px;line-height:1.45">첫 기준일(<span data-f="pit.first_asof"></span>) 요약 보고서의 결론은 '<span data-f="pit.first_headline"></span>'였다. 운용자산 기준은 에이전트가 제안한 값이고, 이 표의 점검은 <span data-f="pit.raum_limit"></span>, 본문 <span data-ref="해법"></span>의 점검은 <span data-f="akre.raum_limit_abs"></span>를 썼다. <span data-f="fund.name"></span>는 <span data-f="fund.etf_date"></span>에 ETF로 전환됐다.</p>
     </div>
     <div class="col" style="width:560px;flex:none;gap:16px">
       <div class="card" style="padding:24px 30px">
@@ -637,7 +673,7 @@
           <thead><tr><th>역할</th><th class="r">도구</th><th class="r">최대 턴</th><th class="r">스킬</th></tr></thead>
           <tbody>
             <tr><td>가정 분해</td><td class="r" data-f="design.tools_decomposer"></td><td class="r" data-f="design.turns_decomposer"></td><td class="r" data-f="akre.skills_decomposer"></td></tr>
-            <tr><td>조사 · 브리프</td><td class="r" data-f="design.tools_investigator"></td><td class="r" data-f="design.turns_investigator"></td><td class="r" data-f="akre.skills_investigator"></td></tr>
+            <tr><td>조사 · 요약 보고서</td><td class="r" data-f="design.tools_investigator"></td><td class="r" data-f="design.turns_investigator"></td><td class="r" data-f="akre.skills_investigator"></td></tr>
             <tr><td>반대 측(별도 세션)</td><td class="r" data-f="design.tools_redteam"></td><td class="r" data-f="design.turns_redteam"></td><td class="r" data-f="akre.skills_redteam"></td></tr>
           </tbody>
         </table>

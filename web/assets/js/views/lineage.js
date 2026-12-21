@@ -1,6 +1,6 @@
-// 근거 계보: 근거 하나가 브리프의 어디에 인용됐고(위), 무엇으로 계산했는지(아래, SEC 공시 원문까지)를 한 그림으로 그린다.
+// 근거 계보: 근거 하나가 요약 보고서의 어디에 인용됐고(위), 무엇으로 계산했는지(아래, SEC 공시 원문까지)를 한 그림으로 그린다.
 // 근거의 derived_from(계산에 쓴 근거 번호)을 따라 내려가 원문(주소·수집 시각이 있는 자료)까지 잇는다.
-// derived_from 을 남기지 않은 예전 실행은 브리프 인용만 그린다.
+// derived_from 을 남기지 않은 예전 실행은 요약 보고서 인용만 그린다.
 import { html, useState, useMemo } from '../lib.js';
 import { Chip, Icon } from '../ui.js';
 import { ASSUMPTION_STATUS } from '../labels.js';
@@ -51,7 +51,7 @@ function sourcesOf(id, m, path, depth) {
   return [...nodes, ...missing];
 }
 
-/** 근거 하나의 계보: { up(브리프 인용·이 자료로 계산한 근거), down(계산에 쓴 자료 나무), recorded(이 실행이 계산 연결을 남겼는지) } */
+/** 근거 하나의 계보: { up(요약 보고서 인용·이 자료로 계산한 근거), down(계산에 쓴 자료 나무), recorded(이 실행이 계산 연결을 남겼는지) } */
 export function lineageOf(id, m) {
   const e = m?.evidence?.[id];
   if (!e) return { up: [], down: [], recorded: false };
@@ -103,7 +103,7 @@ const PLACE = {
   question: { icon: 'help', label: '추가 질의' },
 };
 
-/** 브리프에서 이 근거를 인용한 자리(신호·가정 판정·추가 질의) */
+/** 요약 보고서에서 이 근거를 인용한 자리(신호·가정 판정·추가 질의) */
 function PlaceRow({ p, onGo }) {
   const def = PLACE[p.kind] || PLACE.signal;
   const st = p.kind === 'assumption' ? ASSUMPTION_STATUS[p.status] : null;
@@ -159,8 +159,8 @@ function Kids({ nodes, m, onOpen }) {
 
 /* ───────────────────────── 근거 서랍의 계보 ───────────────────────── */
 
-/** 근거 서랍 위쪽의 계보 그림. 위 = 브리프에서 인용한 곳·이 자료로 계산한 근거, 가운데 = 이 근거, 아래 = 계산에 쓴 자료 → 공시 원문.
- *  onOpen(id): 서랍 안에서 다른 근거로 넘어간다(돌아가기 가능). 브리프 자리를 누르면 서랍을 닫고 그 자리로 간다. */
+/** 근거 서랍 위쪽의 계보 그림. 위 = 요약 보고서에서 인용한 곳·이 자료로 계산한 근거, 가운데 = 이 근거, 아래 = 계산에 쓴 자료 → 공시 원문.
+ *  onOpen(id): 서랍 안에서 다른 근거로 넘어간다(돌아가기 가능). 요약 보고서 자리를 누르면 서랍을 닫고 그 자리로 간다. */
 export function Lineage({ e, m, ctx, onOpen }) {
   const [upAll, setUpAll] = useState(false);
   const lin = useMemo(() => lineageOf(e.id, m), [e.id, m]);
@@ -175,21 +175,21 @@ export function Lineage({ e, m, ctx, onOpen }) {
   const upShown = upAll || !upFold ? up : up.slice(0, UP_FIRST);
   const raw = isHttp(e.url);
   const note = !hasBrief ? '' : !cited
-    ? (up.length ? '브리프에서 직접 인용하지 않았고, 위 근거의 계산에 쓰였습니다.' : '브리프에서 직접 인용하지 않았습니다.')
+    ? (up.length ? '요약 보고서에서 직접 인용하지 않았고, 위 근거의 계산에 쓰였습니다.' : '요약 보고서에서 직접 인용하지 않았습니다.')
     : '';
 
   return html`<section class="lin" aria-labelledby="lin-title">
     <header class="lin-hd">
       <h3 class="lin-title" id="lin-title">근거 계보</h3>
       <span class="lin-legend" aria-hidden="true">
-        <span>브리프</span><${Icon} name="chevronRight" size=${11} /><span>근거</span><${Icon} name="chevronRight" size=${11} /><span>계산</span><${Icon} name="chevronRight" size=${11} /><span>${m?.mode === 'account' ? '올린 파일' : '공시 원문'}</span>
+        <span>요약 보고서</span><${Icon} name="chevronRight" size=${11} /><span>근거</span><${Icon} name="chevronRight" size=${11} /><span>계산</span><${Icon} name="chevronRight" size=${11} /><span>${m?.mode === 'account' ? '올린 파일' : '공시 원문'}</span>
       </span>
     </header>
     <div class="lin-body">
       ${up.length > 0 && html`<ul class="lin-up">
         ${upShown.map(x => html`<li class="lin-li" key=${x.key}>${x.kind === 'place'
           ? html`<${PlaceRow} p=${x.place} onGo=${goTab} />`
-          : html`<${EvRow} ev=${x.ev} m=${m} onOpen=${onOpen} meta=${x.cites ? `브리프 인용 ${x.cites}곳` : '다른 계산에 쓰임'} />`}</li>`)}
+          : html`<${EvRow} ev=${x.ev} m=${m} onOpen=${onOpen} meta=${x.cites ? `요약 보고서 인용 ${x.cites}곳` : '다른 계산에 쓰임'} />`}</li>`)}
         ${upFold && html`<li class="lin-li"><div class="lin-row is-more">
           <button type="button" class="lin-node lin-more" aria-expanded=${upAll} onClick=${() => setUpAll(!upAll)}>${upAll ? '접기' : `외 ${up.length - UP_FIRST}곳 더 보기`}</button></div></li>`}
       </ul>`}

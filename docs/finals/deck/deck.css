@@ -627,3 +627,63 @@ table.t.t-tight th { font-size: 16px; }
 .p5m-g .src { grid-column: 4; display: flex; align-items: center; font-size: 22px; color: var(--text-2); }
 .p5m-g .src.ask { color: var(--accent-fg); font-weight: 600; }
 .p5m-note { grid-column: 1; align-items: baseline; }
+
+/* ── 2 현황(고친 판): 왼쪽은 운용사 수를 네모로, 오른쪽은 위탁 자산과 총 운용자산 대비 막대 ── */
+.p2v { display: grid; grid-template-columns: 0.86fr 1fr; gap: 40px; margin-top: 44px; }
+.p2v > .card { display: flex; flex-direction: column; justify-content: space-between; padding: 34px 44px 30px; }
+.p2v-top .label { font-size: 24px; }
+.p2v-top .big { margin-top: 10px; font-size: 88px; white-space: nowrap; }
+.kd { display: grid; grid-template-columns: repeat(17, 1fr); gap: 9px; width: 620px; }
+.kd i { display: block; aspect-ratio: 1; border-radius: 5px; background: var(--n-700, #3b4252); }
+.kd i.d { background: var(--brand-solid); }
+.p2v-leg { display: flex; align-items: center; gap: 26px; font-size: 22px; color: var(--text); }
+.p2v-leg i { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border-radius: 4px; vertical-align: -2px; background: var(--n-700, #3b4252); }
+.p2v-leg i.d { background: var(--brand-solid); }
+.p2v-leg .muted { margin-left: auto; font-size: 19px; color: var(--text-3); }
+.p2v-share { display: flex; flex-direction: column; gap: 18px; }
+.p2v-a .note { margin: 0; font-size: 20px; }
+.p2v-share .label { font-size: 22px; }
+.kb { display: flex; flex-direction: column; gap: 16px; }
+.kb-row { display: flex; align-items: center; gap: 20px; }
+.kb-bar { display: flex; align-items: center; justify-content: space-between; height: 100px; padding: 0 26px; border-radius: 10px; font-size: 24px; font-weight: 600; white-space: nowrap; }
+.kb-bar.all { background: var(--n-150); color: var(--text); }
+.kb-bar.all b { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+.kb-bar.ext { background: var(--brand-solid); color: #fff; flex: none; padding: 0 18px; font-size: 21px; }
+.kb-out { font-size: 40px; font-weight: 700; letter-spacing: -0.02em; color: var(--brand); white-space: nowrap; }
+
+/* ── 6 해법 ② 점검: 가정 하나(A2)가 조사, 반대 측 검증, 숫자 대조, 담당자 검토를 지나가는 길과 단계마다 코드가 검사하는 것 ── */
+.p6h-b { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 24px; margin-top: 40px; }
+.p6h { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px; }
+.p6h-step { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: visible; }
+.p6h-step:not(:last-child)::after { content: ""; position: absolute; right: -27px; top: 50%; width: 0; height: 0; border: 10px solid transparent; border-left: 14px solid var(--n-400, #9aa3b2); transform: translateY(-50%); }
+.p6h-step .hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 16px 22px 14px; border-radius: 15px 15px 0 0; border-bottom: 1px solid var(--border); }
+.p6h-step .who { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.p6h-step .how { font-size: 17px; font-weight: 600; color: var(--text-3); }
+.p6h-step .t { padding: 16px 22px 0; font-size: 22px; line-height: 1.4; color: var(--text-2); min-height: 0; }
+.p6h-step .ex { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 8px 22px 20px; }
+.p6h-step .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.p6h-step .chips > span { padding: 7px 13px; border-radius: 8px; background: var(--n-100); font-size: 19px; font-weight: 600; color: var(--n-700, #3b4252); white-space: nowrap; }
+.p6h-step .val { font-size: 27px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); white-space: nowrap; }
+.p6h-step .val b { font-weight: 700; color: var(--ink); }
+.p6h-step .val.sm { font-size: 22px; font-weight: 500; color: var(--text-2); white-space: normal; }
+.p6h-step .res { margin-top: auto; padding: 11px 16px; border-radius: 10px; font-size: 21px; font-weight: 700; line-height: 1.35; }
+.p6h-step .res .ev { display: block; margin-top: 2px; font-size: 16px; font-weight: 600; opacity: .85; }
+.p6h-step .res.bad { background: var(--bad-bg, #fdecee); color: var(--bad-fg, #b4232c); }
+.p6h-step .res.keep { background: var(--accent-bg); color: var(--accent-fg); }
+.p6h-step .res.ok { background: var(--good-bg); color: var(--good-fg); }
+.p6h-step .res.rec { background: var(--ink); color: #fff; }
+.p6h-step .gate { padding: 14px 22px 16px; border-top: 1px dashed var(--n-200); border-radius: 0 0 15px 15px; background: var(--n-25); font-size: 19px; line-height: 1.4; color: var(--text); }
+.p6h-step .gate b { display: block; margin-bottom: 2px; font-size: 15px; font-weight: 700; letter-spacing: .02em; color: var(--text-3); }
+.p6h-step.who-agent .hd { background: var(--agent-decomposer-bg); } .p6h-step.who-agent .who { color: var(--agent-decomposer-fg); }
+.p6h-step.who-rt { border-color: var(--accent-border); } .p6h-step.who-rt .hd { background: var(--accent-bg); border-color: var(--accent-border); } .p6h-step.who-rt .who { color: var(--accent-fg); }
+.p6h-step.who-code .hd { background: var(--n-100); } .p6h-step.who-code .who { color: var(--n-900, #1a2233); }
+.p6h-step.who-human .hd { background: var(--ink); border-color: var(--ink); } .p6h-step.who-human .who { color: #fff; } .p6h-step.who-human .how { color: var(--n-300); }
+.p6h-res { display: grid; grid-template-columns: 440px 1fr; gap: 48px; padding: 14px 34px; align-items: center; }
+.p6h-sum { display: flex; flex-direction: column; gap: 12px; }
+.p6h-res .label { font-size: 21px; }
+.p6h-broken .label { margin-bottom: 8px; }
+.p6h-bl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; }
+.p6h-bl > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 20px; line-height: 1.4; white-space: nowrap; }
+.p6h-bl b { font-weight: 700; color: var(--ink); }
+.p6h-bl span { color: var(--text-2); }
+.p6h-step .all { font-size: 17px; font-weight: 500; color: var(--text-3); white-space: nowrap; }

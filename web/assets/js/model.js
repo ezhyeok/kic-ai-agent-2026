@@ -123,7 +123,7 @@ export function buildActivity(events) {
       push({ kind: 'plan', t: e.t, agent: e.agent, text: e.text, change: Boolean(e.change) });
     } else if (e.kind === 'assumptions_loaded') {                // 담당자가 확정한 가정을 불러와 분해 단계를 건너뜀
       push({ kind: 'loaded', t: e.t, agent: e.agent, count: e.count, fromRun: e.from_run || null, text: e.text });
-    } else if (e.kind === 'followup_requested') {                // 반대 측 추가 조사 요청 → 브리프 전에 조사 에이전트가 다시 조회
+    } else if (e.kind === 'followup_requested') {                // 반대 측 추가 조사 요청 → 요약 보고서 전에 조사 에이전트가 다시 조회
       push({ kind: 'followup', stage: 'request', t: e.t, agent: e.agent, requests: list(e.requests), maxLookups: e.max_lookups, text: e.text });
     } else if (e.kind === 'followup_done') {                     // 다시 조회한 결과와 신호별로 다시 정한 판정
       push({ kind: 'followup', stage: 'done', t: e.t, agent: e.agent, status: e.status, items: list(e.items), lookups: e.lookups,
@@ -242,7 +242,7 @@ function accountOf(file, focus) {
   };
 }
 
-/** 반대 측 검증이 바꾼 것을 센다(실행 화면 머리의 한 줄). 남은 신호는 브리프에 적힌 최종 결과(redteam)를, 없으면 반대 측 판정을 쓴다
+/** 반대 측 검증이 바꾼 것을 센다(실행 화면 머리의 한 줄). 남은 신호는 요약 보고서에 적힌 최종 결과(redteam)를, 없으면 반대 측 판정을 쓴다
  *  (신호 카드와 같은 기준). 버린 신호의 재검토(점검 항목 ⑨)는 따로 센다: '유지'는 버린 판단이 맞다는 뜻이다.
  *  반환: { parts: [{ key, label, count }](0인 것은 뺀다), text("하향 1건 · 추론 오류 지적 1건 · 버린 신호 확인 2건"),
  *          target(가서 볼 신호 번호: 영향을 낮춘 첫 신호, 없으면 추론 오류를 짚은 첫 신호, 그다음 재검토한 버린 신호 | null) } */

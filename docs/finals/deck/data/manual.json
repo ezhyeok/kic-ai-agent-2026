@@ -56,6 +56,12 @@
    "source": "서울경제 2025-10-26 보도 '올해 8월 기준 KIC가 위탁운용 중인 자산 745억 8000만 달러'(의원실이 KIC에서 제출받은 자료) · https://www.sedaily.com/NewsView/2GZBUB9HMQ · 2026-12-07 읽음",
    "note": "KIC가 직접 공표한 수치가 아니다. 총 운용자산과 기준일이 달라 비율은 계산하지 않는다"
   },
+  "akre.a2_rt_checks": {
+   "value": 6,
+   "display": "6개",
+   "cite": "demo_runs/20261205-162601-29f052.json",
+   "source": "demo_runs/20261205-162601-29f052.json#result.verdicts.verdicts[signal_id=S2].checks_performed (①④⑤⑥⑦⑧, 판정 UPHOLD)"
+  },
   "kic.ext_foreign": {
    "value": 197,
    "display": "197곳",

@@ -318,7 +318,7 @@ export const saveReview = live((id, decisions, reviewer = '') => {
  *  함께 온다: 실행 문서의 것 대신 쓴다. 로컬 주소(scope 'shared')는 실행 문서의 검토가 곧 모두의 검토다. */
 export const myReview = live(id => fetch(`/api/runs/${encodeURIComponent(id)}/review`, withVisitor()).then(json));
 
-/** 브리프의 문장 하나를 고쳐 숫자 대조를 다시 해 본다(views/grounding.js 의 '숫자를 바꿔 직접 확인'). 서버가 저장된 실행의 근거로 점검 때와
+/** 요약 보고서의 문장 하나를 고쳐 숫자 대조를 다시 해 본다(views/grounding.js 의 '숫자를 바꿔 직접 확인'). 서버가 저장된 실행의 근거로 점검 때와
  *  같은 검사를 돌리고 그 문장의 결과만 준다: { pass, numbers_checked, matches[], unmatched[](reason), cited[], unchanged }.
  *  저장된 실행은 바뀌지 않는다. 읽기 전용 데모에는 없는 경로다(그 화면은 이 구획을 그리지 않는다). */
 export const tryGrounding = live((id, field, text) => fetch(`/api/runs/${encodeURIComponent(id)}/grounding/try`, {

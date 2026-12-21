@@ -211,7 +211,7 @@ TOOLS = {
     'submit_assessment': {'label': '신호 판정 제출', 'verb': '판정을 제출하는 중', 'submit': True},
     'submit_verdicts': {'label': '반대 측 판정 제출', 'verb': '반대 측 판정을 제출하는 중', 'submit': True},
     'submit_followup': {'label': '추가 조사 결과 제출', 'verb': '추가 조사 결과를 제출하는 중', 'submit': True},
-    'submit_brief': {'label': '브리프 제출', 'verb': '브리프를 제출하는 중', 'submit': True},
+    'submit_brief': {'label': '요약 보고서 제출', 'verb': '요약 보고서를 제출하는 중', 'submit': True},
     'form_adv': {'label': 'Form ADV 정보 조회', 'verb': 'Form ADV를 확인하는 중'},
     'adv_brochure': {'label': '운용 안내서 조회', 'verb': '운용 안내서(Form ADV 2부)를 읽는 중'},
     'fund_flows_search': {'label': '공모펀드 찾기', 'verb': '운용하는 공모펀드를 찾는 중'},

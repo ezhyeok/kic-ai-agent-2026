@@ -5,7 +5,7 @@
   이름은 내보내지 않고, 예전 실행의 에이전트 글은 화면과 같은 규칙(plain)으로 고친다.
 - 지표 이름·값·기준 표기는 실행 결과에 적힌 것(metric_label, value_text, criterion_text)을 먼저 쓰고, 그것이 없던 예전
   실행은 서버 정의(analytics.METRIC_SPECS, check_wording)로 같은 표기를 만든다.
-- 필드가 없는 예전 실행, 끝나지 않은 실행(브리프 없음)도 깨지지 않는다.
+- 필드가 없는 예전 실행, 끝나지 않은 실행(요약 보고서 없음)도 깨지지 않는다.
 
 글꼴: 문서 전체를 한 가족 '맑은 고딕'으로 쓴다. 받는 사람(기관 담당자)의 Windows·Office 에 기본으로 들어 있어 따로 설치하거나
 문서에 넣지 않아도 같은 모양으로 열린다(글꼴을 문서에 넣으면 파일이 커지고, 맑은 고딕은 라이선스상 넣어 배포할 수 없다).
@@ -76,7 +76,7 @@ def _grounding_kpi(g: dict | None) -> tuple[str, str]:
         return DASH, "수치 대조 기록 없음"
     checked, matched = int(g.get("checked") or 0), int(g.get("matched") or 0)
     if not checked:
-        return DASH, "브리프에 대조할 숫자 없음"
+        return DASH, "요약 보고서에 대조할 숫자 없음"
     share = f"{matched * 100 // checked}%"
     if matched == checked:
         return share, f"숫자 {L.num(checked)}개 모두 출처 확인"
@@ -560,7 +560,7 @@ def _periods_text(periods) -> str:
 
 
 def signal_title(raw: dict | None, labels: dict[str, str], mode: str = "manager") -> str:
-    """버린 신호처럼 브리프 제목이 없는 신호의 이름(화면 model.js signalTitle 과 같은 규칙). 펀드 모드는 N-PORT·펀드 기준."""
+    """버린 신호처럼 요약 보고서 제목이 없는 신호의 이름(화면 model.js signalTitle 과 같은 규칙). 펀드 모드는 N-PORT·펀드 기준."""
     if not raw:
         return "후보 신호"
     f, code = _dict(raw.get("facts")), raw.get("code")
@@ -812,8 +812,8 @@ def build_view(doc: dict) -> dict:
         unmatched = int(g.get("numbers_unmatched") or 0)
         matched = checked - unmatched
         ok = bool(g.get("pass")) and unmatched == 0
-        text = (f"브리프 숫자 {checked}개, 근거와 일치" if ok and checked else
-                "브리프에 대조할 숫자가 없음" if not checked else f"브리프 숫자 {checked}개 중 {matched}개 일치, {unmatched}개 불일치")
+        text = (f"요약 보고서 숫자 {checked}개, 근거와 일치" if ok and checked else
+                "요약 보고서에 대조할 숫자가 없음" if not checked else f"요약 보고서 숫자 {checked}개 중 {matched}개 일치, {unmatched}개 불일치")
         grounding = {"checked": checked, "matched": matched, "unmatched": unmatched, "pass": ok, "text": text,
                      "scoped": g.get("scope") == "cited-evidence"}
 
@@ -912,9 +912,9 @@ def _limits(grounding: dict | None, has_adv: bool, metrics: set, past: bool) -> 
     out.append("IAPD(투자자문사 등록 정보)는 조회한 날의 현재 정보만 보여 줍니다"
                + (". 과거 기준 시점으로 점검한 이번 결과에서는 시점이 맞지 않을 수 있습니다." if past else "."
                   " 과거 기준 시점으로 점검할 때는 시점이 맞지 않을 수 있습니다.") + adv)
-    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(브리프가 만들어지지 않음).")
+    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(요약 보고서가 만들어지지 않음).")
     out.append("모든 수치는 코드가 공시 원문에서 계산해 근거 번호(E#)로 저장했고, 에이전트는 근거 번호로만 인용합니다. "
-               "브리프 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
+               "요약 보고서 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
     return out
 
 
@@ -938,9 +938,9 @@ def _account_limits(grounding: dict | None, account: dict, metrics: set) -> list
     else:
         out.append("등록 운용사를 고르지 않은 점검이라 운용사 단위 자료(Form ADV·IAPD)는 보지 않았습니다. 운용자산, 징계 이력, 핵심 "
                    "인력에 관한 가정은 운용사 답변으로 확인해야 합니다.")
-    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(브리프가 만들어지지 않음).")
+    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(요약 보고서가 만들어지지 않음).")
     out.append("모든 수치는 코드가 올린 파일에서 계산해 근거 번호(E#)로 저장했고, 에이전트는 근거 번호로만 인용합니다. 근거마다 "
-               "파일 이름과 파일의 행을 적었습니다. 브리프 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
+               "파일 이름과 파일의 행을 적었습니다. 요약 보고서 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
     return out
 
 
@@ -960,9 +960,9 @@ def _fund_limits(grounding: dict | None, past: bool, same_index: bool = False) -
         "투자자문사는 Form N-CEN에 적힌 CRD로만 찾았습니다. IAPD는 조회한 날의 현재 정보만 보여 주므로"
         + (" 과거 기준 시점으로 점검한 이번 결과와 시점이 맞지 않을 수 있습니다." if past else " 과거 시점과 맞지 않을 수 있습니다."),
     ]
-    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(브리프가 만들어지지 않음).")
+    check = (f"수치 대조 결과: {grounding['text']}." if grounding else "이 실행에는 수치 대조 기록이 없습니다(요약 보고서가 만들어지지 않음).")
     out.append("모든 수치는 코드가 공시 원문에서 계산해 근거 번호(E#)로 저장했고, 에이전트는 근거 번호로만 인용합니다. "
-               "브리프와 성과 해석 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
+               "요약 보고서와 성과 해석 문장 속 숫자는 인용한 근거 데이터와 코드로 대조했습니다. " + check)
     return out
 
 
@@ -1109,7 +1109,7 @@ def fund_window_text(p: dict) -> str:
     return f"{head}, 벤치마크 수익률은 아직 공개되지 않음."
 
 
-# ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 브리프의 같은 이름 구획)
+# ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 요약 보고서의 같은 이름 구획)
 # 화면 web/assets/js/views/composition.js 와 같은 제목·설명·숫자 표기를 쓴다. 숫자는 코드가 만든 구성 변화 근거
 # (type 'composition', diligent/composition.py)의 값 그대로이고, 요약 문장은 서버가 근거 대조를 통과시킨 것(segments[].lines)만 싣는다.
 COMPOSITION_TITLE = "구성 변화와 기여 종목"
@@ -1734,7 +1734,7 @@ class _Memo:
         if v["synthetic"]:
             self._notice("개발용 가상 데이터로 실행한 결과입니다. 실존 운용사·종목과 무관합니다.", "warn")
         if v["status"] != "completed":
-            self._notice(f"이 점검은 끝까지 진행되지 않았습니다({v['status_label'] or '미완료'}). 브리프가 없을 수 있으며, "
+            self._notice(f"이 점검은 끝까지 진행되지 않았습니다({v['status_label'] or '미완료'}). 요약 보고서가 없을 수 있으며, "
                          "아래에는 그때까지 모은 가정·수치·근거를 담았습니다.", "bad")
 
     def _notice(self, text: str, tone: str, bold: bool = True) -> None:
@@ -1747,7 +1747,7 @@ class _Memo:
     def _conclusion(self) -> None:
         v = self.v
         if not v["has_brief"]:
-            self.para("브리프가 만들어지지 않아 권고가 없습니다. 실행이 끝까지 진행되지 않았습니다.", color=TEXT2)
+            self.para("요약 보고서가 만들어지지 않아 권고가 없습니다. 실행이 끝까지 진행되지 않았습니다.", color=TEXT2)
             return
         fg, _, bar = TONE[v["recommendation_tone"]]
         t = self.table([WIDTH], rules=False, inner=False, fill=TINT[v["recommendation_tone"]], left_bar=bar, pad=(110, 200))
@@ -1842,7 +1842,7 @@ class _Memo:
 
     def _composition(self) -> None:
         """펀드 모드: 두 공시 사이 새로 편입·편출된 종목, 비중이 가장 크게 바뀐 종목, 수익률에 더하고 뺀 종목, 공개 지연
-        (화면 브리프의 '구성 변화와 기여 종목'과 같은 제목·숫자). 비교한 구간이 여럿이면 구간마다 소제목을 단다."""
+        (화면 요약 보고서의 '구성 변화와 기여 종목'과 같은 제목·숫자). 비교한 구간이 여럿이면 구간마다 소제목을 단다."""
         cv = self.v["composition"]
         if not cv["segments"]:
             self.para(cv["unavailable"], color=TEXT2)
@@ -2010,7 +2010,7 @@ class _Memo:
     def _signals(self) -> None:
         v = self.v
         if not v["has_brief"]:
-            self.para("브리프가 없어 정리된 신호가 없습니다.", color=TEXT2)
+            self.para("요약 보고서가 없어 정리된 신호가 없습니다.", color=TEXT2)
             return
         if not v["top_signals"]:
             self.para("반대 측 검증을 거쳐 남은 신호가 없습니다. 가정별 판정은 2장에 있습니다.", color=TEXT2)
@@ -2081,7 +2081,7 @@ class _Memo:
     def _discarded(self) -> None:
         v = self.v
         if not v["discarded"]:
-            self.para("이번 점검에서 버린 신호는 없습니다." if v["has_brief"] else "브리프가 없어 정리된 신호가 없습니다.", color=TEXT2)
+            self.para("이번 점검에서 버린 신호는 없습니다." if v["has_brief"] else "요약 보고서가 없어 정리된 신호가 없습니다.", color=TEXT2)
             return
         self.para("조사 에이전트가 선정 논리와 무관하다고 보거나 반대 측 검증에서 걸러진 신호입니다. 숨기지 않고 이유와 함께 남깁니다.",
                   size=9, color=TEXT2, after=4)
@@ -2120,7 +2120,7 @@ class _Memo:
         v = self.v
         qs = v["questions"]
         if not qs:
-            self.para("운용사에 물을 추가 질의가 없습니다." if v["has_brief"] else "브리프가 없어 정리된 추가 질의가 없습니다.",
+            self.para("운용사에 물을 추가 질의가 없습니다." if v["has_brief"] else "요약 보고서가 없어 정리된 추가 질의가 없습니다.",
                       color=TEXT2)
             return
         must = sum(1 for q in qs if q["must"])
@@ -2327,8 +2327,8 @@ def workbook_xlsx(view: dict) -> bytes:
         *([("남은 신호의 방향", v["signal_split"], None)] if v.get("signal_split") else []),
         ("버린 신호", len(v["discarded"]), '0"건"'),
         ("추가 질의", len(v["questions"]), '0"건"'),
-        ("브리프 숫자(대조한 수)", g["checked"] if g else None, '0"개"'),
-        ("브리프 숫자(근거와 일치)", g["matched"] if g else None, '0"개"'),
+        ("요약 보고서 숫자(대조한 수)", g["checked"] if g else None, '0"개"'),
+        ("요약 보고서 숫자(근거와 일치)", g["matched"] if g else None, '0"개"'),
         ("수치 대조 결과", g["text"] if g else "기록 없음", None),
         *([("기준 확정", _staff_line(v["staff"]), None)] if v.get("staff") else []),
         *([("검토 기록", v["review_log"]["text"], None)] if v.get("review_log") else []),

@@ -172,7 +172,7 @@ def test_memo_for_new_format_synthetic_run():
                  "최근 4개 분기 회전율(보유내역 기반 추정)", "31.0%", "30.0% 이하", "없어야 함", "40~60개",
                  "운용사 답변으로 확인", "반박되지 않음 · 신호 유지", "영향 크기 '중간' 그대로", "기준점 고정", "정정 공시가 있었는가",
                  "승인 · 수탁 자료로 확인", "다른 운용사 포함 보고: 2026년 1·2분기", "버린 판단이 맞음", "약화", "훼손",
-                 "[필수]", "[권장]", "[마무리 질문]", "브리프 숫자 12개, 근거와 일치", "13F 보유내역은 운용사가 재량권을 가진 모든 계좌",
+                 "[필수]", "[권장]", "[마무리 질문]", "요약 보고서 숫자 12개, 근거와 일치", "13F 보유내역은 운용사가 재량권을 가진 모든 계좌",
                  "45일", "IAPD", "순매도(자금 유출 가능성)", "투자 권유나 투자 자문이 아닙니다", "최종 판단과 결정은 담당자가 합니다",
                  "가상으로 작성", "adviserinfo.sec.gov/firm/summary/999001", "코드 계산 · E2, E4에서 계산", "2026-11-10 10:02"):
         assert want in text, want
@@ -200,7 +200,7 @@ def test_memo_for_old_demo_runs():
     text = docx_text(report.export(json.loads(DEMO_SEC.read_text(encoding="utf-8")), "docx")[0])
     # 한 줄 결론이 없던 실행: 요약의 첫 문장이 결론 자리에 오고, 예전 지표는 서버와 같은 이름으로
     assert "선정 논리의 핵심이 흔들리고 있다." in text and "분기 회전율(연환산)" in text
-    assert "브리프 숫자 38개, 근거와 일치" in text and "2026년 1분기 → 2분기" in text
+    assert "요약 보고서 숫자 38개, 근거와 일치" in text and "2026년 1분기 → 2분기" in text
 
 
 def test_memo_for_unfinished_run_without_brief():
@@ -208,7 +208,7 @@ def test_memo_for_unfinished_run_without_brief():
     doc["result"].update(status="failed", brief=None, grounding=None, error="RuntimeError: boom")
     body, *_ = report.export(doc, "docx")
     text = docx_text(body)
-    assert "끝까지 진행되지 않았습니다" in text and "브리프가 만들어지지 않아 권고가 없습니다" in text
+    assert "끝까지 진행되지 않았습니다" in text and "요약 보고서가 만들어지지 않아 권고가 없습니다" in text
     assert "수치 대조 기록이 없습니다" in text and leaks(text) == []
 
 
@@ -236,7 +236,7 @@ def test_workbook_types_formats_and_sheets():
     assert summary["권고"].value == "심층 점검 상정" and summary["가정 수"].value == 4
     assert isinstance(summary["점검 실행(한국 시각)"].value, datetime) and summary["점검 실행(한국 시각)"].value.hour == 9
     assert isinstance(summary["앞 분기말"].value, (datetime, date)) and summary["앞 분기말"].number_format == "yyyy-mm-dd"
-    assert summary["브리프 숫자(대조한 수)"].value == 12 and summary["최종 판정: 훼손"].value == 2
+    assert summary["요약 보고서 숫자(대조한 수)"].value == 12 and summary["최종 판정: 훼손"].value == 2
 
     rows = {r["번호"].value: r for r in sheet_rows(wb["가정 점검"])}
     a1, a2, a3, a4 = rows["A1"], rows["A2"], rows["A3"], rows["A4"]
@@ -365,7 +365,7 @@ def test_labels_plain_and_measure_texts_match_the_ui():
         assert (t["value"], t["criterion"], t["precise"]) == (m["value"], m["criterion"], m["precise"]), c
 
 
-# ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 브리프의 같은 구획)
+# ---------------------------------------------------------------- 펀드 모드: 구성 변화와 기여 종목(화면 요약 보고서의 같은 구획)
 DEMO_QQQ = ROOT / "demo_runs" / "20261111-133800-191903.json"   # 구성 변화 구획이 있는 펀드 실행(Invesco QQQ)
 DEMO_VOO = ROOT / "demo_runs" / "20261111-134602-c8d215.json"   # 같은 구획(Vanguard 500 Index Fund, 티커 없는 종목 포함)
 DEMO_ARKK = ROOT / "demo_runs" / "20261111-101253-a8f689.json"  # 구성 변화 구획이 생기기 전의 펀드 실행

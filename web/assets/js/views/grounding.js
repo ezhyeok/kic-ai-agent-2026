@@ -1,10 +1,10 @@
-// 브리프 숫자 대조: 권고 카드의 '브리프 숫자, 근거와 일치' 타일과, 숫자마다 어디서 왔는지 보여 주는 서랍.
-// 서버의 검증기는 브리프 문장 속 숫자를 그 문장이 인용한 근거 안에서만 찾는다(grounding.scope = 'cited-evidence').
+// 요약 보고서 숫자 대조: 권고 카드의 '요약 보고서 숫자, 근거와 일치' 타일과, 숫자마다 어디서 왔는지 보여 주는 서랍.
+// 서버의 검증기는 요약 보고서 문장 속 숫자를 그 문장이 인용한 근거 안에서만 찾는다(grounding.scope = 'cited-evidence').
 // 숫자마다 { field, text, value, unit, span, evidence_id, path, rule } 이 남는다. 화면은 이것을 사람이 읽는 말로 옮긴다:
-//   field → 브리프의 어느 자리(종합 요약, 가정 판정, 신호 S1 중요한 이유 …), span → 문장 속 그 숫자의 앞뒤,
+//   field → 요약 보고서의 어느 자리(종합 요약, 가정 판정, 신호 S1 중요한 이유 …), span → 문장 속 그 숫자의 앞뒤,
 //   path → 근거 안의 위치("rows[2].n_equity_positions" → "2025년 2분기 보유 종목 수"), rule → 맞춘 방식(값 그대로, 반올림, 두 값의 차이 …).
 // 숫자별 내역이 없는 예전 실행은 요약 수치만 보여 준다.
-// 서랍 안의 '숫자를 바꿔 직접 확인'(TryPanel): 브리프 문장의 숫자 하나를 고쳐 서버의 같은 검사에 넣어 본다(POST …/grounding/try).
+// 서랍 안의 '숫자를 바꿔 직접 확인'(TryPanel): 요약 보고서 문장의 숫자 하나를 고쳐 서버의 같은 검사에 넣어 본다(POST …/grounding/try).
 // 저장된 실행은 바뀌지 않는다. 서버가 없는 화면(읽기 전용 데모, 서버에 닿지 않아 사본으로 연 화면)에서는 이 구획을 그리지 않는다.
 import { html, cx, useState, useEffect, useRef, useMemo } from '../lib.js';
 import { Icon, Chip, AssumptionTag } from '../ui.js';
@@ -18,7 +18,7 @@ import { tryGrounding } from '../api.js';
 
 const list = v => (Array.isArray(v) ? v : []);
 
-/* ───────────────────────── 브리프의 자리(field) ───────────────────────── */
+/* ───────────────────────── 요약 보고서의 자리(field) ───────────────────────── */
 
 const SIGNAL_PARTS = { 제목: 'headline', '중요한 이유': 'why_it_matters', '반대 측 검증 메모': 'redteam_note' };
 
@@ -35,7 +35,7 @@ function fieldInfo(field, m) {
   }
   if ((x = /^신호 (S\d+) (.+)$/.exec(f)) && SIGNAL_PARTS[x[2]]) {
     const t = list(b.top_signals).find(y => y?.signal_id === x[1]);
-    const rank = list(m.topSignals).findIndex(y => y.id === x[1]) + 1;           // 브리프 카드의 순위 번호
+    const rank = list(m.topSignals).findIndex(y => y.id === x[1]) + 1;           // 요약 보고서 카드의 순위 번호
     const s = rank ? m.topSignals[rank - 1] : null;
     return { kind: 'signal', label: rank ? `신호 ${rank}` : `신호 ${x[1]}`, sid: rank ? x[1] : null, sub: x[2], tip: s?.headline || s?.title,
       text: (t && t[SIGNAL_PARTS[x[2]]]) || '', anchor: ['brief', 'sig-' + x[1]] };
@@ -50,7 +50,7 @@ function fieldInfo(field, m) {
     return { kind: 'question', label: `추가 질의 ${x[1]}`, sub: x[2] === '질문' ? '질문' : '이유', text: (q && (x[2] === '질문' ? q.question : q.reason)) || '',
       anchor: ['questions', aid ? 'q-' + aid : undefined] };
   }
-  return { kind: 'other', label: /[가-힣]/.test(f) ? f.replace(/[A-Za-z_]+/g, '').trim() || '브리프 문장' : '브리프 문장', text: '' };
+  return { kind: 'other', label: /[가-힣]/.test(f) ? f.replace(/[A-Za-z_]+/g, '').trim() || '요약 보고서 문장' : '요약 보고서 문장', text: '' };
 }
 
 /** 문장 속 숫자의 앞뒤(근거 번호 괄호는 걷어 낸다): { before, hit, after } */
@@ -173,11 +173,11 @@ function placeWords(e, path, m) {
   }
   if ((x = /^mandate\.(\w+)$/.exec(p))) return `위탁 가이드라인 · ${MANDATE_RULES[x[1]]?.label || '조항'}`;
   if (p.startsWith('brief.')) {
-    if (/top_signals|discarded/.test(p)) return '브리프의 신호 수';
-    if (/ddq_questions/.test(p)) return '브리프의 추가 질의 수';
+    if (/top_signals|discarded/.test(p)) return '요약 보고서의 신호 수';
+    if (/ddq_questions/.test(p)) return '요약 보고서의 추가 질의 수';
     if ((x = /assumption_status\[status=(\w+)\]/.exec(p))) return `'${ASSUMPTION_STATUS[x[1]]?.label || '해당'}' 판정 가정 수`;
-    if (/assumption_status/.test(p)) return '브리프의 가정 수';
-    return '브리프의 항목 수';
+    if (/assumption_status/.test(p)) return '요약 보고서의 가정 수';
+    return '요약 보고서의 항목 수';
   }
   const segs = parsePath(p);
   if (!segs.length) return '근거의 한 값';
@@ -551,7 +551,7 @@ function TryPanel({ m, ctx }) {
       setState(tryUnavailable(e) ? { phase: 'gone' } : { phase: 'error', message: e.message });
     });
   };
-  // 서랍을 열거나 다른 숫자를 고르면 브리프에 적힌 값 그대로 한 번 대조한다(서버가 닿는지도 이때 안다).
+  // 서랍을 열거나 다른 숫자를 고르면 요약 보고서에 적힌 값 그대로 한 번 대조한다(서버가 닿는지도 이때 안다).
   // 예시로 내놓을 값도 이때 대조해 둔다: 서버가 '근거 자료에서 찾지 못했다'고 반려한 첫 후보를 내놓고, 누르면 그 결과를 바로 보여 준다.
   // 그런 후보가 없으면 다른 사유로 반려된 첫 후보를 쓴다
   useEffect(() => {
@@ -597,7 +597,7 @@ function TryPanel({ m, ctx }) {
     <section class="grd-try" id="grd-try" aria-labelledby="grd-try-title">
       <header class="grd-try-hd">
         <h3 class="grd-try-title" id="grd-try-title"><${Icon} name="pencil" size=${15} />숫자를 바꿔 직접 확인</h3>
-        <p class="grd-try-lead">브리프 문장의 숫자 하나를 고쳐, 점검 때와 같은 대조에 넣어 볼 수 있습니다. 저장된 브리프는 바뀌지 않습니다.</p>
+        <p class="grd-try-lead">요약 보고서 문장의 숫자 하나를 고쳐, 점검 때와 같은 대조에 넣어 볼 수 있습니다. 저장된 요약 보고서는 바뀌지 않습니다.</p>
       </header>
       ${choices.length > 1 && html`<div class="grd-try-picks">
         <span class="grd-try-k" id="grd-try-picks">바꿔 볼 숫자</span>
@@ -625,11 +625,11 @@ function TryPanel({ m, ctx }) {
       <div class=${cx('grd-try-out', state.phase === 'busy' && 'is-busy', res ? (res.pass ? 'tone-good' : 'tone-bad') : state.phase === 'error' ? 'tone-warn' : 'tone-neutral')}
         id="grd-try-out" role="status" aria-live="polite">
         ${state.phase === 'hint' || state.phase === 'error' ? html`<p class="grd-try-msg"><${Icon} name="info" size=${14} />${state.message}</p>`
-        : !res ? html`<p class="grd-try-msg">브리프에 적힌 값을 대조하는 중입니다.</p>`
+        : !res ? html`<p class="grd-try-msg">요약 보고서에 적힌 값을 대조하는 중입니다.</p>`
         : res.pass ? html`
           <div class="grd-try-verdict">
             <span class="grd-try-badge"><${Icon} name="check" size=${13} />통과</span>
-            <span class="grd-try-said"><b class="num">${done.value}</b>${res.unchanged ? '브리프에 적힌 값입니다. 근거와 맞습니다.'
+            <span class="grd-try-said"><b class="num">${done.value}</b>${res.unchanged ? '요약 보고서에 적힌 값입니다. 근거와 맞습니다.'
               : hitRule?.key === 'rounded' ? '근거의 값을 적힌 자릿수로 반올림한 값과 같습니다.' : '근거와 맞습니다.'}</span>
           </div>
           ${hit && html`<dl class="grd-try-facts"><${TrySource} item=${{ ...hit, field: c.field }} m=${m} ctx=${ctx} label="맞춘 근거" /></dl>`}`
@@ -645,7 +645,7 @@ function TryPanel({ m, ctx }) {
               <dd><${EvChip} id=${hint.eids[0]} m=${m} ctx=${ctx} />${hintWhere ? html`<span class="grd-where">${hintWhere}</span>`
                 : html`<span class="grd-src-plain">${evidenceTypeDef(hintEv.type, m.mode)?.label || '근거 자료'} · 이 문장이 인용하지 않은 근거</span>`}</dd></div>`}
           </dl>
-          <p class="grd-try-note">점검 중에 브리프에 이런 숫자가 있으면 제출이 반려되고, 고친 브리프가 다시 제출됩니다.</p>`}
+          <p class="grd-try-note">점검 중에 요약 보고서에 이런 숫자가 있으면 제출이 반려되고, 고친 요약 보고서가 다시 제출됩니다.</p>`}
       </div>
     </section>`;
 }
@@ -714,8 +714,8 @@ export function GroundingPanel({ m, ctx, onClose, focus }) {
         </header>
         <div class="drawer-body grd-body">
           <div class="grd-intro">
-            <h2 class="grd-title" id="grd-title">브리프 숫자 대조</h2>
-            <p class="grd-lead">브리프 문장에 나온 숫자 ${num(checked)}개를 ${scoped ? '그 문장이 인용한 근거 자료 안에서' : '근거 자료의 값과'} 하나씩 코드로 대조했습니다.</p>
+            <h2 class="grd-title" id="grd-title">요약 보고서 숫자 대조</h2>
+            <p class="grd-lead">요약 보고서 문장에 나온 숫자 ${num(checked)}개를 ${scoped ? '그 문장이 인용한 근거 자료 안에서' : '근거 자료의 값과'} 하나씩 코드로 대조했습니다.</p>
             <div class=${cx('grd-score', bad ? 'tone-bad' : 'tone-good')}>
               <span class="grd-score-icon"><${Icon} name=${bad ? 'alert' : 'shieldCheck'} size=${18} /></span>
               <span class="grd-score-main">${bad
@@ -733,7 +733,7 @@ export function GroundingPanel({ m, ctx, onClose, focus }) {
           </section>`}
           ${detailed
             ? (groups.length ? groups.map(([field, items]) => html`<${FieldGroup} key=${field} field=${field} items=${items} m=${m} ctx=${ctx} onGo=${go} />`)
-              : html`<p class="grd-empty">브리프 문장에 대조할 숫자가 없었습니다.</p>`)
+              : html`<p class="grd-empty">요약 보고서 문장에 대조할 숫자가 없었습니다.</p>`)
             : html`<div class="grd-old"><${Icon} name="info" size=${16} /><div>
                 <p><b>이 실행은 숫자별 대조 내역을 남기지 않았습니다.</b></p>
                 <p>예전 방식(근거 자료 전체에서 같은 값을 찾는 방식)으로 대조해 합계만 기록했습니다. 숫자마다 어느 근거의 어떤 값과 맞췄는지는 새로 실행한 점검부터 볼 수 있습니다.</p>
@@ -745,7 +745,7 @@ export function GroundingPanel({ m, ctx, onClose, focus }) {
 
 /* ───────────────────────── 권고 카드의 타일 ───────────────────────── */
 
-/** '브리프 숫자, 근거와 일치' 타일. 누르면 숫자별 대조 내역 서랍이 열린다(실행 중이거나 대조 기록이 없으면 누를 수 없다). */
+/** '요약 보고서 숫자, 근거와 일치' 타일. 누르면 숫자별 대조 내역 서랍이 열린다(실행 중이거나 대조 기록이 없으면 누를 수 없다). */
 export function GroundingStat({ m, ctx }) {
   const btn = useRef(null);
   const g = m.grounding;

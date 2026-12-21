@@ -1,5 +1,5 @@
-// 펀드 모드 브리프의 '성과와 요인' 구획.
-// 수치는 서버 코드가 만든 성과 근거(type 'fund_performance', diligent/fund_performance.py)에서 읽고, 해석 문장은 브리프의 성과 해석
+// 펀드 모드 요약 보고서의 '성과와 요인' 구획.
+// 수치는 서버 코드가 만든 성과 근거(type 'fund_performance', diligent/fund_performance.py)에서 읽고, 해석 문장은 요약 보고서의 성과 해석
 // (brief.performance: summary·drivers·promise_link)에서 읽는다. 근거는 성과 해석이 인용한 것, 없으면 마지막 성과 근거다.
 // 그래프 색: 펀드 = 범주 1번(파랑), 벤치마크 = 범주 2번(주황). dataviz 검증기로 대비·색각 이상 구분을 확인한 쌍이다(performance.css).
 import { html, cx, useState } from '../lib.js';
@@ -17,7 +17,7 @@ const indexName = s => String(s || '').replace(/\s*Index$/i, ' 지수').trim();
 /** 크기만(부호 없이) 소수 둘째 자리 %p */
 const ppAbs2 = v => (isNum(v) ? `${Math.abs(v * 100).toFixed(2)}%p` : '—');
 
-/** 브리프가 인용한 성과 근거(없으면 마지막 성과 근거). 없으면 null */
+/** 요약 보고서가 인용한 성과 근거(없으면 마지막 성과 근거). 없으면 null */
 export function performanceEvidence(m) {
   const cited = list(m?.brief?.performance?.evidence_ids).map(id => m.evidence?.[id]).find(e => e?.type === 'fund_performance');
   return cited || list(m?.evidenceList).filter(e => e?.type === 'fund_performance').at(-1) || null;

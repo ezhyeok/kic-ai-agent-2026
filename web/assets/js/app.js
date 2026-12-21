@@ -96,7 +96,7 @@ function App() {
   const [epoch, setEpoch] = useState(0);           // 접근 안내에서 코드를 넣어 들어오면 늘려, 지금 화면의 자료를 다시 불러온다
   const [replayCut, setReplayCut] = useState(0);   // '결과 바로 보기'로 다시 보기를 끝내면 늘려, 저장된 결과를 다시 연다
   const [replayTick, setReplayTick] = useState(0); // 다시 보기를 멈추거나 이어 볼 때 늘려, 화면이 지금 상태를 다시 읽게 한다
-  const [replayDone, setReplayDone] = useState(null);   // 다시 보기가 끝까지 흐른 실행 번호(조사 과정에 머물며 '브리프 보기'를 내놓는다)
+  const [replayDone, setReplayDone] = useState(null);   // 다시 보기가 끝까지 흐른 실행 번호(조사 과정에 머물며 '요약 보고서 보기'를 내놓는다)
   // 계좌 파일 점검 예시: 서버가 알려 준 실행 번호(GET /api/holdings/format 의 example_run_id)의 점검을 목록 한 줄로. 열 수 없으면 null
   const [accountExample, setAccountExample] = useState(null);
   const stopFollow = useRef(null);
@@ -221,7 +221,7 @@ function App() {
     let alive = true;
     setDoc(d => (d?.result?.run_id === runId ? d : null));
     setLoadError(null);
-    // ended: 지켜보던 실행이 방금 끝났다(실시간 구독의 끝). 브리프가 나왔으면 브리프를 연다(실행 중 안내의 "끝나면 브리프가 열립니다").
+    // ended: 지켜보던 실행이 방금 끝났다(실시간 구독의 끝). 요약 보고서가 나왔으면 요약 보고서를 연다(실행 중 안내의 "끝나면 요약 보고서가 열립니다").
     const load = (ended = false) => api.getRun(runId).then(d => {
       if (!alive) return;
       reviewRun.current = runId;
@@ -231,13 +231,13 @@ function App() {
         if (!READONLY) api.myReview(runId).then(r => { if (alive) adoptMine(runId, r); }).catch(() => { /* 실행 문서의 검토를 그대로 쓴다 */ });
         const now = parseHash();
         if (ended && api.replayEnded(runId)) {
-          // 다시 보기가 끝까지 흘렀다: 보던 화면(조사 과정)에 머문다. 브리프는 끝 줄의 '브리프 보기'로 연다(views/activity.js)
+          // 다시 보기가 끝까지 흘렀다: 보던 화면(조사 과정)에 머문다. 요약 보고서는 끝 줄의 '요약 보고서 보기'로 연다(views/activity.js)
           setReplayDone(runId);
           notify('다시 보기가 끝났습니다', 'good');
         } else if (ended && d.result.status === 'completed' && d.result.brief && now.name === 'run' && now.id === runId && now.tab !== 'brief') {
           location.hash = runPath(runId);
           requestAnimationFrame(() => window.scrollTo({ top: 0 }));   // 조사 과정에서 내려가 있던 자리 대신 권고부터 보이게
-          notify('점검이 끝나 브리프를 열었습니다', 'good');
+          notify('점검이 끝나 요약 보고서를 열었습니다', 'good');
         }
         return;
       }
@@ -379,11 +379,11 @@ function App() {
     /** 다시 보기를 멈춘다 · 이어 본다 */
     pauseReplay: () => { if (api.pauseReplay()) setReplayTick(n => n + 1); },
     resumeReplay: () => { if (api.resumeReplay()) setReplayTick(n => n + 1); },
-    /** 이 실행의 다시 보기가 방금 끝까지 흘렀는지(조사 과정의 끝 줄이 '브리프 보기' 단추를 내놓는다) */
+    /** 이 실행의 다시 보기가 방금 끝까지 흘렀는지(조사 과정의 끝 줄이 '요약 보고서 보기' 단추를 내놓는다) */
     replayDone: Boolean(runId) && replayDone === runId,
     /** 계좌 파일 점검 예시의 목록 한 줄({ run_id, manager, recommendation, sample, … }). 없으면 null */
     accountExample,
-    /** 다시 보기를 끝내고 저장된 결과(브리프)를 바로 연다 */
+    /** 다시 보기를 끝내고 저장된 결과(요약 보고서)를 바로 연다 */
     endReplay: () => {
       api.endReplay();
       if (runId) location.hash = runPath(runId);
@@ -467,7 +467,7 @@ function App() {
     startRun: async (payload, opts = {}) => {
       const r = await api.startRun(payload, opts);
       await refreshRuns();
-      if (r.reused) {                                  // 모델을 부르지 않고 끝난 점검을 돌려받았다: 결과(브리프)를 바로 연다
+      if (r.reused) {                                  // 모델을 부르지 않고 끝난 점검을 돌려받았다: 결과(요약 보고서)를 바로 연다
         const { force, ...again } = payload;           // '다시 점검'은 같은 입력에 force 만 붙여 보낸다
         setReused(prev => { const next = { ...prev, [r.run_id]: { reason: r.reason, basis: r.basis || null, payload: again } }; writeReused(next); return next; });
         location.hash = runPath(r.run_id);

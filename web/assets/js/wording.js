@@ -33,7 +33,7 @@ export function demoThesis(m, runs) {
 
 // 코드 검사가 에이전트에게 보낸 재요청(명령문)을 담당자가 읽는 설명으로
 const NUDGES = [
-  [/submit_brief|브리프/, '최종 브리프를 제출하지 않은 채 차례를 마쳐, 제출을 다시 요청했습니다.'],
+  [/submit_brief|브리프|요약 보고서/, '최종 요약 보고서를 제출하지 않은 채 차례를 마쳐, 제출을 다시 요청했습니다.'],
   [/submit_verdicts|검증 결과/, '반대 측 판정을 제출하지 않은 채 차례를 마쳐, 제출을 다시 요청했습니다.'],
   [/submit_assumptions|가정 목록/, '가정 목록을 제출하지 않은 채 차례를 마쳐, 제출을 다시 요청했습니다.'],
   [/submit_assessment|판정/, '후보 신호의 판정을 제출하지 않은 채 차례를 마쳐, 모든 신호를 판정해 제출하도록 다시 요청했습니다.'],
@@ -129,7 +129,7 @@ export function errorText(raw) {
   return /[.?!]$/.test(s) ? s : s + '.';
 }
 
-/** 브리프 수치 대조 실패 문구 → [{ field, text, reason }] (그 문구가 아니면 null).
+/** 요약 보고서 수치 대조 실패 문구 → [{ field, text, reason }] (그 문구가 아니면 null).
  *  예전 문구 "signal[S4].headline → '13'"와 지금 문구 "신호 S6 중요한 이유의 '25.9%'(근거 데이터에 없는 값) (수치 대조 반려 1/2회. …)"를
  *  모두 읽는다. reason 은 숫자마다 붙은 사유(없으면 ''). */
 export function parseGrounding(raw) {
@@ -160,7 +160,7 @@ export function returnedSubmit(raw) {
   const reason = firstSentence(detail);
   const check = /^입력 형식 오류/.test(s) ? '형식 점검'
     : /근거 (?:ID|번호)|근거에 없|근거 데이터에 없|인용/.test(s) ? '근거 점검'
-    : /판정하지 않은|검증하지 않은|보고하지 않은|브리프에 없습니다|답하지 않은|연결된 추가 질의가 없/.test(s) ? '누락 점검'
+    : /판정하지 않은|검증하지 않은|보고하지 않은|(?:브리프|요약 보고서)에 없습니다|답하지 않은|연결된 추가 질의가 없/.test(s) ? '누락 점검'
     : '형식 점검';
   return { check, reason, detail: detail === reason ? '' : detail, rows: null, round: '' };
 }

@@ -13,7 +13,7 @@
 .run-meta-link.is-plain { color: var(--text); }      /* 값은 다른 항목처럼 적고, 화살표만 갈 수 있음을 알린다 */
 .run-meta-link.is-plain .icon { color: var(--brand); }
 .run-newer-link { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; white-space: nowrap; }
-/* 시연용 가상 선정 논리 안내(브리프·가정 점검 탭의 첫 줄) */
+/* 시연용 가상 선정 논리 안내(요약 보고서·가정 점검 탭의 첫 줄) */
 .demo-note { display: flex; align-items: flex-start; gap: 7px; margin: 0 0 var(--s-4); font-size: var(--fs-13); line-height: 1.6; color: var(--warn-fg); }
 .demo-note .icon { flex: none; margin-top: 3px; }
 /* 입력한 이름과 점검한 13F 제출 법인의 정식 이름이 다를 때(views/run.js legalName): "입력한 이름 브리지워터 → Bridgewater Associates, LP" */
@@ -49,7 +49,7 @@
 .verdict-rule svg { flex: none; margin-top: 3px; color: var(--n-500); }
 .verdict-rule.is-diff { padding: 8px 10px; border-radius: var(--r-md, 8px); background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-border); color: var(--warn-fg); }
 .verdict-rule.is-diff svg { color: var(--warn-fg); }
-/* 반대 측 검증이 바꾼 것 한 줄(views/run.js RedTeamLine): 반대 측의 색(보라)으로 적고, 누르면 브리프의 그 신호로 간다 */
+/* 반대 측 검증이 바꾼 것 한 줄(views/run.js RedTeamLine): 반대 측의 색(보라)으로 적고, 누르면 요약 보고서의 그 신호로 간다 */
 .verdict-red { display: flex; align-items: flex-start; gap: 6px; width: fit-content; max-width: 100%; margin: 8px 0 0; padding: 0; border: 0; background: none;
   font: inherit; font-size: var(--fs-12); line-height: 1.6; color: var(--tone-fg); text-align: left; }
 .verdict-red > .icon { flex: none; margin-top: 3px; }

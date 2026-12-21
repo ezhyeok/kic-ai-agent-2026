@@ -15,11 +15,11 @@ import { Activity } from './activity.js';
 import { EvidenceList } from './evidence.js';
 import { Questions } from './questions.js';
 import { DownloadMenu } from './download.js';
-import { GroundingStat } from './grounding.js';   // '브리프 숫자, 근거와 일치' 타일 + 숫자별 대조 서랍
+import { GroundingStat } from './grounding.js';   // '요약 보고서 숫자, 근거와 일치' 타일 + 숫자별 대조 서랍
 import { nameKey, newerRun, referenceDate, isPastDated } from './shell.js';
 
 const TAB_DEFS = [
-  { key: 'brief', label: '브리프', icon: 'flag', count: m => m.topSignals.length || null },
+  { key: 'brief', label: '요약 보고서', icon: 'flag', count: m => m.topSignals.length || null },
   { key: 'assumptions', label: '가정 점검', icon: 'scale', count: m => m.assumptions.length || null },
   { key: 'activity', label: '조사 과정', icon: 'activity', count: m => m.stats.toolCalls || null },
   { key: 'evidence', label: '근거 자료', icon: 'layers', count: m => m.evidenceList.length || null },
@@ -96,7 +96,7 @@ function RuleCheck({ m }) {
         <span><b>${ruleReason(ov)} 규칙 기준으로는 ${name}입니다</b>${ov.rule_deviation_reason ? html` · 다르게 권고한 이유: ${plain(ov.rule_deviation_reason)}` : ''}</span></p>`;
 }
 
-/** 반대 측 검증이 바꾼 것 한 줄: "반대 측 검증: 하향 1건 · 추론 오류 지적 1건 · 버린 신호 확인 2건". 누르면 브리프의 그 신호로 간다.
+/** 반대 측 검증이 바꾼 것 한 줄: "반대 측 검증: 하향 1건 · 추론 오류 지적 1건 · 버린 신호 확인 2건". 누르면 요약 보고서의 그 신호로 간다.
  *  바꾼 것이 없으면(모든 신호를 그대로 유지) 그리지 않는다. */
 function RedTeamLine({ m, ctx }) {
   const rt = m.redteamSummary;
@@ -104,7 +104,7 @@ function RedTeamLine({ m, ctx }) {
   const go = rt.target ? () => ctx.setTab('brief', 'sig-' + rt.target) : null;
   const body = html`<${Icon} name="swords" size=${13} /><span><b>반대 측 검증:</b> ${rt.parts.map((x, i) => html`${i > 0 && ' · '}<span class="nowrap">${x.label} <span class="num">${num(x.count)}</span>건</span>`)}</span>`;
   return go
-    ? html`<button type="button" class="verdict-red tone-agent-redteam" onClick=${go} title="브리프에서 이 신호의 반대 측 검증 보기">${body}<${Icon} name="arrowRight" size=${13} class="verdict-red-go" /></button>`
+    ? html`<button type="button" class="verdict-red tone-agent-redteam" onClick=${go} title="요약 보고서에서 이 신호의 반대 측 검증 보기">${body}<${Icon} name="arrowRight" size=${13} class="verdict-red-go" /></button>`
     : html`<p class="verdict-red tone-agent-redteam">${body}</p>`;
 }
 
@@ -224,7 +224,7 @@ function RunHeader({ m, ctx, demo }) {
         ${m.assumptionsSource?.kind === 'confirmed' && html`<div><dt>가정</dt><dd>${from && from !== m.id && canOpenRun(from, ctx.runs)
           ? html`<a class="run-meta-link" href=${runPath(from)} title="가정을 확정한 점검을 이 화면에서 엽니다">${runDay(from) ? `${runDay(from)} 점검에서 확정한 가정` : '가정을 확정한 점검'}<${Icon} name="arrowRight" size=${12} /></a>`
           : '확정된 가정으로 점검'}</dd></div>`}
-        ${rv && html`<div><dt>담당자 검토</dt><dd><button type="button" class="run-meta-link is-plain" onClick=${() => ctx.setTab('brief', 'bf-review')} title="브리프의 담당자 검토로 가기">
+        ${rv && html`<div><dt>담당자 검토</dt><dd><button type="button" class="run-meta-link is-plain" onClick=${() => ctx.setTab('brief', 'bf-review')} title="요약 보고서의 담당자 검토로 가기">
           <span class="num">${`${num(rv.total)}건 중 ${num(rv.decided)}건 결정${rv.reviewer ? ` · ${rv.reviewer}` : ''}${rvWhen ? ` · ${rvWhen}` : ''}`}</span><${Icon} name="arrowDown" size=${12} /></button></dd></div>`}
       </dl>
     </header>`;
@@ -265,7 +265,7 @@ function BlindNotice({ b }) {
   const guess = b.mentions > 0 ? ` 에이전트가 쓴 글에 실제 이름이 ${num(b.mentions)}번 나옵니다.` : '';
   return html`<${Notice} tone="info" icon="info">
     <b>운용사명을 가린 평가용 점검입니다.</b> 에이전트에게는 운용사를 「운용사 A」, 법인 번호를 「CIK-A」, 인물을 「운용역 가」처럼 별칭으로만
-    보여 줬고, 브리프도 별칭으로 썼습니다. 보유 종목과 숫자는 가리지 않았습니다. ${scan}${guess}
+    보여 줬고, 요약 보고서도 별칭으로 썼습니다. 보유 종목과 숫자는 가리지 않았습니다. ${scan}${guess}
     ${b.aliases.length > 0 && html`<details class="notice-more"><summary><${Icon} name="chevronRight" />별칭과 실제 이름</summary>
       <dl class="kv blind-aliases">${b.aliases.map(a => html`<dt key=${'t' + a.alias}>${a.alias}</dt><dd key=${'d' + a.alias}>${a.real}</dd>`)}</dl></details>`}
   </${Notice}>`;
@@ -343,7 +343,7 @@ export function RunView({ m, tab, error, ctx }) {
                 <button type="button" class="btn btn-sm" onClick=${() => ctx.endReplay && ctx.endReplay()}>결과 바로 보기<${Icon} name="arrowRight" size=${14} /></button>
               </span>
             </div>`
-          : html`<p class="muted">${m.mode === 'account' ? '에이전트가 올린 계좌 보유내역을 조사하고 있습니다.' : '에이전트가 공시를 조사하고 있습니다.'} 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 브리프가 열립니다.</p>`}</section>`
+          : html`<p class="muted">${m.mode === 'account' ? '에이전트가 올린 계좌 보유내역을 조사하고 있습니다.' : '에이전트가 공시를 조사하고 있습니다.'} 「조사 과정」에서 판단을 실시간으로 볼 수 있고, 끝나면 요약 보고서가 열립니다.</p>`}</section>`
         : html`<${Verdict} m=${m} ctx=${ctx} />`}
       <nav class="tabs" role="tablist" aria-label="점검 결과" onKeyDown=${onTabKey}>
         ${TAB_DEFS.map(t => html`<button type="button" role="tab" id=${'tab-' + t.key} aria-selected=${tab === t.key ? 'true' : 'false'} aria-controls="tab-panel"

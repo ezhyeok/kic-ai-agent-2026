@@ -327,7 +327,7 @@ def _list_item(doc: dict, demo: bool) -> dict:
             "synthetic": r["source"]["synthetic"], "demo": demo,
             "recommendation": overall.get("recommendation"),
             "headline": overall.get("headline"),
-            # 가정의 최종 상태별 개수(브리프가 없으면 None)
+            # 가정의 최종 상태별 개수(요약 보고서가 없으면 None)
             "counts": {k: statuses.count(k) for k in ASSUMPTION_STATUSES} if brief else None,
             # 걸린 시간(초): 마지막 실행 기록의 시각
             "duration_s": events[-1].get("t") if events else None}
@@ -914,7 +914,7 @@ def _try_input(body: bytes | None) -> tuple[str, str]:
 
 
 def _try_grounding(run_id: str, field: str, text: str) -> dict:
-    """저장된 실행의 브리프에서 field 문장만 text 로 바꿔 수치 대조를 다시 한다. 파일은 읽기만 한다."""
+    """저장된 실행의 요약 보고서에서 field 문장만 text 로 바꿔 수치 대조를 다시 한다. 파일은 읽기만 한다."""
     p = _find(run_id) if _RUN_ID.fullmatch(run_id) else None
     if p is None:
         raise HTTPException(404, "이 점검을 찾을 수 없습니다.")
@@ -924,10 +924,10 @@ def _try_grounding(run_id: str, field: str, text: str) -> dict:
         raise HTTPException(404, "이 점검을 찾을 수 없습니다.") from None
     brief, evidence = result.get("brief"), result.get("evidence")
     if not isinstance(brief, dict) or not isinstance(evidence, list) or not evidence:
-        raise HTTPException(409, "이 점검에는 대조할 브리프와 근거 자료가 저장돼 있지 않습니다.")
+        raise HTTPException(409, "이 점검에는 대조할 요약 보고서와 근거 자료가 저장돼 있지 않습니다.")
     original = _grounding.field_text(brief, field)
     if original is None:
-        raise HTTPException(422, "이 브리프에 없는 문장입니다.")
+        raise HTTPException(422, "이 요약 보고서에 없는 문장입니다.")
     edited = _grounding.with_field_text(brief, field, text)
     assumptions = result.get("assumptions") if isinstance(result.get("assumptions"), list) else []
     mandate = (result.get("input") or {}).get("mandate") or {}
@@ -944,10 +944,10 @@ def _try_grounding(run_id: str, field: str, text: str) -> dict:
 
 @app.post("/api/runs/{run_id}/grounding/try")
 async def grounding_try(run_id: str, request: Request):
-    """브리프의 문장 하나를 고쳐 수치 대조를 다시 해 본다(화면의 '숫자를 바꿔 직접 확인').
+    """요약 보고서의 문장 하나를 고쳐 수치 대조를 다시 해 본다(화면의 '숫자를 바꿔 직접 확인').
 
-    본문은 {"field": 브리프 필드 이름, "text": 고친 문장} 뿐이다(문장 600자, 본문 8KB 까지. 그 밖의 모양은 4xx).
-    저장된 실행의 브리프에서 그 문장만 바꾼 사본을, 제출 때와 같은 검사(grounding.check_brief_scoped)에 저장된 근거·가정·
+    본문은 {"field": 요약 보고서 필드 이름, "text": 고친 문장} 뿐이다(문장 600자, 본문 8KB 까지. 그 밖의 모양은 4xx).
+    저장된 실행의 요약 보고서에서 그 문장만 바꾼 사본을, 제출 때와 같은 검사(grounding.check_brief_scoped)에 저장된 근거·가정·
     가이드라인과 함께 넘긴다. 모델도 네트워크도 부르지 않고, 파일에 쓰지 않으며, 저장된 실행은 바뀌지 않는다.
     응답: 그 문장의 숫자만. pass, numbers_checked, matches[], unmatched[](reason 포함), cited(문장이 인용한 근거), unchanged."""
     if _from_public_port(request) and not TRY_THROTTLE.allow(request.headers):

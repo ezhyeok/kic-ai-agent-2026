@@ -41,7 +41,7 @@ export function orderQuestions(m) {
     .sort((x, y) => pri(x) - pri(y) || rank(x) - rank(y) || x.i - y.i);
 }
 
-/** 질문이 가리키는 신호(브리프의 남은 신호나 버린 신호) */
+/** 질문이 가리키는 신호(요약 보고서의 남은 신호나 버린 신호) */
 const signalOf = (m, id) => (id ? m.topSignals.find(s => s.id === id) || m.discarded.find(d => d.id === id) || null : null);
 
 const today = () => dateOnly(new Date().toISOString());
@@ -175,7 +175,7 @@ export function Questions({ m, ctx }) {
           <${AssumptionTag} a=${q.a} onOpen=${a => ctx.setTab('assumptions', 'asm-' + a.id)} />`}
         ${st && html`<${Chip} def=${st} dot />`}
         ${sig && html`<span class="qs-side-label">관련 신호</span>
-          <button type="button" class="qs-sig" title=${`${plain(sig.headline || sig.title || '')}\n눌러서 브리프의 이 신호 보기`}
+          <button type="button" class="qs-sig" title=${`${plain(sig.headline || sig.title || '')}\n눌러서 요약 보고서의 이 신호 보기`}
             onClick=${() => ctx.setTab('brief', 'sig-' + sig.id)}><span class="mono">${sig.id}</span><span class="qs-sig-text">${plain(sig.headline || sig.title || '신호')}</span></button>`}
       </div>`}
     </li>`;

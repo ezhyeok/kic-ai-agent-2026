@@ -114,7 +114,7 @@ const bigUnits = text => String(text).split(/(\d[\d,.]*)/).filter(Boolean).map(p
 /* ───────────── 첫 화면 ───────────── */
 
 /** 첫 화면 카드에 보일 신호 두 건: 영향이 큰 순서의 앞 두 건. 반대 측 검증에서 영향을 낮춘 신호가 그 밖에 있으면 둘째 자리에 그 신호를
- *  보인다(카드만 보고 반대 측이 모든 판정을 그대로 둔 것으로 읽히지 않게). 순서는 브리프의 순서 그대로다. */
+ *  보인다(카드만 보고 반대 측이 모든 판정을 그대로 둔 것으로 읽히지 않게). 순서는 요약 보고서의 순서 그대로다. */
 export function previewSignals(m) {
   const all = m?.topSignals || [];
   const lowered = all.find(s => (REDTEAM[s.redteam] ? s.redteam : s.verdict?.verdict) === 'DOWNGRADE');
@@ -131,7 +131,7 @@ function Preview({ m, href, onOpen, rc }) {
     <div class="pv-stage">
       <article class="pv" aria-label=${`${m.manager} 점검 결과 미리 보기`}>
         <header class="pv-top">
-          <span class="pv-top-name"><${Icon} name="flag" size=${14} />점검 브리프</span>
+          <span class="pv-top-name"><${Icon} name="flag" size=${14} />점검 요약 보고서</span>
           <span class="pv-top-src"><${Icon} name="database" size=${13} />${m.sourceName || 'SEC EDGAR / IAPD'} 공개 공시</span>
         </header>
         <div class="pv-id">
@@ -166,7 +166,7 @@ function Preview({ m, href, onOpen, rc }) {
                 ? html`숫자 <b class="num">${num(g.checked)}개</b> 모두 출처 확인`
                 : html`숫자 <b class="num">${num(g.checked)}개 중 ${num(g.matched)}개</b> 출처 확인`}</span>`
             : html`<span class="pv-ground tone-neutral">근거 자료 ${num(m.evidenceList.length)}건</span>`}
-          <a class="pv-open" href=${href} onClick=${onOpen}>전체 브리프<${Icon} name="arrowRight" size=${14} /></a>
+          <a class="pv-open" href=${href} onClick=${onOpen}>전체 요약 보고서<${Icon} name="arrowRight" size=${14} /></a>
         </footer>
       </article>
     </div>`;
@@ -183,19 +183,19 @@ const PreviewSkeleton = () => html`
     </div>
   </div>`;
 
-/** 실데이터 실행이 없을 때: 브리프가 무엇으로 이루어지는지 보여 준다(숫자 없음) */
+/** 실데이터 실행이 없을 때: 요약 보고서가 무엇으로 이루어지는지 보여 준다(숫자 없음) */
 const PreviewAnatomy = () => html`
   <div class="pv-stage">
-    <article class="pv" aria-label="점검 브리프의 구성">
+    <article class="pv" aria-label="점검 요약 보고서의 구성">
       <header class="pv-top">
-        <span class="pv-top-name"><${Icon} name="flag" size=${14} />점검 브리프의 구성</span>
+        <span class="pv-top-name"><${Icon} name="flag" size=${14} />점검 요약 보고서의 구성</span>
         <span class="pv-top-src"><${Icon} name="database" size=${13} />SEC EDGAR / IAPD 공개 공시</span>
       </header>
       <dl class="pv-anatomy">
         <div><dt>권고</dt><dd>${Object.values(RECOMMENDATION).map(r => html`<${Chip} def=${r} />`)}</dd></div>
         <div><dt>가정별 상태</dt><dd>${ASSUMPTION_STATUS_ORDER.slice().reverse().map(k => html`<${Chip} def=${ASSUMPTION_STATUS[k]} dot />`)}</dd></div>
         <div><dt>반대 측 판정</dt><dd>${['UPHOLD', 'DOWNGRADE', 'DISMISS'].map(k => html`<${Chip} tone=${REDTEAM[k].tone}>${REDTEAM[k].label}</${Chip}>`)}</dd></div>
-        <div><dt>수치 대조</dt><dd class="pv-anatomy-text">브리프 문장 속 숫자를 근거 데이터와 대조한 결과</dd></div>
+        <div><dt>수치 대조</dt><dd class="pv-anatomy-text">요약 보고서 문장 속 숫자를 근거 데이터와 대조한 결과</dd></div>
         <div><dt>추가 질의</dt><dd class="pv-anatomy-text">공시로 확인할 수 없는 것을 운용사 면담에서 물을 질문으로</dd></div>
       </dl>
       <footer class="pv-foot">
@@ -207,7 +207,7 @@ const PreviewAnatomy = () => html`
 
 /* ───────────── 처음이라면 이 순서로 ───────────── */
 
-/** 숫자의 출처를 따라가 볼 근거: 브리프가 인용했고 계산에 쓴 자료(공시 원문까지)가 남아 있는 것. 종목 상세를 먼저 고른다(보유내역 공시의
+/** 숫자의 출처를 따라가 볼 근거: 요약 보고서가 인용했고 계산에 쓴 자료(공시 원문까지)가 남아 있는 것. 종목 상세를 먼저 고른다(보유내역 공시의
  *  그 종목 줄로 이어진다). 없으면 null. */
 function tracedEvidence(m) {
   const cited = Object.keys(citationIndex(m)).filter(id => m.evidence?.[id] && hasSources(id, m));
@@ -226,15 +226,15 @@ export function firstVisitSteps(m, id, runs) {
   const tryable = m ? canTryNumbers(m, runs) : !READONLY;
   const broken = m ? (m.counts?.BROKEN > 0 ? '훼손' : m.counts?.WEAKENED > 0 ? '약화' : null) : '훼손';
   const steps = [
-    { key: 'brief', title: '브리프', line: broken ? `권고와, 어느 가정이 ${broken}됐는지` : '권고와 가정별 판정',
-      links: [{ label: '브리프 열기', href: to('brief') }] },
-    { key: 'source', title: '숫자의 출처', line: !m || ev ? '브리프의 숫자 하나가 어느 SEC 공시 원문에서 나왔는지' : '브리프가 인용한 근거 자료',
+    { key: 'brief', title: '요약 보고서', line: broken ? `권고와, 어느 가정이 ${broken}됐는지` : '권고와 가정별 판정',
+      links: [{ label: '요약 보고서 열기', href: to('brief') }] },
+    { key: 'source', title: '숫자의 출처', line: !m || ev ? '요약 보고서의 숫자 하나가 어느 SEC 공시 원문에서 나왔는지' : '요약 보고서가 인용한 근거 자료',
       links: [{ label: !m || ev ? '근거 계보 열기' : '근거 자료 열기', href: to('evidence', ev ? { ev } : undefined) }] },
     { key: 'redteam', title: '반대 측 검증', line: !m || act.planChange ? '반대 측이 판정을 다시 따진 과정과, 조사 도중 계획을 바꾼 자리' : '반대 측이 판정을 다시 따진 과정',
       links: [{ label: !m || act.redteam ? '반대 측 검증 보기' : '조사 과정 열기', href: to('activity', act.redteam ? { at: act.redteam } : undefined) },
         (!m || act.planChange) && { label: '계획 변경 보기', href: to('activity', act.planChange ? { at: act.planChange } : undefined) }].filter(Boolean) },
-    tryable ? { key: 'try', title: '직접 바꿔 보기', line: '브리프의 숫자를 바꾸면 대조에서 반려되는지', links: [{ label: '숫자 바꿔 보기', href: to('brief', { numbers: 'try' }) }] }
-      : !m || m.grounding ? { key: 'numbers', title: '숫자 대조', line: '브리프의 숫자마다 어느 근거의 값과 맞췄는지', links: [{ label: '숫자 대조 내역 열기', href: to('brief', { numbers: '1' }) }] }
+    tryable ? { key: 'try', title: '직접 바꿔 보기', line: '요약 보고서의 숫자를 바꾸면 대조에서 반려되는지', links: [{ label: '숫자 바꿔 보기', href: to('brief', { numbers: 'try' }) }] }
+      : !m || m.grounding ? { key: 'numbers', title: '숫자 대조', line: '요약 보고서의 숫자마다 어느 근거의 값과 맞췄는지', links: [{ label: '숫자 대조 내역 열기', href: to('brief', { numbers: '1' }) }] }
       : null,
     !READONLY && !runs?.offline ? { key: 'portfolio', title: '여러 운용사를 한 표로 보기', short: '운용사 현황', line: m ? `운용사별 최근 권고와 ${m.manager}의 점검 이력` : '운용사별 최근 권고와 한 운용사의 점검 이력',
       links: [{ label: '운용사 현황 열기', href: m && id ? portfolioPath(id) : null }] } : null,
@@ -307,7 +307,7 @@ function Proof({ show, ctx }) {
     const rules = [
       { icon: 'chart', t: '숫자는 코드가 계산', d: '비중, 회전율, 주가 효과와 매매 효과를 공시 원문에서 계산합니다.' },
       { icon: 'swords', t: '모든 판정에 반대 측 검증', d: '조사 에이전트의 대화를 보지 않은 별도 에이전트가 다른 설명을 찾아 반박합니다.' },
-      { icon: 'layers', t: '근거 번호로만 인용', d: '브리프의 숫자는 근거 자료와 대조되고, 어긋나면 반려됩니다.' },
+      { icon: 'layers', t: '근거 번호로만 인용', d: '요약 보고서의 숫자는 근거 자료와 대조되고, 어긋나면 반려됩니다.' },
       { icon: 'user', t: '최종 판단은 담당자', d: '신호마다 승인하거나 기각하고 메모를 남깁니다.' },
     ];
     return html`<section class="lp-proof"><div class="lp-wrap">
@@ -322,7 +322,7 @@ function Proof({ show, ctx }) {
   }
   const s = m.stats, g = m.grounding;
   const items = [
-    isNum(s.durationSec) && { v: bigUnits(duration(s.durationSec)), l: '입력부터 브리프까지' },
+    isNum(s.durationSec) && { v: bigUnits(duration(s.durationSec)), l: '입력부터 요약 보고서까지' },
     g && g.checked > 0 && { v: [`${Math.floor((g.matched / g.checked) * 100)}`, html`<small>%</small>`],
                             l: g.matched === g.checked ? `숫자 출처 확인 · ${num(g.checked)}개 모두` : `숫자 출처 확인 · ${num(g.checked)}개 중 ${num(g.matched)}개` },
     s.lookups > 0 && { v: [num(s.lookups), html`<small>회</small>`], l: '에이전트가 고른 조회' },
@@ -352,7 +352,7 @@ const CODE_KEEPS = [
   '단계 순서와 단계별 통과 조건',
   '비중, 회전율, 주가 효과와 매매 효과 같은 모든 수치 계산',
   '존재하는 신호, 가정, 근거 번호만 인용했는지',
-  '브리프 문장 속 숫자가 근거 데이터에 있는지',
+  '요약 보고서 문장 속 숫자가 근거 데이터에 있는지',
 ];
 const AGENT_DECIDES = [
   '이름이 같은 여러 법인 가운데 어느 곳이 그 운용사인지',
@@ -413,7 +413,7 @@ function How({ show, compact, ctx }) {
             <div class="lp-step-rail"><span class="lp-step-n"><${Icon} name="user" size=${14} /></span></div>
             <h3 class="lp-step-t">담당자 검토</h3>
             <p class="lp-step-who"><span class="lp-who lp-who-human"><span class="dot"></span>사람</span></p>
-            <p class="lp-step-line">브리프와 근거를 보고 신호마다 승인하거나 기각하고, 메모를 남깁니다.</p>
+            <p class="lp-step-line">요약 보고서와 근거를 보고 신호마다 승인하거나 기각하고, 메모를 남깁니다.</p>
             <p class="lp-step-gate"><span class="lp-step-gate-k"><${Icon} name="check" size=${13} />최종 판단</span>권고는 참고 의견이고, 결정은 담당자가 합니다</p>
           </li>
         </ol>
@@ -447,8 +447,8 @@ const PILLARS = [
     body: '회전율 25%가 점검할 변화인지는 운용사를 선정한 이유에 따라 달라집니다. 장기 보유를 이유로 선정한 운용사라면 선정 논리와 어긋나는 신호입니다. DiliGent는 담당자가 쓴 선정 이유를 점검할 수 있는 가정으로 나누고, 공시의 변화가 그 가정에 닿을 때 신호로 올립니다.' },
   { key: 'redteam', title: '반대 측 에이전트가 판정마다 다른 설명을 찾습니다',
     body: '반대 측 에이전트는 조사 에이전트의 대화를 넘겨받지 않습니다. 판정과 인용된 근거만 받아 공시를 직접 다시 조회하고, 주가 효과인지, 13F의 한계인지, 한 분기만의 일인지 따집니다. 낮추거나 버린 신호도 이유와 함께 남깁니다.' },
-  { key: 'numbers', title: '브리프의 숫자를 모두 근거 값과 맞춰 봅니다',
-    body: '브리프의 숫자는 공시 원문에서 코드로 계산해 저장한 값만 씁니다. 문장 속 숫자가 근거에 없으면 브리프가 반려됩니다. 공시로 알 수 없는 것은 운용사 면담에서 물을 추가 질의로 넘깁니다.' },
+  { key: 'numbers', title: '요약 보고서의 숫자를 모두 근거 값과 맞춰 봅니다',
+    body: '요약 보고서의 숫자는 공시 원문에서 코드로 계산해 저장한 값만 씁니다. 문장 속 숫자가 근거에 없으면 요약 보고서가 반려됩니다. 공시로 알 수 없는 것은 운용사 면담에서 물을 추가 질의로 넘깁니다.' },
 ];
 
 function pickAssumptions(m) {
@@ -529,11 +529,11 @@ function ExNumbers({ m, rc }) {
   return html`
     <div class="lp-ex">
       ${sentence && html`<div class="lp-ex-card lp-ground">
-        <p class="lp-ground-k">브리프에 실린 문장${a && html`<span class="ref ref-asm">${a.label}</span>`}</p>
+        <p class="lp-ground-k">요약 보고서에 실린 문장${a && html`<span class="ref ref-asm">${a.label}</span>`}</p>
         <p class="lp-ground-text">${withNumbers(sentence, rc)}</p>
         <p class="lp-ground-foot">
           ${g && g.checked > 0 && html`<span class=${cx('lp-ground-seal', g.pass ? 'tone-good' : 'tone-warn')}><${Icon} name=${g.pass ? 'shieldCheck' : 'alert'} size=${14} />${g.matched === g.checked
-            ? `브리프 숫자 ${num(g.checked)}개 모두 출처 확인` : `브리프 숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 출처 확인`}</span>`}
+            ? `요약 보고서 숫자 ${num(g.checked)}개 모두 출처 확인` : `요약 보고서 숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 출처 확인`}</span>`}
           <span>밑줄 친 숫자는 제출할 때 코드가 근거 데이터와 대조합니다</span>
         </p>
       </div>`}
@@ -643,7 +643,7 @@ export function basisCards(m, id) {
       fact: reviewed.length ? `신호 ${num(reviewed.length)}건 검증 · ${changed > 0 ? `${num(changed)}건 낮추거나 버림` : '모두 유지'}` : null,
       go: '반대 측 검증 보기', href: to('activity', act.redteam ? { at: act.redteam } : undefined) },
     { key: 'numbers', icon: 'shieldCheck', title: '숫자는 모두 근거 값과 대조합니다',
-      body: '브리프의 숫자는 공시에서 코드로 계산한 값만 씁니다. 문장 속 숫자가 근거에 없으면 브리프가 반려됩니다.',
+      body: '요약 보고서의 숫자는 공시에서 코드로 계산한 값만 씁니다. 문장 속 숫자가 근거에 없으면 요약 보고서가 반려됩니다.',
       fact: g && g.checked > 0 ? (g.matched === g.checked ? `숫자 ${num(g.checked)}개 모두 출처 확인` : `숫자 ${num(g.checked)}개 중 ${num(g.matched)}개 출처 확인`) : null,
       go: '숫자 대조 내역 보기', href: g ? to('brief', { numbers: '1' }) : to('brief') },
   ];
@@ -696,8 +696,8 @@ function Closing({ show, ctx }) {
           <div>
             <h2 class="lp-end-t">${READONLY ? '저장된 점검 기록을 열어 볼 수 있습니다.' : '선정 논리 한 편이면 시작할 수 있습니다.'}</h2>
             <p class="lp-end-s">${READONLY
-              ? '이 데모에서는 새 점검을 시작할 수 없습니다. 실제로 실행한 점검의 브리프와 근거, 조사 과정을 그대로 볼 수 있습니다.'
-              : '운용사명과 고른 이유를 적으면, 보통 3~5분 뒤 근거가 붙은 브리프와 운용사 면담에서 물을 추가 질의가 나옵니다.'}</p>
+              ? '이 데모에서는 새 점검을 시작할 수 없습니다. 실제로 실행한 점검의 요약 보고서와 근거, 조사 과정을 그대로 볼 수 있습니다.'
+              : '운용사명과 고른 이유를 적으면, 보통 3~5분 뒤 근거가 붙은 요약 보고서와 운용사 면담에서 물을 추가 질의가 나옵니다.'}</p>
           </div>
           <div class="lp-end-cta">
             ${!READONLY && html`<a class="btn btn-primary btn-lg" href="#/new" onClick=${inApp(() => ctx.go('#/new'))}>새 점검 시작<${Icon} name="arrowRight" /></a>`}

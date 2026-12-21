@@ -265,7 +265,7 @@ const LOOKUPS = {
       if (!sid || !m.brief || !(m.topSignals.some(s => s.id === sid) || m.discarded.some(d => d.id === sid))) return null;
       return () => ctx.setTab('brief', 'sig-' + sid);
     },
-    goLabel: '브리프에서 보기',
+    goLabel: '요약 보고서에서 보기',
   },
 };
 // 데이터 쪽에서 새로 붙는 조회 도구(운용 안내서, 공모펀드 자금 흐름·성과). 결과 모양이 정해지기 전이라 아는 항목만 골라 읽는다.
@@ -331,7 +331,7 @@ function describeLookup(it, m, ctx) {
 
 const countBy = (list, key) => list.reduce((c, x) => (c[x[key]] = (c[x[key]] || 0) + 1, c), {});
 
-/** 제출(가정, 판정, 반대 측 판정, 브리프)을 사람이 읽는 제목·요약으로 */
+/** 제출(가정, 판정, 반대 측 판정, 요약 보고서)을 사람이 읽는 제목·요약으로 */
 const SUBMITS = {
   submit_assumptions(it) {
     const list = it.input?.assumptions || [];
@@ -393,7 +393,7 @@ const SUBMITS = {
   submit_brief(it) {
     const i = it.input || {}, g = it.output?.grounding;
     const rec = RECOMMENDATION[i.overall?.recommendation];
-    const out = { title: '브리프 제출', facts: [
+    const out = { title: '요약 보고서 제출', facts: [
       rec && fact('권고', rec.label, rec.tone),
       (i.top_signals || []).length ? fact('남은 신호', `${num(i.top_signals.length)}건`) : null,
       (i.discarded || []).length ? fact('버린 신호', `${num(i.discarded.length)}건`) : null,
@@ -403,7 +403,7 @@ const SUBMITS = {
       const bad = g.numbers_unmatched || 0;
       out.pass = bad ? `숫자 ${num(g.numbers_checked)}개 중 ${num(bad)}개 불일치` : `숫자 ${num(g.numbers_checked)}개 근거와 일치`;
       out.passTone = bad ? 'warn' : 'good';
-      out.passTitle = '브리프 문장에 나온 숫자를 근거 자료의 값과 하나씩 코드로 대조했습니다';
+      out.passTitle = '요약 보고서 문장에 나온 숫자를 근거 자료의 값과 하나씩 코드로 대조했습니다';
     }
     return out;
   },
@@ -442,7 +442,7 @@ function foldPlans(items) {
 }
 
 // 제출이 접수된 뒤 에이전트가 남기는 확인 한 문장("가정 7개를 제출했다.")은 바로 위 제출 카드와 같은 말이라 따로 보이지 않는다
-const ACK = /^\s*(?:가정|판정|검증 결과|추가 조사 결과|최종 브리프|브리프)(?:\s*[\d,]+\s*(?:개|건))?(?:을|를)?\s*(?:모두\s*)?제출했(?:다|습니다)[.!]?\s*$/;
+const ACK = /^\s*(?:가정|판정|검증 결과|추가 조사 결과|최종 브리프|브리프|최종 요약 보고서|요약 보고서)(?:\s*[\d,]+\s*(?:개|건))?(?:을|를)?\s*(?:모두\s*)?제출했(?:다|습니다)[.!]?\s*$/;
 function foldAcks(items) {
   return items.filter((x, i) => {
     if (x.kind !== 'say' || x.thinking || !ACK.test(String(x.text || ''))) return true;
@@ -556,7 +556,7 @@ function LookupItem({ it, m, ctx, richCtx, live }) {
   const ms = isNum(it.runMs) ? it.runMs : it.ms;                          // Codex: 앞 호출을 기다린 시간은 빼고 실제로 실행된 시간
   const took = isNum(ms) && ms >= 1000 ? `${(ms / 1000).toFixed(1)}초` : null;
   const clickable = it.status === 'ok' && it.evidenceId;
-  const go = !clickable && d.go;                                          // 근거 대신 다른 화면으로 건너가는 조회(직접 등록한 신호 → 브리프)
+  const go = !clickable && d.go;                                          // 근거 대신 다른 화면으로 건너가는 조회(직접 등록한 신호 → 요약 보고서)
   const who = d.who && AGENTS[it.agent] && it.agent !== 'harness';
   // 결과가 없거나 받아들여지지 않은 조회: 에이전트가 읽고 다음 조회로 넘어가는 평범한 단계라 빨간 오류로 보이지 않는다
   const why = failed ? errorText(it.error) : '';
@@ -690,7 +690,7 @@ function LoadedItem({ it, m, ctx }) {
     </li>`;
 }
 
-/** 브리프 수치 대조에서 걸린 곳(문장 위치 → 숫자. 숫자에 마우스를 올리면 사유) */
+/** 요약 보고서 수치 대조에서 걸린 곳(문장 위치 → 숫자. 숫자에 마우스를 올리면 사유) */
 function GroundingRows({ rows, m, signals, richCtx }) {
   const groups = [...rows.reduce((g, r) => g.set(r.field, [...(g.get(r.field) || []), r]), new Map())];
   const shown = groups.slice(0, 6), hidden = groups.slice(6).reduce((s, [, t]) => s + t.length, 0);
@@ -704,7 +704,7 @@ function GroundingRows({ rows, m, signals, richCtx }) {
     if ((x = /^discarded\[(\w+)\]$/.exec(field))) return html`<span title=${signals[x[1]] ? signalTitle(signals[x[1]], m.assumptionById, m.mode) : undefined}>버린 신호 ${x[1]}</span> 사유`;
     if (field === 'overall.summary') return '종합 요약';
     // 새 문구는 이미 한국어다("가정 A4 상태 설명"). 가정 번호는 짧은 이름 표식으로 바뀐다.
-    return /[가-힣]/.test(field) ? inline(plain(field).replace(/^가정 (?=A\d+\b)/, ''), richCtx) : '브리프 문장';
+    return /[가-힣]/.test(field) ? inline(plain(field).replace(/^가정 (?=A\d+\b)/, ''), richCtx) : '요약 보고서 문장';
   };
   return html`
     <ul class="act-err-list">
@@ -755,7 +755,7 @@ function ReturnedItem({ it, m, richCtx, live, signals }) {
             </span>
             ${more && open && html`<div class="act-ret-more">
               ${r.rows ? html`<${GroundingRows} rows=${r.rows} m=${m} signals=${signals} richCtx=${richCtx} />
-                  <p class="act-ret-note">브리프 문장의 숫자를 근거 자료의 값과 하나씩 대조했습니다. 숫자 대조에서는 두 번까지 돌려보내고${r.round ? `(이번이 ${r.round.split('/')[0]}번째)` : ''}, 세 번째 제출은 맞지 않는 숫자를 ‘근거 미확인 수치’로 표시한 채 받습니다.</p>`
+                  <p class="act-ret-note">요약 보고서 문장의 숫자를 근거 자료의 값과 하나씩 대조했습니다. 숫자 대조에서는 두 번까지 돌려보내고${r.round ? `(이번이 ${r.round.split('/')[0]}번째)` : ''}, 세 번째 제출은 맞지 않는 숫자를 ‘근거 미확인 수치’로 표시한 채 받습니다.</p>`
                 : html`<p class="act-ret-detail"><span class="act-ret-k">반려 사유</span>${inline(r.detail, textCtx)}</p>`}
             </div>`}
           </div>
@@ -839,7 +839,7 @@ function FollowupItem({ it, m, richCtx }) {
       unavailable && `공개 자료로 확인 불가 ${num(unavailable)}건`].filter(Boolean).join(' · ') || '추가 조사 결과';
   const looked = toolNames(it.tools, m?.mode);
   // 다시 조회하지 않은 것은 실패가 아니다: 공개 자료로 답할 수 없는 요청은 조회 대신 운용사 질의로 넘긴다
-  const detail = request ? '조사 에이전트가 브리프 전에 한 번 더 조회합니다'
+  const detail = request ? '조사 에이전트가 요약 보고서 전에 한 번 더 조회합니다'
     : it.lookups ? `다시 조회 ${num(it.lookups)}회${looked.length ? ` · ${looked.join(', ')}` : ''}`
     : done && unavailable === rows.length ? '조회 대신 운용사 질의로' : done ? '다시 조회하지 않음' : '';
   return html`
@@ -1047,7 +1047,7 @@ function PlanSummary({ m, ctx, plans, onJump, richCtx }) {
           ${proposed.length > 0 && html`<div>
             <dt><${Icon} name="sparkle" size=${13} /><span>직접 찾은 신호 <span class="num">${num(proposed.length)}</span>건</span></dt>
             <dd><ul class="act-plans-items">${proposed.map(p => html`<li key=${p.id}>
-              ${inBrief(p.id) ? html`<button type="button" class="act-plans-sig" title="브리프에서 이 신호 보기" onClick=${() => ctx.setTab('brief', 'sig-' + p.id)}>${p.id}</button>`
+              ${inBrief(p.id) ? html`<button type="button" class="act-plans-sig" title="요약 보고서에서 이 신호 보기" onClick=${() => ctx.setTab('brief', 'sig-' + p.id)}>${p.id}</button>`
                 : html`<span class="act-plans-sig is-static">${p.id}</span>`}${p.title ? plain(p.title) : '조사 에이전트가 등록한 신호'}</li>`)}</ul>
               <span class="act-plans-note">코드의 후보 신호 선별에 잡히지 않은 사실을 조사 에이전트가 근거와 함께 등록했습니다.</span></dd>
           </div>`}
@@ -1131,7 +1131,7 @@ function LiveDuration({ since, floor }) {
   return html`${duration(sec)}`;
 }
 
-/** 끝 줄의 '새 기록 없이 지난 시간': GPT 가 긴 글(브리프)을 쓰는 동안 화면이 멈춘 것처럼 보이지 않게 한다(10초부터) */
+/** 끝 줄의 '새 기록 없이 지난 시간': GPT 가 긴 글(요약 보고서)을 쓰는 동안 화면이 멈춘 것처럼 보이지 않게 한다(10초부터) */
 function QuietFor({ since }) {
   useTicker(true);
   const sec = (Date.now() - since) / 1000;
@@ -1169,7 +1169,7 @@ export function Activity({ m, ctx }) {
   const signature = `${phases.length}:${total}:${settled}`;
   const changedAt = useMemo(() => Date.now(), [signature]);    // 새 기록이 마지막으로 들어온 때(이 브라우저 시계)
   const { tailRef, following, jump } = useFollow(live, signature);
-  // 다시 보기가 끝까지 흐르면 이 화면에 머문다. 머리(권고 카드)가 바뀌며 밀린 끝 줄('브리프 보기')이 다시 보이게 올린다(따라 내려가던 때만)
+  // 다시 보기가 끝까지 흐르면 이 화면에 머문다. 머리(권고 카드)가 바뀌며 밀린 끝 줄('요약 보고서 보기')이 다시 보이게 올린다(따라 내려가던 때만)
   const endRef = useRef(null);
   useEffect(() => {
     if (ctx.replayDone && following && endRef.current) endRef.current.scrollIntoView({ block: 'center', behavior: 'auto' });
@@ -1296,20 +1296,20 @@ export function Activity({ m, ctx }) {
           : m.status === 'completed' || (ended && m.status !== 'failed') ? html`
             <div class="act-row act-tail tone-good" ref=${endRef}>
               <span class="act-node act-end-node"><${Icon} name="check" /></span>
-              <span class="act-body"><b>${ctx.replayDone ? '다시 보기 끝 · 점검 완료' : '점검 완료'}</b>${isNum(m.stats.durationSec) && html`<span>${duration(m.stats.durationSec)} 만에 브리프를 냈습니다</span>`}
-                ${!ctx.replayDone && html`<button type="button" class="act-link" onClick=${() => ctx.setTab('brief')}>브리프 보기<${Icon} name="arrowRight" size=${14} /></button>`}</span>
+              <span class="act-body"><b>${ctx.replayDone ? '다시 보기 끝 · 점검 완료' : '점검 완료'}</b>${isNum(m.stats.durationSec) && html`<span>${duration(m.stats.durationSec)} 만에 요약 보고서를 냈습니다</span>`}
+                ${!ctx.replayDone && html`<button type="button" class="act-link" onClick=${() => ctx.setTab('brief')}>요약 보고서 보기<${Icon} name="arrowRight" size=${14} /></button>`}</span>
             </div>`
           : html`
             <div class=${cx('act-row act-tail', m.status === 'failed' ? 'tone-bad' : 'tone-warn')}>
               <span class="act-node act-end-node"><${Icon} name=${m.status === 'failed' ? 'x' : 'minus'} /></span>
-              <span class="act-body"><b>${m.status === 'failed' ? '브리프를 내지 못하고 멈췄습니다' : '브리프 없이 끝났습니다'}</b></span>
+              <span class="act-body"><b>${m.status === 'failed' ? '요약 보고서를 내지 못하고 멈췄습니다' : '요약 보고서 없이 끝났습니다'}</b></span>
             </div>`}
         </div>`}
 
       ${live && !following && html`<div class="act-follow"><button type="button" class="btn btn-primary btn-sm" onClick=${jump}>
         <${Icon} name="chevronDown" />최신으로 이동</button></div>`}
       ${!live && ctx.replayDone && m.brief && html`<div class="act-follow"><button type="button" class="btn btn-primary btn-sm act-tail-btn" onClick=${() => ctx.setTab('brief')}>
-        브리프 보기<${Icon} name="arrowRight" /></button></div>`}
+        요약 보고서 보기<${Icon} name="arrowRight" /></button></div>`}
       <${TechInfo} m=${m} live=${live} ctx=${ctx} />
     </div>`;
 }

@@ -468,13 +468,33 @@
       + `<div class="xs muted" style="margin-top:10px">규제 기준 운용자산 ${d('akre.coverage_raum_usd')}(Form ADV ${d('akre.coverage_raum_adv_date')} 제출) 대비 13F ${d('akre.coverage_period')} 분기말 주식 보유액. 위탁 가이드라인의 단일 종목 한도는 KIC 계좌 기준이라 13F 값은 대리 지표다.</div>`;
   };
 
+  /* 현황 쪽: 위탁운용사 한 곳을 네모 하나로(국내 운용사는 다른 색) */
+  CH.kicdots = (el, slide) => {
+    ['kic.ext_managers', 'kic.ext_domestic'].forEach((k) => used(slide, k));
+    const n = val('kic.ext_managers') || 0, dom = val('kic.ext_domestic') || 0;
+    let s = '<div class="kd">';
+    for (let i = 0; i < n; i += 1) s += `<i${i >= n - dom ? ' class="d"' : ''}></i>`;
+    el.innerHTML = s + '</div>';
+  };
+
+  /* 현황 쪽: 총 운용자산과 위탁운용 자산을 같은 눈금의 막대 둘로(기준 시점을 막대마다 적는다) */
+  CH.kicbars = (el, slide) => {
+    ['kic.ext_aum', 'kic.aum', 'kic.ext_asof', 'kic.aum_asof'].forEach((k) => used(slide, k));
+    const ext = val('kic.ext_aum') || 0, all = val('kic.aum') || 0;
+    const r = all > 0 ? Math.min(1, ext / all) : 0;
+    const d = (k) => esc((fact(k) || {}).display || '?');
+    el.innerHTML = `<div class="kb"><div class="kb-row"><div class="kb-bar all" style="width:100%"><span>KIC 총 운용자산 · ${d('kic.aum_asof')}</span><b>${d('kic.aum')}</b></div></div>`
+      + `<div class="kb-row"><div class="kb-bar ext" style="width:${(r * 100).toFixed(2)}%"><span>위탁운용 · ${d('kic.ext_asof')}</span></div><b class="kb-out">${d('kic.ext_aum')}</b></div></div>`;
+  };
+
   /* 현황 쪽: KIC 총 운용자산 가운데 위탁운용 자산 */
   CH.kicshare = (el, slide) => {
     ['kic.ext_aum', 'kic.aum', 'kic.ext_asof', 'kic.aum_asof'].forEach((k) => used(slide, k));
     const ext = val('kic.ext_aum') || 0, all = val('kic.aum') || 0;
     const r = all > 0 ? Math.min(1, ext / all) : 0;
     const d = (k) => esc((fact(k) || {}).display || '?');
-    el.innerHTML = `<div style="display:flex;gap:4px;height:64px">`
+    const hgt = Number(el.dataset.h) || 64;
+    el.innerHTML = `<div style="display:flex;gap:4px;height:${hgt}px">`
       + `<div style="flex:${r};background:${css('--brand-solid')};border-radius:8px;color:#fff;font-weight:700;font-size:24px;display:flex;align-items:center;padding-left:22px;white-space:nowrap">위탁운용 ${d('kic.ext_aum')}</div>`
       + `<div style="flex:${1 - r};background:${css('--n-150')};border-radius:8px;color:${css('--text-2')};font-weight:600;font-size:24px;display:flex;align-items:center;padding-left:22px;white-space:nowrap">그 밖의 운용자산</div></div>`;
   };

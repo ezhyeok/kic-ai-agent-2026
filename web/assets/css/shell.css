@@ -104,7 +104,7 @@ html.is-readonly .act [id^="act-phase-"], html.is-readonly .act [id^="act-plan-"
 .ro-card-t { margin-top: var(--s-4); font-size: var(--fs-20); font-weight: 800; letter-spacing: -.03em; line-height: 1.35; text-wrap: balance; }
 .ro-card-s { margin-top: var(--s-2); font-size: var(--fs-14); line-height: 1.7; color: var(--text-2); text-wrap: pretty; }
 .ro-card-cta { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-6); }
-/* 브리프의 검토 저장 띠 자리(검토 기능을 꺼 두었다는 안내) */
+/* 요약 보고서의 검토 저장 띠 자리(검토 기능을 꺼 두었다는 안내) */
 .bf-savebar-off { background: var(--surface-sunken); border-style: dashed; box-shadow: none; }
 
 /* 접근 안내(views/gate.js): 공개 사이트가 접근 코드를 요구하면 화면 전체를 대신한다. 소개 화면 첫 구역의 점 무늬를 밝은 바탕에 옅게 깐다. */

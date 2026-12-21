@@ -112,7 +112,7 @@ function filingStats(quarters, n = 12) {
   };
 }
 
-/** 근거 번호 → 브리프에서 이 근거를 인용한 곳 */
+/** 근거 번호 → 요약 보고서에서 이 근거를 인용한 곳 */
 export function citationIndex(m) {
   const idx = {};
   const add = (id, place) => { (idx[id] ||= []).push(place); };
@@ -1851,7 +1851,7 @@ const EXHIBITS = {
     },
   },
   composition: {
-    // 브리프의 '구성 변화와 기여 종목'과 같은 표(숫자 칸·요약 문장 없이). 표 안의 근거 번호는 서랍 안에서 넘어간다(돌아가기 가능)
+    // 요약 보고서의 '구성 변화와 기여 종목'과 같은 표(숫자 칸·요약 문장 없이). 표 안의 근거 번호는 서랍 안에서 넘어간다(돌아가기 가능)
     body: ({ e, m, ctx, onOpen }) => html`<${CompositionBody} d=${e.data} disp=${e.display || {}} m=${m} compact=${true}
       ctx=${onOpen ? { ...ctx, openEvidence: onOpen } : ctx} />`,
     title: e => (e.data?.period_old ? `${periodRange(e.data.period_old, e.data.period_new)} 구성 변화와 기여 종목` : '구성 변화와 기여 종목'),
@@ -2026,11 +2026,11 @@ function IndexRow({ e, m, ctx, cites }) {
   return html`<li>
     <button type="button" class="evi-row" data-ev=${e.id} onClick=${() => ctx.openEvidence(e.id)}
       title=${[title, ...facts.filter(f => typeof f === 'string' && f)].join('\n')}
-      aria-label=${`${e.id} ${title}${n ? `, 브리프 인용 ${n}곳` : ''}. 눌러서 자세히 보기`}>
+      aria-label=${`${e.id} ${title}${n ? `, 요약 보고서 인용 ${n}곳` : ''}. 눌러서 자세히 보기`}>
       <span class="ref ref-ev evi-id">${e.id}</span>
       <span class="evi-title"><span class="evi-title-text">${title}</span>${focus && html`<span class="evi-flag">판정 기준 분기</span>`}</span>
       <span class="evi-facts num">${facts.map((f, i) => html`<span class="evi-fact" key=${i}>${f}</span>`)}</span>
-      <span class="evi-cited">${n > 0 && html`<span class="evi-cited-on num" title=${`브리프의 신호·가정 판정·추가 질의 ${n}곳에서 인용`}><span class="dot"></span>인용 ${n}</span>`}</span>
+      <span class="evi-cited">${n > 0 && html`<span class="evi-cited-on num" title=${`요약 보고서의 신호·가정 판정·추가 질의 ${n}곳에서 인용`}><span class="dot"></span>인용 ${n}</span>`}</span>
       <${Icon} name="chevronRight" class="evi-go" />
     </button>
   </li>`;
@@ -2067,9 +2067,9 @@ export function EvidenceList({ m, ctx }) {
   return html`
     <div class="evi">
       <div class="evi-top">
-        <p class="evi-intro">에이전트가 조사하며 모은 근거 <b class="num">${all.length}건</b>입니다. 브리프와 판정에 붙은 근거 번호(E1, E2…)를 누르면 해당 자료가 열립니다.${m?.running ? ' 조사가 진행되는 동안 계속 늘어납니다.' : ''}</p>
+        <p class="evi-intro">에이전트가 조사하며 모은 근거 <b class="num">${all.length}건</b>입니다. 요약 보고서와 판정에 붙은 근거 번호(E1, E2…)를 누르면 해당 자료가 열립니다.${m?.running ? ' 조사가 진행되는 동안 계속 늘어납니다.' : ''}</p>
         ${citedCount > 0 && html`<button type="button" class=${cx('evi-toggle', citedOnly && 'is-on')} role="switch" aria-checked=${citedOnly} onClick=${() => setCitedOnly(v => !v)}>
-          <span class="evi-toggle-knob" aria-hidden="true"></span>브리프에 인용된 ${citedCount}건만</button>`}
+          <span class="evi-toggle-knob" aria-hidden="true"></span>요약 보고서에 인용된 ${citedCount}건만</button>`}
       </div>
       <div class="evi-filters" role="group" aria-label="근거 종류로 거르기">
         <button type="button" class=${cx('evi-filter', active === 'all' && 'is-on')} aria-pressed=${active === 'all'} onClick=${() => setFilter('all')}>전체<span class="evi-filter-n num">${all.length}</span></button>

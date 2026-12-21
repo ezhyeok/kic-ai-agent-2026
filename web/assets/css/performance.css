@@ -1,4 +1,4 @@
-/* 펀드 모드 브리프의 '성과와 요인'(pf-*). views/performance.js
+/* 펀드 모드 요약 보고서의 '성과와 요인'(pf-*). views/performance.js
    계열 색: 펀드 = 범주 1번 파랑, 벤치마크 = 범주 2번 주황(dataviz 검증: 밝기 대역·채도·색각 이상 구분·대비 모두 통과).
    글자는 계열 색을 입지 않는다(값·이름은 글자 색, 계열은 옆의 선 표식으로 구분). */
 .pf { --pf-fund: #2a78d6; --pf-bench: #eb6834; margin-bottom: var(--s-6); overflow: hidden; }

@@ -1,4 +1,4 @@
-// 브리프 탭: 반대 측 검증을 거쳐 남은 신호(담당자가 승인·기각), 버린 신호와 이유, 추가 질의로 가는 길.
+// 요약 보고서 탭: 반대 측 검증을 거쳐 남은 신호(담당자가 승인·기각), 버린 신호와 이유, 추가 질의로 가는 길.
 // 신호 카드와 버린 신호에는 id="sig-<신호 번호>"가 붙는다(근거 서랍의 '인용한 곳'에서 ctx.setTab('brief', 'sig-S2')로 건너온다).
 // 권고 카드는 run.js 가 탭 위에 이미 그린다. 여기서는 신호 하나하나의 논거를 5초에 훑고 30초에 읽을 수 있게 그린다.
 import { html, cx, useState, useEffect } from '../lib.js';
@@ -15,7 +15,7 @@ import { READONLY, runAvailable, ARCHIVED_RUN, ARCHIVED_RUN_TIP } from '../mode.
 import { FundPerformance } from './performance.js';  // 펀드 모드의 성과와 요인(성과 근거가 없으면 그리지 않는다)
 import { FundComposition } from './composition.js';  // 펀드 모드의 구성 변화와 기여 종목(구성 변화 구획이 없는 예전 실행은 그리지 않는다)
 
-/** 남은 신호의 방향별 개수: "어긋남 4 · 판단 보류 1" (방향 기록이 없는 예전 실행은 그리지 않는다). 권고 카드 타일(run.js)과 브리프 머리가 쓴다. */
+/** 남은 신호의 방향별 개수: "어긋남 4 · 판단 보류 1" (방향 기록이 없는 예전 실행은 그리지 않는다). 권고 카드 타일(run.js)과 요약 보고서 머리가 쓴다. */
 export function SignalSplit({ signals }) {
   const parts = directionSplit(signals);
   if (!parts.length) return null;
@@ -624,7 +624,7 @@ function Waiting({ m, ctx }) {
       <section class="bf-state card">
         <span class="bf-state-mark tone-info"><span class="dot dot-live"></span></span>
         <div class="bf-state-text">
-          <h3>브리프를 준비하고 있습니다</h3>
+          <h3>요약 보고서를 준비하고 있습니다</h3>
           <p>조사와 반대 측 검증이 끝나면 살아남은 신호가 여기에 정리됩니다.
             ${phase && html` 지금은 <b>${phase}</b> 단계입니다.`}${facts.length > 0 && html` 지금까지 ${facts.join(', ')}${josa(facts.at(-1), '을')} 모았습니다.`}</p>
         </div>
@@ -645,7 +645,7 @@ function NoBrief({ m, ctx }) {
       <section class="bf-state card">
         <span class="bf-state-mark tone-neutral"><${Icon} name="doc" size=${20} /></span>
         <div class="bf-state-text">
-          <h3>브리프가 만들어지지 않았습니다</h3>
+          <h3>요약 보고서가 만들어지지 않았습니다</h3>
           <p>실행이 끝까지 진행되지 않아 신호를 정리하지 못했습니다. 어디까지 진행됐는지는 조사 과정에서 볼 수 있습니다.</p>
         </div>
         <button type="button" class="btn" onClick=${() => ctx.setTab('activity')}>조사 과정 보기<${Icon} name="arrowRight" /></button>

@@ -32,8 +32,8 @@ export const DIRECTION = {
 /** 나눠 적는 순서: 어긋남 → 판단 보류 → 뒷받침 → 무관 */
 export const DIRECTION_ORDER = ['CONTRADICTS', 'UNCERTAIN', 'SUPPORTS', 'IRRELEVANT'];
 
-/** 브리프에 남은 신호(반대 측 검증을 거친 신호)를 부르는 이름. 어긋나는 신호만 세는 것이 아니다(뒷받침·판단 보류도 남는다).
- *  화면 타일·브리프 머리·Word·Excel 이 같은 이름을 쓴다(diligent/labels.py REMAINING_SIGNALS). */
+/** 요약 보고서에 남은 신호(반대 측 검증을 거친 신호)를 부르는 이름. 어긋나는 신호만 세는 것이 아니다(뒷받침·판단 보류도 남는다).
+ *  화면 타일·요약 보고서 머리·Word·Excel 이 같은 이름을 쓴다(diligent/labels.py REMAINING_SIGNALS). */
 export const REMAINING_SIGNALS = '반대 측 검증을 거쳐 남은 신호';
 
 /** 남은 신호의 방향별 개수: [{ key, label, tone, count }] (0인 방향과 방향이 없는 신호는 뺀다). signals 는 direction 을 가진 항목들. */
@@ -85,7 +85,7 @@ export const PHASES = {
   redteam: { n: 3, label: '반대 측 검증', desc: '판정을 깨는 다른 설명 찾기' },
   // 반대 측이 추가 조사를 요청한 실행에만 있다(③과 ④ 사이, 조사 에이전트가 한 번 더 조회)
   followup: { icon: 'refresh', optional: true, label: '추가 조사', desc: '반대 측 추가 조사 요청 → 다시 조회 → 판정 갱신' },
-  brief: { n: 4, label: '브리프·수치 대조', desc: '반박을 반영하고 숫자를 근거와 대조' },
+  brief: { n: 4, label: '요약 보고서·수치 대조', desc: '반박을 반영하고 숫자를 근거와 대조' },
 };
 
 /** 단계별 설명(소개·새 점검 화면): 누가 무엇을 하고, 코드가 무엇을 확인해야 다음 단계가 열리는지 */
@@ -93,7 +93,7 @@ export const STAGES = [
   { key: 'decompose', agents: ['decomposer'], line: '담당자가 쓴 선정 논리를 수치로 점검할 수 있는 가정으로 나눕니다.', gate: '지표와 기준을 갖춘 가정만 통과' },
   { key: 'investigate', agents: ['investigator'], line: '공시를 직접 조회해 신호를 찾고, 그 신호가 어느 가정을 건드리는지 판정합니다.', gate: '후보 신호를 모두 판정하고, 실제 근거만 인용' },
   { key: 'redteam', agents: ['redteam'], line: '조사 에이전트의 대화를 보지 않은 상태에서, 판정마다 다른 설명이 가능한지 따집니다.', gate: '판정된 신호를 하나도 빼지 않고 검토' },
-  { key: 'brief', agents: ['investigator', 'harness'], line: '반박을 반영해 브리프를 쓰고, 문장 속 숫자를 근거 데이터와 대조합니다.', gate: '근거에 없는 숫자가 있으면 반려' },
+  { key: 'brief', agents: ['investigator', 'harness'], line: '반박을 반영해 요약 보고서를 쓰고, 문장 속 숫자를 근거 데이터와 대조합니다.', gate: '근거에 없는 숫자가 있으면 반려' },
 ];
 
 /** 지표. unit 은 format.metricValue 가 쓴다. short 는 좁은 칸(표 머리, 요약 줄)에 쓰는 이름.
@@ -158,7 +158,7 @@ export const TOOLS = {
   submit_assessment: { label: '신호 판정 제출', verb: '판정을 제출하는 중', submit: true },
   submit_verdicts: { label: '반대 측 판정 제출', verb: '반대 측 판정을 제출하는 중', submit: true },
   submit_followup: { label: '추가 조사 결과 제출', verb: '추가 조사 결과를 제출하는 중', submit: true },
-  submit_brief: { label: '브리프 제출', verb: '브리프를 제출하는 중', submit: true },
+  submit_brief: { label: '요약 보고서 제출', verb: '요약 보고서를 제출하는 중', submit: true },
 };
 
 /** 후보 신호의 종류(서버 analytics.screen_flags 와 tools 의 코드와 같다).
@@ -481,11 +481,11 @@ export const THESIS_BIASES = {
   hindsight: '사후 확신 편향', endowment: '보유 효과',
 };
 
-/** 브리프 숫자 대조(서버 grounding.check_brief_scoped 의 rule): 숫자를 근거와 어떻게 맞췄는지.
+/** 요약 보고서 숫자 대조(서버 grounding.check_brief_scoped 의 rule): 숫자를 근거와 어떻게 맞췄는지.
  *  rounded 는 화면이 정한다(rule 이 direct 인데 근거 값을 반올림해 적은 경우). */
 export const GROUNDING_RULES = {
   direct: '값 그대로', rounded: '반올림', threshold: '가정 기준값', mandate: '위탁 가이드라인 값', importance: '가정 중요도',
-  constant: '규정 값', brief_count: '브리프 항목 수', identifier: '식별 번호', difference: '두 값의 차이', change_rate: '변화율 계산',
+  constant: '규정 값', brief_count: '요약 보고서 항목 수', identifier: '식별 번호', difference: '두 값의 차이', change_rate: '변화율 계산',
   share_of: '비중 계산', multiple: '배수 계산', sum: '합계', mean: '평균', rows_total: '분기 수',
   count_rows: '조건에 맞는 분기 수', consecutive_rows: '연속 분기 수', period_span: '두 시점 사이 기간',
 };

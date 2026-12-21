@@ -132,7 +132,7 @@ def test_first_visit_links_point_at_places_the_showcase_run_has(docs):
     full = got["full"]
     assert [s["key"] for s in full["steps"]] == ["brief", "source", "redteam", "try", "portfolio"]
     links = {s["key"]: s["links"] for s in full["steps"]}
-    assert links["brief"] == [["브리프 열기", RUN]]
+    assert links["brief"] == [["요약 보고서 열기", RUN]]
     assert links["source"] == [["근거 계보 열기", f"{RUN}/evidence?ev=E23"]]            # Mastercard 종목 상세: 분기 비교 → 13F 공시 원문
     assert links["redteam"] == [["반대 측 검증 보기", f"{RUN}/activity?at=act-phase-redteam"], ["계획 변경 보기", f"{RUN}/activity?at=act-plan-1-16"]]
     assert links["try"] == [["숫자 바꿔 보기", f"{RUN}?numbers=try"]]
@@ -158,7 +158,7 @@ def test_first_visit_degrades_to_tab_links_when_the_run_lacks_the_place(docs):
     got = _node(STEPS, {"docs": {"bare": _bare(docs["full"])}})["bare"]
     assert got["targets"] == {"redteam": None, "planChange": None}
     assert [(s["key"], s["links"]) for s in got["steps"]] == [
-        ("brief", [["브리프 열기", RUN]]),
+        ("brief", [["요약 보고서 열기", RUN]]),
         ("source", [["근거 자료 열기", f"{RUN}/evidence"]]),
         ("redteam", [["조사 과정 열기", f"{RUN}/activity"]]),                         # 계획 변경 링크는 없다
         ("portfolio", [["운용사 현황 열기", f"#/portfolio?history={RUN_ID}"]]),        # 숫자 대조가 없는 실행: 넷째 걸음(숫자)이 없다

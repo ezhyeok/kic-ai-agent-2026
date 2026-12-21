@@ -1,4 +1,4 @@
-/* 펀드 모드 브리프의 '구성 변화와 기여 종목'(cp-*). views/composition.js
+/* 펀드 모드 요약 보고서의 '구성 변화와 기여 종목'(cp-*). views/composition.js
    '성과와 요인'(performance.css, pf-*)과 같은 틀(머리 띠, 숫자 칸, 옅은 바탕의 요약, 두 칸 표)을 쓴다.
    색은 뜻이 있을 때만: 늘어난 비중·더한 기여 = 초록(viz-pos), 줄어든 비중·뺀 기여 = 빨강(viz-neg). 이름·값 글자는 글자 색 그대로 둔다. */
 .cp { margin-bottom: var(--s-6); overflow: hidden; scroll-margin-top: calc(var(--tabs-h) + var(--s-4)); }

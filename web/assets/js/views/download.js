@@ -16,7 +16,7 @@ export const EXPORTS = [
     done: '점검 표를 내려받았습니다' },
 ];
 
-/** 이 실행의 파일에 담기는 것. 펀드 모드는 성과와 요인, 구성 변화와 기여 종목(브리프의 같은 구획)도 두 파일에 들어간다. */
+/** 이 실행의 파일에 담기는 것. 펀드 모드는 성과와 요인, 구성 변화와 기여 종목(요약 보고서의 같은 구획)도 두 파일에 들어간다. */
 export function exportDesc(x, m) {
   if (m?.mode !== 'fund') return x.desc;
   const extra = [performanceEvidence(m)?.data && '성과', compositionSection(m) && '구성 변화'].filter(Boolean);
