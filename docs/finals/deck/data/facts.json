@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-18T13:47:00+00:00",
+ "generated_at": "2026-12-21T07:57:21+00:00",
  "generator": "scripts/finals_deck/collect_facts.py",
- "git_head": "1566cb3",
+ "git_head": "9fbd186",
  "stale": [],
  "facts": {
   "acct.duration_s": {
@@ -2968,13 +2968,13 @@
    "source": "docs/eval/crosscheck_13f.json#tools.edgartools.version"
   },
   "ops.health_days": {
-   "value": 36,
-   "display": "36일",
+   "value": 39,
+   "display": "39일",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_fail_api": {
-   "value": 32,
-   "display": "32번",
+   "value": 48,
+   "display": "48번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl api.ok=false"
   },
   "ops.health_fail_local": {
@@ -2983,13 +2983,13 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl local.ok=false"
   },
   "ops.health_fail_site": {
-   "value": 0,
-   "display": "0번",
+   "value": 1,
+   "display": "1번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl site.ok=false"
   },
   "ops.health_fail_snapshot": {
-   "value": 2,
-   "display": "2번",
+   "value": 3,
+   "display": "3번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl snapshot.ok=false"
   },
   "ops.health_from": {
@@ -2998,64 +2998,64 @@
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_n": {
-   "value": 4888,
-   "display": "4,888번",
+   "value": 5273,
+   "display": "5,273번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_ok": {
-   "value": 4818,
-   "display": "4,818번",
+   "value": 5186,
+   "display": "5,186번",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl ok=true"
   },
   "ops.health_ok_rate": {
-   "value": 0.9856792144026186,
-   "display": "98.6%",
+   "value": 0.9835008534041343,
+   "display": "98.4%",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.health_to": {
-   "value": "2026-12-18",
-   "display": "2026-12-18",
+   "value": "2026-12-21",
+   "display": "2026-12-21",
    "source": "runs(앱 루트, 저장소 밖)/logs/health/*.jsonl"
   },
   "ops.tests_failed": {
    "value": 0,
    "display": "0개",
-   "source": "python -m pytest -q (2026-12-17 실행)"
+   "source": "python -m pytest -q (2026-12-21 실행)"
   },
   "ops.tests_passed": {
-   "value": 1434,
-   "display": "1,434개",
-   "source": "python -m pytest -q (2026-12-17 실행)"
+   "value": 1445,
+   "display": "1,445개",
+   "source": "python -m pytest -q (2026-12-21 실행)"
   },
   "ops.tests_skipped": {
    "value": 0,
    "display": "0개",
-   "source": "python -m pytest -q (2026-12-17 실행)"
+   "source": "python -m pytest -q (2026-12-21 실행)"
   },
   "ops.tests_total": {
-   "value": 1434,
-   "display": "1,434개",
-   "source": "python -m pytest -q (2026-12-17 실행)"
+   "value": 1445,
+   "display": "1,445개",
+   "source": "python -m pytest -q (2026-12-21 실행)"
   },
   "ops.verify_files": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-21 실행, demo_runs/*.json)"
   },
   "ops.verify_match": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-21 실행, demo_runs/*.json)"
   },
   "ops.verify_mismatch": {
    "value": 0,
    "display": "0건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-21 실행, demo_runs/*.json)"
   },
   "ops.verify_tamper_caught": {
    "value": 17,
    "display": "17건",
-   "source": "python scripts/verify_runs.py --tamper (2026-12-18 실행, demo_runs/*.json)"
+   "source": "python scripts/verify_runs.py --tamper (2026-12-21 실행, demo_runs/*.json)"
   },
   "oss.agent_material": {
    "value": [
@@ -3724,8 +3724,8 @@
    "source": "git log -p --all 전체에서 .env 값(scripts/make_readonly_site.py sensitive_values) 검색"
   },
   "sec.git_commits_all": {
-   "value": 170,
-   "display": "170개",
+   "value": 171,
+   "display": "171개",
    "source": "git rev-list --count --all"
   },
   "sec.gitleaks_commits": {
@@ -3758,7 +3758,7 @@
   "sec.public_no_code_status": {
    "value": 401,
    "display": "401",
-   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-18)"
+   "source": "공개 서비스 /api/runs 에 접근 코드 없이 요청(2026-12-21)"
   },
   "turn.dodge.limit": {
    "value": 0.3,
