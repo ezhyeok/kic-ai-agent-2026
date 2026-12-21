@@ -605,3 +605,25 @@ table.t.t-tight th { font-size: 16px; }
 .p3p-add { align-items: flex-start; }
 .p3p-add > div:last-child { display: flex; flex-direction: column; gap: 8px; }
 .p3p-scope { font-size: 20px; font-weight: 500; line-height: 1.45; color: var(--n-300); }
+
+/* ── 5 해법 ① 가정: 사유(왼쪽)에서 가정(오른쪽)으로 선을 잇는다. 묶음마다 --n 이 그 사유에서 나온 가정 수다 ── */
+.p5m-b { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 24px; margin-top: 40px; }
+.p5m { display: flex; flex-direction: column; padding: 20px 36px 16px; }
+.p5m-h, .p5m-g { display: grid; grid-template-columns: 700px 64px 1fr 190px; }
+.p5m-h { padding-bottom: 12px; border-bottom: 1px solid var(--n-150); font-size: 19px; font-weight: 600; color: var(--text-3); }
+.p5m-g { flex: var(--n) 1 0; grid-template-rows: repeat(var(--n), 1fr); border-bottom: 1px solid var(--n-100); }
+.p5m-g:last-child { border-bottom: 0; }
+.p5m-g .why { grid-column: 1; grid-row: 1 / span var(--n); display: flex; align-items: center; gap: 14px; margin: 5px 0; padding: 0 20px; border-radius: 10px; background: var(--n-50); font-size: 22px; line-height: 1.35; color: var(--text); }
+.p5m-g .why b { flex: none; font-weight: 700; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.p5m-g.mand .why { background: transparent; box-shadow: inset 0 0 0 1px var(--n-150); color: var(--text-2); }
+.p5m-g .link { grid-column: 2; grid-row: 1 / span var(--n); position: relative; }
+.p5m-g .link::before { content: ""; position: absolute; left: 6px; width: calc(50% - 6px); top: 50%; border-top: 2px solid var(--n-400, #9aa3b2); }
+.p5m-g .link::after { content: ""; position: absolute; left: 50%; top: calc(50% / var(--n)); bottom: calc(50% / var(--n)); border-left: 2px solid var(--n-400, #9aa3b2); }
+.p5m-g .asm { grid-column: 3; position: relative; display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.p5m-g .asm::before { content: ""; position: absolute; left: -32px; width: 20px; top: 50%; border-top: 2px solid var(--n-400, #9aa3b2); }
+.p5m-g .asm::after { content: ""; position: absolute; left: -14px; top: calc(50% - 5px); border: 6px solid transparent; border-left-color: var(--n-400, #9aa3b2); }
+.p5m-g .asm b { font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; min-width: 46px; }
+.p5m-g .asm i { font-style: normal; font-size: 18px; font-weight: 600; color: var(--brand); padding: 3px 10px; border-radius: 999px; background: var(--brand-bg, #e8f2fb); }
+.p5m-g .src { grid-column: 4; display: flex; align-items: center; font-size: 22px; color: var(--text-2); }
+.p5m-g .src.ask { color: var(--accent-fg); font-weight: 600; }
+.p5m-note { grid-column: 1; align-items: baseline; }

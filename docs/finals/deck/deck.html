@@ -69,7 +69,7 @@
 <!-- 3 문제: 고른 이유를 다시 확인하는 데 드는 일 -->
 <section class="slide" data-title="문제">
   <div class="kicker"><span>문제</span></div>
-  <h1 class="title">고른 이유에 지금도 맞는지 보려면 운용사마다 분기마다 공시를 읽고 계산해야 한다</h1>
+  <h1 class="title">선정 사유를 분기마다 다시 확인하는 데 드는 일</h1>
   <div class="body p3p">
     <div class="card sunk p3p-now">
       <div class="label">KIC가 공개한 사후 관리 · <span data-f="kic.monitor_src"></span></div>
@@ -106,7 +106,7 @@
 <!-- 3 사례 -->
 <section class="slide" data-title="사례">
   <div class="kicker"><span>사례</span><span class="sub">Akre Capital Management · 13F 주식 보유액과 과거 기준일 <span data-f="pit.n_dates"></span>의 점검</span></div>
-  <h1 class="title"><span data-f="case.equity_first"></span>가 <span data-f="case.equity_last"></span>로 주는 동안 권고는 매번 관찰대상 이상이었다</h1>
+  <h1 class="title">펀드 순자산이 <span data-f="fund.na_prev"></span>에서 <span data-f="fund.na_last"></span>로 줄기 전에, 공시에는 이미 신호가 있었다</h1>
   <div class="body p3">
     <div class="card p3-main">
       <div data-chart="case" data-bar-h="258" data-label-w="236"></div>
@@ -138,10 +138,51 @@
   <div class="foot"><div class="brand">DiliGent</div><div class="src"></div><div class="pg"></div></div>
 </section>
 
-<!-- 4 해법 한 장 -->
+<!-- 5 해법 ① 가정: 선정 논리의 사유마다 어느 가정이 나왔는지 잇는다. 묶음은 가정 문장과 사유를 내용으로 맞춘 것이고(A2 는 threshold_origin=mandate),
+     확인하는 자료는 demo_runs/20261205-162601-29f052.json 의 가정별 근거와 falsifiable_by 에서 왔다 -->
+<section class="slide" data-title="가정">
+  <div class="kicker"><span>해법 ① 가정</span><span class="sub">Akre Capital Management · 선정 논리는 시연용 가상 문서</span></div>
+  <h1 class="title">선정 논리를 공시로 확인할 수 있는 가정으로 나눈다</h1>
+  <div class="body p5m-b">
+    <div class="card p5m">
+      <div class="p5m-h"><span>담당자가 쓴 선정 논리 · 사유 <span data-f="akre.thesis_items"></span></span><span></span><span>이 선정 논리에서 나온 가정 <span data-f="akre.n_assumptions"></span></span><span>확인하는 자료</span></div>
+      <div class="p5m-g" style="--n:1"><div class="why"><b>(1)</b>15~25개 종목에 집중하는 확신형 포트폴리오</div><div class="link"></div>
+        <div class="asm"><b>A1</b><span data-f="akre.asm.A1.label"></span></div><div class="src">13F</div>
+      </div>
+      <div class="p5m-g mand" style="--n:1"><div class="why"><b>가이드라인</b>단일 발행인 비중 한도</div><div class="link"></div>
+        <div class="asm"><b>A2</b><span data-f="akre.asm.A2.label"></span></div><div class="src">13F</div>
+      </div>
+      <div class="p5m-g" style="--n:1"><div class="why"><b>(2)</b>연 회전율 20% 이하의 장기 보유</div><div class="link"></div>
+        <div class="asm"><b>A3</b><span data-f="akre.asm.A3.label"></span></div><div class="src">13F</div>
+      </div>
+      <div class="p5m-g" style="--n:1"><div class="why"><b>(3)</b>운용 규모가 안정적이어서 자금 유출에 따른 강제 매도 위험이 낮음</div><div class="link"></div>
+        <div class="asm"><b>A4</b><span data-f="akre.asm.A4.label"></span><i>기준값은 에이전트 제안</i></div><div class="src">Form ADV</div>
+      </div>
+      <div class="p5m-g" style="--n:3"><div class="why"><b>(4)</b>옵션·레버리지를 쓰지 않는 단순한 롱온리 운용</div><div class="link"></div>
+        <div class="asm"><b>A5</b><span data-f="akre.asm.A5.label"></span></div><div class="src">13F</div>
+        <div class="asm"><b>A6</b><span data-f="akre.asm.A6.label"></span></div><div class="src">Form ADV</div>
+        <div class="asm"><b>A7</b><span data-f="akre.asm.A7.label"></span></div><div class="src ask">운용사 질의</div>
+      </div>
+      <div class="p5m-g" style="--n:1"><div class="why"><b>(5)</b>규제·법률 이슈가 없는 깨끗한 이력</div><div class="link"></div>
+        <div class="asm"><b>A8</b><span data-f="akre.asm.A8.label"></span></div><div class="src">Form ADV</div>
+      </div>
+      <div class="p5m-g" style="--n:2"><div class="why"><b>(6)</b>창업자 시절부터 이어진 운용 철학과 핵심 운용역의 연속성</div><div class="link"></div>
+        <div class="asm"><b>A9</b><span data-f="akre.asm.A9.label"></span></div><div class="src ask">운용사 질의</div>
+        <div class="asm"><b>A10</b><span data-f="akre.asm.A10.label"></span></div><div class="src">브로셔</div>
+      </div>
+    </div>
+    <div class="card p2-q p5m-note">
+      <div class="label">나누는 방식</div>
+      <div>모델이 나누고 담당자가 확정한다. 가정의 수는 선정 논리에 따라 달라지고, 공시로 확인할 수 없는 가정은 운용사에 묻는 질의로 넘긴다.</div>
+    </div>
+  </div>
+  <div class="foot"><div class="brand">DiliGent</div><div class="src" data-src-extra="examples/akre_thesis_hypothetical.txt"></div><div class="pg"></div></div>
+</section>
+
+<!-- 6 해법 ② 점검: 가정마다 공시로 확인한 결과 -->
 <section class="slide" data-title="해법">
-  <div class="kicker"><span>해법</span><span class="sub">Akre Capital Management · 13F <span data-f="akre.period_old"></span> → <span data-f="akre.period_new"></span></span></div>
-  <h1 class="title">가정 <span data-f="akre.n_assumptions"></span> 중 <span data-f="akre.n_broken"></span>가 훼손돼 심층 점검 상정이 권고됐다</h1>
+  <div class="kicker"><span>해법 ② 점검</span><span class="sub">Akre Capital Management · 13F <span data-f="akre.period_old"></span> → <span data-f="akre.period_new"></span></span></div>
+  <h1 class="title">가정을 공시로 하나씩 확인하니 <span data-f="akre.n_broken"></span>가 선정 논리와 어긋났다</h1>
   <div class="body p4">
     <div class="flow">
       <div class="step who-human-in"><div class="k">담당자 입력</div><div class="t">선정 논리</div><div class="v">사유 <span data-f="akre.thesis_items"></span></div><div class="d">시연용 가상 문서</div></div>
