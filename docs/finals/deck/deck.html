@@ -337,14 +337,14 @@
 <!-- 9 KIC에 들이는 방법 -->
 <section class="slide" data-title="KIC 도입">
   <div class="kicker"><span>KIC 도입</span></div>
-  <h1 class="title">KIC 적용 방안: 입력 자료, 모델 연결, 기록 관리</h1>
+  <h1 class="title">KIC 적용 방안: 입력 자료, AI 모델, 기록 관리</h1>
   <div class="body p9">
     <div class="p9-cols">
       <div class="card p9-c">
         <div class="tr-k">입력</div>
-        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>공시, 선정 메모, 가이드라인</b><span>공시는 SEC에서 직접 받고 문서는 그대로 넣는다</span></div>
-        <div class="p9-i" data-if="!shot.account_holdings"><span class="chip plain warn">필요한 작업</span><b>수탁은행 계좌 보유내역</b><span>자료원 구현을 하나 더한다</span></div>
-        <div class="p9-i" data-if="shot.account_holdings"><span class="chip plain good">지금 된다</span><b>계좌 보유내역 파일</b><span>CSV로 올리면 위탁 계좌 기준으로 잰다</span></div>
+        <div class="p9-i"><span class="chip plain good">구현 완료</span><b>공시, 선정 메모, 가이드라인</b><span>공시는 SEC에서 직접 받고 문서는 그대로 넣는다</span></div>
+        <div class="p9-i" data-if="!shot.account_holdings"><span class="chip plain warn">도입 시 작업</span><b>수탁은행 계좌 보유내역</b><span>자료원 구현을 하나 더한다</span></div>
+        <div class="p9-i" data-if="shot.account_holdings"><span class="chip plain good">구현 완료</span><b>계좌 보유내역 파일</b><span>CSV로 올리면 위탁 계좌 기준으로 잰다</span></div>
         <div class="p9-acct" data-if="shot.account_holdings">
           <div class="xs muted">시연용 가상 계좌의 파일로 점검한 결과</div>
           <div class="p9-acct-row"><span class="chip plain bad" data-f="acct.rec"></span><span>가정 <span data-f="acct.n_assumptions"></span> 중 <span data-f="acct.n_broken"></span> 훼손</span></div>
@@ -352,16 +352,16 @@
         </div>
       </div>
       <div class="card p9-c">
-        <div class="tr-k">모델과 도구</div>
-        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>모델 연결은 설정으로 고른다</b><span>기본 <span data-f="deploy.default_backend"></span>, 선택 Claude(Agent SDK)</span></div>
-        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>도구는 역할마다 따로 연다</b><span>DiliGent 도구 <span data-f="design.tools_total"></span>만 MCP로 쓴다</span></div>
-        <div class="p9-i"><span class="chip plain warn">필요한 작업</span><b>폐쇄망</b><span>망 안의 모델 연결과 공시 반입 경로</span></div>
+        <div class="tr-k">AI 모델과 도구</div>
+        <div class="p9-i"><span class="chip plain good">구현 완료</span><b>모델 선택</b><span>설정으로 바꾼다 · 기본 <span data-f="deploy.default_backend"></span>, 선택 Claude</span></div>
+        <div class="p9-i"><span class="chip plain good">구현 완료</span><b>도구 권한</b><span>역할마다 필요한 도구만 연다 · 전체 <span data-f="design.tools_total"></span>, MCP</span></div>
+        <div class="p9-i"><span class="chip plain warn">도입 시 작업</span><b>폐쇄망</b><span>망 안에서 쓸 모델과 공시 반입 경로</span></div>
       </div>
       <div class="card p9-c">
         <div class="tr-k">기록 관리</div>
-        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>결정 이력</b><span>승인·기각이 검토자 이름과 함께 남는다</span></div>
-        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>위변조 확인</b><span>호출과 검토 기록을 <span data-f="design.review_log_algo"></span>으로 묶는다</span></div>
-        <div class="p9-i"><span class="chip plain good">지금 된다</span><b>내려받기</b><span>점검 메모(Word)와 표(Excel)</span></div>
+        <div class="p9-i"><span class="chip plain good">구현 완료</span><b>결정 이력</b><span>승인·기각이 검토자 이름과 함께 남는다</span></div>
+        <div class="p9-i"><span class="chip plain good">구현 완료</span><b>위변조 확인</b><span>호출과 검토 기록을 <span data-f="design.review_log_algo"></span>으로 묶는다</span></div>
+        <div class="p9-i"><span class="chip plain good">구현 완료</span><b>내려받기</b><span>점검 메모(Word)와 표(Excel)</span></div>
       </div>
     </div>
     <div class="card sunk p9-num">
