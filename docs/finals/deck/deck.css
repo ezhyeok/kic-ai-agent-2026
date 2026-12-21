@@ -687,3 +687,28 @@ table.t.t-tight th { font-size: 16px; }
 .p6h-bl b { font-weight: 700; color: var(--ink); }
 .p6h-bl span { color: var(--text-2); }
 .p6h-step .all { font-size: 17px; font-weight: 500; color: var(--text-3); white-space: nowrap; }
+
+/* ── 12 담당자의 하루: 수작업(왼쪽)과 DiliGent 사용(오른쪽)을 줄마다 마주 보게 놓는다 ── */
+.p12c-b { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 22px; margin-top: 40px; }
+.p12c-b .p11-open { grid-column: 1; }
+.p12c { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); grid-template-rows: auto repeat(4, 1fr) auto; column-gap: 0; row-gap: 0; }
+.p12c .hd { display: flex; align-items: baseline; gap: 16px; padding: 14px 28px; border-radius: 14px 14px 0 0; font-size: 19px; }
+.p12c .hd b { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.p12c .hd.man { background: var(--n-150); color: var(--text-2); } .p12c .hd.man b { color: var(--n-700, #3b4252); }
+.p12c .hd.dg { background: var(--brand-solid); color: rgba(255,255,255,.85); } .p12c .hd.dg b { color: #fff; }
+.p12c .c { display: flex; align-items: center; gap: 18px; padding: 0 28px; border-bottom: 1px solid var(--n-150); }
+.p12c .c i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font-style: normal; font-size: 19px; font-weight: 700; }
+.p12c .c > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.p12c .c b { font-size: 25px; font-weight: 700; letter-spacing: -0.01em; }
+.p12c .c span { font-size: 21px; line-height: 1.4; }
+.p12c .c.man { background: var(--n-50); border-left: 1px solid var(--n-150); border-right: 1px solid var(--n-150); color: var(--text-3); }
+.p12c .c.man b { color: var(--n-600, #5b6475); } .p12c .c.man i { background: var(--n-200); color: var(--n-600, #5b6475); }
+.p12c .c.dg { background: var(--surface); border-left: 2px solid var(--brand-solid); border-right: 2px solid var(--brand-solid); color: var(--text-2); }
+.p12c .c.dg b { color: var(--ink); } .p12c .c.dg i { background: var(--brand-solid); color: #fff; }
+.p12c .mid.ar { position: relative; }
+.p12c .mid.ar::before { content: ""; position: absolute; left: 14px; right: 22px; top: 50%; border-top: 2px solid var(--n-400, #9aa3b2); }
+.p12c .mid.ar::after { content: ""; position: absolute; right: 12px; top: calc(50% - 7px); border: 7px solid transparent; border-left: 10px solid var(--n-400, #9aa3b2); }
+.p12c .ft { padding: 14px 28px; border-radius: 0 0 14px 14px; font-size: 22px; font-weight: 600; }
+.p12c .ft.man { background: var(--n-50); border: 1px solid var(--n-150); border-top: 0; color: var(--text-2); }
+.p12c .ft.dg { background: var(--brand-solid); color: #fff; }
+.p12c .ft.dg b { font-weight: 700; }
