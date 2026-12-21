@@ -122,10 +122,19 @@ def pdf_checks(pdf: Path, demo: dict | None) -> list[str]:
                 uris.add(str(act.get_object()["/URI"]))
     text = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True).stdout
     flat = re.sub(r"\s+", "", text)
-    uris |= set(re.findall(r"https?://[A-Za-z0-9._~:/?#\[\]@!$&*+,;=%-]+", flat))  # 줄바꿈된 주소도 잇되 한글에서 끊는다
-    for u in uris:
-        if u not in allowed:
-            errs.append(f"허용하지 않은 주소: {mask(u)}")
+    url_re = r"https?://[A-Za-z0-9._~:/?#\[\]@!$&*+,;=%-]+"
+    in_lines = set(re.findall(url_re, text))               # 줄 안에서 공백으로 끊긴 그대로의 주소
+    glued = set(re.findall(url_re, flat))                  # 줄바꿈된 주소도 잇되 한글에서 끊는다
+    for u in sorted(uris | in_lines | glued):
+        if u in allowed:
+            continue
+        # 공백을 지우며 주소 뒤에 다음 줄의 영문 글자가 붙은 것(예: 주소 바로 아래가 'DiliGent'): 한 줄에 온전한 허용 주소가 따로 있으면 같은 주소다
+        if u in glued and any(u.startswith(a) and a in in_lines for a in allowed):
+            continue
+        # 줄이 바뀌며 앞부분만 남은 허용 주소
+        if u in in_lines and any(a.startswith(u) for a in allowed) and any(g in allowed or any(g.startswith(a) for a in allowed) for g in glued):
+            continue
+        errs.append(f"허용하지 않은 주소: {mask(u)}")
     return errs + [f"_TEXT_PLACEHOLDER:{flat.count('PLACEHOLDER')}"]
 
 

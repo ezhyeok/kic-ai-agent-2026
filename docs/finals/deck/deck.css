@@ -712,3 +712,11 @@ table.t.t-tight th { font-size: 16px; }
 .p12c .ft.man { background: var(--n-50); border: 1px solid var(--n-150); border-top: 0; color: var(--text-2); }
 .p12c .ft.dg { background: var(--brand-solid); color: #fff; }
 .p12c .ft.dg b { font-weight: 700; }
+
+/* ── 표지: 설명 문장을 뺀 뒤 제목과 팀 정보를 로고 아래 남은 높이의 가운데에 둔다 ── */
+.cover .inner > div:first-child { display: flex; flex-direction: column; padding-bottom: 90px; }
+.cover h1 { margin-top: auto; font-size: 72px; }
+.cover .meta { margin-top: 64px; margin-bottom: auto; }
+/* ── 3 문제: 아래 띠는 한 문장(자동화)과 작은 점검 범위 줄 ── */
+.p3p-add { align-items: center; }
+.p3p-add .p3p-main { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; }
