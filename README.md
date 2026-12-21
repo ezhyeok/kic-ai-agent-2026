@@ -376,7 +376,9 @@ LLM 실행
 | 상태 점검 | 서버 | 10분마다 로컬 서버, Vercel 첫 화면, Vercel → 터널 → 서버 API, 정적 사본을 확인해 `runs/logs/health/`에 남긴다. 로컬 서버가 연속 두 번 응답하지 않으면 `diligent` 서비스만 다시 띄운다(`scripts/healthcheck.py`, `deploy/diligent-health.{service,timer}`) |
 | 정적 사본 | Vercel 화면 | 시연용으로 고정한 실행(`demo_runs/`) 가운데 완료·실데이터·수치 대조 통과인 것만 정적 파일로 싣는다. 사본은 접근 코드 없이 열리므로 방문자가 돌린 점검은 사본을 만들지 않고 서버 API로만 연다. 사본에는 모델 계정의 요금제 한도 원값을 싣지 않는다(`scripts/build_vercel_site.py`, `snapshot.py`) |
 
-모델 인증과 비용(본선 심사 기간). 구독(ChatGPT) 로그인은 계정 주인 본인의 사용 용도라, 심사위원에게 여는 공개 서비스는 OpenAI API 키로 돌린다. 키는 제출 직전에 만들어 아래 순서로 넣는다. 전환 방식, 가짜 키로 확인한 결과, 권장 한도의 근거는 [docs/codex_backend.md](docs/codex_backend.md) 8절에 있다.
+모델 인증과 비용(본선 심사 기간). 구독 로그인은 계정 주인 본인의 사용 용도라, 심사위원에게 여는 공개 서비스는 API 키로 돌린다. 2026-12-22부터 공개 서비스의 새 점검은 Anthropic API 키로 Claude Sonnet 5.5를 부른다(`DILIGENT_BACKEND=claude`, `DILIGENT_CLAUDE_MODEL=claude-sonnet-5-5`, `.env`의 `ANTHROPIC_API_KEY`). 같은 날 그 키로 운용사 점검 두 건을 돌려 확인했다. Akre Capital Management는 2분 12초에 $0.57, Polen Capital Management는 4분 13초에 $0.61이었고(Claude Code가 보고한 정가 환산), 두 건 모두 브리프 숫자 대조를 통과했다. 저장된 시연 점검과 [평가](#평가)의 수치는 그 전에 GPT-6.1-Terra와 Claude Opus 5.5로 잰 값 그대로다.
+
+OpenAI API 키로 돌리는 경로도 그대로 있다. 아래 순서로 넣는다. 전환 방식, 가짜 키로 확인한 결과, 권장 한도의 근거는 [docs/codex_backend.md](docs/codex_backend.md) 8절에 있다.
 
 ```bash
 .venv/bin/python scripts/openai_key_switch.py enable     # 키를 붙여 넣는다(화면에 보이지 않는다). .env 에 적고 권한 600
@@ -388,7 +390,7 @@ systemctl --user restart diligent
 ```
 
 - 키가 있으면 운영 서버의 두 포트와 저장소에서 돌리는 스크립트가 모두 키로 돈다(같은 `.env`를 읽는다). 운영자 본인의 측정 실행을 구독으로 돌리려면 명령 앞에 `DILIGENT_CODEX_AUTH=subscription`을 붙인다. 되돌리기는 `disable` 뒤 다시 시작.
-- 권장 한도: `DILIGENT_PUBLIC_DAILY_RUNS=30`(점검 한 건을 $0.30으로 잡아 하루 최대 약 $9), `DILIGENT_PUBLIC_RUNS_PER_IP=5`(심사위원이 같은 사무실 주소에서 들어올 수 있다), `DILIGENT_MAX_ACTIVE_RUNS=1`, 공개 일괄 점검은 막아 둔다. 기본 모델 gpt-6.1-terra의 점검 한 건 API 정가 환산은 운용사 약 $0.20, 펀드 약 $0.15다.
+- 권장 한도: `DILIGENT_PUBLIC_DAILY_RUNS=30`(GPT-6.1-Terra는 점검 한 건을 $0.30으로 잡아 하루 최대 약 $9, Claude Sonnet 5.5는 한 건 약 $0.6이라 하루 최대 약 $18), `DILIGENT_PUBLIC_RUNS_PER_IP=5`(심사위원이 같은 사무실 주소에서 들어올 수 있다), `DILIGENT_MAX_ACTIVE_RUNS=1`, 공개 일괄 점검은 막아 둔다. 기본 모델 gpt-6.1-terra의 점검 한 건 API 정가 환산은 운용사 약 $0.20, 펀드 약 $0.15다.
 - OpenAI 대시보드에서 DiliGent 전용 프로젝트를 만들어 그 프로젝트의 키를 쓰고, 월 예산(예: $100)과 사용액 알림을 정한다. 선결제 크레딧이면 자동 충전을 끈다. 크레딧이 바닥나거나 예산 초과로 요청이 막히면 점검은 '모델 이용 한도'로 멈춘다.
 
 속도(`runstore.py`). 터널을 거치는 길은 왕복이 느리고 대역이 좁아, 보내는 바이트와 왕복 수를 줄였다.
@@ -505,7 +507,7 @@ systemctl --user enable --now diligent
 - 운용 규모 판정을 고친 효과는 같은 사례로만 확인했다. 사후 적중 시험 1차에서 사건 운용사 10곳 중 공시 반영 뒤까지 짚은 곳은 4곳이었다. 운용 규모 가정을 Form ADV의 규제 기준 운용자산(연 1회 갱신)으로만 판정해, 13F 네 분기 순매도가 −25%를 넘은 5곳이 '유지'로 나왔다. 그래서 운용 규모 가정에 13F 최근 4개 분기 누적 순매도를 함께 재고 15% 이상이면 유지로 쓰지 못하게 고쳤다(`diligent/guardrails.py`). 고친 뒤 같은 사례에서는 공개 전에 짚은 곳이 8곳이지만, 사건의 기준이 같은 수치의 25%라 새 적중률로 읽을 수 없고, 대조군에서 약화로 판정된 날짜도 30건 중 2건에서 7건으로 늘었다. 13F 순매도는 고객 자금 유출과 같은 말이 아니다. 새 운용사와 새 기간으로 다시 재야 한다([docs/eval/hit_test/README.md](docs/eval/hit_test/README.md) 9절, 10절).
 
 모델과 실행
-- 기본 실행 계층은 이 서버에 로그인된 Codex CLI(ChatGPT 계정)를 쓴다. 구독 로그인은 계정 주인 본인의 사용 용도라 누구나 쓰는 공개 서비스는 API 키로 돌려야 한다. API 키로 바꾸는 절차는 가짜 키로 전환 동작만 확인했고, 실제 키로 점검을 돌려 보지는 않았다([docs/codex_backend.md](docs/codex_backend.md) 8절).
+- 기본 실행 계층은 이 서버에 로그인된 Codex CLI(ChatGPT 계정)를 쓴다. 구독 로그인은 계정 주인 본인의 사용 용도라 누구나 쓰는 공개 서비스는 API 키로 돌려야 한다. OpenAI API 키로 바꾸는 절차는 가짜 키로 전환 동작만 확인했고, 실제 키로 점검을 돌려 보지는 않았다([docs/codex_backend.md](docs/codex_backend.md) 8절). 공개 서비스는 2026-12-22부터 Anthropic API 키로 Claude Sonnet 5.5를 부른다. 이 구성으로는 점검 두 건만 돌려 확인했고, 평가 묶음(숫자 바꿔치기, 반대 측 함정, 사후 적중 시험)을 Sonnet 5.5 전체 실행으로 다시 돌리지는 않았다.
 - 요금제 한도(5시간 창, 주간 창)는 계정 전체가 함께 쓴다. 그래서 동시 실행을 1건으로 묶고 공개 실행 수를 제한한다.
 - Codex 실행 계층은 요청마다 `codex exec`를 새로 띄우고 같은 세션의 앞선 대화를 글로 다시 붙인다. 모델의 앞선 추론은 이어지지 않고, Codex의 기본 지시문(코딩 에이전트용)이 역할 지시문 앞에 남는다.
 - 결과 재사용은 입력과 공시만 본다. 지시문(스킬)이나 코드를 고친 뒤 결과를 새로 보려면 `--fresh`(API는 `force`)로 다시 돌려야 한다.
