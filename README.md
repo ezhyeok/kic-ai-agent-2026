@@ -523,7 +523,7 @@ systemctl --user enable --now diligent
 | 쓰임 | 도구·모델 | 확인할 곳 |
 |---|---|---|
 | 서비스 실행(기본) | OpenAI GPT-6.1-Terra. Codex CLI(`codex exec`)로 부르고 DiliGent 도구는 MCP로 연결 | `diligent/codex_backend.py`, `diligent/mcp_bridge.py` |
-| 서비스 실행(선택) | Anthropic Claude Opus 5.5. Claude Agent SDK(Claude Code) | `diligent/llm.py` |
+| 서비스 실행(선택) | Anthropic Claude. Claude Agent SDK(Claude Code). 공개 서비스의 새 점검은 2026-12-22부터 Claude Sonnet 5.5(API 키)로 돈다. 저장된 시연 점검은 GPT-6.1-Terra 실행이다 | `diligent/llm.py`, [공개 서비스 운영](#공개-서비스-운영) |
 | 평가 실행 | Claude Opus 5.5(여섯 운용사, 과거 시점, 반복, 단일 호출 기준선, 반대 측 함정), Claude Sonnet 5.5와 GPT-6.1-Sol(반대 측 모델 교체), GPT 8종(모델 비교), GPT-6.1-Terra(일관성), GPT-6-Astra(함정 작성) | `docs/eval/`의 결과 파일마다 `model` |
 | 평가 자료 작성 | 반대 측 함정 12개와 기대 판정은 Claude가 썼고, GPT-6-Astra가 쓴 함정의 검증·중복 판정도 Claude가 했다 | `docs/eval/README_redteam_traps.md` |
 | 개발 | Claude Code(Claude Opus 5.5, Claude Fable 5.2): 코드·테스트·문서·기획서 작성 보조 | 커밋 메시지의 `Co-Authored-By` |
